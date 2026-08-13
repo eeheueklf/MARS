@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+out/
+
+# Electron-vite temp cache files
+electron.vite.config.*.mjs
+
+# TypeScript build cache
+tsconfig.web.tsbuildinfo
+*.tsbuildinfo
+
+# Environment variables (API keys, secrets)
+.env
+.env.local
+.env.*.local
+
+# Claude Code local settings (personal permissions)
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
