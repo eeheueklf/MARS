@@ -1,0 +1,48 @@
+import { Note } from './note'
+import { Journal } from './journal'
+import { Period } from './settings'
+
+export interface Todo {
+  id: string
+  text: string
+  done: boolean
+  date?: string
+  period?: Period
+  repeat?: 'daily'
+  completedDates?: string[]
+  stopped?: boolean
+}
+
+export interface InboxItem {
+  id: string
+  text: string
+  createdAt: string
+}
+
+export type Tab =
+  | 'today' | 'memo' | 'todo' | 'journal' | 'history' | 'settings'
+  | 'dashboard' | 'notes' | 'next' | 'archive' | 'schedule' | 'inbox' | 'planner' | 'music'
+
+export type Mode = 'badge' | 'full'
+
+declare global {
+  interface Window {
+    api: {
+      loadTodos: () => Promise<Todo[]>
+      saveTodos: (todos: Todo[]) => Promise<void>
+      setWindowMode: (mode: Mode) => Promise<void>
+      loadNotes: () => Promise<Note[]>
+      saveNotes: (notes: Note[]) => Promise<void>
+      loadJournals: () => Promise<Journal[]>
+      saveJournals: (journals: Journal[]) => Promise<void>
+      loadSettings: () => Promise<unknown>
+      saveSettings: (settings: unknown) => Promise<void>
+      loadInbox: () => Promise<InboxItem[]>
+      saveInbox: (items: InboxItem[]) => Promise<void>
+      loadPlanner: () => Promise<unknown>
+      savePlanner: (data: unknown) => Promise<void>
+      loadMusic: () => Promise<unknown>
+      saveMusic: (data: unknown) => Promise<void>
+    }
+  }
+}
