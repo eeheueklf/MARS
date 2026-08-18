@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Journal } from '../types/journal'
 import { Todo } from '../types/todo'
 import { todayStr, formatShortDate } from '../utils/date'
@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function JournalView({ journals, allTodos, onSave }: Props) {
-  const [viewDate, setViewDate] = useState(todayStr())
+  const viewDate = todayStr()
   const [content, setContent] = useState('')
   const [mood, setMood] = useState<Journal['mood']>(undefined)
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | ''>('')
@@ -62,28 +62,13 @@ export function JournalView({ journals, allTodos, onSave }: Props) {
     triggerSave(content, next)
   }
 
-  const prevDay = () => {
-    const d = new Date(viewDate + 'T00:00:00')
-    d.setDate(d.getDate() - 1)
-    setViewDate(d.toISOString().slice(0, 10))
-  }
-
-  const nextDay = () => {
-    const d = new Date(viewDate + 'T00:00:00')
-    d.setDate(d.getDate() + 1)
-    const next = d.toISOString().slice(0, 10)
-    if (next <= todayStr()) setViewDate(next)
-  }
-
   const completedTodos = allTodos.filter(t => t.date === viewDate && t.done)
   const isToday = viewDate === todayStr()
 
   return (
     <div className="journal-view">
       <div className="journal-nav">
-        <button className="journal-nav-btn" onClick={prevDay}>‹</button>
         <span className="journal-date">{formatShortDate(viewDate)}{isToday && ' · 오늘'}</span>
-        <button className="journal-nav-btn" onClick={nextDay} disabled={isToday}>›</button>
         {saveStatus && (
           <span className="journal-save-status">{saveStatus === 'saved' ? '저장됨' : '…'}</span>
         )}

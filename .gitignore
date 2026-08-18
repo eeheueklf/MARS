@@ -19,7 +19,7 @@ tsconfig.web.tsbuildinfo
 
 # Claude Code local settings (personal permissions)
 .claude/settings.local.json
-
+.claude/
 # OS
 .DS_Store
 Thumbs.db

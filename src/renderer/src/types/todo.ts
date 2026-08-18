@@ -11,6 +11,7 @@ export interface Todo {
   repeat?: 'daily'
   completedDates?: string[]
   stopped?: boolean
+  parentId?: string
 }
 
 export interface InboxItem {
@@ -21,7 +22,7 @@ export interface InboxItem {
 
 export type Tab =
   | 'today' | 'memo' | 'todo' | 'journal' | 'history' | 'settings'
-  | 'dashboard' | 'notes' | 'next' | 'archive' | 'schedule' | 'inbox' | 'planner' | 'music'
+  | 'dashboard' | 'notes' | 'next' | 'archive' | 'schedule' | 'inbox' | 'planner'
 
 export type Mode = 'badge' | 'full'
 
@@ -31,6 +32,7 @@ declare global {
       loadTodos: () => Promise<Todo[]>
       saveTodos: (todos: Todo[]) => Promise<void>
       setWindowMode: (mode: Mode) => Promise<void>
+      closeWindow: () => Promise<void>
       loadNotes: () => Promise<Note[]>
       saveNotes: (notes: Note[]) => Promise<void>
       loadJournals: () => Promise<Journal[]>
@@ -41,8 +43,10 @@ declare global {
       saveInbox: (items: InboxItem[]) => Promise<void>
       loadPlanner: () => Promise<unknown>
       savePlanner: (data: unknown) => Promise<void>
-      loadMusic: () => Promise<unknown>
-      saveMusic: (data: unknown) => Promise<void>
+      onUpdateAvailable: (cb: () => void) => void
+      onUpdateDownloaded: (cb: () => void) => void
+      installUpdate: () => Promise<void>
+      clearAllData: () => Promise<boolean>
     }
   }
 }

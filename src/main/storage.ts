@@ -22,14 +22,21 @@ for (const legacyDir of legacyRoots) {
 }
 
 const paths = {
-  todos:     join(dataDir, 'todos.json'),
-  nextTodos: join(dataDir, 'next-todos.json'),
-  notes:     join(dataDir, 'notes.json'),
-  settings:  join(dataDir, 'settings.json'),
-  inbox:     join(dataDir, 'inbox.json'),
-  journals:  join(dataDir, 'journals.json'),
-  planner:   join(dataDir, 'planner.json'),
-  music:     join(dataDir, 'music.json'),
+  todos:       join(dataDir, 'todos.json'),
+  nextTodos:   join(dataDir, 'next-todos.json'),
+  notes:       join(dataDir, 'notes.json'),
+  settings:    join(dataDir, 'settings.json'),
+  inbox:       join(dataDir, 'inbox.json'),
+  journals:    join(dataDir, 'journals.json'),
+  planner:     join(dataDir, 'planner.json'),
+  windowState: join(dataDir, 'window-state.json'),
+}
+
+export type WindowState = {
+  width: number
+  height: number
+  x?: number
+  y?: number
 }
 
 
@@ -76,6 +83,15 @@ export const storage = {
   saveJournals: (data: unknown[]) => writeJson(paths.journals, data),
   loadPlanner:  () => readJson<unknown>(paths.planner, {}),
   savePlanner:  (data: unknown) => writeJson(paths.planner, data),
-  loadMusic:    () => readJson<unknown>(paths.music, {}),
-  saveMusic:    (data: unknown) => writeJson(paths.music, data),
+  loadWindowState: () => readJson<WindowState | null>(paths.windowState, null),
+  saveWindowState: (data: WindowState) => writeJson(paths.windowState, data),
+  // 창 위치·설정을 제외한 모든 로컬 기록 삭제
+  clearAllRecords: () => {
+    writeJson(paths.todos, [])
+    writeJson(paths.nextTodos, [])
+    writeJson(paths.notes, [])
+    writeJson(paths.inbox, [])
+    writeJson(paths.journals, [])
+    writeJson(paths.planner, {})
+  },
 }

@@ -1,3 +1,31 @@
+/* ============ Update banner ============ */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: #e8f4fd;
+  border-bottom: 1px solid #b3d9f5;
+  font-size: 12px;
+  color: #1a6fa8;
+  gap: 8px;
+}
+
+.update-banner button {
+  padding: 2px 10px;
+  border-radius: 6px;
+  border: 1px solid #1a6fa8;
+  background: #1a6fa8;
+  color: white;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.update-banner button:hover {
+  background: #155d8f;
+}
+
 /* ============ Base widget ============ */
 .widget {
   display: flex;
@@ -48,6 +76,19 @@
 }
 
 .collapse-btn:hover { color: #555; }
+
+.close-btn {
+  background: none;
+  border: none;
+  color: #bbb;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px 0 6px;
+  -webkit-app-region: no-drag;
+}
+
+.close-btn:hover { color: #e74c3c; }
 
 .widget-content {
   flex: 1;
@@ -563,12 +604,79 @@
 
 .todo-item:hover { background: rgba(0, 0, 0, 0.025); }
 
-.todo-item input[type='checkbox'] {
-  width: 15px;
-  height: 15px;
-  cursor: pointer;
-  accent-color: #1a1a1a;
+.check-round {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
+  cursor: pointer;
+}
+
+.check-round input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.check-round-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #d0d0d0;
+  background: transparent;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.check-round:hover .check-round-box {
+  border-color: #888;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.check-round input:checked + .check-round-box {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  animation: checkPop 0.22s ease-out;
+}
+
+.check-round input:focus-visible + .check-round-box {
+  box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.15);
+}
+
+@keyframes checkPop {
+  0%   { transform: scale(0.85); }
+  55%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.check-round-mark {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0.25s ease-out 0.05s;
+}
+
+.check-round input:checked + .check-round-box .check-round-mark {
+  stroke-dashoffset: 0;
 }
 
 .todo-item-text {
@@ -712,6 +820,88 @@
 }
 
 .todo-later-item:hover .todo-del-btn { opacity: 1; }
+
+/* ============ Todo hierarchy (parent / child) ============ */
+.todo-parent-block {
+  list-style: none;
+}
+
+.todo-add-child-btn {
+  border: none;
+  background: none;
+  color: #ccc;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 3px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.1s, color 0.1s;
+  flex-shrink: 0;
+}
+
+.todo-item:hover .todo-add-child-btn { opacity: 1; }
+.todo-add-child-btn:hover { color: #333; }
+
+.todo-child-row {
+  padding-left: 26px;
+}
+
+.todo-child-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px 6px 26px;
+}
+
+.todo-child-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px dashed #ccc;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  outline: none;
+  background: rgba(0, 0, 0, 0.02);
+  font-family: inherit;
+}
+
+.todo-child-input:focus {
+  border-color: #888;
+  background: #fff;
+}
+
+.todo-child-input::placeholder { color: #ccc; }
+
+/* ============ Drag & drop reorder ============ */
+.todo-item[draggable="true"],
+.todo-later-item[draggable="true"] {
+  cursor: grab;
+}
+
+.todo-item[draggable="true"]:active,
+.todo-later-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.todo-item.dragging,
+.todo-later-item.dragging {
+  opacity: 0.35;
+}
+
+.todo-item.drop-before,
+.todo-later-item.drop-before {
+  box-shadow: inset 0 2px 0 0 #3b82f6;
+}
+
+.todo-item.drop-after,
+.todo-later-item.drop-after {
+  box-shadow: inset 0 -2px 0 0 #3b82f6;
+}
+
+.todo-item button,
+.todo-later-item button {
+  cursor: pointer;
+}
 
 /* ============ Journal view ============ */
 .journal-view {
@@ -1117,6 +1307,15 @@
   text-decoration: none;
 }
 
+.history-detail-todos li.history-child-todo {
+  padding-left: 14px;
+  color: #666;
+}
+
+.history-detail-todos li.history-child-todo span:first-child {
+  color: #bbb;
+}
+
 .history-activity-list {
   display: flex;
   flex-direction: column;
@@ -1440,159 +1639,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ============ Music view ============ */
-.music-view {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.music-view.music-hidden {
-  position: absolute;
-  top: -9999px;
-  left: 0;
-  width: 100%;
-  height: 400px;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.music-input-row {
-  display: flex;
-  gap: 6px;
-  padding: 10px 12px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-  flex-shrink: 0;
-}
-
-.music-input {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 12px;
-  outline: none;
-  background: #fafafa;
-  font-family: inherit;
-}
-
-.music-input:focus { border-color: #666; background: #fff; }
-.music-input::placeholder { color: #ccc; }
-.music-input.error { border-color: #e53e3e; background: #fff5f5; }
-
-.music-play-btn {
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 8px;
-  background: #1a1a1a;
-  color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.music-play-btn:hover { background: #333; }
-
-.music-error {
-  font-size: 11px;
-  color: #e53e3e;
-  padding: 6px 14px 0;
-}
-
-.music-iframe-audio {
-  position: absolute;
-  top: -9999px;
-  left: 0;
-  width: 200px;
-  height: 200px;
-  border: none;
-  pointer-events: none;
-}
-
-.music-now-playing {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 24px 18px;
-}
-
-.music-indicator {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #1a1a1a;
-  letter-spacing: 0.03em;
-}
-
-.music-pulse {
-  display: inline-block;
-  font-size: 16px;
-  color: #e91e63;
-  animation: musicPulse 1.4s ease-in-out infinite;
-}
-
-@keyframes musicPulse {
-  0%, 100% { opacity: 0.35; transform: scale(1); }
-  50%      { opacity: 1;    transform: scale(1.15); }
-}
-
-.music-current-url {
-  font-size: 11px;
-  color: #888;
-  text-align: center;
-  line-height: 1.5;
-  word-break: break-all;
-  max-width: 100%;
-  padding: 8px 12px;
-  background: rgba(0, 0, 0, 0.03);
-  border-radius: 6px;
-}
-
-.music-stop-btn {
-  border: 1px solid #e0e0e0;
-  background: #fff;
-  color: #888;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 6px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.music-stop-btn:hover { color: #e53e3e; border-color: #e53e3e; }
-
-.music-empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #aaa;
-  font-size: 13px;
-  text-align: center;
-  line-height: 1.7;
-  padding: 20px;
-}
-
-.music-empty-sub {
-  font-size: 11px;
-  color: #ccc;
-  margin-top: 6px;
-  display: inline-block;
-}
-
 /* ============ Settings view ============ */
 .settings-view {
   flex: 1;
@@ -1631,4 +1677,27 @@
 .settings-value {
   font-size: 13px;
   color: #333;
+}
+
+.settings-danger-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid #e5b4b4;
+  background: #fff5f5;
+  color: #c0392b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.settings-danger-btn:hover {
+  background: #fde8e8;
+  border-color: #d99a9a;
+}
+
+.settings-danger-btn:active {
+  background: #f8d7d7;
 }

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { Note } from '../types/note'
 import { Todo } from '../types/todo'
 import { Journal } from '../types/journal'
@@ -179,12 +179,23 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
             <div className="history-detail-section">
               <div className="history-detail-section-title">할 일</div>
               <ul className="history-detail-todos">
-                {dayTodos.map(t => (
-                  <li key={t.id} className={t.done ? 'done' : ''}>
-                    <span>{t.done ? '✓' : '○'}</span>
-                    <span>{t.text}</span>
-                  </li>
-                ))}
+                {dayTodos.filter(t => !t.parentId).map(t => {
+                  const kids = dayTodos.filter(c => c.parentId === t.id)
+                  return (
+                    <React.Fragment key={t.id}>
+                      <li className={t.done ? 'done' : ''}>
+                        <span>{t.done ? '✓' : '○'}</span>
+                        <span>{t.text}</span>
+                      </li>
+                      {kids.map(c => (
+                        <li key={c.id} className={`history-child-todo${c.done ? ' done' : ''}`}>
+                          <span>{c.done ? '✓' : '○'}</span>
+                          <span>{c.text}</span>
+                        </li>
+                      ))}
+                    </React.Fragment>
+                  )
+                })}
               </ul>
             </div>
           )}

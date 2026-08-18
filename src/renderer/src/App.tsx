@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './App.css'
 import icon from './assets/icon.ico'
 import { Tab } from './types/todo'
@@ -15,12 +15,12 @@ import { JournalView } from './components/JournalView'
 import { HistoryView } from './components/HistoryView'
 import { SettingsView } from './components/SettingsView'
 import { PlannerView } from './components/PlannerView'
-import { MusicView } from './components/MusicView'
 
 export default function App() {
   const {
     allTodos, todayTodos, overdueTodos, laterTodos,
     addTodo, toggleTodo, removeTodo, moveToToday,
+    getChildren, moveTodo,
   } = useTodos()
   const { mode, switchMode } = useWindowMode()
   const { notes, addNote, removeNote, togglePin, archiveNote } = useNotes()
@@ -28,6 +28,12 @@ export default function App() {
   const { data: plannerData } = usePlanner()
   usePlannerAlarm()
   const [tab, setTab] = useState<Tab>('history')
+  const [updateState, setUpdateState] = useState<'idle' | 'available' | 'downloaded'>('idle')
+
+  useEffect(() => {
+    window.api.onUpdateAvailable(() => setUpdateState('available'))
+    window.api.onUpdateDownloaded(() => setUpdateState('downloaded'))
+  }, [])
 
   const handleAddMemo = (content: string) => {
     const now = new Date().toISOString()
@@ -71,10 +77,22 @@ export default function App() {
         <img src={icon} className="titlebar-icon" />
         <span className="titlebar-title">my space</span>
         <button className="collapse-btn" onClick={() => switchMode('badge')}>−</button>
+        <button className="close-btn" onClick={() => window.api.closeWindow()} title="닫기">×</button>
       </div>
 
+      {updateState !== 'idle' && (
+        <div className="update-banner">
+          {updateState === 'available' && <span>업데이트 다운로드 중...</span>}
+          {updateState === 'downloaded' && (
+            <>
+              <span>업데이트 준비 완료</span>
+              <button onClick={() => window.api.installUpdate()}>지금 설치</button>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="widget-content">
-        <MusicView isActive={tab === 'music'} />
         {tab === 'history' && (
           <HistoryView
             notes={notes}
@@ -101,6 +119,8 @@ export default function App() {
             onRemove={removeTodo}
             onAdd={addTodo}
             onMoveToToday={moveToToday}
+            getChildren={getChildren}
+            onMoveTodo={moveTodo}
           />
         )}
         {tab === 'journal' && (
@@ -119,7 +139,6 @@ export default function App() {
         <button className={`tab ${tab === 'memo' ? 'active' : ''}`} onClick={() => setTab('memo')}>메모</button>
         <button className={`tab ${tab === 'todo' ? 'active' : ''}`} onClick={() => setTab('todo')}>할 일</button>
         <button className={`tab ${tab === 'planner' ? 'active' : ''}`} onClick={() => setTab('planner')}>플래너</button>
-        <button className={`tab ${tab === 'music' ? 'active' : ''}`} onClick={() => setTab('music')}>음악</button>
         <button className={`tab ${tab === 'journal' ? 'active' : ''}`} onClick={() => setTab('journal')}>일기</button>
         <button className={`tab ${tab === 'settings' ? 'active' : ''}`} onClick={() => setTab('settings')} title="설정">⚙</button>
       </div>
