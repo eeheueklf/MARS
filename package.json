@@ -20,7 +20,7 @@
     "publish": {
       "provider": "github",
       "owner": "eeheueklf",
-      "repo": "mars-releases",
+      "repo": "MARS-release",
       "releaseType": "release"
     }
   },
