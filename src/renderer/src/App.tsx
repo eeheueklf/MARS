@@ -18,9 +18,9 @@ import { PlannerView } from './components/PlannerView'
 
 export default function App() {
   const {
-    allTodos, todayTodos, overdueTodos, laterTodos,
-    addTodo, toggleTodo, removeTodo, moveToToday,
-    getChildren, moveTodo,
+    allTodos, todayTodos, overdueTodos, laterTodos, scheduledTodos,
+    addTodo, toggleTodo, removeTodo, moveToToday, moveToDate,
+    getChildren, moveTodo, updateTodo,
   } = useTodos()
   const { mode, switchMode } = useWindowMode()
   const { notes, addNote, removeNote, togglePin, archiveNote } = useNotes()
@@ -115,12 +115,15 @@ export default function App() {
             todayTodos={todayTodos}
             overdueTodos={overdueTodos}
             laterTodos={laterTodos}
+            scheduledTodos={scheduledTodos}
             onToggle={toggleTodo}
             onRemove={removeTodo}
             onAdd={addTodo}
             onMoveToToday={moveToToday}
+            onMoveToDate={moveToDate}
             getChildren={getChildren}
             onMoveTodo={moveTodo}
+            onUpdate={updateTodo}
           />
         )}
         {tab === 'journal' && (

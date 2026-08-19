@@ -4,6 +4,7 @@ import { todayStr } from '../utils/date'
 
 interface AddOptions {
   later?: boolean
+  date?: string
   repeat?: 'daily'
   parentId?: string
 }
@@ -30,6 +31,7 @@ export function useTodos() {
   ]
   const overdueTodos = allTodos.filter(t => !t.repeat && !!t.date && t.date < today && !t.done)
   const laterTodos = allTodos.filter(t => !t.repeat && !t.date && !t.done)
+  const scheduledTodos = allTodos.filter(t => !t.repeat && !!t.date && t.date > today && !t.done)
   const archiveTodos = allTodos.filter(t => !t.repeat && !!t.date && t.date < today)
 
   return {
@@ -37,6 +39,7 @@ export function useTodos() {
     todayTodos,
     overdueTodos,
     laterTodos,
+    scheduledTodos,
     archiveTodos,
     addTodo: (text: string, options?: AddOptions) => {
       const base = {
@@ -56,7 +59,7 @@ export function useTodos() {
       }
       const newTodo: Todo = options?.repeat === 'daily'
         ? { ...base, repeat: 'daily', completedDates: [] }
-        : { ...base, date: options?.later ? undefined : today }
+        : { ...base, date: options?.date ?? (options?.later ? undefined : today) }
       save([...allTodos, newTodo])
     },
     toggleTodo: (id: string) =>
@@ -97,6 +100,11 @@ export function useTodos() {
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
       const ids = new Set([id, ...childIds])
       save(allTodos.map(t => ids.has(t.id) ? { ...t, date: today } : t))
+    },
+    moveToDate: (id: string, date: string) => {
+      const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
+      const ids = new Set([id, ...childIds])
+      save(allTodos.map(t => ids.has(t.id) ? { ...t, date } : t))
     },
     moveToLater: (id: string) => {
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)

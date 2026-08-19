@@ -1,3 +1,5 @@
+import { ActivityType } from './planner'
+
 export interface Period {
   id: string
   start: string  // 'HH:MM'
@@ -6,6 +8,7 @@ export interface Period {
 
 export interface Settings {
   periods: Period[]
+  activityLabels?: Partial<Record<ActivityType, string>>
 }
 
 export const DEFAULT_SETTINGS: Settings = {

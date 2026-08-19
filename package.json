@@ -1,21 +1,24 @@
 {
   "name": "mars",
   "productName": "MARS",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "description": "Always-on-top todo widget",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "package": "electron-builder"
+    "package": "electron-builder",
+    "release": "electron-vite build && electron-builder --publish always"
   },
   "build": {
     "appId": "com.mars-widget",
     "productName": "MARS",
     "win": {
       "icon": "resources/icon.ico",
-      "target": "nsis"
+      "target": "nsis",
+      "signingHashAlgorithms": null,
+      "sign": null
     },
     "publish": {
       "provider": "github",

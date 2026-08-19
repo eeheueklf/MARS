@@ -61,7 +61,7 @@ function createWindow(): void {
     y: winY,
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
-    alwaysOnTop: true,
+    alwaysOnTop: false,
     frame: false,
     resizable: true,
     transparent: true,
@@ -157,7 +157,10 @@ app.whenReady().then(() => {
   createWindow()
 
   if (!is.dev) {
-    autoUpdater.checkForUpdates()
+    autoUpdater.forceDevUpdateConfig = false
+    autoUpdater.autoDownload = true
+    autoUpdater.disableWebInstaller = false
+    autoUpdater.allowDowngrade = false
 
     autoUpdater.on('update-available', () => {
       mainWin?.webContents.send('update:available')
@@ -166,6 +169,21 @@ app.whenReady().then(() => {
     autoUpdater.on('update-downloaded', () => {
       mainWin?.webContents.send('update:downloaded')
     })
+
+    autoUpdater.on('error', (err) => {
+      console.error('[updater] error:', err?.message ?? err)
+    })
+
+    autoUpdater.checkForUpdates().catch((err) => {
+      console.error('[updater] checkForUpdates failed:', err?.message ?? err)
+    })
+
+    // 1시간마다 재확인
+    setInterval(() => {
+      autoUpdater.checkForUpdates().catch((err) => {
+        console.error('[updater] periodic check failed:', err?.message ?? err)
+      })
+    }, 60 * 60 * 1000)
   }
 
   ipcMain.handle('update:install', () => {

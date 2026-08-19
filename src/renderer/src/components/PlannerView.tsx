@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { ActivityType, ACTIVITIES, DEFAULT_PLAN } from '../types/planner'
 import { usePlanner } from '../hooks/usePlanner'
+import { useActivityLabels } from '../hooks/useActivityLabels'
 import { todayStr, formatShortDate } from '../utils/date'
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 7) // 7~22
@@ -28,15 +29,31 @@ export function PlannerView() {
   const today = todayStr()
   const [viewDate, setViewDate] = useState<string>(today)
   const { dayBlocks, setBlock, setMemo } = usePlanner(viewDate)
+  const { labels } = useActivityLabels()
   const [selected, setSelected] = useState<ActivityType>('study')
   const isDragging = useRef(false)
   const dragFill = useRef<ActivityType | null>(null)
+  const [editingDate, setEditingDate] = useState(false)
+  const dateInputRef = useRef<HTMLInputElement>(null)
 
   const isToday = viewDate === today
   const canGoNext = viewDate < today
   const goPrev = () => setViewDate(d => shiftDate(d, -1))
   const goNext = () => { if (canGoNext) setViewDate(d => shiftDate(d, 1)) }
   const goToday = () => setViewDate(today)
+
+  const handleDateLabelClick = () => {
+    setEditingDate(true)
+    setTimeout(() => dateInputRef.current?.showPicker?.(), 0)
+  }
+
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value
+    if (val && val <= today) setViewDate(val)
+    setEditingDate(false)
+  }
+
+  const handleDateBlur = () => setEditingDate(false)
 
   const handleMouseDown = (time: string, e: React.MouseEvent) => {
     e.preventDefault()
@@ -59,20 +76,33 @@ export function PlannerView() {
 
   const stats = ACTIVITIES.map(a => {
     const mins = Object.values(dayBlocks.actual).filter(v => v === a.id).length * 10
-    return { ...a, mins }
+    return { ...a, label: labels[a.id], mins }
   }).filter(s => s.mins > 0)
 
   return (
     <div className="planner" onMouseUp={stopDrag} onMouseLeave={stopDrag}>
       <div className="planner-date-nav">
         <button className="planner-date-btn" onClick={goPrev}>‹</button>
-        <button
-          className={`planner-date-label${isToday ? ' today' : ''}`}
-          onClick={goToday}
-          title={isToday ? '' : '오늘로 이동'}
-        >
-          {isToday ? '오늘' : formatShortDate(viewDate)}
-        </button>
+        {editingDate ? (
+          <input
+            ref={dateInputRef}
+            type="date"
+            className="planner-date-input"
+            defaultValue={viewDate}
+            max={today}
+            onChange={handleDateChange}
+            onBlur={handleDateBlur}
+            autoFocus
+          />
+        ) : (
+          <button
+            className={`planner-date-label${isToday ? ' today' : ''}`}
+            onClick={handleDateLabelClick}
+            title="날짜 선택"
+          >
+            {isToday ? '오늘' : formatShortDate(viewDate)}
+          </button>
+        )}
         <button className="planner-date-btn" onClick={goNext} disabled={!canGoNext}>›</button>
       </div>
 
@@ -84,7 +114,7 @@ export function PlannerView() {
             style={{ '--act-color': a.color } as React.CSSProperties}
             onClick={() => setSelected(a.id)}
           >
-            {a.label}
+            {labels[a.id]}
           </button>
         ))}
       </div>

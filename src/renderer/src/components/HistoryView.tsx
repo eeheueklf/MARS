@@ -2,7 +2,8 @@ import React, { useState, useMemo } from 'react'
 import { Note } from '../types/note'
 import { Todo } from '../types/todo'
 import { Journal } from '../types/journal'
-import { PlannerData, ACTIVITIES } from '../types/planner'
+import { PlannerData, ACTIVITIES, ActivityType } from '../types/planner'
+import { useActivityLabels } from '../hooks/useActivityLabels'
 import {
   todayStr, formatDate, formatShortDate, formatMonthLabel, getCalendarCells
 } from '../utils/date'
@@ -22,16 +23,21 @@ function fmtMins(mins: number) {
   return `${m}m`
 }
 
-function getDayActivityStats(plannerData: PlannerData, date: string) {
+function getDayActivityStats(
+  plannerData: PlannerData,
+  date: string,
+  labels: Record<ActivityType, string>,
+) {
   const day = plannerData[date]
   if (!day) return []
   return ACTIVITIES.map(a => {
     const mins = Object.values(day.actual).filter(v => v === a.id).length * 10
-    return { ...a, mins }
+    return { ...a, label: labels[a.id], mins }
   }).filter(s => s.mins > 0)
 }
 
 export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
+  const { labels } = useActivityLabels()
   const today = todayStr()
   const todayDate = new Date(today + 'T00:00:00')
   const [year, setYear] = useState(todayDate.getFullYear())
@@ -62,158 +68,22 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
   }
 
   const nextMonth = () => {
-    const nextDate = new Date(year, month + 1, 1)
-    if (nextDate <= todayDate) {
-      if (month === 11) { setYear(y => y + 1); setMonth(0) }
-      else setMonth(m => m + 1)
-      setSelectedDate(null)
-    }
+    if (month === 11) { setYear(y => y + 1); setMonth(0) }
+    else setMonth(m => m + 1)
+    setSelectedDate(null)
   }
 
-  const isNextDisabled = new Date(year, month + 1, 1) > todayDate
-
-  if (search.trim()) {
-    const q = search.trim().toLowerCase()
-    const matchedNotes = notes.filter(n => !n.archived &&
-      (n.content.toLowerCase().includes(q) || n.title.toLowerCase().includes(q)))
-    const matchedTodos = allTodos.filter(t => t.text.toLowerCase().includes(q))
-    const matchedJournals = journals.filter(j => j.content.toLowerCase().includes(q))
-
-    return (
-      <div className="history-view">
-        <div className="history-search-row">
-          <input
-            className="history-search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="메모, 할 일, 일기 검색"
-            autoFocus
-          />
-          <button className="history-search-clear" onClick={() => setSearch('')}>×</button>
-        </div>
-        <div className="history-results">
-          {matchedNotes.length === 0 && matchedTodos.length === 0 && matchedJournals.length === 0 && (
-            <div className="history-empty">검색 결과 없음</div>
-          )}
-          {matchedNotes.map(n => (
-            <div key={n.id} className="history-result-item">
-              <span className="history-result-type">메모</span>
-              <span className="history-result-date">{formatDate(n.createdAt)}</span>
-              <div className="history-result-text">{n.content || n.title}</div>
-            </div>
-          ))}
-          {matchedTodos.map(t => (
-            <div key={t.id} className="history-result-item">
-              <span className="history-result-type">할 일</span>
-              <span className="history-result-date">{t.date ? formatShortDate(t.date) : ''}</span>
-              <div className={`history-result-text${t.done ? ' done' : ''}`}>{t.text}</div>
-            </div>
-          ))}
-          {matchedJournals.map(j => (
-            <div key={j.id} className="history-result-item">
-              <span className="history-result-type">일기</span>
-              <span className="history-result-date">{formatShortDate(j.date)}</span>
-              <div className="history-result-text">{j.content.slice(0, 80)}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (selectedDate) {
-    const dayNotes = notes.filter(n => !n.archived && n.createdAt.slice(0, 10) === selectedDate)
-    const dayTodos: Todo[] = [
-      ...allTodos.filter(t => !t.repeat && t.date === selectedDate),
-      ...allTodos
-        .filter(t => t.repeat === 'daily' && t.completedDates?.includes(selectedDate))
-        .map(t => ({ ...t, done: true })),
-    ]
-    const dayJournal = journals.find(j => j.date === selectedDate)
-    const dayActivityStats = getDayActivityStats(plannerData, selectedDate)
-
-    return (
-      <div className="history-view">
-        <div className="history-search-row">
-          <input
-            className="history-search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="메모, 할 일, 일기 검색"
-          />
-        </div>
-        <div className="history-detail">
-          <div className="history-detail-header">
-            <button className="history-back-btn" onClick={() => setSelectedDate(null)}>‹</button>
-            <span className="history-detail-date">{formatShortDate(selectedDate)}</span>
-          </div>
-
-          {dayActivityStats.length > 0 && (
-            <div className="history-detail-section">
-              <div className="history-detail-section-title">활동 시간</div>
-              <div className="history-activity-list">
-                {dayActivityStats.map(s => (
-                  <div key={s.id} className="history-activity-item">
-                    <span className="history-activity-dot" style={{ background: s.color }} />
-                    <span className="history-activity-name">{s.label}</span>
-                    <span className="history-activity-time">{fmtMins(s.mins)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {dayNotes.length > 0 && (
-            <div className="history-detail-section">
-              <div className="history-detail-section-title">메모</div>
-              {dayNotes.map(n => (
-                <div key={n.id} className="history-detail-memo">
-                  <span className="history-detail-time">{formatDate(n.createdAt)}</span>
-                  <div>{n.content || n.title}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {dayTodos.length > 0 && (
-            <div className="history-detail-section">
-              <div className="history-detail-section-title">할 일</div>
-              <ul className="history-detail-todos">
-                {dayTodos.filter(t => !t.parentId).map(t => {
-                  const kids = dayTodos.filter(c => c.parentId === t.id)
-                  return (
-                    <React.Fragment key={t.id}>
-                      <li className={t.done ? 'done' : ''}>
-                        <span>{t.done ? '✓' : '○'}</span>
-                        <span>{t.text}</span>
-                      </li>
-                      {kids.map(c => (
-                        <li key={c.id} className={`history-child-todo${c.done ? ' done' : ''}`}>
-                          <span>{c.done ? '✓' : '○'}</span>
-                          <span>{c.text}</span>
-                        </li>
-                      ))}
-                    </React.Fragment>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
-
-          {dayJournal && (
-            <div className="history-detail-section">
-              <div className="history-detail-section-title">일기</div>
-              <div className="history-detail-journal">{dayJournal.content}</div>
-            </div>
-          )}
-
-          {dayNotes.length === 0 && dayTodos.length === 0 && !dayJournal && dayActivityStats.length === 0 && (
-            <div className="history-empty">이 날의 기록이 없어요</div>
-          )}
-        </div>
-      </div>
-    )
-  }
+  const dayNotes = selectedDate
+    ? notes.filter(n => !n.archived && n.createdAt.slice(0, 10) === selectedDate)
+    : []
+  const dayTodos: Todo[] = selectedDate ? [
+    ...allTodos.filter(t => !t.repeat && t.date === selectedDate),
+    ...allTodos
+      .filter(t => t.repeat === 'daily' && t.completedDates?.includes(selectedDate))
+      .map(t => ({ ...t, done: true })),
+  ] : []
+  const dayJournal = selectedDate ? journals.find(j => j.date === selectedDate) : null
+  const dayActivityStats = selectedDate ? getDayActivityStats(plannerData, selectedDate, labels) : []
 
   return (
     <div className="history-view">
@@ -224,47 +94,192 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
           onChange={e => setSearch(e.target.value)}
           placeholder="메모, 할 일, 일기 검색"
         />
+        {search && <button className="history-search-clear" onClick={() => setSearch('')}>×</button>}
       </div>
 
-      <div className="history-cal">
-        <div className="history-cal-header">
-          <button className="history-cal-nav" onClick={prevMonth}>‹</button>
-          <span className="history-cal-month">{formatMonthLabel(year, month)}</span>
-          <button className="history-cal-nav" onClick={nextMonth} disabled={isNextDisabled}>›</button>
+      {search.trim() ? (
+        <div className="history-results">
+          {(() => {
+            const q = search.trim().toLowerCase()
+            const matchedNotes = notes.filter(n => !n.archived &&
+              (n.content.toLowerCase().includes(q) || n.title.toLowerCase().includes(q)))
+            const matchedTodos = allTodos.filter(t => t.text.toLowerCase().includes(q))
+            const matchedJournals = journals.filter(j => j.content.toLowerCase().includes(q))
+            return <>
+              {matchedNotes.length === 0 && matchedTodos.length === 0 && matchedJournals.length === 0 && (
+                <div className="history-empty">검색 결과 없음</div>
+              )}
+              {matchedNotes.map(n => (
+                <div key={n.id} className="history-result-item">
+                  <span className="history-result-type">메모</span>
+                  <span className="history-result-date">{formatDate(n.createdAt)}</span>
+                  <div className="history-result-text">{n.content || n.title}</div>
+                </div>
+              ))}
+              {matchedTodos.map(t => (
+                <div key={t.id} className="history-result-item">
+                  <span className="history-result-type">할 일</span>
+                  <span className="history-result-date">{t.date ? formatShortDate(t.date) : ''}</span>
+                  <div className={`history-result-text${t.done ? ' done' : ''}`}>{t.text}</div>
+                </div>
+              ))}
+              {matchedJournals.map(j => (
+                <div key={j.id} className="history-result-item">
+                  <span className="history-result-type">일기</span>
+                  <span className="history-result-date">{formatShortDate(j.date)}</span>
+                  <div className="history-result-text">{j.content.slice(0, 80)}</div>
+                </div>
+              ))}
+            </>
+          })()}
         </div>
-
-        <div className="history-cal-weekdays">
-          {['일', '월', '화', '수', '목', '금', '토'].map(d => (
-            <div key={d} className="history-cal-weekday">{d}</div>
-          ))}
-        </div>
-
-        <div className="history-cal-grid">
-          {cells.map((dateStr, i) => {
-            if (!dateStr) return <div key={i} className="history-cal-cell empty" />
-            const isFuture = dateStr > today
-            const isToday = dateStr === today
-            const hasRecord = recordDates.has(dateStr)
-            const dayNum = parseInt(dateStr.slice(8), 10)
-            return (
-              <div
-                key={dateStr}
-                className={[
-                  'history-cal-cell',
-                  isToday ? 'today' : '',
-                  hasRecord ? 'has-record' : '',
-                  isFuture ? 'future' : '',
-                  selectedDate === dateStr ? 'selected' : '',
-                ].filter(Boolean).join(' ')}
-                onClick={() => !isFuture && setSelectedDate(dateStr)}
-              >
-                <span>{dayNum}</span>
-                {hasRecord && <div className="history-cal-dot" />}
+      ) : (
+        <>
+          <div className="history-cal">
+            <div className="history-cal-header">
+              <button className="history-cal-nav" onClick={prevMonth}>‹</button>
+              <span className="history-cal-month">{formatMonthLabel(year, month)}</span>
+              <button className="history-cal-nav" onClick={nextMonth}>›</button>
+            </div>
+            <div className="history-cal-weekdays">
+              {['일', '월', '화', '수', '목', '금', '토'].map(d => (
+                <div key={d} className="history-cal-weekday">{d}</div>
+              ))}
+            </div>
+            {selectedDate ? (
+              <div className="history-cal-grid">
+                {(() => {
+                  const idx = cells.indexOf(selectedDate)
+                  const rowStart = idx >= 0 ? Math.floor(idx / 7) * 7 : 0
+                  return cells.slice(rowStart, rowStart + 7).map((dateStr, i) => {
+                    if (!dateStr) return <div key={i} className="history-cal-cell empty" />
+                    const isFuture = dateStr > today
+                    const isToday = dateStr === today
+                    const hasRecord = recordDates.has(dateStr)
+                    const dayNum = parseInt(dateStr.slice(8), 10)
+                    return (
+                      <div
+                        key={dateStr}
+                        className={[
+                          'history-cal-cell',
+                          isToday ? 'today' : '',
+                          hasRecord ? 'has-record' : '',
+                          isFuture ? 'future' : '',
+                          selectedDate === dateStr ? 'selected' : '',
+                        ].filter(Boolean).join(' ')}
+                        onClick={() => setSelectedDate(d => d === dateStr ? null : dateStr)}
+                      >
+                        <span>{dayNum}</span>
+                        {hasRecord && <div className="history-cal-dot" />}
+                      </div>
+                    )
+                  })
+                })()}
               </div>
-            )
-          })}
-        </div>
-      </div>
+            ) : (
+              <div className="history-cal-grid">
+                {cells.map((dateStr, i) => {
+                  if (!dateStr) return <div key={i} className="history-cal-cell empty" />
+                  const isFuture = dateStr > today
+                  const isToday = dateStr === today
+                  const hasRecord = recordDates.has(dateStr)
+                  const dayNum = parseInt(dateStr.slice(8), 10)
+                  return (
+                    <div
+                      key={dateStr}
+                      className={[
+                        'history-cal-cell',
+                        isToday ? 'today' : '',
+                        hasRecord ? 'has-record' : '',
+                        isFuture ? 'future' : '',
+                      ].filter(Boolean).join(' ')}
+                      onClick={() => setSelectedDate(dateStr)}
+                    >
+                      <span>{dayNum}</span>
+                      {hasRecord && <div className="history-cal-dot" />}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {selectedDate && (
+            <div className="history-detail">
+              <div className="history-detail-date-label">{formatShortDate(selectedDate)}</div>
+
+              {dayActivityStats.length > 0 && (
+                <div className="history-detail-section">
+                  <div className="history-detail-section-title">활동 시간</div>
+                  <div className="history-activity-list">
+                    {dayActivityStats.map(s => (
+                      <div key={s.id} className="history-activity-item">
+                        <span className="history-activity-dot" style={{ background: s.color }} />
+                        <span className="history-activity-name">{s.label}</span>
+                        <span className="history-activity-time">{fmtMins(s.mins)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {dayNotes.length > 0 && (
+                <div className="history-detail-section">
+                  <div className="history-detail-section-title">메모</div>
+                  {dayNotes.map(n => (
+                    <div key={n.id} className="history-detail-memo">
+                      <span className="history-detail-time">{formatDate(n.createdAt)}</span>
+                      <div>{n.content || n.title}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {dayTodos.length > 0 && (
+                <div className="history-detail-section">
+                  <div className="history-detail-section-title">할 일</div>
+                  <ul className="history-detail-todos">
+                    {dayTodos.filter(t => !t.parentId).map(t => {
+                      const kids = dayTodos.filter(c => c.parentId === t.id)
+                      return (
+                        <React.Fragment key={t.id}>
+                          {kids.length > 0 ? (
+                            <li className="history-todo-group-header">
+                              <span>{t.text}</span>
+                            </li>
+                          ) : (
+                            <li className={t.done ? 'done' : ''}>
+                              <span>{t.done ? '✓' : '○'}</span>
+                              <span>{t.text}</span>
+                            </li>
+                          )}
+                          {kids.map(c => (
+                            <li key={c.id} className={`history-child-todo${c.done ? ' done' : ''}`}>
+                              <span>{c.done ? '✓' : '○'}</span>
+                              <span>{c.text}</span>
+                            </li>
+                          ))}
+                        </React.Fragment>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {dayJournal && (
+                <div className="history-detail-section">
+                  <div className="history-detail-section-title">일기</div>
+                  <div className="history-detail-journal">{dayJournal.content}</div>
+                </div>
+              )}
+
+              {dayNotes.length === 0 && dayTodos.length === 0 && !dayJournal && dayActivityStats.length === 0 && (
+                <div className="history-empty">이 날의 기록이 없어요</div>
+              )}
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }
