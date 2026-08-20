@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { ActivityType, ACTIVITIES, DEFAULT_PLAN } from '../types/planner'
+import { ActivityType, ACTIVITIES } from '../types/planner'
 import { usePlanner } from '../hooks/usePlanner'
 import { useActivityLabels } from '../hooks/useActivityLabels'
 import { todayStr, formatShortDate } from '../utils/date'
@@ -29,7 +29,7 @@ export function PlannerView() {
   const today = todayStr()
   const [viewDate, setViewDate] = useState<string>(today)
   const { dayBlocks, setBlock, setMemo } = usePlanner(viewDate)
-  const { labels } = useActivityLabels()
+  const { labels, defaultPlan } = useActivityLabels()
   const [selected, setSelected] = useState<ActivityType>('study')
   const isDragging = useRef(false)
   const dragFill = useRef<ActivityType | null>(null)
@@ -127,7 +127,7 @@ export function PlannerView() {
               {MINUTES.map(m => {
                 const key = timeKey(h, m)
                 const actId = dayBlocks.actual[key]
-                const defaultId = DEFAULT_PLAN[key]
+                const defaultId = defaultPlan[key]
                 const displayId = actId ?? defaultId
                 const isDefault = !actId && !!defaultId
                 const act = displayId ? ACTIVITIES.find(a => a.id === displayId) : undefined

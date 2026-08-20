@@ -3,14 +3,21 @@ export function parseTime(str: string): number {
   return h * 60 + (m || 0)
 }
 
+function localDateStr(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
 export function todayStr(): string {
-  return new Date().toISOString().slice(0, 10)
+  return localDateStr(new Date())
 }
 
 export function yesterdayStr(): string {
   const d = new Date()
   d.setDate(d.getDate() - 1)
-  return d.toISOString().slice(0, 10)
+  return localDateStr(d)
 }
 
 export function getCurrentMinutes(): number {
@@ -63,9 +70,7 @@ export function formatShortDate(dateStr: string): string {
 }
 
 export function formatMonthLabel(year: number, month: number): string {
-  const months = ['January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December']
-  return `${months[month]} ${year}`
+  return `${year}년 ${month + 1}월`
 }
 
 export function getCalendarCells(year: number, month: number): Array<string | null> {

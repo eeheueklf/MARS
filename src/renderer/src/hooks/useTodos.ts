@@ -29,7 +29,10 @@ export function useTodos() {
       .map(t => ({ ...t, done: t.completedDates?.includes(today) ?? false })),
     ...allTodos.filter(t => !t.repeat && t.date === today),
   ]
-  const overdueTodos = allTodos.filter(t => !t.repeat && !!t.date && t.date < today && !t.done)
+  const parentIdsWithChildren = new Set(allTodos.map(t => t.parentId).filter((id): id is string => !!id))
+  const overdueTodos = allTodos.filter(t =>
+    !t.repeat && !!t.date && t.date < today && !t.done && !parentIdsWithChildren.has(t.id)
+  )
   const laterTodos = allTodos.filter(t => !t.repeat && !t.date && !t.done)
   const scheduledTodos = allTodos.filter(t => !t.repeat && !!t.date && t.date > today && !t.done)
   const archiveTodos = allTodos.filter(t => !t.repeat && !!t.date && t.date < today)

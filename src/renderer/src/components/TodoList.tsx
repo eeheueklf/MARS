@@ -2,6 +2,15 @@ import { useState, useRef } from 'react'
 import { Todo } from '../types/todo'
 import { formatShortDate } from '../utils/date'
 
+function tomorrowStr(): string {
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
 type AddMode = 'today' | 'scheduled' | 'daily'
 
 interface AddOptions {
@@ -508,7 +517,7 @@ export function TodoList({
         ref={postponePickerRef}
         type="date"
         style={{ display: 'none' }}
-        min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
+        min={tomorrowStr()}
         onChange={e => {
           const val = e.target.value
           if (val && postponingId) {
@@ -532,7 +541,7 @@ export function TodoList({
           type="date"
           style={{ display: 'none' }}
           value={scheduleDate}
-          min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
+          min={tomorrowStr()}
           onChange={e => {
             const val = e.target.value
             setScheduleDate(val)

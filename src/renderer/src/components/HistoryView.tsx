@@ -59,6 +59,27 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
     return set
   }, [notes, allTodos, journals, plannerData])
 
+  const dotColorByDate = useMemo(() => {
+    const map: Record<string, string> = {}
+    Object.entries(plannerData).forEach(([date, day]) => {
+      if (!day) return
+      const counts: Partial<Record<ActivityType, number>> = {}
+      Object.values(day.actual).forEach(a => {
+        counts[a] = (counts[a] ?? 0) + 1
+      })
+      let topId: ActivityType | null = null
+      let topCount = 0
+      for (const a of ACTIVITIES) {
+        const c = counts[a.id] ?? 0
+        if (c > topCount) { topCount = c; topId = a.id }
+      }
+      if (topId) {
+        map[date] = ACTIVITIES.find(a => a.id === topId)!.color
+      }
+    })
+    return map
+  }, [plannerData])
+
   const cells = getCalendarCells(year, month)
 
   const prevMonth = () => {
@@ -170,7 +191,12 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
                         onClick={() => setSelectedDate(d => d === dateStr ? null : dateStr)}
                       >
                         <span>{dayNum}</span>
-                        {hasRecord && <div className="history-cal-dot" />}
+                        {hasRecord && (
+                          <div
+                            className="history-cal-dot"
+                            style={dotColorByDate[dateStr] ? { background: dotColorByDate[dateStr] } : undefined}
+                          />
+                        )}
                       </div>
                     )
                   })
@@ -196,7 +222,12 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
                       onClick={() => setSelectedDate(dateStr)}
                     >
                       <span>{dayNum}</span>
-                      {hasRecord && <div className="history-cal-dot" />}
+                      {hasRecord && (
+                          <div
+                            className="history-cal-dot"
+                            style={dotColorByDate[dateStr] ? { background: dotColorByDate[dateStr] } : undefined}
+                          />
+                        )}
                     </div>
                   )
                 })}

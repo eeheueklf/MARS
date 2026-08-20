@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { ActivityType, DayBlocks, PlannerData } from '../types/planner'
+import { todayStr } from '../utils/date'
 
-const todayKey = () => new Date().toISOString().slice(0, 10)
+const todayKey = () => todayStr()
 
 export function usePlanner(date?: string) {
   const [data, setData] = useState<PlannerData>({})

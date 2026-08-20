@@ -54,7 +54,8 @@ function writeJson(path: string, data: unknown): void {
 
 // One-time migration: merge next-todos.json into todos.json and assign dates
 function migrateToUnified(): void {
-  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const nextTodosData = readJson<any[]>(paths.nextTodos, [])
   const todos = readJson<any[]>(paths.todos, [])
 

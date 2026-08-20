@@ -9,6 +9,7 @@ export interface Period {
 export interface Settings {
   periods: Period[]
   activityLabels?: Partial<Record<ActivityType, string>>
+  defaultPlan?: Record<string, ActivityType>
 }
 
 export const DEFAULT_SETTINGS: Settings = {

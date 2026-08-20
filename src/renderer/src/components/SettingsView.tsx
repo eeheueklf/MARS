@@ -1,12 +1,45 @@
-import { ACTIVITIES } from '../types/planner'
+import { useRef, useState } from 'react'
+import { ACTIVITIES, ActivityType } from '../types/planner'
 import { useActivityLabels } from '../hooks/useActivityLabels'
 
+const HOURS = Array.from({ length: 16 }, (_, i) => i + 7) // 7~22
+const MINUTES = [0, 10, 20, 30, 40, 50]
+
+function timeKey(h: number, m: number) {
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
 export function SettingsView() {
-  const { overrides, setLabel } = useActivityLabels()
+  const {
+    overrides, setLabel,
+    labels, defaultPlan, setDefaultPlanBlock, resetDefaultPlan,
+  } = useActivityLabels()
+  const [selected, setSelected] = useState<ActivityType>('study')
+  const isDragging = useRef(false)
+  const dragFill = useRef<ActivityType | null>(null)
 
   const handleClear = async () => {
     await window.api.clearAllData()
   }
+
+  const handleMouseDown = (time: string, e: React.MouseEvent) => {
+    e.preventDefault()
+    isDragging.current = true
+    if (defaultPlan[time] === selected) {
+      dragFill.current = null
+      setDefaultPlanBlock(time, null)
+    } else {
+      dragFill.current = selected
+      setDefaultPlanBlock(time, selected)
+    }
+  }
+
+  const handleMouseEnter = (time: string) => {
+    if (!isDragging.current) return
+    setDefaultPlanBlock(time, dragFill.current)
+  }
+
+  const stopDrag = () => { isDragging.current = false }
 
   return (
     <div className="settings-view">
@@ -16,7 +49,7 @@ export function SettingsView() {
       </div>
       <div className="settings-section">
         <div className="settings-label">버전</div>
-        <div className="settings-value">1.2.0</div>
+        <div className="settings-value">1.3.0</div>
       </div>
       <div className="settings-section">
         <div className="settings-label">데이터</div>
@@ -41,6 +74,58 @@ export function SettingsView() {
         </div>
         <div className="settings-sub">비워두면 기본 이름을 사용해요.</div>
       </div>
+
+      <div className="settings-section">
+        <div className="settings-label">하루 루틴 미리 설정하기</div>
+        <div className="settings-routine-palette">
+          {ACTIVITIES.map(a => (
+            <button
+              key={a.id}
+              className={`planner-palette-btn${selected === a.id ? ' active' : ''}`}
+              style={{ '--act-color': a.color } as React.CSSProperties}
+              onClick={() => setSelected(a.id)}
+            >
+              {labels[a.id]}
+            </button>
+          ))}
+        </div>
+        <div
+          className="settings-routine-grid"
+          onMouseUp={stopDrag}
+          onMouseLeave={stopDrag}
+        >
+          {HOURS.map(h => (
+            <div key={h} className="planner-hour-row">
+              <span className="planner-hour-label">{h}</span>
+              <div className="planner-block-row">
+                {MINUTES.map(m => {
+                  const key = timeKey(h, m)
+                  const id = defaultPlan[key]
+                  const act = id ? ACTIVITIES.find(a => a.id === id) : undefined
+                  return (
+                    <div
+                      key={m}
+                      className={`planner-block${id ? ' filled default' : ''}`}
+                      style={act ? { backgroundColor: `${act.color}30` } : undefined}
+                      onMouseDown={(e) => handleMouseDown(key, e)}
+                      onMouseEnter={() => handleMouseEnter(key)}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="settings-routine-actions">
+          <button className="settings-routine-reset" onClick={resetDefaultPlan}>
+            기본값으로 되돌리기
+          </button>
+        </div>
+        <div className="settings-sub">
+          매일 플래너에 연하게 미리 표시되는 루틴이에요. 같은 색을 다시 누르면 지워집니다.
+        </div>
+      </div>
+
       <div className="settings-section">
         <div className="settings-label">기록 관리</div>
         <button className="settings-danger-btn" onClick={handleClear}>
