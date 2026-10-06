@@ -11,16 +11,19 @@ function tomorrowStr(): string {
   return `${y}-${m}-${day}`
 }
 
-type AddMode = 'today' | 'scheduled' | 'daily'
+type AddMode = 'today' | 'scheduled' | 'daily' | 'event'
 
 interface AddOptions {
   date?: string
   repeat?: 'daily'
   parentId?: string
+  kind?: 'task' | 'event'
 }
 
 interface Props {
   todayTodos: Todo[]
+  todayEvents: Todo[]
+  upcomingEvents: Todo[]
   overdueTodos: Todo[]
   laterTodos: Todo[]
   scheduledTodos: Todo[]
@@ -32,14 +35,16 @@ interface Props {
   getChildren: (parentId: string) => Todo[]
   onMoveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => void
   onUpdate: (id: string, text: string) => void
+  onSkip: (id: string) => void
 }
 
 type DropTarget = { id: string; position: 'before' | 'after' } | null
 
 export function TodoList({
-  todayTodos, overdueTodos, laterTodos, scheduledTodos,
+  todayTodos, todayEvents, upcomingEvents,
+  overdueTodos, laterTodos, scheduledTodos,
   onToggle, onRemove, onAdd, onMoveToToday, onMoveToDate,
-  getChildren, onMoveTodo, onUpdate,
+  getChildren, onMoveTodo, onUpdate, onSkip,
 }: Props) {
   const [input, setInput] = useState('')
   const [mode, setMode] = useState<AddMode>('today')
@@ -96,6 +101,11 @@ export function TodoList({
   const handleAdd = () => {
     const text = input.trim()
     if (!text) return
+    if (mode === 'event') {
+      onAdd(text, { kind: 'event' })
+      setInput('')
+      return
+    }
     const options: AddOptions | undefined =
       mode === 'scheduled' ? { date: scheduleDate }
         : mode === 'daily' ? { repeat: 'daily' }
@@ -193,22 +203,52 @@ export function TodoList({
 
   const rootLater = laterTodos.filter(t => !t.parentId)
   const rootScheduled = scheduledTodos.filter(t => !t.parentId)
-  const scheduledByDate = rootScheduled.reduce<Record<string, Todo[]>>((acc, t) => {
-    const d = t.date!
-    if (!acc[d]) acc[d] = []
-    acc[d].push(t)
-    return acc
-  }, {})
+  const upcomingByDate = [...rootScheduled, ...upcomingEvents]
+    .reduce<Record<string, Todo[]>>((acc, t) => {
+      const d = t.date!
+      if (!acc[d]) acc[d] = []
+      acc[d].push(t)
+      return acc
+    }, {})
 
   const placeholder =
-    mode === 'scheduled' ? `${scheduleDate}에 할 일`
-      : mode === 'daily' ? '매일 반복할 일 ⏎'
-        : '새 할 일 ⏎'
+    mode === 'event' ? '오늘 일정 ⏎'
+      : mode === 'scheduled' ? `${scheduleDate}에 할 일`
+        : mode === 'daily' ? '매일 반복할 일 ⏎'
+          : '새 할 일 ⏎'
 
   const canHaveChildren = (t: Todo) => t.repeat !== 'daily' && !t.parentId
 
   return (
     <div className="todo-view">
+      {todayEvents.length > 0 && (
+        <div className="todo-events">
+          <div className="todo-events-header">일정</div>
+          <ul className="todo-events-list">
+            {todayEvents.map(ev => (
+              <li key={ev.id} className="todo-event-item">
+                <span className="todo-event-marker" />
+                {editingId === ev.id ? (
+                  <input
+                    className="todo-event-text todo-inline-edit"
+                    value={editText}
+                    onChange={e => setEditText(e.target.value)}
+                    onKeyDown={handleEditKeyDown}
+                    onBlur={commitEdit}
+                    autoFocus
+                  />
+                ) : (
+                  <span className="todo-event-text" onDoubleClick={() => startEdit(ev.id, ev.text)}>
+                    {ev.text}
+                  </span>
+                )}
+                <button className="todo-del-btn" onClick={() => onRemove(ev.id)}>×</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {overdueRoots.length > 0 && (
         <div className="todo-overdue">
           <div className="todo-overdue-header">OVERDUE</div>
@@ -225,6 +265,9 @@ export function TodoList({
                         <span className="todo-overdue-text">{t.text}</span>
                         <button className="todo-move-btn" onClick={() => onMoveToToday(t.id)}>
                           오늘로
+                        </button>
+                        <button className="todo-skip-btn" onClick={() => onSkip(t.id)} title="안 한 상태로 넘기기">
+                          넘기기
                         </button>
                         <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
                       </div>
@@ -371,15 +414,36 @@ export function TodoList({
             <li className="todo-empty">오늘 할 일이 없어요</li>
           )}
 
-          {(rootLater.length > 0 || rootScheduled.length > 0) && (
+          {(rootLater.length > 0 || rootScheduled.length > 0 || upcomingEvents.length > 0) && (
             <li className="todo-later">
               <div className="todo-later-header">다음에</div>
-              {Object.entries(scheduledByDate)
+              {Object.entries(upcomingByDate)
                 .sort(([a], [b]) => a.localeCompare(b))
-                .map(([d, todos]) => (
+                .map(([d, items]) => (
                   <div key={d} className="todo-later-date-group">
                     <div className="todo-later-date-label">{formatShortDate(d)}</div>
-                    {todos.map(t => {
+                    {items.map(t => {
+                      if (t.kind === 'event') {
+                        return (
+                          <div key={t.id} className="todo-later-item">
+                            <span className="todo-event-marker" />
+                            {editingId === t.id ? (
+                              <input
+                                className="todo-later-text todo-inline-edit"
+                                value={editText}
+                                onChange={e => setEditText(e.target.value)}
+                                onKeyDown={handleEditKeyDown}
+                                onBlur={commitEdit}
+                                autoFocus
+                                onClick={e => e.stopPropagation()}
+                              />
+                            ) : (
+                              <span className="todo-later-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
+                            )}
+                            <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
+                          </div>
+                        )
+                      }
                       const children = getChildren(t.id)
                       return (
                         <div key={t.id}>
@@ -554,6 +618,13 @@ export function TodoList({
           title="매일 반복 할 일로 저장"
         >
           매일
+        </button>
+        <button
+          className={`todo-mode-toggle${mode === 'event' ? ' active' : ''}`}
+          onClick={() => setMode(m => m === 'event' ? 'today' : 'event')}
+          title="오늘 일정으로 저장 (다른 날짜는 바탕화면 달력에서)"
+        >
+          일정
         </button>
         <input
           ref={inputRef}

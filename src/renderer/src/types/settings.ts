@@ -10,6 +10,9 @@ export interface Settings {
   periods: Period[]
   activityLabels?: Partial<Record<ActivityType, string>>
   defaultPlan?: Record<string, ActivityType>
+  deskcal?: {
+    enabled: boolean
+  }
 }
 
 export const DEFAULT_SETTINGS: Settings = {

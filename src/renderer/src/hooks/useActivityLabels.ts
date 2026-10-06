@@ -66,12 +66,12 @@ export function useActivityLabels() {
     scheduleSave()
   }
 
-  const resetDefaultPlan = () => {
-    const next: Settings = { ...settingsRef.current, defaultPlan: { ...DEFAULT_PLAN } }
+  const clearDefaultPlan = () => {
+    const next: Settings = { ...settingsRef.current, defaultPlan: {} }
     settingsRef.current = next
     setSettings(next)
     scheduleSave()
   }
 
-  return { labels, overrides, setLabel, defaultPlan, setDefaultPlanBlock, resetDefaultPlan }
+  return { labels, overrides, setLabel, defaultPlan, setDefaultPlanBlock, clearDefaultPlan }
 }

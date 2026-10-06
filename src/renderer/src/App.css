@@ -643,6 +643,27 @@
   color: #8a3a1e;
 }
 
+.todo-skip-btn {
+  font-size: 12px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  color: #999;
+  cursor: pointer;
+  padding: 0 3px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.todo-overdue-item:hover .todo-skip-btn {
+  opacity: 1;
+}
+
+.todo-skip-btn:hover {
+  color: #666;
+}
+
 .todo-today {
   flex: 1;
   display: flex;
@@ -1915,6 +1936,115 @@
 
 .settings-danger-btn:active {
   background: #f8d7d7;
+}
+
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.settings-toggle-row input[type='checkbox'] {
+  margin: 0;
+  cursor: pointer;
+  accent-color: #555;
+}
+
+.settings-toggle-row .settings-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+}
+
+/* ---------- events (일정) ---------- */
+.todo-events {
+  padding: 6px 10px 4px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.todo-events-header {
+  font-size: 10px;
+  font-weight: 700;
+  color: #999;
+  letter-spacing: 0.1em;
+  padding: 4px 4px 4px;
+}
+
+.todo-events-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.todo-event-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  font-size: 13px;
+}
+
+.todo-event-time {
+  font-size: 11px;
+  font-weight: 600;
+  color: #c0392b;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-event-marker {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c0392b;
+  flex-shrink: 0;
+}
+
+.todo-event-text {
+  flex: 1;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-event-later {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 6px 10px;
+}
+
+.todo-event-later .todo-event-time {
+  background: transparent;
+  padding: 0;
+  color: #c0392b;
+}
+
+.todo-event-later .todo-later-text {
+  color: #444;
+  font-size: 13px;
+}
+
+.todo-event-chip {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  border: 1px solid #e5e5e5;
+  background: #fafafa;
+  color: #666;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-event-chip:hover {
+  background: #f0f0f0;
 }
 
 .settings-tag-list {

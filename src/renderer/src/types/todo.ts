@@ -11,7 +11,9 @@ export interface Todo {
   repeat?: 'daily'
   completedDates?: string[]
   stopped?: boolean
+  skipped?: boolean
   parentId?: string
+  kind?: 'task' | 'event'
 }
 
 export interface InboxItem {
@@ -47,6 +49,11 @@ declare global {
       onUpdateDownloaded: (cb: () => void) => void
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
+      deskcalIsOpen: () => Promise<boolean>
+      deskcalOpen: () => Promise<boolean>
+      deskcalClose: () => Promise<boolean>
+      deskcalToggle: () => Promise<boolean>
+      onDataChanged: (cb: (key: 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'planner' | 'all') => void) => () => void
     }
   }
 }

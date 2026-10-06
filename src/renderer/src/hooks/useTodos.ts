@@ -7,6 +7,7 @@ interface AddOptions {
   date?: string
   repeat?: 'daily'
   parentId?: string
+  kind?: 'task' | 'event'
 }
 
 export function useTodos() {
@@ -14,6 +15,10 @@ export function useTodos() {
 
   useEffect(() => {
     window.api.loadTodos().then(setAllTodos)
+    const off = window.api.onDataChanged((key) => {
+      if (key === 'todos' || key === 'all') window.api.loadTodos().then(setAllTodos)
+    })
+    return () => { off?.() }
   }, [])
 
   const save = (next: Todo[]) => {
@@ -22,24 +27,31 @@ export function useTodos() {
   }
 
   const today = todayStr()
+  const isTask = (t: Todo) => t.kind !== 'event'
 
   const todayTodos: Todo[] = [
     ...allTodos
-      .filter(t => t.repeat === 'daily' && !t.stopped)
+      .filter(t => isTask(t) && t.repeat === 'daily' && !t.stopped)
       .map(t => ({ ...t, done: t.completedDates?.includes(today) ?? false })),
-    ...allTodos.filter(t => !t.repeat && t.date === today),
+    ...allTodos.filter(t => isTask(t) && !t.repeat && t.date === today),
   ]
+  const todayEvents: Todo[] = allTodos.filter(t => t.kind === 'event' && t.date === today)
   const parentIdsWithChildren = new Set(allTodos.map(t => t.parentId).filter((id): id is string => !!id))
   const overdueTodos = allTodos.filter(t =>
-    !t.repeat && !!t.date && t.date < today && !t.done && !parentIdsWithChildren.has(t.id)
+    isTask(t) && !t.repeat && !!t.date && t.date < today && !t.done && !t.skipped && !parentIdsWithChildren.has(t.id)
   )
-  const laterTodos = allTodos.filter(t => !t.repeat && !t.date && !t.done)
-  const scheduledTodos = allTodos.filter(t => !t.repeat && !!t.date && t.date > today && !t.done)
-  const archiveTodos = allTodos.filter(t => !t.repeat && !!t.date && t.date < today)
+  const laterTodos = allTodos.filter(t => isTask(t) && !t.repeat && !t.date && !t.done)
+  const scheduledTodos = allTodos.filter(t => isTask(t) && !t.repeat && !!t.date && t.date > today && !t.done)
+  const archiveTodos = allTodos.filter(t => isTask(t) && !t.repeat && !!t.date && t.date < today)
+  const upcomingEvents: Todo[] = allTodos
+    .filter(t => t.kind === 'event' && !!t.date && t.date > today)
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
 
   return {
     allTodos,
     todayTodos,
+    todayEvents,
+    upcomingEvents,
     overdueTodos,
     laterTodos,
     scheduledTodos,
@@ -49,6 +61,15 @@ export function useTodos() {
         id: crypto.randomUUID(),
         text,
         done: false,
+      }
+      if (options?.kind === 'event') {
+        const newEvent: Todo = {
+          ...base,
+          kind: 'event',
+          date: options.date ?? today,
+        }
+        save([...allTodos, newEvent])
+        return
       }
       if (options?.parentId) {
         const parent = allTodos.find(t => t.id === options.parentId)
@@ -113,6 +134,11 @@ export function useTodos() {
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
       const ids = new Set([id, ...childIds])
       save(allTodos.map(t => ids.has(t.id) ? { ...t, date: undefined } : t))
+    },
+    skipTodo: (id: string) => {
+      const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
+      const ids = new Set([id, ...childIds])
+      save(allTodos.map(t => ids.has(t.id) ? { ...t, skipped: true } : t))
     },
     getChildren: (parentId: string) => allTodos.filter(t => t.parentId === parentId),
     moveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => {

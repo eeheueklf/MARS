@@ -8,7 +8,6 @@ import { useWindowMode } from './hooks/useWindowMode'
 import { useNotes } from './hooks/useNotes'
 import { useJournal } from './hooks/useJournal'
 import { usePlanner } from './hooks/usePlanner'
-import { usePlannerAlarm } from './hooks/usePlannerAlarm'
 import { MemoView } from './components/MemoView'
 import { TodoList } from './components/TodoList'
 import { JournalView } from './components/JournalView'
@@ -18,15 +17,15 @@ import { PlannerView } from './components/PlannerView'
 
 export default function App() {
   const {
-    allTodos, todayTodos, overdueTodos, laterTodos, scheduledTodos,
+    allTodos, todayTodos, todayEvents, upcomingEvents,
+    overdueTodos, laterTodos, scheduledTodos,
     addTodo, toggleTodo, removeTodo, moveToToday, moveToDate,
-    getChildren, moveTodo, updateTodo,
+    getChildren, moveTodo, updateTodo, skipTodo,
   } = useTodos()
   const { mode, switchMode } = useWindowMode()
   const { notes, addNote, removeNote, togglePin, archiveNote } = useNotes()
   const { journals, saveJournal } = useJournal()
   const { data: plannerData } = usePlanner()
-  usePlannerAlarm()
   const [tab, setTab] = useState<Tab>('history')
   const [updateState, setUpdateState] = useState<'idle' | 'available' | 'downloaded'>('idle')
 
@@ -113,6 +112,8 @@ export default function App() {
         {tab === 'todo' && (
           <TodoList
             todayTodos={todayTodos}
+            todayEvents={todayEvents}
+            upcomingEvents={upcomingEvents}
             overdueTodos={overdueTodos}
             laterTodos={laterTodos}
             scheduledTodos={scheduledTodos}
@@ -124,6 +125,7 @@ export default function App() {
             getChildren={getChildren}
             onMoveTodo={moveTodo}
             onUpdate={updateTodo}
+            onSkip={skipTodo}
           />
         )}
         {tab === 'journal' && (

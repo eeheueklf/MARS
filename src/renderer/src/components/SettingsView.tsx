@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ACTIVITIES, ActivityType } from '../types/planner'
 import { useActivityLabels } from '../hooks/useActivityLabels'
+import { useDeskcal } from '../hooks/useDeskcal'
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 7) // 7~22
 const MINUTES = [0, 10, 20, 30, 40, 50]
@@ -12,8 +13,9 @@ function timeKey(h: number, m: number) {
 export function SettingsView() {
   const {
     overrides, setLabel,
-    labels, defaultPlan, setDefaultPlanBlock, resetDefaultPlan,
+    labels, defaultPlan, setDefaultPlanBlock, clearDefaultPlan,
   } = useActivityLabels()
+  const { enabled: deskcalEnabled, toggle: toggleDeskcal } = useDeskcal()
   const [selected, setSelected] = useState<ActivityType>('study')
   const isDragging = useRef(false)
   const dragFill = useRef<ActivityType | null>(null)
@@ -49,11 +51,24 @@ export function SettingsView() {
       </div>
       <div className="settings-section">
         <div className="settings-label">버전</div>
-        <div className="settings-value">1.3.0</div>
+        <div className="settings-value">1.4.0</div>
       </div>
       <div className="settings-section">
         <div className="settings-label">데이터</div>
         <div className="settings-value">로컬 저장</div>
+      </div>
+      <div className="settings-section">
+        <label className="settings-toggle-row">
+          <input
+            type="checkbox"
+            checked={deskcalEnabled}
+            onChange={(e) => toggleDeskcal(e.target.checked)}
+          />
+          <span className="settings-label">바탕화면 달력 표시</span>
+        </label>
+        <div className="settings-sub">
+          바탕화면에 큰 달력을 깔아놔요. 다른 창에 자연스럽게 가려집니다.
+        </div>
       </div>
       <div className="settings-section">
         <div className="settings-label">플래너 태그 이름</div>
@@ -117,8 +132,8 @@ export function SettingsView() {
           ))}
         </div>
         <div className="settings-routine-actions">
-          <button className="settings-routine-reset" onClick={resetDefaultPlan}>
-            기본값으로 되돌리기
+          <button className="settings-routine-reset" onClick={clearDefaultPlan}>
+            초기화
           </button>
         </div>
         <div className="settings-sub">
