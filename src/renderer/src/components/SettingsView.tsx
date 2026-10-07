@@ -51,7 +51,7 @@ export function SettingsView() {
       </div>
       <div className="settings-section">
         <div className="settings-label">버전</div>
-        <div className="settings-value">1.4.0</div>
+        <div className="settings-value">1.5.0</div>
       </div>
       <div className="settings-section">
         <div className="settings-label">데이터</div>
