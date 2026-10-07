@@ -10,6 +10,19 @@ import { createDeskCalWindow } from './deskCalWindow'
 // productName("MARS")과 무관하게 Electron 캐시/세션도 mars-widget 아래로 통일
 app.setPath('userData', join(app.getPath('appData'), 'mars-widget'))
 
+// 두 번째 인스턴스 실행 시 종료하고 기존 창에 포커스
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    const win = getMainWin()
+    if (win) {
+      if (win.isMinimized()) win.restore()
+      win.focus()
+    }
+  })
+}
+
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.mars-widget')
 
