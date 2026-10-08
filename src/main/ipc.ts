@@ -1,4 +1,5 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import http from 'http'
 import { storage } from './storage'
 import { setBadgeMode, setFullMode } from './window'
 import { createDeskCalWindow, destroyDeskCalWindow, isDeskCalOpen } from './deskCalWindow'
@@ -25,6 +26,8 @@ export function registerStorageIpc(): void {
     ['journals:save', (data) => storage.saveJournals(data),   'journals'],
     ['planner:load',  () => storage.loadPlanner(),            null],
     ['planner:save',  (data) => storage.savePlanner(data),    'planner'],
+    ['wiki:load',     () => storage.loadWiki(),               null],
+    ['wiki:save',     (data) => storage.saveWiki(data),       'wiki'],
   ]
   for (const [channel, fn, changeKey] of handlers) {
     ipcMain.handle(channel, (event, data) => {
@@ -69,6 +72,44 @@ export function registerDeskCalIpc(): void {
   })
 }
 
+export function registerAuthIpc(): void {
+  ipcMain.handle('auth:open-external', (_, url: string) => shell.openExternal(url))
+
+  ipcMain.handle('auth:start-google-server', async (event) => {
+    return new Promise<number>((resolve, reject) => {
+      const server = http.createServer((req, res) => {
+        const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+        const code = url.searchParams.get('code')
+        const error = url.searchParams.get('error')
+        const state = url.searchParams.get('state') ?? ''
+
+        // 리다이렉트 외의 요청(favicon 등)은 서버를 닫지 않고 무시
+        if (!code && !error) {
+          res.writeHead(204)
+          res.end()
+          return
+        }
+
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+        res.end('<html><body style="font-family:sans-serif;padding:40px"><h2>로그인 완료!</h2><p>이 탭을 닫고 앱으로 돌아오세요.</p></body></html>')
+
+        server.close()
+        if (code) {
+          BrowserWindow.fromWebContents(event.sender)?.webContents.send('auth:callback', { code, state })
+        }
+      })
+
+      const timeout = setTimeout(() => { server.close(); reject(new Error('timeout')) }, 5 * 60 * 1000)
+      server.on('close', () => clearTimeout(timeout))
+      server.on('error', reject)
+
+      server.listen(0, '127.0.0.1', () => {
+        resolve((server.address() as { port: number }).port)
+      })
+    })
+  })
+}
+
 export function registerDataIpc(): void {
   ipcMain.handle('data:clear-all', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender) ?? undefined
@@ -84,7 +125,6 @@ export function registerDataIpc(): void {
     if (response !== 1) return false
     storage.clearAllRecords()
     broadcast('data:changed', 'all', event.sender.id)
-    win?.webContents.reload()
     return true
   })
 }

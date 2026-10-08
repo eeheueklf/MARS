@@ -3,7 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initStorage, storage } from './storage'
 import { createWindow, getMainWin } from './window'
-import { registerStorageIpc, registerWindowIpc, registerDataIpc, registerDeskCalIpc } from './ipc'
+import { registerStorageIpc, registerWindowIpc, registerDataIpc, registerDeskCalIpc, registerAuthIpc } from './ipc'
 import { setupAutoUpdater, registerUpdateIpc } from './updater'
 import { createDeskCalWindow } from './deskCalWindow'
 
@@ -36,6 +36,7 @@ app.whenReady().then(() => {
   registerDataIpc()
   registerDeskCalIpc()
   registerUpdateIpc()
+  registerAuthIpc()
 
   createWindow()
 

@@ -3,13 +3,6 @@ import { Journal } from '../types/journal'
 import { Todo } from '../types/todo'
 import { todayStr, formatShortDate } from '../utils/date'
 
-const MOODS = [
-  { key: 'great', label: '😄' },
-  { key: 'good',  label: '🙂' },
-  { key: 'okay',  label: '😐' },
-  { key: 'bad',   label: '😕' },
-] as const
-
 interface Props {
   journals: Journal[]
   allTodos: Todo[]
@@ -19,7 +12,6 @@ interface Props {
 export function JournalView({ journals, allTodos, onSave }: Props) {
   const viewDate = todayStr()
   const [content, setContent] = useState('')
-  const [mood, setMood] = useState<Journal['mood']>(undefined)
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | ''>('')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const journalIdRef = useRef<string>(crypto.randomUUID())
@@ -28,13 +20,12 @@ export function JournalView({ journals, allTodos, onSave }: Props) {
 
   useEffect(() => {
     setContent(journal?.content ?? '')
-    setMood(journal?.mood)
     if (journal) journalIdRef.current = journal.id
     else journalIdRef.current = crypto.randomUUID()
     setSaveStatus('')
   }, [viewDate, journals.length])
 
-  const triggerSave = (newContent: string, newMood: Journal['mood']) => {
+  const triggerSave = (newContent: string) => {
     setSaveStatus('saving')
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(() => {
@@ -43,7 +34,6 @@ export function JournalView({ journals, allTodos, onSave }: Props) {
         id: journalIdRef.current,
         date: viewDate,
         content: newContent,
-        mood: newMood,
         createdAt: journal?.createdAt ?? now,
         updatedAt: now,
       })
@@ -53,13 +43,7 @@ export function JournalView({ journals, allTodos, onSave }: Props) {
 
   const handleContentChange = (val: string) => {
     setContent(val)
-    triggerSave(val, mood)
-  }
-
-  const handleMoodChange = (m: Journal['mood']) => {
-    const next = mood === m ? undefined : m
-    setMood(next)
-    triggerSave(content, next)
+    triggerSave(val)
   }
 
   const completedTodos = allTodos.filter(t => t.date === viewDate && t.done)
@@ -94,22 +78,6 @@ export function JournalView({ journals, allTodos, onSave }: Props) {
         onChange={e => handleContentChange(e.target.value)}
         placeholder={isToday ? '오늘 하루는 어땠나요?' : '이 날의 기록...'}
       />
-
-      <div className="journal-mood">
-        <span className="journal-mood-label">기분</span>
-        <div className="journal-mood-btns">
-          {MOODS.map(m => (
-            <button
-              key={m.key}
-              className={`journal-mood-btn${mood === m.key ? ' active' : ''}`}
-              onClick={() => handleMoodChange(m.key)}
-              title={m.key}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   )
 }

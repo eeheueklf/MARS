@@ -14,6 +14,7 @@ import { JournalView } from './components/JournalView'
 import { HistoryView } from './components/HistoryView'
 import { SettingsView } from './components/SettingsView'
 import { PlannerView } from './components/PlannerView'
+import { WikiView } from './components/WikiView'
 
 export default function App() {
   const {
@@ -27,6 +28,7 @@ export default function App() {
   const { journals, saveJournal } = useJournal()
   const { data: plannerData } = usePlanner()
   const [tab, setTab] = useState<Tab>('history')
+  const [memoTab, setMemoTab] = useState<'memo' | 'note'>('memo')
   const [updateState, setUpdateState] = useState<'idle' | 'available' | 'downloaded'>('idle')
 
   useEffect(() => {
@@ -101,13 +103,23 @@ export default function App() {
           />
         )}
         {tab === 'memo' && (
-          <MemoView
-            notes={notes}
-            onAdd={handleAddMemo}
-            onRemove={removeNote}
-            onTogglePin={togglePin}
-            onToTodo={handleMemoToTodo}
-          />
+          <div className="subtab-view">
+            <div className="subtabs">
+              <button className={`subtab ${memoTab === 'memo' ? 'active' : ''}`} onClick={() => setMemoTab('memo')}>메모</button>
+              <button className={`subtab ${memoTab === 'note' ? 'active' : ''}`} onClick={() => setMemoTab('note')}>노트</button>
+            </div>
+            {memoTab === 'memo' ? (
+              <MemoView
+                notes={notes}
+                onAdd={handleAddMemo}
+                onRemove={removeNote}
+                onTogglePin={togglePin}
+                onToTodo={handleMemoToTodo}
+              />
+            ) : (
+              <WikiView />
+            )}
+          </div>
         )}
         {tab === 'todo' && (
           <TodoList

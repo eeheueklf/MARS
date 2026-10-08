@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActivityType, ACTIVITIES, DEFAULT_PLAN } from '../types/planner'
+import { ActivityType, ACTIVITIES } from '../types/planner'
 import { Settings, DEFAULT_SETTINGS } from '../types/settings'
 
 type LabelMap = Record<ActivityType, string>
@@ -33,7 +33,6 @@ export function useActivityLabels() {
 
   const labels = resolveLabels(settings.activityLabels)
   const overrides = settings.activityLabels ?? {}
-  const defaultPlan = settings.defaultPlan ?? DEFAULT_PLAN
 
   const scheduleSave = () => {
     if (saveTimer.current) clearTimeout(saveTimer.current)
@@ -55,23 +54,5 @@ export function useActivityLabels() {
     scheduleSave()
   }
 
-  const setDefaultPlanBlock = (time: string, activity: ActivityType | null) => {
-    const current = settingsRef.current.defaultPlan ?? { ...DEFAULT_PLAN }
-    const nextPlan = { ...current }
-    if (activity === null) delete nextPlan[time]
-    else nextPlan[time] = activity
-    const next: Settings = { ...settingsRef.current, defaultPlan: nextPlan }
-    settingsRef.current = next
-    setSettings(next)
-    scheduleSave()
-  }
-
-  const clearDefaultPlan = () => {
-    const next: Settings = { ...settingsRef.current, defaultPlan: {} }
-    settingsRef.current = next
-    setSettings(next)
-    scheduleSave()
-  }
-
-  return { labels, overrides, setLabel, defaultPlan, setDefaultPlanBlock, clearDefaultPlan }
+  return { labels, overrides, setLabel }
 }

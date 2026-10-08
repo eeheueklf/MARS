@@ -97,8 +97,11 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
   const dayNotes = selectedDate
     ? notes.filter(n => !n.archived && n.createdAt.slice(0, 10) === selectedDate)
     : []
+  const dayEvents: Todo[] = selectedDate
+    ? allTodos.filter(t => t.kind === 'event' && t.date === selectedDate)
+    : []
   const dayTodos: Todo[] = selectedDate ? [
-    ...allTodos.filter(t => !t.repeat && t.date === selectedDate),
+    ...allTodos.filter(t => t.kind !== 'event' && !t.repeat && t.date === selectedDate),
     ...allTodos
       .filter(t => t.repeat === 'daily' && t.completedDates?.includes(selectedDate))
       .map(t => ({ ...t, done: true })),
@@ -139,7 +142,7 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
               ))}
               {matchedTodos.map(t => (
                 <div key={t.id} className="history-result-item">
-                  <span className="history-result-type">할 일</span>
+                  <span className="history-result-type">{t.kind === 'event' ? '일정' : '할 일'}</span>
                   <span className="history-result-date">{t.date ? formatShortDate(t.date) : ''}</span>
                   <div className={`history-result-text${t.done ? ' done' : ''}`}>{t.text}</div>
                 </div>
@@ -266,6 +269,20 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
                 </div>
               )}
 
+              {dayEvents.length > 0 && (
+                <div className="history-detail-section">
+                  <div className="history-detail-section-title">일정</div>
+                  <ul className="history-detail-todos">
+                    {dayEvents.map(ev => (
+                      <li key={ev.id}>
+                        <span className="todo-event-marker" />
+                        <span>{ev.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {dayTodos.length > 0 && (
                 <div className="history-detail-section">
                   <div className="history-detail-section-title">할 일</div>
@@ -304,7 +321,7 @@ export function HistoryView({ notes, allTodos, journals, plannerData }: Props) {
                 </div>
               )}
 
-              {dayNotes.length === 0 && dayTodos.length === 0 && !dayJournal && dayActivityStats.length === 0 && (
+              {dayNotes.length === 0 && dayEvents.length === 0 && dayTodos.length === 0 && !dayJournal && dayActivityStats.length === 0 && (
                 <div className="history-empty">이 날의 기록이 없어요</div>
               )}
             </div>

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Todo } from '../types/todo'
 import { todayStr } from '../utils/date'
+import { pushData, pullData, mergeById } from '../lib/firestoreSync'
+import { auth } from '../lib/firebase'
 
 interface AddOptions {
   later?: boolean
@@ -14,7 +16,11 @@ export function useTodos() {
   const [allTodos, setAllTodos] = useState<Todo[]>([])
 
   useEffect(() => {
-    window.api.loadTodos().then(setAllTodos)
+    window.api.loadTodos().then(async (local) => {
+      const data = await pullData('todos', local as Todo[], mergeById)
+      setAllTodos(data)
+      if (auth.currentUser) window.api.saveTodos(data)
+    })
     const off = window.api.onDataChanged((key) => {
       if (key === 'todos' || key === 'all') window.api.loadTodos().then(setAllTodos)
     })
@@ -24,6 +30,7 @@ export function useTodos() {
   const save = (next: Todo[]) => {
     setAllTodos(next)
     window.api.saveTodos(next)
+    pushData('todos', next)
   }
 
   const today = todayStr()

@@ -1,17 +1,24 @@
 import { useState, useEffect } from 'react'
 import { Journal } from '../types/journal'
 import { todayStr } from '../utils/date'
+import { pushData, pullData, mergeById } from '../lib/firestoreSync'
+import { auth } from '../lib/firebase'
 
 export function useJournal() {
   const [journals, setJournals] = useState<Journal[]>([])
 
   useEffect(() => {
-    window.api.loadJournals().then(setJournals)
+    window.api.loadJournals().then(async (local) => {
+      const data = await pullData('journals', local as Journal[], mergeById)
+      setJournals(data)
+      if (auth.currentUser) window.api.saveJournals(data)
+    })
   }, [])
 
   const save = (next: Journal[]) => {
     setJournals(next)
     window.api.saveJournals(next)
+    pushData('journals', next)
   }
 
   const todayJournal = journals.find(j => j.date === todayStr()) ?? null

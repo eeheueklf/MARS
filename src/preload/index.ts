@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-type DataKey = 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'planner' | 'all'
+type DataKey = 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'planner' | 'wiki' | 'all'
 
 contextBridge.exposeInMainWorld('api', {
   loadTodos:     () => ipcRenderer.invoke('todos:load'),
@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('api', {
   saveJournals:  (data: unknown[]) => ipcRenderer.invoke('journals:save', data),
   loadPlanner:   () => ipcRenderer.invoke('planner:load'),
   savePlanner:   (data: unknown) => ipcRenderer.invoke('planner:save', data),
+  loadWiki:      () => ipcRenderer.invoke('wiki:load'),
+  saveWiki:      (data: unknown[]) => ipcRenderer.invoke('wiki:save', data),
   onUpdateAvailable: (cb: () => void) => ipcRenderer.on('update:available', cb),
   onUpdateDownloaded: (cb: () => void) => ipcRenderer.on('update:downloaded', cb),
   installUpdate: () => ipcRenderer.invoke('update:install'),
@@ -29,5 +31,12 @@ contextBridge.exposeInMainWorld('api', {
     const handler = (_: unknown, key: DataKey) => cb(key)
     ipcRenderer.on('data:changed', handler)
     return () => ipcRenderer.removeListener('data:changed', handler)
+  },
+  openExternalUrl: (url: string) => ipcRenderer.invoke('auth:open-external', url),
+  startGoogleAuthServer: (): Promise<number> => ipcRenderer.invoke('auth:start-google-server'),
+  onAuthCallback: (cb: (payload: { code: string; state: string }) => void) => {
+    const handler = (_: unknown, payload: { code: string; state: string }) => cb(payload)
+    ipcRenderer.on('auth:callback', handler)
+    return () => ipcRenderer.removeListener('auth:callback', handler)
   },
 })

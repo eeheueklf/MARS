@@ -29,7 +29,7 @@ export function PlannerView() {
   const today = todayStr()
   const [viewDate, setViewDate] = useState<string>(today)
   const { dayBlocks, setBlock, setMemo } = usePlanner(viewDate)
-  const { labels, defaultPlan } = useActivityLabels()
+  const { labels } = useActivityLabels()
   const [selected, setSelected] = useState<ActivityType>('study')
   const isDragging = useRef(false)
   const dragFill = useRef<ActivityType | null>(null)
@@ -127,18 +127,12 @@ export function PlannerView() {
               {MINUTES.map(m => {
                 const key = timeKey(h, m)
                 const actId = dayBlocks.actual[key]
-                const defaultId = defaultPlan[key]
-                const displayId = actId ?? defaultId
-                const isDefault = !actId && !!defaultId
-                const act = displayId ? ACTIVITIES.find(a => a.id === displayId) : undefined
+                const act = actId ? ACTIVITIES.find(a => a.id === actId) : undefined
                 return (
                   <div
                     key={m}
-                    className={`planner-block${displayId ? ' filled' : ''}${isDefault ? ' default' : ''}`}
-                    style={act ? (isDefault
-                      ? { backgroundColor: `${act.color}30` }
-                      : { backgroundColor: act.color }
-                    ) : undefined}
+                    className={`planner-block${actId ? ' filled' : ''}`}
+                    style={act ? { backgroundColor: act.color } : undefined}
                     onMouseDown={(e) => handleMouseDown(key, e)}
                     onMouseEnter={() => handleMouseEnter(key)}
                   />

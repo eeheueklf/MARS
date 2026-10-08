@@ -14,6 +14,7 @@ const paths = {
   inbox:       join(dataDir, 'inbox.json'),
   journals:    join(dataDir, 'journals.json'),
   planner:     join(dataDir, 'planner.json'),
+  wiki:        join(dataDir, 'wiki.json'),
   windowState: join(dataDir, 'window-state.json'),
 }
 
@@ -58,6 +59,7 @@ const settingsStore = defineJsonStore<unknown>(paths.settings, null)
 const inboxStore    = defineJsonStore<unknown[]>(paths.inbox, [])
 const journalsStore = defineJsonStore<unknown[]>(paths.journals, [])
 const plannerStore  = defineJsonStore<unknown>(paths.planner, {})
+const wikiStore     = defineJsonStore<unknown[]>(paths.wiki, [])
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
 
 export const storage = {
@@ -73,6 +75,8 @@ export const storage = {
   saveJournals: (data: unknown[]) => journalsStore.save(data),
   loadPlanner:  () => plannerStore.load(),
   savePlanner:  (data: unknown) => plannerStore.save(data),
+  loadWiki:     () => wikiStore.load(),
+  saveWiki:     (data: unknown[]) => wikiStore.save(data),
   loadWindowState: () => windowStore.load(),
   saveWindowState: (data: WindowState) => windowStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
@@ -84,5 +88,6 @@ export const storage = {
     writeJson(paths.inbox, [])
     writeJson(paths.journals, [])
     writeJson(paths.planner, {})
+    writeJson(paths.wiki, [])
   },
 }

@@ -1,6 +1,7 @@
 import { Note } from './note'
 import { Journal } from './journal'
 import { Period } from './settings'
+import { WikiNode } from './wiki'
 
 export interface Todo {
   id: string
@@ -24,7 +25,7 @@ export interface InboxItem {
 
 export type Tab =
   | 'today' | 'memo' | 'todo' | 'journal' | 'history' | 'settings'
-  | 'dashboard' | 'notes' | 'next' | 'archive' | 'schedule' | 'inbox' | 'planner'
+  | 'dashboard' | 'notes' | 'next' | 'archive' | 'schedule' | 'inbox' | 'planner' | 'wiki'
 
 export type Mode = 'badge' | 'full'
 
@@ -45,6 +46,8 @@ declare global {
       saveInbox: (items: InboxItem[]) => Promise<void>
       loadPlanner: () => Promise<unknown>
       savePlanner: (data: unknown) => Promise<void>
+      loadWiki: () => Promise<WikiNode[]>
+      saveWiki: (nodes: WikiNode[]) => Promise<void>
       onUpdateAvailable: (cb: () => void) => void
       onUpdateDownloaded: (cb: () => void) => void
       installUpdate: () => Promise<void>
@@ -53,7 +56,7 @@ declare global {
       deskcalOpen: () => Promise<boolean>
       deskcalClose: () => Promise<boolean>
       deskcalToggle: () => Promise<boolean>
-      onDataChanged: (cb: (key: 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'planner' | 'all') => void) => () => void
+      onDataChanged: (cb: (key: 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'planner' | 'wiki' | 'all') => void) => () => void
     }
   }
 }

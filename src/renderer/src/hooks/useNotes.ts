@@ -1,16 +1,23 @@
 import { useState, useEffect } from 'react'
 import { Note } from '../types/note'
+import { pushData, pullData, mergeById } from '../lib/firestoreSync'
+import { auth } from '../lib/firebase'
 
 export function useNotes() {
   const [notes, setNotes] = useState<Note[]>([])
 
   useEffect(() => {
-    window.api.loadNotes().then(setNotes)
+    window.api.loadNotes().then(async (local) => {
+      const data = await pullData('notes', local as Note[], mergeById)
+      setNotes(data)
+      if (auth.currentUser) window.api.saveNotes(data)
+    })
   }, [])
 
   const save = (next: Note[]) => {
     setNotes(next)
     window.api.saveNotes(next)
+    pushData('notes', next)
   }
 
   return {
