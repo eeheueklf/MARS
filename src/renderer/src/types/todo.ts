@@ -8,6 +8,7 @@ export interface Todo {
   text: string
   done: boolean
   date?: string
+  week?: string  // 주간 할 일: 그 주 일요일 'YYYY-MM-DD' (date 와 함께 쓰지 않음)
   period?: Period
   repeat?: 'daily'
   completedDates?: string[]
@@ -15,6 +16,17 @@ export interface Todo {
   skipped?: boolean
   parentId?: string
   kind?: 'task' | 'event'
+}
+
+// date / week 전환 — 값을 undefined 로 두지 않고 키를 지운다 (Firestore 는 undefined 필드를 거부)
+export function withDate(t: Todo, date: string): Todo {
+  const { week: _week, ...rest } = t
+  return { ...rest, date }
+}
+
+export function withWeek(t: Todo, week: string): Todo {
+  const { date: _date, ...rest } = t
+  return { ...rest, week }
 }
 
 export interface InboxItem {

@@ -69,6 +69,40 @@ export function formatShortDate(dateStr: string): string {
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`
 }
 
+// 주간 할 일의 키 — 그 주 일요일 'YYYY-MM-DD'
+export function weekStartStr(dateStr: string): string {
+  const d = new Date(dateStr + 'T00:00:00')
+  d.setDate(d.getDate() - d.getDay())
+  return localDateStr(d)
+}
+
+export function thisWeekStr(): string {
+  return weekStartStr(todayStr())
+}
+
+export function addWeeks(week: string, n: number): string {
+  const d = new Date(week + 'T00:00:00')
+  d.setDate(d.getDate() + n * 7)
+  return localDateStr(d)
+}
+
+// '10/4 – 10/10'
+export function formatWeekRange(week: string): string {
+  const s = new Date(week + 'T00:00:00')
+  const e = new Date(s)
+  e.setDate(e.getDate() + 6)
+  return `${s.getMonth() + 1}/${s.getDate()} – ${e.getMonth() + 1}/${e.getDate()}`
+}
+
+// 이번 주 / 다음 주 / 지난주, 그 외는 null
+export function relativeWeekName(week: string): string | null {
+  const cur = thisWeekStr()
+  if (week === cur) return '이번 주'
+  if (week === addWeeks(cur, 1)) return '다음 주'
+  if (week === addWeeks(cur, -1)) return '지난주'
+  return null
+}
+
 export function formatMonthLabel(year: number, month: number): string {
   return `${year}년 ${month + 1}월`
 }

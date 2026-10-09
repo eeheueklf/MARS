@@ -19,8 +19,9 @@ import { WikiView } from './components/WikiView'
 export default function App() {
   const {
     allTodos, todayTodos, todayEvents, upcomingEvents,
-    overdueTodos, laterTodos, scheduledTodos,
-    addTodo, toggleTodo, removeTodo, moveToToday, moveToDate,
+    overdueTodos, scheduledTodos,
+    weekTodos, pastWeekTodos, upcomingWeekTodos,
+    addTodo, toggleTodo, removeTodo, moveToToday, moveToDate, moveToWeek,
     getChildren, moveTodo, updateTodo, skipTodo,
   } = useTodos()
   const { mode, switchMode } = useWindowMode()
@@ -127,13 +128,16 @@ export default function App() {
             todayEvents={todayEvents}
             upcomingEvents={upcomingEvents}
             overdueTodos={overdueTodos}
-            laterTodos={laterTodos}
             scheduledTodos={scheduledTodos}
+            weekTodos={weekTodos}
+            pastWeekTodos={pastWeekTodos}
+            upcomingWeekTodos={upcomingWeekTodos}
             onToggle={toggleTodo}
             onRemove={removeTodo}
             onAdd={addTodo}
             onMoveToToday={moveToToday}
             onMoveToDate={moveToDate}
+            onMoveToWeek={moveToWeek}
             getChildren={getChildren}
             onMoveTodo={moveTodo}
             onUpdate={updateTodo}

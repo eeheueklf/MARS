@@ -10,7 +10,6 @@ html, body, #root {
   overflow: hidden;
   background: transparent;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
-  color: #e8e8ec;
   user-select: none;
   -webkit-user-select: none;
   -webkit-app-region: no-drag;
@@ -23,7 +22,34 @@ html, body, #root {
   height: 100%;
   padding: 24px 36px 28px;
   gap: 14px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  color: var(--dc-fg);
+  text-shadow: var(--dc-shadow);
+  background: rgba(var(--dc-bg-rgb), var(--dc-bg-opacity, 0));
+  border-radius: 18px;
+  transition: background 0.2s;
+
+  /* 주간 칸 너비 — main/deskCalWindow.ts 의 WEEK_COL_RATIO 와 맞출 것 */
+  --dc-week-col: 1.4fr;
+
+  /* 검정 배경(기본) — 밝은 글자 */
+  --dc-fg: #e8e8ec;
+  --dc-fg-rgb: 255, 255, 255;
+  --dc-bg-rgb: 0, 0, 0;
+  --dc-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --dc-sun: #ff9b9b;
+  --dc-sat: #9bb9ff;
+  --dc-event: #ffbdb0;
+}
+
+/* 하양 배경 — 어두운 글자 */
+.deskcal[data-bg='white'] {
+  --dc-fg: #26262b;
+  --dc-fg-rgb: 0, 0, 0;
+  --dc-bg-rgb: 255, 255, 255;
+  --dc-shadow: none;
+  --dc-sun: #d83b3b;
+  --dc-sat: #2f5fd0;
+  --dc-event: #e0573f;
 }
 
 /* ---------- header ---------- */
@@ -71,8 +97,8 @@ html, body, #root {
 
 .deskcal-today-btn {
   margin-left: auto;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(var(--dc-fg-rgb), 0.08);
+  border: 1px solid rgba(var(--dc-fg-rgb), 0.15);
   color: inherit;
   font-size: 13px;
   padding: 6px 14px;
@@ -82,13 +108,13 @@ html, body, #root {
 }
 
 .deskcal-today-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(var(--dc-fg-rgb), 0.14);
 }
 
 /* ---------- weekdays ---------- */
 .deskcal-weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: var(--dc-week-col) repeat(7, 1fr);
   gap: 6px;
   padding: 0 2px;
 }
@@ -102,13 +128,13 @@ html, body, #root {
   text-transform: uppercase;
 }
 
-.deskcal-weekday.sun { color: #ff9b9b; opacity: 0.75; }
-.deskcal-weekday.sat { color: #9bb9ff; opacity: 0.75; }
+.deskcal-weekday.sun { color: var(--dc-sun); opacity: 0.75; }
+.deskcal-weekday.sat { color: var(--dc-sat); opacity: 0.75; }
 
 /* ---------- grid ---------- */
 .deskcal-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: var(--dc-week-col) repeat(7, 1fr);
   gap: 0;
   min-height: 0;
 }
@@ -123,8 +149,8 @@ html, body, #root {
   flex-direction: column;
   gap: 4px;
   padding: 6px 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(var(--dc-fg-rgb), 0.03);
+  border: 1px solid rgba(var(--dc-fg-rgb), 0.06);
   min-height: 0;
   overflow: hidden;
   transition: background 0.15s;
@@ -134,8 +160,80 @@ html, body, #root {
   border-left: none;
 }
 
-.deskcal-grid > .deskcal-cell:nth-child(n + 8) {
+/* 한 줄 = 주간 칸 1 + 날짜 칸 7 */
+.deskcal-grid > .deskcal-cell:nth-child(n + 9) {
   border-top: none;
+}
+
+/* ---------- 주간 칸 ---------- */
+.deskcal-weekday.week {
+  margin-right: 10px;
+}
+
+.deskcal-week {
+  position: relative;
+  margin-right: 10px;
+  border-radius: 6px;
+  background: rgba(var(--dc-fg-rgb), 0.04);
+  border: 1px solid rgba(var(--dc-fg-rgb), 0.08);
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.deskcal-week.empty {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+
+.deskcal-week:not(.empty):hover {
+  background: rgba(var(--dc-fg-rgb), 0.08);
+}
+
+.deskcal-week.current {
+  background: rgba(var(--dc-fg-rgb), 0.1);
+  box-shadow: 0 0 0 1px rgba(var(--dc-fg-rgb), 0.28) inset;
+}
+
+.deskcal-week.editing {
+  background: rgba(var(--dc-fg-rgb), 0.14);
+  box-shadow: 0 0 0 1px rgba(var(--dc-fg-rgb), 0.4) inset;
+}
+
+/* 내용이 많아도 줄 높이를 늘리지 않도록 절대 배치 */
+.deskcal-week-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  overflow: hidden;
+}
+
+.deskcal-week-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+}
+
+.deskcal-week.current .deskcal-week-label {
+  opacity: 1;
+  font-weight: 600;
+}
+
+.deskcal-todos li.week-item {
+  cursor: pointer;
+}
+
+.deskcal-todos li.week-item:hover .deskcal-event-del {
+  opacity: 1;
+}
+
+.deskcal-todos li.week-item .txt {
+  flex: 1;
+  min-width: 0;
 }
 
 .deskcal-cell.empty {
@@ -148,8 +246,8 @@ html, body, #root {
 }
 
 .deskcal-cell.today {
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28) inset;
+  background: rgba(var(--dc-fg-rgb), 0.1);
+  box-shadow: 0 0 0 1px rgba(var(--dc-fg-rgb), 0.28) inset;
 }
 
 .deskcal-cell {
@@ -157,12 +255,12 @@ html, body, #root {
 }
 
 .deskcal-cell:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(var(--dc-fg-rgb), 0.07);
 }
 
 .deskcal-cell.editing {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+  background: rgba(var(--dc-fg-rgb), 0.14);
+  box-shadow: 0 0 0 1px rgba(var(--dc-fg-rgb), 0.4) inset;
 }
 
 .deskcal-cell-header {
@@ -183,8 +281,8 @@ html, body, #root {
   font-weight: 500;
 }
 
-.deskcal-cell.sun .deskcal-day-num { color: #ff9b9b; }
-.deskcal-cell.sat .deskcal-day-num { color: #9bb9ff; }
+.deskcal-cell.sun .deskcal-day-num { color: var(--dc-sun); }
+.deskcal-cell.sat .deskcal-day-num { color: var(--dc-sat); }
 
 .deskcal-badges {
   display: flex;
@@ -203,8 +301,8 @@ html, body, #root {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: #e8e8ec;
+  background: rgba(var(--dc-fg-rgb), 0.12);
+  color: var(--dc-fg);
 }
 
 .deskcal-badge.activity {
@@ -267,7 +365,7 @@ html, body, #root {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #ffbdb0;
+  background: var(--dc-event);
 }
 
 .deskcal-todos li.event .txt {
@@ -278,7 +376,7 @@ html, body, #root {
   flex: 0 0 auto;
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(var(--dc-fg-rgb), 0.5);
   font-size: 12px;
   padding: 0 2px;
   cursor: pointer;
@@ -291,13 +389,13 @@ html, body, #root {
 }
 
 .deskcal-event-del:hover {
-  color: #ffbdb0;
+  color: var(--dc-event);
 }
 
 .deskcal-event-input {
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #fff;
+  background: rgba(var(--dc-bg-rgb), 0.35);
+  border: 1px solid rgba(var(--dc-fg-rgb), 0.3);
+  color: var(--dc-fg);
   padding: 3px 6px;
   font-size: 12px;
   border-radius: 3px;
@@ -308,8 +406,8 @@ html, body, #root {
 }
 
 .deskcal-event-input:focus {
-  border-color: rgba(255, 255, 255, 0.6);
-  background: rgba(0, 0, 0, 0.5);
+  border-color: rgba(var(--dc-fg-rgb), 0.6);
+  background: rgba(var(--dc-bg-rgb), 0.5);
 }
 
 .deskcal-note-preview {

@@ -2,7 +2,7 @@ import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import http from 'http'
 import { storage } from './storage'
 import { setBadgeMode, setFullMode } from './window'
-import { createDeskCalWindow, destroyDeskCalWindow, isDeskCalOpen } from './deskCalWindow'
+import { createDeskCalWindow, destroyDeskCalWindow, isDeskCalOpen, relayoutDeskCal } from './deskCalWindow'
 
 function broadcast(channel: string, payload: unknown, exceptSenderId?: number): void {
   for (const w of BrowserWindow.getAllWindows()) {
@@ -32,6 +32,7 @@ export function registerStorageIpc(): void {
   for (const [channel, fn, changeKey] of handlers) {
     ipcMain.handle(channel, (event, data) => {
       const result = fn(data)
+      if (channel === 'settings:save') relayoutDeskCal()
       if (changeKey) broadcast('data:changed', changeKey, event.sender.id)
       return result
     })

@@ -3,10 +3,30 @@ import { useDeskcal } from '../hooks/useDeskcal'
 import { useAuth } from '../hooks/useAuth'
 import { clearCloudData } from '../lib/firestoreSync'
 import { ACTIVITIES } from '../types/planner'
+import {
+  DESKCAL_MAX_BG_OPACITY,
+  DESKCAL_DEFAULT_SCALE,
+  DESKCAL_MAX_SCALE,
+} from '../types/settings'
+
+const SCALE_PRESETS = [
+  { label: '작게', value: 0.6 },
+  { label: '보통', value: DESKCAL_DEFAULT_SCALE },
+  { label: '크게', value: DESKCAL_MAX_SCALE },
+]
 
 export function SettingsView() {
   const { overrides, setLabel } = useActivityLabels()
-  const { enabled: deskcalEnabled, toggle: toggleDeskcal } = useDeskcal()
+  const {
+    enabled: deskcalEnabled,
+    toggle: toggleDeskcal,
+    bg: deskcalBg,
+    setBg: setDeskcalBg,
+    bgOpacity: deskcalBgOpacity,
+    setBgOpacity: setDeskcalBgOpacity,
+    scale: deskcalScale,
+    setScale: setDeskcalScale,
+  } = useDeskcal()
   const { user, loading: authLoading, error: authError, login, logout } = useAuth()
 
   const handleClear = async () => {
@@ -69,6 +89,48 @@ export function SettingsView() {
             />
             <span className="settings-label">바탕화면 달력</span>
           </label>
+          {deskcalEnabled && (
+            <div className="settings-deskcal-options">
+              <div className="settings-option-row">
+                <span className="settings-option-name">배경</span>
+                <div className="settings-segment">
+                  <button
+                    className={deskcalBg === 'black' ? 'active' : ''}
+                    onClick={() => setDeskcalBg('black')}
+                  >검정</button>
+                  <button
+                    className={deskcalBg === 'white' ? 'active' : ''}
+                    onClick={() => setDeskcalBg('white')}
+                  >하양</button>
+                </div>
+              </div>
+              <div className="settings-option-row">
+                <span className="settings-option-name">배경 진하기</span>
+                <input
+                  className="settings-range"
+                  type="range"
+                  min={0}
+                  max={DESKCAL_MAX_BG_OPACITY * 100}
+                  step={5}
+                  value={Math.round(deskcalBgOpacity * 100)}
+                  onChange={(e) => setDeskcalBgOpacity(Number(e.target.value) / 100)}
+                />
+                <span className="settings-range-value">{Math.round(deskcalBgOpacity * 100)}%</span>
+              </div>
+              <div className="settings-option-row">
+                <span className="settings-option-name">달력 크기</span>
+                <div className="settings-segment">
+                  {SCALE_PRESETS.map(p => (
+                    <button
+                      key={p.label}
+                      className={Math.round(deskcalScale * 100) === Math.round(p.value * 100) ? 'active' : ''}
+                      onClick={() => setDeskcalScale(p.value)}
+                    >{p.label}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -103,7 +165,7 @@ export function SettingsView() {
           <div className="settings-info-row">
             <div>
               <div className="settings-label">버전</div>
-              <div className="settings-value">1.6.0</div>
+              <div className="settings-value">{__APP_VERSION__}</div>
             </div>
             <div>
               <div className="settings-label">데이터</div>

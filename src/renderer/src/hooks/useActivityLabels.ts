@@ -36,8 +36,14 @@ export function useActivityLabels() {
 
   const scheduleSave = () => {
     if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => {
-      window.api.saveSettings(settingsRef.current)
+    saveTimer.current = setTimeout(async () => {
+      // 다른 설정(바탕화면 달력 등)을 옛 값으로 덮어쓰지 않도록 최신 설정에 라벨만 합친다
+      const latest = (await window.api.loadSettings()) as Settings | null
+      window.api.saveSettings({
+        ...DEFAULT_SETTINGS,
+        ...latest,
+        activityLabels: settingsRef.current.activityLabels,
+      })
     }, 300)
   }
 

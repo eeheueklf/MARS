@@ -664,6 +664,73 @@
   color: #666;
 }
 
+.todo-week {
+  flex-shrink: 0;
+  max-height: 35%;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.todo-week-range {
+  margin-left: 6px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #bbb;
+}
+
+.todo-week-list {
+  overflow-y: auto;
+  list-style: none;
+  padding: 2px 0 6px;
+  margin: 0;
+}
+
+.todo-week-marker {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: #9aa5b8;
+}
+
+.todo-week-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.015);
+  flex-shrink: 0;
+}
+
+.todo-week-picker + .todo-add-row {
+  border-top: none;
+}
+
+.todo-week-picker button {
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 11px;
+  color: #888;
+  cursor: pointer;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+
+.todo-week-picker button:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #333;
+}
+
+.todo-week-picker .todo-week-picker-label {
+  font-weight: 600;
+  color: #333;
+  min-width: 140px;
+}
+
 .todo-today {
   flex: 1;
   display: flex;
@@ -1956,6 +2023,67 @@
   font-size: 13px;
   font-weight: 500;
   color: #333;
+}
+
+.settings-deskcal-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding-left: 21px;
+}
+
+.settings-option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-option-name {
+  flex: 0 0 64px;
+  font-size: 12px;
+  color: #666;
+}
+
+.settings-segment {
+  display: inline-flex;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.settings-segment button {
+  padding: 3px 12px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: #666;
+  cursor: pointer;
+}
+
+.settings-segment button + button {
+  border-left: 1px solid #ddd;
+}
+
+.settings-segment button.active {
+  background: #555;
+  color: #fff;
+}
+
+.settings-range {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: #555;
+  cursor: pointer;
+}
+
+.settings-range-value {
+  flex: 0 0 34px;
+  text-align: right;
+  font-size: 12px;
+  color: #666;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- events (일정) ---------- */

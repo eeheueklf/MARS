@@ -2,6 +2,7 @@ import { BrowserWindow, screen, app } from 'electron'
 import { join } from 'path'
 import { execFile } from 'child_process'
 import { is } from '@electron-toolkit/utils'
+import { storage } from './storage'
 
 let deskCalWin: BrowserWindow | null = null
 let pushTimer: NodeJS.Timeout | null = null
@@ -64,21 +65,50 @@ function loadDeskCalRenderer(win: BrowserWindow): void {
   }
 }
 
+// 왼쪽 주간 칸 너비 (날짜 칸 대비) — DeskCalApp.css 의 --dc-week-col 과 맞출 것
+const WEEK_COL_RATIO = 1.4
+
+// 달력 크기 = 작업영역 높이 대비 비율. 기준(85%)일 때 확대 1배.
+// renderer/src/types/settings.ts 의 DESKCAL_* 값과 맞출 것
+const BASE_SCALE = 0.85
+const MIN_SCALE = 0.5
+const MAX_SCALE = 1
+
+function readDeskCalScale(): number {
+  const s = storage.loadSettings() as { deskcal?: { scale?: number } } | null
+  const v = s?.deskcal?.scale
+  if (typeof v !== 'number' || !Number.isFinite(v)) return BASE_SCALE
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, v))
+}
+
 // 작업영역에 맞춰 "셀이 정사각형이 되는" 창 크기를 계산 (우측 정렬)
+// 글자·여백은 renderer 에서 CSS zoom(scale / BASE_SCALE)으로 같이 커지므로 고정 치수도 zoom 배
 function computeDeskCalBounds(): { x: number; y: number; width: number; height: number } {
   const area = screen.getPrimaryDisplay().workArea
   const margin = 24
-  // 세로 기준: 전체 작업영역의 85%
-  const targetH = Math.round(area.height * 0.85)
-  const chromeV = 170
-  const cellH = Math.max(80, Math.floor((targetH - chromeV) / 6))
-  // 그리드 가로 = 7셀, 좌우 패딩 72 포함
-  const targetW = cellH * 7 + 72
-  const width = Math.min(area.width - margin * 2, targetW)
-  const height = Math.min(area.height - margin * 2, cellH * 6 + chromeV)
+  const scale = readDeskCalScale()
+  const zoom = scale / BASE_SCALE
+  const chromeV = 170 * zoom   // 헤더·요일줄·세로 패딩
+  const chromeH = 72 * zoom    // 좌우 패딩
+  const cols = 7 + WEEK_COL_RATIO
+  // 칸 크기는 세로·가로 한도 중 작은 쪽에 맞춘다 — 창을 따로 자르면 칸(정사각형)이 넘쳐 잘림
+  const maxH = Math.min(Math.round(area.height * scale), area.height - margin * 2)
+  const maxW = area.width - margin * 2
+  const cellH = Math.max(20, Math.floor(Math.min((maxH - chromeV) / 6, (maxW - chromeH) / cols)))
+  const width = Math.round(cellH * cols + chromeH)
+  const height = Math.round(cellH * 6 + chromeV)
   const x = area.x + area.width - width - margin
   const y = area.y + Math.round((area.height - height) / 2)
   return { x, y, width, height }
+}
+
+// 설정(달력 크기)이 바뀌었을 때 창 크기를 다시 맞춘다
+export function relayoutDeskCal(): void {
+  if (!deskCalWin || deskCalWin.isDestroyed()) return
+  const next = computeDeskCalBounds()
+  const cur = deskCalWin.getBounds()
+  if (cur.x === next.x && cur.y === next.y && cur.width === next.width && cur.height === next.height) return
+  deskCalWin.setBounds(next)
 }
 
 export function createDeskCalWindow(): BrowserWindow {

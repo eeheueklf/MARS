@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initStorage, storage } from './storage'
@@ -16,9 +16,12 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => {
     const win = getMainWin()
-    if (win) {
+    if (win && !win.isDestroyed()) {
       if (win.isMinimized()) win.restore()
+      win.show()
       win.focus()
+    } else if (app.isReady()) {
+      openMainWindow()
     }
   })
 }
@@ -28,6 +31,13 @@ app.whenReady().then(() => {
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
+    // F5: 해당 창 새로고침
+    window.webContents.on('before-input-event', (event, input) => {
+      if (input.type === 'keyDown' && input.code === 'F5') {
+        event.preventDefault()
+        window.webContents.reload()
+      }
+    })
   })
 
   initStorage()
@@ -38,7 +48,7 @@ app.whenReady().then(() => {
   registerUpdateIpc()
   registerAuthIpc()
 
-  createWindow()
+  openMainWindow()
 
   const settings = storage.loadSettings() as { deskcal?: { enabled?: boolean } } | null
   if (settings?.deskcal?.enabled) createDeskCalWindow()
@@ -46,9 +56,18 @@ app.whenReady().then(() => {
   if (!is.dev) setupAutoUpdater(getMainWin)
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (!getMainWin()) openMainWindow()
   })
 })
+
+// 메인 창을 닫으면(X) 바탕화면 달력 등 다른 창이 남아 있어도 앱 전체를 종료한다.
+// (달력 창이 남으면 window-all-closed가 안 불려 프로세스가 살아있고, 재실행도 막힘)
+function openMainWindow(): void {
+  createWindow()
+  getMainWin()?.on('closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
