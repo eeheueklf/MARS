@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import http from 'http'
 import { storage } from './storage'
 import { setBadgeMode, setFullMode } from './window'
@@ -108,6 +108,14 @@ export function registerAuthIpc(): void {
         resolve((server.address() as { port: number }).port)
       })
     })
+  })
+}
+
+export function registerAutoLaunchIpc(): void {
+  ipcMain.handle('app:get-auto-launch', () => app.getLoginItemSettings().openAtLogin)
+  ipcMain.handle('app:set-auto-launch', (_, enabled: boolean) => {
+    app.setLoginItemSettings({ openAtLogin: !!enabled })
+    return app.getLoginItemSettings().openAtLogin
   })
 }
 

@@ -18,6 +18,21 @@ function tomorrowStr(): string {
   return `${y}-${m}-${day}`
 }
 
+// 내일부터 n일 — 'YYYY-MM-DD' 로컬 날짜
+function nextNDays(n: number): string[] {
+  const out: string[] = []
+  const base = new Date()
+  for (let i = 1; i <= n; i++) {
+    const d = new Date(base)
+    d.setDate(base.getDate() + i)
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    out.push(`${y}-${m}-${day}`)
+  }
+  return out
+}
+
 // 일정(event)은 바탕화면 달력에서만 추가
 type AddMode = 'today' | 'scheduled' | 'daily' | 'week'
 
@@ -69,8 +84,10 @@ export function TodoList({
   const [childInput, setChildInput] = useState('')
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget>(null)
+  const [emptyDropHover, setEmptyDropHover] = useState<string | null>(null)
   const draggedIdRef = useRef<string | null>(null)
   const dropTargetRef = useRef<DropTarget>(null)
+  const emptyDropHoverRef = useRef<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set())
@@ -199,8 +216,39 @@ export function TodoList({
   const handleDragEnd = () => {
     draggedIdRef.current = null
     dropTargetRef.current = null
+    emptyDropHoverRef.current = null
     setDraggedId(null)
     setDropTarget(null)
+    setEmptyDropHover(null)
+  }
+
+  const handleEmptyDateDragOver = (e: React.DragEvent, date: string) => {
+    if (!draggedIdRef.current) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (emptyDropHoverRef.current !== date) {
+      emptyDropHoverRef.current = date
+      setEmptyDropHover(date)
+    }
+  }
+
+  const handleEmptyDateDragLeave = (e: React.DragEvent) => {
+    const related = e.relatedTarget as Node | null
+    if (related && (e.currentTarget as HTMLElement).contains(related)) return
+    emptyDropHoverRef.current = null
+    setEmptyDropHover(null)
+  }
+
+  const handleEmptyDateDrop = (e: React.DragEvent, date: string) => {
+    e.preventDefault()
+    const dragId = draggedIdRef.current
+    if (dragId) onMoveToDate(dragId, date)
+    draggedIdRef.current = null
+    dropTargetRef.current = null
+    emptyDropHoverRef.current = null
+    setDraggedId(null)
+    setDropTarget(null)
+    setEmptyDropHover(null)
   }
 
   const dropClass = (id: string) => {
@@ -219,14 +267,29 @@ export function TodoList({
     return acc
   }, {})
 
+  const upcomingLimit = nextNDays(7)[6]
   const rootScheduled = scheduledTodos.filter(t => !t.parentId)
   const upcomingByDate = [...rootScheduled, ...upcomingEvents]
+    .filter(t => t.date! <= upcomingLimit)
     .reduce<Record<string, Todo[]>>((acc, t) => {
       const d = t.date!
       if (!acc[d]) acc[d] = []
       acc[d].push(t)
       return acc
     }, {})
+
+  const draggedTodo = draggedId
+    ? [...todayTodos, ...todayEvents, ...upcomingEvents, ...scheduledTodos, ...weekTodos, ...upcomingWeekTodos, ...pastWeekTodos]
+        .find(t => t.id === draggedId)
+    : null
+  // 하위 항목(parentId 있음)은 부모와 분리될 수 있어서 빈 슬롯 드롭 대상에서 제외
+  const showEmptySlots = !!draggedTodo && draggedTodo.repeat !== 'daily' && !draggedTodo.parentId
+  const emptyFutureDates = showEmptySlots
+    ? nextNDays(7).filter(d => !(d in upcomingByDate))
+    : []
+  const upcomingDateKeys = Array.from(
+    new Set([...Object.keys(upcomingByDate), ...emptyFutureDates])
+  ).sort((a, b) => a.localeCompare(b))
 
   const placeholder =
     mode === 'scheduled' ? `${scheduleDate}에 할 일`
@@ -244,7 +307,7 @@ export function TodoList({
       return acc
     }, {})
   const pastByWeek = groupByWeek(pastWeekTodos)
-  const upcomingByWeek = groupByWeek(upcomingWeekTodos)
+  const upcomingByWeek = groupByWeek(upcomingWeekTodos.filter(t => t.week! <= upcomingLimit))
 
   const openWeekMove = (id: string) => {
     setMovingWeekId(id)
@@ -258,7 +321,16 @@ export function TodoList({
           <div className="todo-events-header">일정</div>
           <ul className="todo-events-list">
             {todayEvents.map(ev => (
-              <li key={ev.id} className="todo-event-item">
+              <li
+                key={ev.id}
+                className={`todo-event-item${dropClass(ev.id)}${draggingClass(ev.id)}`}
+                draggable={editingId !== ev.id}
+                onDragStart={e => handleDragStart(e, ev.id)}
+                onDragOver={e => handleDragOver(e, ev.id)}
+                onDragLeave={handleDragLeave}
+                onDrop={e => handleDrop(e, ev.id)}
+                onDragEnd={handleDragEnd}
+              >
                 <span className="todo-event-marker" />
                 {editingId === ev.id ? (
                   <input
@@ -527,18 +599,40 @@ export function TodoList({
             <li className="todo-empty">오늘 할 일이 없어요</li>
           )}
 
-          {(rootScheduled.length > 0 || upcomingEvents.length > 0 || upcomingWeekTodos.length > 0) && (
+          {(showEmptySlots || Object.keys(upcomingByDate).length > 0 || Object.keys(upcomingByWeek).length > 0) && (
             <li className="todo-later">
               <div className="todo-later-header">다음에</div>
-              {Object.entries(upcomingByDate)
-                .sort(([a], [b]) => a.localeCompare(b))
-                .map(([d, items]) => (
+              {upcomingDateKeys.map(d => {
+                const items = upcomingByDate[d] ?? []
+                if (items.length === 0) {
+                  return (
+                    <div key={d} className="todo-later-date-group">
+                      <div className="todo-later-date-label">{formatShortDate(d)}</div>
+                      <div
+                        className={`todo-later-empty-slot${emptyDropHover === d ? ' hover' : ''}`}
+                        onDragOver={e => handleEmptyDateDragOver(e, d)}
+                        onDragLeave={handleEmptyDateDragLeave}
+                        onDrop={e => handleEmptyDateDrop(e, d)}
+                      />
+                    </div>
+                  )
+                }
+                return (
                   <div key={d} className="todo-later-date-group">
                     <div className="todo-later-date-label">{formatShortDate(d)}</div>
                     {items.map(t => {
                       if (t.kind === 'event') {
                         return (
-                          <div key={t.id} className="todo-later-item">
+                          <div
+                            key={t.id}
+                            className={`todo-later-item${dropClass(t.id)}${draggingClass(t.id)}`}
+                            draggable={editingId !== t.id}
+                            onDragStart={e => handleDragStart(e, t.id)}
+                            onDragOver={e => handleDragOver(e, t.id)}
+                            onDragLeave={handleDragLeave}
+                            onDrop={e => handleDrop(e, t.id)}
+                            onDragEnd={handleDragEnd}
+                          >
                             <span className="todo-event-marker" />
                             {editingId === t.id ? (
                               <input
@@ -594,7 +688,16 @@ export function TodoList({
                             <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
                           </div>
                           {!collapsedIds.has(t.id) && children.map(c => (
-                            <div key={c.id} className={`todo-later-item todo-child-row${dropClass(c.id)}${draggingClass(c.id)}`}>
+                            <div
+                              key={c.id}
+                              className={`todo-later-item todo-child-row${dropClass(c.id)}${draggingClass(c.id)}`}
+                              draggable={editingId !== c.id}
+                              onDragStart={e => handleDragStart(e, c.id)}
+                              onDragOver={e => handleDragOver(e, c.id)}
+                              onDragLeave={handleDragLeave}
+                              onDrop={e => handleDrop(e, c.id)}
+                              onDragEnd={handleDragEnd}
+                            >
                               {editingId === c.id ? (
                                 <input
                                   className="todo-later-text todo-inline-edit"
@@ -615,7 +718,8 @@ export function TodoList({
                       )
                     })}
                   </div>
-                ))}
+                )
+              })}
               {Object.entries(upcomingByWeek)
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([w, items]) => (

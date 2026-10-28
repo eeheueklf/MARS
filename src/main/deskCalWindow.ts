@@ -42,6 +42,10 @@ function wireFocusGuard(win: BrowserWindow): void {
   app.on('browser-window-focus', onFocus)
   app.on('browser-window-show', onFocus)
 
+  // 비-Electron 창(브라우저·IDE 등)이 포커스를 가져가면 blur 이벤트가 뜬다. 바닥으로.
+  const onBlur = () => scheduleSendToBottom()
+  win.on('blur', onBlur)
+
   win.on('closed', () => {
     app.off('browser-window-focus', onFocus)
     app.off('browser-window-show', onFocus)

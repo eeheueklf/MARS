@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('data:changed', handler)
     return () => ipcRenderer.removeListener('data:changed', handler)
   },
+  getAutoLaunch: (): Promise<boolean> => ipcRenderer.invoke('app:get-auto-launch'),
+  setAutoLaunch: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('app:set-auto-launch', enabled),
   openExternalUrl: (url: string) => ipcRenderer.invoke('auth:open-external', url),
   startGoogleAuthServer: (): Promise<number> => ipcRenderer.invoke('auth:start-google-server'),
   onAuthCallback: (cb: (payload: { code: string; state: string }) => void) => {

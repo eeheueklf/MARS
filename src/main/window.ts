@@ -14,6 +14,7 @@ let mainWin: BrowserWindow | null = null
 let currentMode: 'badge' | 'full' = 'full'
 let saveStateTimer: NodeJS.Timeout | null = null
 let savedPosition: [number, number] | null = null
+let savedBadgePosition: [number, number] | null = null
 
 export function getMainWin(): BrowserWindow | null {
   return mainWin
@@ -56,9 +57,15 @@ function scheduleSaveWindowState(): void {
   }, 400)
 }
 
+function trackBadgePositionOnMove(): void {
+  if (!mainWin || mainWin.isDestroyed() || currentMode !== 'badge') return
+  savedBadgePosition = mainWin.getPosition() as [number, number]
+}
+
 function attachWindowStatePersistence(win: BrowserWindow): void {
   win.on('resize', scheduleSaveWindowState)
   win.on('move', scheduleSaveWindowState)
+  win.on('move', trackBadgePositionOnMove)
   win.on('close', () => {
     if (saveStateTimer) { clearTimeout(saveStateTimer); saveStateTimer = null }
     if (currentMode === 'full' && !win.isDestroyed()) {
@@ -118,8 +125,16 @@ export function setBadgeMode(win: BrowserWindow): void {
   win.setMinimumSize(BADGE_WIDTH, BADGE_HEIGHT)
   win.setSize(BADGE_WIDTH, BADGE_HEIGHT)
   win.setResizable(false)
-  const { width } = screen.getPrimaryDisplay().workAreaSize
-  win.setPosition(Math.round((width - BADGE_WIDTH) / 2), 10)
+  let x: number
+  let y: number
+  if (savedBadgePosition && isPositionOnScreen(savedBadgePosition[0], savedBadgePosition[1], BADGE_WIDTH, BADGE_HEIGHT)) {
+    [x, y] = savedBadgePosition
+  } else {
+    const { width } = screen.getPrimaryDisplay().workAreaSize
+    x = Math.round((width - BADGE_WIDTH) / 2)
+    y = 10
+  }
+  win.setPosition(x, y)
   win.setAlwaysOnTop(true)
 }
 

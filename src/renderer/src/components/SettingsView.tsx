@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useActivityLabels } from '../hooks/useActivityLabels'
 import { useDeskcal } from '../hooks/useDeskcal'
 import { useAuth } from '../hooks/useAuth'
@@ -28,6 +29,16 @@ export function SettingsView() {
     setScale: setDeskcalScale,
   } = useDeskcal()
   const { user, loading: authLoading, error: authError, login, logout } = useAuth()
+  const [autoLaunch, setAutoLaunch] = useState(false)
+
+  useEffect(() => {
+    window.api.getAutoLaunch().then(setAutoLaunch)
+  }, [])
+
+  const toggleAutoLaunch = async (enabled: boolean) => {
+    const result = await window.api.setAutoLaunch(enabled)
+    setAutoLaunch(result)
+  }
 
   const handleClear = async () => {
     const confirmed = await window.api.clearAllData()
@@ -161,6 +172,16 @@ export function SettingsView() {
       {/* 앱 */}
       <div className="settings-group">
         <div className="settings-group-title">앱</div>
+        <div className="settings-section">
+          <label className="settings-toggle-row">
+            <input
+              type="checkbox"
+              checked={autoLaunch}
+              onChange={(e) => toggleAutoLaunch(e.target.checked)}
+            />
+            <span className="settings-label">컴퓨터 시작 시 자동 실행</span>
+          </label>
+        </div>
         <div className="settings-section">
           <div className="settings-info-row">
             <div>

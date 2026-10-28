@@ -185,12 +185,6 @@ export function useTodos() {
       const targetItem = allTodos.find(t => t.id === targetId)
       if (!dragItem || !targetItem) return
 
-      const scope = (t: Todo) =>
-        t.repeat === 'daily' ? 'daily'
-        : t.week ? `week:${t.week}`
-        : t.date === today ? 'today'
-        : 'other'
-
       if (dragItem.parentId) {
         if (targetItem.parentId !== dragItem.parentId) return
         const filtered = allTodos.filter(t => t.id !== dragId)
@@ -206,11 +200,24 @@ export function useTodos() {
       }
 
       if (targetItem.parentId) return
-      if (scope(dragItem) !== scope(targetItem)) return
+      // 매일 반복 할 일은 날짜 개념이 달라 다른 스코프와 섞지 않는다
+      if ((dragItem.repeat === 'daily') !== (targetItem.repeat === 'daily')) return
+
+      const needsConvert =
+        !dragItem.repeat && !targetItem.repeat && (
+          targetItem.week
+            ? dragItem.week !== targetItem.week
+            : dragItem.date !== targetItem.date
+        )
+
+      const convert = (t: Todo): Todo => {
+        if (!needsConvert) return t
+        return targetItem.week ? withWeek(t, targetItem.week) : withDate(t, targetItem.date!)
+      }
 
       const dragChildren = allTodos.filter(t => t.parentId === dragId)
       const blockIds = new Set<string>([dragId, ...dragChildren.map(c => c.id)])
-      const dragBlock = allTodos.filter(t => blockIds.has(t.id))
+      const dragBlock = allTodos.filter(t => blockIds.has(t.id)).map(convert)
       const remaining = allTodos.filter(t => !blockIds.has(t.id))
 
       const targetIdx = remaining.findIndex(t => t.id === targetId)

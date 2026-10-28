@@ -69,6 +69,8 @@ declare global {
       deskcalClose: () => Promise<boolean>
       deskcalToggle: () => Promise<boolean>
       onDataChanged: (cb: (key: 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'planner' | 'wiki' | 'all') => void) => () => void
+      getAutoLaunch: () => Promise<boolean>
+      setAutoLaunch: (enabled: boolean) => Promise<boolean>
     }
   }
 }
