@@ -9,6 +9,7 @@ interface AddOptions {
   repeat?: 'daily'
   parentId?: string
   week?: string
+  kind?: 'task' | 'event'
 }
 
 export function useTodos() {
@@ -146,6 +147,10 @@ export function useTodos() {
         id: crypto.randomUUID(),
         text,
         done: false,
+      }
+      if (options?.kind === 'event') {
+        save([...allTodos, { ...base, kind: 'event', date: options.date ?? today }])
+        return
       }
       if (options?.week) {
         save([...allTodos, { ...base, week: options.week }])

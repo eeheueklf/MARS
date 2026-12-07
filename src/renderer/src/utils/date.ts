@@ -80,10 +80,14 @@ export function thisWeekStr(): string {
   return weekStartStr(todayStr())
 }
 
-export function addWeeks(week: string, n: number): string {
-  const d = new Date(week + 'T00:00:00')
-  d.setDate(d.getDate() + n * 7)
+export function addDays(dateStr: string, n: number): string {
+  const d = new Date(dateStr + 'T00:00:00')
+  d.setDate(d.getDate() + n)
   return localDateStr(d)
+}
+
+export function addWeeks(week: string, n: number): string {
+  return addDays(week, n * 7)
 }
 
 // '10/4 – 10/10'

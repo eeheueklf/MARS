@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { Todo } from '../types/todo'
 import {
-  formatShortDate, todayStr, thisWeekStr, weekStartStr, addWeeks, formatWeekRange, relativeWeekName,
+  formatShortDate, todayStr, thisWeekStr, weekStartStr, addWeeks, addDays, formatWeekRange, relativeWeekName,
 } from '../utils/date'
 
 function weekLabel(week: string): string {
@@ -33,14 +33,14 @@ function nextNDays(n: number): string[] {
   return out
 }
 
-// 일정(event)은 바탕화면 달력에서만 추가
-type AddMode = 'today' | 'scheduled' | 'daily' | 'week'
+type AddMode = 'today' | 'scheduled' | 'daily' | 'week' | 'event'
 
 interface AddOptions {
   date?: string
   repeat?: 'daily'
   parentId?: string
   week?: string
+  kind?: 'task' | 'event'
 }
 
 interface Props {
@@ -77,6 +77,8 @@ export function TodoList({
   const [mode, setMode] = useState<AddMode>('today')
   const [scheduleDate, setScheduleDate] = useState('')
   const [addWeek, setAddWeek] = useState(thisWeekStr)
+  const [eventDate, setEventDate] = useState(todayStr)
+  const eventPickerRef = useRef<HTMLInputElement>(null)
   const [movingWeekId, setMovingWeekId] = useState<string | null>(null)
   const weekPickerRef = useRef<HTMLInputElement>(null)
   const weekMovePickerRef = useRef<HTMLInputElement>(null)
@@ -136,6 +138,11 @@ export function TodoList({
   const handleAdd = () => {
     const text = input.trim()
     if (!text) return
+    if (mode === 'event') {
+      onAdd(text, { kind: 'event', date: eventDate })
+      setInput('')
+      return
+    }
     if (mode === 'week') {
       onAdd(text, { week: addWeek })
       setInput('')
@@ -292,7 +299,8 @@ export function TodoList({
   ).sort((a, b) => a.localeCompare(b))
 
   const placeholder =
-    mode === 'scheduled' ? `${scheduleDate}에 할 일`
+    mode === 'event' ? `${eventDate === todayStr() ? '오늘' : formatShortDate(eventDate)} 일정 ⏎`
+      : mode === 'scheduled' ? `${scheduleDate}에 할 일`
         : mode === 'daily' ? '매일 반복할 일 ⏎'
           : mode === 'week' ? `${relativeWeekName(addWeek) ?? formatWeekRange(addWeek)} 할 일 ⏎`
             : '새 할 일 ⏎'
@@ -830,6 +838,34 @@ export function TodoList({
         </div>
       )}
 
+      {mode === 'event' && (
+        <div className="todo-week-picker">
+          <button
+            onClick={() => setEventDate(d => addDays(d, -1))}
+            disabled={eventDate <= todayStr()}
+            aria-label="전날"
+          >◀</button>
+          <button
+            className="todo-week-picker-label"
+            onClick={() => eventPickerRef.current?.showPicker()}
+            title="일정 날짜 고르기"
+          >
+            {eventDate === todayStr() ? `오늘 · ${formatShortDate(eventDate)}` : formatShortDate(eventDate)}
+          </button>
+          <button onClick={() => setEventDate(d => addDays(d, 1))} aria-label="다음날">▶</button>
+          <input
+            ref={eventPickerRef}
+            type="date"
+            style={{ display: 'none' }}
+            value={eventDate}
+            min={todayStr()}
+            onChange={e => {
+              if (e.target.value) setEventDate(e.target.value)
+            }}
+          />
+        </div>
+      )}
+
       <div className="todo-add-row">
         <button
           className={`todo-mode-toggle${mode === 'scheduled' ? ' active' : ''}`}
@@ -866,6 +902,16 @@ export function TodoList({
           title="주간 할 일로 저장"
         >
           주간
+        </button>
+        <button
+          className={`todo-mode-toggle${mode === 'event' ? ' active' : ''}`}
+          onClick={() => {
+            setMode(m => m === 'event' ? 'today' : 'event')
+            setEventDate(todayStr())
+          }}
+          title="일정으로 저장"
+        >
+          일정
         </button>
         <input
           ref={inputRef}

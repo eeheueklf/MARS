@@ -724,6 +724,12 @@
   color: #333;
 }
 
+.todo-week-picker button:disabled {
+  opacity: 0.3;
+  cursor: default;
+  background: none;
+}
+
 .todo-week-picker .todo-week-picker-label {
   font-weight: 600;
   color: #333;
@@ -2035,67 +2041,6 @@
   font-size: 13px;
   font-weight: 500;
   color: #333;
-}
-
-.settings-deskcal-options {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-  padding-left: 21px;
-}
-
-.settings-option-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.settings-option-name {
-  flex: 0 0 64px;
-  font-size: 12px;
-  color: #666;
-}
-
-.settings-segment {
-  display: inline-flex;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.settings-segment button {
-  padding: 3px 12px;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-  color: #666;
-  cursor: pointer;
-}
-
-.settings-segment button + button {
-  border-left: 1px solid #ddd;
-}
-
-.settings-segment button.active {
-  background: #555;
-  color: #fff;
-}
-
-.settings-range {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  accent-color: #555;
-  cursor: pointer;
-}
-
-.settings-range-value {
-  flex: 0 0 34px;
-  text-align: right;
-  font-size: 12px;
-  color: #666;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- events (일정) ---------- */

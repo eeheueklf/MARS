@@ -26,7 +26,6 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve('src/renderer/index.html'),
-          deskcal: resolve('src/renderer/deskcal.html'),
         },
       },
     },

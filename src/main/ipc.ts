@@ -2,7 +2,6 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import http from 'http'
 import { storage } from './storage'
 import { setBadgeMode, setFullMode } from './window'
-import { createDeskCalWindow, destroyDeskCalWindow, isDeskCalOpen, relayoutDeskCal } from './deskCalWindow'
 
 function broadcast(channel: string, payload: unknown, exceptSenderId?: number): void {
   for (const w of BrowserWindow.getAllWindows()) {
@@ -32,7 +31,6 @@ export function registerStorageIpc(): void {
   for (const [channel, fn, changeKey] of handlers) {
     ipcMain.handle(channel, (event, data) => {
       const result = fn(data)
-      if (channel === 'settings:save') relayoutDeskCal()
       if (changeKey) broadcast('data:changed', changeKey, event.sender.id)
       return result
     })
@@ -50,26 +48,6 @@ export function registerWindowIpc(): void {
     if (!win) return
     if (mode === 'badge') setBadgeMode(win)
     else setFullMode(win)
-  })
-}
-
-export function registerDeskCalIpc(): void {
-  ipcMain.handle('deskcal:is-open', () => isDeskCalOpen())
-  ipcMain.handle('deskcal:open', () => {
-    createDeskCalWindow()
-    return true
-  })
-  ipcMain.handle('deskcal:close', () => {
-    destroyDeskCalWindow()
-    return true
-  })
-  ipcMain.handle('deskcal:toggle', () => {
-    if (isDeskCalOpen()) {
-      destroyDeskCalWindow()
-      return false
-    }
-    createDeskCalWindow()
-    return true
   })
 }
 

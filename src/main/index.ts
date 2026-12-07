@@ -1,11 +1,10 @@
 import { app } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { initStorage, storage, flushPendingWritesSync } from './storage'
+import { initStorage, flushPendingWritesSync } from './storage'
 import { createWindow, getMainWin } from './window'
-import { registerStorageIpc, registerWindowIpc, registerDataIpc, registerDeskCalIpc, registerAuthIpc, registerAutoLaunchIpc } from './ipc'
+import { registerStorageIpc, registerWindowIpc, registerDataIpc, registerAuthIpc, registerAutoLaunchIpc } from './ipc'
 import { setupAutoUpdater, registerUpdateIpc } from './updater'
-import { createDeskCalWindow } from './deskCalWindow'
 
 // productName("MARS")과 무관하게 Electron 캐시/세션도 mars-widget 아래로 통일
 app.setPath('userData', join(app.getPath('appData'), 'mars-widget'))
@@ -45,15 +44,11 @@ app.whenReady().then(() => {
   registerStorageIpc()
   registerWindowIpc()
   registerDataIpc()
-  registerDeskCalIpc()
   registerUpdateIpc()
   registerAuthIpc()
   registerAutoLaunchIpc()
 
   openMainWindow()
-
-  const settings = storage.loadSettings() as { deskcal?: { enabled?: boolean } } | null
-  if (settings?.deskcal?.enabled) createDeskCalWindow()
 
   if (!is.dev) setupAutoUpdater(getMainWin)
 
@@ -62,8 +57,7 @@ app.whenReady().then(() => {
   })
 })
 
-// 메인 창을 닫으면(X) 바탕화면 달력 등 다른 창이 남아 있어도 앱 전체를 종료한다.
-// (달력 창이 남으면 window-all-closed가 안 불려 프로세스가 살아있고, 재실행도 막힘)
+// 메인 창을 닫으면(X) 앱 전체를 종료한다.
 function openMainWindow(): void {
   createWindow()
   getMainWin()?.on('closed', () => {

@@ -9,24 +9,7 @@ export interface Period {
 export interface Settings {
   periods: Period[]
   activityLabels?: Partial<Record<ActivityType, string>>
-  deskcal?: {
-    enabled: boolean
-    bg?: DeskcalBg
-    bgOpacity?: number  // 0 ~ 0.9
-    scale?: number      // 작업영역 높이 대비 0.5 ~ 1
-  }
 }
-
-export type DeskcalBg = 'black' | 'white'
-
-export const DESKCAL_DEFAULT_BG: DeskcalBg = 'black'
-export const DESKCAL_DEFAULT_BG_OPACITY = 0.35
-export const DESKCAL_MAX_BG_OPACITY = 0.9
-
-// 달력 크기 — main/deskCalWindow.ts 의 BASE/MIN/MAX_SCALE 과 맞출 것
-export const DESKCAL_DEFAULT_SCALE = 0.85
-export const DESKCAL_MIN_SCALE = 0.5
-export const DESKCAL_MAX_SCALE = 1
 
 export const DEFAULT_SETTINGS: Settings = {
   periods: [
