@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Journal } from '../types/journal'
 import { todayStr } from '../utils/date'
-import { pushData, pullData, mergeById } from '../lib/firestoreSync'
+import { queuePush, pullData, mergeById } from '../lib/firestoreSync'
 import { auth } from '../lib/firebase'
 
 export function useJournal() {
@@ -18,7 +18,7 @@ export function useJournal() {
   const save = (next: Journal[]) => {
     setJournals(next)
     window.api.saveJournals(next)
-    pushData('journals', next)
+    queuePush('journals', next)
   }
 
   const todayJournal = journals.find(j => j.date === todayStr()) ?? null

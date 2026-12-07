@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Note } from '../types/note'
-import { pushData, pullData, mergeById } from '../lib/firestoreSync'
+import { queuePush, pullData, mergeById } from '../lib/firestoreSync'
 import { auth } from '../lib/firebase'
 
 export function useNotes() {
@@ -17,7 +17,7 @@ export function useNotes() {
   const save = (next: Note[]) => {
     setNotes(next)
     window.api.saveNotes(next)
-    pushData('notes', next)
+    queuePush('notes', next)
   }
 
   return {

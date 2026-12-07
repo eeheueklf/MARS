@@ -1,7 +1,7 @@
 {
   "name": "mars",
   "productName": "MARS",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Always-on-top todo widget",
   "main": "out/main/index.js",
   "scripts": {

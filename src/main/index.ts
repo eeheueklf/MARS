@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { initStorage, storage } from './storage'
+import { initStorage, storage, flushPendingWritesSync } from './storage'
 import { createWindow, getMainWin } from './window'
 import { registerStorageIpc, registerWindowIpc, registerDataIpc, registerDeskCalIpc, registerAuthIpc, registerAutoLaunchIpc } from './ipc'
 import { setupAutoUpdater, registerUpdateIpc } from './updater'
@@ -73,4 +73,9 @@ function openMainWindow(): void {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
+})
+
+// 종료 직전에 대기 중인 디스크 쓰기를 모두 반영 (디바운스 중이던 저장 손실 방지)
+app.on('before-quit', () => {
+  flushPendingWritesSync()
 })

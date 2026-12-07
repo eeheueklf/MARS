@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { Todo, withDate, withWeek } from '../types/todo'
 import { todayStr, thisWeekStr } from '../utils/date'
-import { pushData, pullData, mergeById } from '../lib/firestoreSync'
+import { queuePush, pullData, mergeById } from '../lib/firestoreSync'
 import { auth } from '../lib/firebase'
 
 interface AddOptions {
@@ -22,7 +22,7 @@ export function useTodos() {
       pushPendingRef.current = true
       return
     }
-    pushData('todos', data).catch(() => {})
+    queuePush('todos', data)
   }
 
   useEffect(() => {
@@ -60,34 +60,75 @@ export function useTodos() {
   }
 
   const today = todayStr()
-  const isTask = (t: Todo) => t.kind !== 'event'
-
-  const todayTodos: Todo[] = [
-    ...allTodos
-      .filter(t => isTask(t) && t.repeat === 'daily' && !t.stopped)
-      .map(t => ({ ...t, done: t.completedDates?.includes(today) ?? false })),
-    ...allTodos.filter(t => isTask(t) && !t.repeat && t.date === today),
-  ]
-  const todayEvents: Todo[] = allTodos.filter(t => t.kind === 'event' && t.date === today)
-  const parentIdsWithChildren = new Set(allTodos.map(t => t.parentId).filter((id): id is string => !!id))
-  const overdueTodos = allTodos.filter(t =>
-    isTask(t) && !t.repeat && !!t.date && t.date < today && !t.done && !t.skipped && !parentIdsWithChildren.has(t.id)
-  )
   const thisWeek = thisWeekStr()
-  const isWeekly = (t: Todo) => isTask(t) && !!t.week
+
+  // 부모→자식 Map 하나로 getChildren을 O(1)로. 매 렌더에서 allTodos.filter 돌지 않도록.
+  const childrenByParent = useMemo(() => {
+    const map = new Map<string, Todo[]>()
+    for (const t of allTodos) {
+      if (!t.parentId) continue
+      const arr = map.get(t.parentId)
+      if (arr) arr.push(t)
+      else map.set(t.parentId, [t])
+    }
+    return map
+  }, [allTodos])
+
+  const parentIdsWithChildren = useMemo(
+    () => new Set(allTodos.map(t => t.parentId).filter((id): id is string => !!id)),
+    [allTodos]
+  )
+
+  const todayTodos = useMemo<Todo[]>(() => [
+    ...allTodos
+      .filter(t => t.kind !== 'event' && t.repeat === 'daily' && !t.stopped)
+      .map(t => ({ ...t, done: t.completedDates?.includes(today) ?? false })),
+    ...allTodos.filter(t => t.kind !== 'event' && !t.repeat && t.date === today),
+  ], [allTodos, today])
+
+  const todayEvents = useMemo<Todo[]>(
+    () => allTodos.filter(t => t.kind === 'event' && t.date === today),
+    [allTodos, today]
+  )
+
+  const overdueTodos = useMemo(
+    () => allTodos.filter(t =>
+      t.kind !== 'event' && !t.repeat && !!t.date && t.date < today && !t.done && !t.skipped && !parentIdsWithChildren.has(t.id)
+    ),
+    [allTodos, today, parentIdsWithChildren]
+  )
+
   // 완료한 주간 할 일은 그날 할 일로 옮겨지므로 주간 목록엔 미완료만 남는다
-  const weekTodos = allTodos.filter(t => isWeekly(t) && t.week === thisWeek && !t.done)
-  const pastWeekTodos = allTodos
-    .filter(t => isWeekly(t) && t.week! < thisWeek && !t.done)
-    .sort((a, b) => a.week!.localeCompare(b.week!))
-  const upcomingWeekTodos = allTodos
-    .filter(t => isWeekly(t) && t.week! > thisWeek && !t.done)
-    .sort((a, b) => a.week!.localeCompare(b.week!))
-  const scheduledTodos = allTodos.filter(t => isTask(t) && !t.repeat && !!t.date && t.date > today && !t.done)
-  const archiveTodos = allTodos.filter(t => isTask(t) && !t.repeat && !!t.date && t.date < today)
-  const upcomingEvents: Todo[] = allTodos
-    .filter(t => t.kind === 'event' && !!t.date && t.date > today)
-    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+  const weekTodos = useMemo(
+    () => allTodos.filter(t => t.kind !== 'event' && !!t.week && t.week === thisWeek && !t.done),
+    [allTodos, thisWeek]
+  )
+  const pastWeekTodos = useMemo(() =>
+    allTodos
+      .filter(t => t.kind !== 'event' && !!t.week && t.week! < thisWeek && !t.done)
+      .sort((a, b) => a.week!.localeCompare(b.week!)),
+    [allTodos, thisWeek]
+  )
+  const upcomingWeekTodos = useMemo(() =>
+    allTodos
+      .filter(t => t.kind !== 'event' && !!t.week && t.week! > thisWeek && !t.done)
+      .sort((a, b) => a.week!.localeCompare(b.week!)),
+    [allTodos, thisWeek]
+  )
+  const scheduledTodos = useMemo(
+    () => allTodos.filter(t => t.kind !== 'event' && !t.repeat && !!t.date && t.date > today && !t.done),
+    [allTodos, today]
+  )
+  const archiveTodos = useMemo(
+    () => allTodos.filter(t => t.kind !== 'event' && !t.repeat && !!t.date && t.date < today),
+    [allTodos, today]
+  )
+  const upcomingEvents = useMemo<Todo[]>(() =>
+    allTodos
+      .filter(t => t.kind === 'event' && !!t.date && t.date > today)
+      .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
+    [allTodos, today]
+  )
 
   return {
     allTodos,
@@ -178,7 +219,7 @@ export function useTodos() {
       const ids = new Set([id, ...childIds])
       save(allTodos.map(t => ids.has(t.id) ? { ...t, skipped: true } : t))
     },
-    getChildren: (parentId: string) => allTodos.filter(t => t.parentId === parentId),
+    getChildren: (parentId: string) => childrenByParent.get(parentId) ?? [],
     moveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => {
       if (dragId === targetId) return
       const dragItem = allTodos.find(t => t.id === dragId)

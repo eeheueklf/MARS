@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { ActivityType, DayBlocks, PlannerData } from '../types/planner'
 import { todayStr } from '../utils/date'
-import { pushData, pullData } from '../lib/firestoreSync'
+import { queuePush, pullData } from '../lib/firestoreSync'
 import { auth } from '../lib/firebase'
 
 const mergePlanner = (cloud: PlannerData, local: PlannerData): PlannerData => ({ ...cloud, ...local })
@@ -36,7 +36,7 @@ export function usePlanner(date?: string) {
     const updated = { ...data, [targetDate]: updatedDay }
     setData(updated)
     window.api.savePlanner(updated)
-    pushData('planner', updated)
+    queuePush('planner', updated)
   }
 
   const setMemo = (hour: number, text: string) => {
@@ -54,7 +54,7 @@ export function usePlanner(date?: string) {
     const updated = { ...data, [targetDate]: updatedDay }
     setData(updated)
     window.api.savePlanner(updated)
-    pushData('planner', updated)
+    queuePush('planner', updated)
   }
 
   return { dayBlocks, setBlock, setMemo, data }

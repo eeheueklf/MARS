@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { onAuthStateChanged, signOut, User } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import { startGoogleLogin, handleAuthCallback } from '../lib/googleAuth'
-import { pushData, pullData, mergeById } from '../lib/firestoreSync'
+import { pushData, pullData, mergeById, flushPendingPush } from '../lib/firestoreSync'
 import { Todo } from '../types/todo'
 import { Note } from '../types/note'
 import { Journal } from '../types/journal'
@@ -78,7 +78,13 @@ export function useAuth() {
   }
 
   const logout = async () => {
-    await signOut(auth)
+    // 디바운스 중이던 push를 먼저 완료시킨다. signOut 후엔 currentUser 가 null 이라 모두 drop 됨.
+    // flush가 throw해도 로그아웃 자체는 반드시 진행 (미래 리팩토링 방어).
+    try {
+      await flushPendingPush()
+    } finally {
+      await signOut(auth)
+    }
   }
 
   return { user, loading, error, login, logout }

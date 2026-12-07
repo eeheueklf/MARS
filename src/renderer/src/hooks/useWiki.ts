@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { WikiNode } from '../types/wiki'
-import { pushData, pullData, mergeById } from '../lib/firestoreSync'
+import { queuePush, pullData, mergeById } from '../lib/firestoreSync'
 import { auth } from '../lib/firebase'
 
 export function useWiki() {
@@ -24,7 +24,7 @@ export function useWiki() {
   const save = (next: WikiNode[]) => {
     setNodes(next)
     window.api.saveWiki(next)
-    pushData('wiki', next)
+    queuePush('wiki', next)
   }
 
   // 같은 부모 안에서 다음 정렬 순서
