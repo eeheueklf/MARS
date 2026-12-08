@@ -1,8 +1,8 @@
 import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
 import { auth } from './firebase'
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
-const CLIENT_SECRET = import.meta.env.VITE_GOOGLE_CLIENT_SECRET as string
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
+const CLIENT_SECRET = import.meta.env.VITE_GOOGLE_CLIENT_SECRET
 
 function generateCodeVerifier(): string {
   const array = new Uint8Array(32)

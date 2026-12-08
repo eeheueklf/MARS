@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react'
 import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
-import { formatShortDate, todayStr } from '../utils/date'
+import { formatShortDate } from '../utils/date'
 
-// 일정 앞의 점(캘린더 일정 색) + 시작 시각 — 누르면 캘린더가 그 날짜로 이동한다
+// 일정 앞의 점(캘린더 일정 색) — 누르면 캘린더가 그 날짜로 이동한다
 function EventTimeButton({ ev, onOpen }: { ev: Todo; onOpen: (date: string) => void }) {
   return (
     <button
@@ -11,7 +11,6 @@ function EventTimeButton({ ev, onOpen }: { ev: Todo; onOpen: (date: string) => v
       title="캘린더에서 보기"
     >
       <span className="todo-event-marker" style={{ background: eventColor(ev) }} />
-      {ev.start && <span>{shortClock(ev.start)}</span>}
     </button>
   )
 }
@@ -44,7 +43,6 @@ interface Props {
   onRemove: (id: string) => void
   onAdd: (text: string, options?: AddOptions) => void
   onMoveToToday: (id: string) => void
-  onMoveToDate: (id: string, date: string) => void
   getChildren: (parentId: string) => Todo[]
   onMoveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => void
   onUpdate: (id: string, text: string) => void
@@ -57,7 +55,7 @@ type DropTarget = { id: string; position: 'before' | 'after' } | null
 export function TodoList({
   todayTodos, upcomingEvents,
   overdueTodos, scheduledTodos,
-  onToggle, onRemove, onAdd, onMoveToToday, onMoveToDate,
+  onToggle, onRemove, onAdd, onMoveToToday,
   getChildren, onMoveTodo, onUpdate, onSkip, onOpenDate,
 }: Props) {
   const [input, setInput] = useState('')
@@ -71,9 +69,6 @@ export function TodoList({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set())
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [redatingId, setRedatingId] = useState<string | null>(null)
-  const donePickerRef = useRef<HTMLInputElement>(null)
 
   const toggleCollapse = (id: string) =>
     setCollapsedIds(prev => {
@@ -305,16 +300,6 @@ export function TodoList({
                       title="하위 항목 추가"
                     >+</button>
                   )}
-                  {t.repeat !== 'daily' && t.done && (
-                    <button
-                      className="todo-postpone-btn"
-                      title="한 날짜 바꾸기"
-                      onClick={() => {
-                        setRedatingId(t.id)
-                        donePickerRef.current?.showPicker()
-                      }}
-                    >📅</button>
-                  )}
                   <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
                 </div>
 
@@ -446,7 +431,6 @@ export function TodoList({
                             ) : (
                               <span className="todo-later-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
                             )}
-                            <button className="todo-move-btn" onClick={() => onMoveToToday(t.id)}>⬆️</button>
                             <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
                           </div>
                           {!collapsedIds.has(t.id) && children.map(c => (
@@ -487,22 +471,6 @@ export function TodoList({
         </ul>
       </div>
 
-      {/* 완료한 할 일을 실제로 한 날짜로 옮기기 — 오늘 이전만 */}
-      <input
-        ref={donePickerRef}
-        type="date"
-        style={{ display: 'none' }}
-        max={todayStr()}
-        onChange={e => {
-          const val = e.target.value
-          if (val && redatingId && val <= todayStr()) {
-            onMoveToDate(redatingId, val)
-          }
-          setRedatingId(null)
-          e.target.value = ''
-        }}
-      />
-
       <div className="side-add-row">
         <button
           className={`side-add-toggle${mode === 'daily' ? ' active' : ''}`}
@@ -512,7 +480,6 @@ export function TodoList({
           매일
         </button>
         <input
-          ref={inputRef}
           className="side-add-input"
           value={input}
           onChange={e => setInput(e.target.value)}

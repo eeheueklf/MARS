@@ -11,9 +11,6 @@ interface AddOptions {
   kind?: 'task' | 'event'
 }
 
-const byStartTime = (a: Todo, b: Todo) =>
-  a.start ? (b.start ? a.start.localeCompare(b.start) : 1) : (b.start ? -1 : 0)
-
 export function useTodos() {
   const [allTodos, setAllTodos] = useState<Todo[]>([])
   // 클라우드와 합치기까지 끝났는지 — 데이터 옮기기(예전 주간 할 일)는 그 뒤에
@@ -96,14 +93,11 @@ export function useTodos() {
     () => allTodos.filter(t => t.kind !== 'event' && !t.repeat && !!t.date && t.date > today && !t.done),
     [allTodos, today]
   )
-  const archiveTodos = useMemo(
-    () => allTodos.filter(t => t.kind !== 'event' && !t.repeat && !!t.date && t.date < today),
-    [allTodos, today]
-  )
+  // 다가오는 종일 일정 — 시간 잡힌 일정은 캘린더 시간표에서만 보이고 할 일 목록에는 안 띄운다
   const upcomingEvents = useMemo<Todo[]>(() =>
     allTodos
-      .filter(t => t.kind === 'event' && !!t.date && t.date > today)
-      .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || byStartTime(a, b)),
+      .filter(t => t.kind === 'event' && !t.start && !!t.date && t.date > today)
+      .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
     [allTodos, today]
   )
 
@@ -114,7 +108,6 @@ export function useTodos() {
     upcomingEvents,
     overdueTodos,
     scheduledTodos,
-    archiveTodos,
     addTodo: (text: string, options?: AddOptions) => {
       const base = {
         id: crypto.randomUUID(),
