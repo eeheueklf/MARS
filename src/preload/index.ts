@@ -1,12 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-type DataKey = 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'planner' | 'wiki' | 'all'
+type DataKey = 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'wiki' | 'periodNotes' | 'all'
 
 contextBridge.exposeInMainWorld('api', {
   loadTodos:     () => ipcRenderer.invoke('todos:load'),
   saveTodos:     (data: unknown[]) => ipcRenderer.invoke('todos:save', data),
-  setWindowMode: (mode: 'badge' | 'full') => ipcRenderer.invoke('window:set-mode', mode),
-  closeWindow:   () => ipcRenderer.invoke('window:close'),
   loadNotes:     () => ipcRenderer.invoke('notes:load'),
   saveNotes:     (data: unknown[]) => ipcRenderer.invoke('notes:save', data),
   loadSettings:  () => ipcRenderer.invoke('settings:load'),
@@ -15,10 +13,10 @@ contextBridge.exposeInMainWorld('api', {
   saveInbox:     (data: unknown[]) => ipcRenderer.invoke('inbox:save', data),
   loadJournals:  () => ipcRenderer.invoke('journals:load'),
   saveJournals:  (data: unknown[]) => ipcRenderer.invoke('journals:save', data),
-  loadPlanner:   () => ipcRenderer.invoke('planner:load'),
-  savePlanner:   (data: unknown) => ipcRenderer.invoke('planner:save', data),
   loadWiki:      () => ipcRenderer.invoke('wiki:load'),
   saveWiki:      (data: unknown[]) => ipcRenderer.invoke('wiki:save', data),
+  loadPeriodNotes: () => ipcRenderer.invoke('periodNotes:load'),
+  savePeriodNotes: (data: unknown) => ipcRenderer.invoke('periodNotes:save', data),
   onUpdateAvailable: (cb: () => void) => ipcRenderer.on('update:available', cb),
   onUpdateDownloaded: (cb: () => void) => ipcRenderer.on('update:downloaded', cb),
   installUpdate: () => ipcRenderer.invoke('update:install'),

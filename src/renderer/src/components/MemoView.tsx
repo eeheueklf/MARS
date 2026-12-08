@@ -7,19 +7,17 @@ interface Props {
   onAdd: (content: string) => void
   onRemove: (id: string) => void
   onTogglePin: (id: string) => void
-  onToTodo: (note: Note) => void
 }
 
-export function MemoView({ notes, onAdd, onRemove, onTogglePin, onToTodo }: Props) {
+export function MemoView({ notes, onAdd, onRemove, onTogglePin }: Props) {
   const [input, setInput] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const visibleNotes = notes
+  const visible = notes
     .filter(n => !n.archived)
-    .sort((a, b) => {
-      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
-      return b.createdAt.localeCompare(a.createdAt)
-    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const pinned = visible.filter(n => n.pinned)
+  const rest = visible.filter(n => !n.pinned)
 
   const handleSubmit = () => {
     const text = input.trim()
@@ -30,51 +28,56 @@ export function MemoView({ notes, onAdd, onRemove, onTogglePin, onToTodo }: Prop
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // Enter 저장, Shift+Enter 줄바꿈 (한글 조합 중 Enter 는 무시)
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       handleSubmit()
     }
   }
 
+  const row = (note: Note) => (
+    <li key={note.id} className="memo-row">
+      <div className="memo-row-text">{note.content || note.title}</div>
+      <div className="memo-row-meta">
+        <span>{formatDate(note.createdAt)}</span>
+        <span className="memo-row-actions">
+          <button onClick={() => onTogglePin(note.id)}>{note.pinned ? '고정 해제' : '고정'}</button>
+          <button className="memo-row-del" onClick={() => onRemove(note.id)} title="삭제">삭제</button>
+        </span>
+      </div>
+    </li>
+  )
+
   return (
     <div className="memo-view">
-      <div className="memo-input-wrap">
+      <div className="memo-scroll">
+        {visible.length === 0 && <div className="memo-empty">메모가 없어요</div>}
+        {pinned.length > 0 && (
+          <>
+            <div className="memo-section">고정됨</div>
+            <ul className="memo-list">{pinned.map(row)}</ul>
+          </>
+        )}
+        {rest.length > 0 && (
+          <>
+            {pinned.length > 0 && <div className="memo-section">메모</div>}
+            <ul className="memo-list">{rest.map(row)}</ul>
+          </>
+        )}
+      </div>
+
+      <div className="side-add-row">
         <textarea
           ref={textareaRef}
-          className="memo-textarea"
+          className="side-add-input"
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="지금 떠오른 생각을 적어요  (Enter로 저장)"
-          rows={2}
+          placeholder="새 메모 ⏎"
+          rows={1}
         />
-        <button className="memo-submit" onClick={handleSubmit} disabled={!input.trim()}>↑</button>
+        <button className="side-add-btn" onClick={handleSubmit} disabled={!input.trim()} title="추가 (Enter)">+</button>
       </div>
-
-      <ul className="memo-list">
-        {visibleNotes.length === 0 && (
-          <li className="memo-empty">아직 메모가 없어요</li>
-        )}
-        {visibleNotes.map(note => {
-          const text = note.content || note.title || ''
-          return (
-            <li key={note.id} className="memo-card">
-              <div className="memo-card-header">
-                <span className="memo-card-time">{formatDate(note.createdAt)}</span>
-                {note.pinned && <span className="memo-card-pin">📌</span>}
-              </div>
-              <div className="memo-card-content">{text}</div>
-              <div className="memo-card-actions">
-                <button className="memo-action-btn" onClick={() => onToTodo(note)}>→ 할 일</button>
-                <button className="memo-action-btn" onClick={() => onTogglePin(note.id)}>
-                  {note.pinned ? '고정 해제' : '고정'}
-                </button>
-                <button className="memo-action-btn memo-action-del" onClick={() => onRemove(note.id)}>삭제</button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
     </div>
   )
 }

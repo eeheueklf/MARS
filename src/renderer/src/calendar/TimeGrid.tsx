@@ -1,0 +1,388 @@
+import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { Todo, TODO_DRAG_TYPE, DEFAULT_EVENT_COLOR, eventColor } from '../types/todo'
+import { formatMinutes, getCurrentMinutes } from '../utils/date'
+import { MIN_VISUAL_MINUTES } from './layout'
+import { DraftInput } from './DraftInput'
+import { useDayDrag } from './useDayDrag'
+import {
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, WEEKDAYS, Draft, DropTarget, TimedEvent, buildDays, timeRange, withDraft,
+} from './model'
+
+const HOUR_H = 48
+const SNAP = 15
+const DRAG_THRESHOLD = 4
+const HOURS = Array.from({ length: 24 }, (_, h) => h)
+const TASK_COLOR = 'var(--c-muted)'
+
+// 할 일 목록에서 끌어온 것인지 (다른 글자 끌기와 구분)
+export const isTodoDrag = (e: ReactDragEvent) => e.dataTransfer.types.includes(TODO_DRAG_TYPE)
+
+const minToPx = (m: number) => (m / 60) * HOUR_H
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+const snap = (m: number) => clamp(Math.round(m / SNAP) * SNAP, 0, DAY_MINUTES)
+
+function hourLabel(h: number): string {
+  if (h === 0) return ''
+  if (h < 12) return `오전 ${h}시`
+  if (h === 12) return '오후 12시'
+  return `오후 ${h - 12}시`
+}
+
+type Drag =
+  | { kind: 'create'; day: string; anchor: number; cur: number; dismissOnly: boolean }
+  | { kind: 'move'; id: string; grab: number; dur: number; day: string; start: number; x0: number; y0: number; moved: boolean }
+  | { kind: 'resize'; id: string; day: string; start: number; end: number }
+
+interface Props {
+  days: string[]
+  todos: Todo[]
+  today: string
+  nowMin: number
+  selectedId: string | null
+  draft: Draft | null
+  onSelect: (id: string | null) => void
+  onDraft: (draft: Draft | null) => void
+  onCommitDraft: (text: string) => void
+  onUpdate: (id: string, patch: Partial<Todo>) => void
+  onOpenDay: (date: string) => void
+  onMoveDays: (t: Todo, deltaDays: number) => void
+  onDropTodo: (id: string, target: DropTarget) => void
+}
+
+export function TimeGrid({
+  days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
+  onDropTodo,
+}: Props) {
+  const [drag, setDrag] = useState<Drag | null>(null)
+  // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
+  const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
+  const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const colRefs = useRef<Array<HTMLDivElement | null>>([])
+
+  // 드래그 중인 일정·새 일정을 실제 데이터에 겹쳐서 그린다 (저장은 손을 뗄 때 한 번)
+  const viewTodos = useMemo(() => {
+    let list = todos
+    if (drag?.kind === 'move' && drag.moved) {
+      list = list.map(t => t.id === drag.id
+        ? { ...t, date: drag.day, start: formatMinutes(drag.start), end: formatMinutes(drag.start + drag.dur) }
+        : t)
+    } else if (drag?.kind === 'resize') {
+      list = list.map(t => t.id === drag.id ? { ...t, end: formatMinutes(drag.end) } : t)
+    }
+    if (listHover?.start != null) {
+      return withDraft(list, { date: listHover.day, start: listHover.start, end: Math.min(listHover.start + DEFAULT_DURATION, DAY_MINUTES) })
+    }
+    if (drag?.kind === 'create' && !drag.dismissOnly) {
+      const s = Math.min(drag.anchor, drag.cur)
+      return withDraft(list, { date: drag.day, start: s, end: Math.max(drag.anchor, drag.cur, s + SNAP) })
+    }
+    return withDraft(list, draft)
+  }, [todos, drag, draft, listHover])
+
+  const dayData = useMemo(() => buildDays(viewTodos, days), [viewTodos, days])
+
+  // 처음 열 때 현재 시각이 위쪽 1/3 쯤 오도록
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTop = Math.max(0, minToPx(getCurrentMinutes()) - el.clientHeight / 3)
+  }, [])
+
+  // 단축키(C)로 만든 새 일정이 화면 밖이면 보이게 스크롤
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || draft?.start == null) return
+    const top = minToPx(draft.start)
+    if (top < el.scrollTop || top + HOUR_H > el.scrollTop + el.clientHeight) {
+      el.scrollTop = Math.max(0, top - el.clientHeight / 3)
+    }
+  }, [draft?.start, draft?.date])
+
+  const minutesAt = (clientY: number) => {
+    const top = gridRef.current!.getBoundingClientRect().top
+    return ((clientY - top) / HOUR_H) * 60
+  }
+
+  const dayAt = (clientX: number): string => {
+    const cols = colRefs.current
+    for (let i = 0; i < days.length; i++) {
+      const r = cols[i]?.getBoundingClientRect()
+      if (r && clientX < r.right) return days[i]
+    }
+    return days[days.length - 1]
+  }
+
+  // ── 포인터: 리스너는 window 에 한 번만 달고, 최신 상태는 ref 로 읽는다 ──
+  const handlers = useRef({ move: (_: PointerEvent) => {}, up: () => {} })
+  handlers.current.move = (e: PointerEvent) => {
+    if (!drag) return
+    if (drag.kind === 'create') {
+      if (drag.dismissOnly) return
+      setDrag({ ...drag, cur: snap(minutesAt(e.clientY)) })
+    } else if (drag.kind === 'move') {
+      if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_THRESHOLD) return
+      const start = clamp(snap(minutesAt(e.clientY) - drag.grab), 0, DAY_MINUTES - drag.dur)
+      setDrag({ ...drag, moved: true, start, day: dayAt(e.clientX) })
+    } else {
+      setDrag({ ...drag, end: Math.max(drag.start + SNAP, snap(minutesAt(e.clientY))) })
+    }
+  }
+  handlers.current.up = () => {
+    if (!drag) return
+    setDrag(null)
+    if (drag.kind === 'create') {
+      if (drag.dismissOnly) return
+      let s = Math.min(drag.anchor, drag.cur)
+      let e = Math.max(drag.anchor, drag.cur)
+      // 그냥 클릭이면 1시간짜리
+      if (e - s < SNAP) {
+        s = Math.min(drag.anchor, DAY_MINUTES - DEFAULT_DURATION)
+        e = s + DEFAULT_DURATION
+      }
+      onDraft({ date: drag.day, start: s, end: e })
+    } else if (drag.kind === 'move') {
+      if (!drag.moved) { onSelect(drag.id); return }
+      onUpdate(drag.id, { date: drag.day, start: formatMinutes(drag.start), end: formatMinutes(drag.start + drag.dur) })
+    } else {
+      onUpdate(drag.id, { end: formatMinutes(drag.end) })
+    }
+  }
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => handlers.current.move(e)
+    const up = () => handlers.current.up()
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+  }, [])
+
+  // 이미 무언가 선택·입력 중이면 빈 곳 클릭은 닫기만 한다
+  const somethingOpen = !!selectedId || !!draft
+
+  const onColPointerDown = (e: ReactPointerEvent, day: string) => {
+    if (e.button !== 0) return
+    if (somethingOpen) onSelect(null)
+    const m = clamp(Math.floor(minutesAt(e.clientY) / SNAP) * SNAP, 0, DAY_MINUTES - SNAP)
+    setDrag({ kind: 'create', day, anchor: m, cur: m, dismissOnly: somethingOpen })
+  }
+
+  const onEventPointerDown = (e: ReactPointerEvent, ev: TimedEvent) => {
+    if (e.button !== 0 || ev.id === DRAFT_ID) return
+    e.stopPropagation()
+    setDrag({
+      kind: 'move', id: ev.id, day: ev.todo.date!, start: ev.start, dur: ev.end - ev.start,
+      grab: minutesAt(e.clientY) - ev.start, x0: e.clientX, y0: e.clientY, moved: false,
+    })
+  }
+
+  const onResizePointerDown = (e: ReactPointerEvent, ev: TimedEvent) => {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    setDrag({ kind: 'resize', id: ev.id, day: ev.todo.date!, start: ev.start, end: ev.end })
+  }
+
+  const onAllDayPointerDown = (e: ReactPointerEvent, day: string) => {
+    if (e.button !== 0 || e.target !== e.currentTarget) return
+    if (somethingOpen) { onSelect(null); return }
+    // 뒤이은 mousedown 이 방금 뜬 제목 입력칸의 포커스를 빼앗아 바로 취소되지 않게
+    e.preventDefault()
+    onDraft({ date: day })
+  }
+
+  // ── 할 일 목록에서 끌어 놓기 (HTML 드래그) ──
+  useEffect(() => {
+    const clear = () => setListHover(null)
+    window.addEventListener('dragend', clear)
+    window.addEventListener('drop', clear)
+    return () => {
+      window.removeEventListener('dragend', clear)
+      window.removeEventListener('drop', clear)
+    }
+  }, [])
+
+  const hoverList = (e: ReactDragEvent, day: string, start: number | null) => {
+    if (!isTodoDrag(e)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (listHover?.day !== day || listHover.start !== start) setListHover({ day, start })
+  }
+
+  const dropList = (e: ReactDragEvent) => {
+    if (!isTodoDrag(e) || !listHover) return
+    e.preventDefault()
+    const id = e.dataTransfer.getData(TODO_DRAG_TYPE)
+    setListHover(null)
+    onDropTodo(id, { date: listHover.day, start: listHover.start })
+  }
+
+  const leaveList = (e: ReactDragEvent) => {
+    const next = e.relatedTarget as Node | null
+    if (!next || !(e.currentTarget as HTMLElement).contains(next)) setListHover(null)
+  }
+
+  const cols = { gridTemplateColumns: `var(--cal-gutter) repeat(${days.length}, minmax(0, 1fr))` }
+  const dragging = drag && (drag.kind !== 'move' || drag.moved) && !(drag.kind === 'create' && drag.dismissOnly)
+
+  return (
+    <div className={`cal-timegrid${dragging ? ` cal-dragging-${drag!.kind}` : ''}`} onDragLeave={leaveList}>
+      <div className="cal-head" style={cols}>
+        <div className="cal-gutter-cell" />
+        {days.map(d => {
+          const date = new Date(d + 'T00:00:00')
+          const dow = date.getDay()
+          return (
+            <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}`}>
+              <span className="cal-dayhead-dow">{WEEKDAYS[dow]}</span>
+              <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title="이 날만 보기">{date.getDate()}</button>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="cal-allday" style={cols}>
+        <div className="cal-gutter-cell cal-allday-label">종일</div>
+        {days.map(d => (
+          <div
+            key={d}
+            data-day={d}
+            className={`cal-allday-cell${chipDrag.overDay === d || (listHover?.day === d && listHover.start === null) ? ' drop-target' : ''}`}
+            onPointerDown={e => onAllDayPointerDown(e, d)}
+            onDragOver={e => hoverList(e, d, null)}
+            onDrop={dropList}
+          >
+            {dayData[d].allDay.map(t => (
+              <AllDayChip
+                key={t.id}
+                todo={t}
+                selected={t.id === selectedId}
+                dragging={chipDrag.draggingId === t.id}
+                onGrab={e => chipDrag.start(e, t, d)}
+                onToggle={() => onUpdate(t.id, { done: !t.done })}
+                onCommitDraft={onCommitDraft}
+                onCancelDraft={() => onDraft(null)}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <div className="cal-scroll" ref={scrollRef}>
+        <div className="cal-grid" ref={gridRef} style={{ ...cols, height: minToPx(DAY_MINUTES) }}>
+          <div className="cal-gutter">
+            {HOURS.map(h => (
+              <span key={h} className="cal-hour-label" style={{ top: h * HOUR_H }}>{hourLabel(h)}</span>
+            ))}
+          </div>
+          {days.map((d, i) => (
+            <div
+              key={d}
+              ref={el => { colRefs.current[i] = el }}
+              data-day={d}
+              className={`cal-col${d === today ? ' today' : ''}${chipDrag.overDay === d ? ' drop-target' : ''}`}
+              onPointerDown={e => onColPointerDown(e, d)}
+              onDragOver={e => hoverList(e, d, clamp(Math.floor(minutesAt(e.clientY) / SNAP) * SNAP, 0, DAY_MINUTES - SNAP))}
+              onDrop={dropList}
+            >
+              {dayData[d].timed.map(ev => {
+                const height = minToPx(Math.max(ev.end - ev.start, MIN_VISUAL_MINUTES))
+                const isDraft = ev.id === DRAFT_ID
+                const isTask = !isDraft && ev.todo.kind !== 'event'
+                const active = ev.id === selectedId || (drag && 'id' in drag && drag.id === ev.id)
+                return (
+                  <div
+                    key={ev.id}
+                    className={`cal-event${height < 36 ? ' compact' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isTask && ev.todo.done ? ' done' : ''}`}
+                    style={{
+                      top: minToPx(ev.start),
+                      height,
+                      left: `calc(${(ev.col / ev.cols) * 100}% + 2px)`,
+                      width: `calc(${100 / ev.cols}% - 4px)`,
+                      '--ev': isTask ? TASK_COLOR : eventColor(ev.todo),
+                    } as CSSProperties}
+                    title={isDraft ? undefined : `${ev.todo.text}\n${timeRange(ev.start, ev.end)}`}
+                    onPointerDown={e => onEventPointerDown(e, ev)}
+                  >
+                    {isDraft && draft && !listHover
+                      ? <DraftInput onCommit={onCommitDraft} onCancel={() => onDraft(null)} />
+                      : (
+                        <span className="cal-event-title">
+                          {isTask && (
+                            <span
+                              className={`cal-event-check${ev.todo.done ? ' on' : ''}`}
+                              onPointerDown={e => e.stopPropagation()}
+                              onClick={() => onUpdate(ev.id, { done: !ev.todo.done })}
+                              title={ev.todo.done ? '완료 취소' : '완료'}
+                            >{ev.todo.done ? '✓' : ''}</span>
+                          )}
+                          {ev.todo.text || (listHover ? '여기에 놓기' : '새 일정')}
+                        </span>
+                      )}
+                    <span className="cal-event-time">{timeRange(ev.start, ev.end)}</span>
+                    {!isDraft && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
+                  </div>
+                )
+              })}
+              {d === today && (
+                <div className="cal-now" style={{ top: minToPx(nowMin) }} />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+interface ChipProps {
+  todo: Todo
+  selected: boolean
+  dragging?: boolean
+  prefix?: string
+  onGrab: (e: ReactPointerEvent) => void  // 끌기 시작 — 그냥 떼면 선택 (상세 패널)
+  onToggle: () => void                    // 할 일 체크
+  onCommitDraft: (text: string) => void
+  onCancelDraft: () => void
+}
+
+// 종일 칸·월 보기에서 같이 쓰는 한 줄짜리 항목 (일정 / 할 일 / 새 일정 입력)
+export function AllDayChip({ todo: t, selected, dragging, prefix, onGrab, onToggle, onCommitDraft, onCancelDraft }: ChipProps) {
+  if (t.id === DRAFT_ID) {
+    return (
+      <div className="cal-chip cal-chip-event cal-chip-draft" style={{ '--ev': DEFAULT_EVENT_COLOR } as CSSProperties}>
+        <DraftInput onCommit={onCommitDraft} onCancel={onCancelDraft} />
+      </div>
+    )
+  }
+  const drag = dragging ? ' dragging' : ''
+  if (t.kind === 'event') {
+    return (
+      <div
+        className={`cal-chip cal-chip-event${prefix ? ' timed' : ''}${selected ? ' selected' : ''}${drag}`}
+        style={{ '--ev': eventColor(t) } as CSSProperties}
+        title={t.text}
+        onPointerDown={onGrab}
+      >
+        {prefix && <span className="cal-chip-time">{prefix}</span>}
+        {t.text}
+      </div>
+    )
+  }
+  return (
+    <div className={`cal-chip cal-chip-task${t.done ? ' done' : ''}${selected ? ' selected' : ''}${drag}`} title={t.text} onPointerDown={onGrab}>
+      <span
+        className="cal-chip-check"
+        onPointerDown={e => e.stopPropagation()}
+        onClick={onToggle}
+        title={t.done ? '완료 취소' : '완료'}
+      >{t.done ? '✓' : ''}</span>
+      {prefix && <span className="cal-chip-time">{prefix}</span>}
+      <span className="cal-chip-text">{t.text}</span>
+    </div>
+  )
+}

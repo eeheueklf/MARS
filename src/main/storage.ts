@@ -15,6 +15,7 @@ const paths = {
   journals:    join(dataDir, 'journals.json'),
   planner:     join(dataDir, 'planner.json'),
   wiki:        join(dataDir, 'wiki.json'),
+  periodNotes: join(dataDir, 'period-notes.json'),
   windowState: join(dataDir, 'window-state.json'),
 }
 
@@ -104,8 +105,8 @@ const notesStore    = defineJsonStore<unknown[]>(paths.notes, [])
 const settingsStore = defineJsonStore<unknown>(paths.settings, null)
 const inboxStore    = defineJsonStore<unknown[]>(paths.inbox, [])
 const journalsStore = defineJsonStore<unknown[]>(paths.journals, [])
-const plannerStore  = defineJsonStore<unknown>(paths.planner, {})
 const wikiStore     = defineJsonStore<unknown[]>(paths.wiki, [])
+const periodNotesStore = defineJsonStore<unknown>(paths.periodNotes, {})
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
 
 export const storage = {
@@ -119,10 +120,10 @@ export const storage = {
   saveInbox:    (data: unknown[]) => inboxStore.save(data),
   loadJournals: () => journalsStore.load(),
   saveJournals: (data: unknown[]) => journalsStore.save(data),
-  loadPlanner:  () => plannerStore.load(),
-  savePlanner:  (data: unknown) => plannerStore.save(data),
   loadWiki:     () => wikiStore.load(),
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
+  loadPeriodNotes: () => periodNotesStore.load(),
+  savePeriodNotes: (data: unknown) => periodNotesStore.save(data),
   loadWindowState: () => windowStore.load(),
   saveWindowState: (data: WindowState) => windowStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
@@ -133,7 +134,8 @@ export const storage = {
     scheduleWrite(paths.notes, [])
     scheduleWrite(paths.inbox, [])
     scheduleWrite(paths.journals, [])
-    scheduleWrite(paths.planner, {})
+    scheduleWrite(paths.planner, {})  // 없앤 플래너 기능의 예전 기록
     scheduleWrite(paths.wiki, [])
+    scheduleWrite(paths.periodNotes, {})
   },
 }

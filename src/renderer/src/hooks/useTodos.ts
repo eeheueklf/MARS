@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { Todo, withDate, withWeek } from '../types/todo'
-import { todayStr, thisWeekStr } from '../utils/date'
+import { Todo, withDate, patchTodo } from '../types/todo'
+import { todayStr } from '../utils/date'
 import { queuePush, pullData, mergeById } from '../lib/firestoreSync'
 import { auth } from '../lib/firebase'
 
@@ -8,12 +8,16 @@ interface AddOptions {
   date?: string
   repeat?: 'daily'
   parentId?: string
-  week?: string
   kind?: 'task' | 'event'
 }
 
+const byStartTime = (a: Todo, b: Todo) =>
+  a.start ? (b.start ? a.start.localeCompare(b.start) : 1) : (b.start ? -1 : 0)
+
 export function useTodos() {
   const [allTodos, setAllTodos] = useState<Todo[]>([])
+  // 클라우드와 합치기까지 끝났는지 — 데이터 옮기기(예전 주간 할 일)는 그 뒤에
+  const [ready, setReady] = useState(false)
   // 시작 시 클라우드 병합이 끝나기 전에 push 하면 클라우드에만 있던 항목을 덮어쓰므로 미뤄 둔다
   const pulledRef = useRef(false)
   const pushPendingRef = useRef(false)
@@ -36,20 +40,15 @@ export function useTodos() {
       setAllTodos(data)
       if (auth.currentUser) window.api.saveTodos(data)
       pulledRef.current = true
+      setReady(true)
       if (pushPendingRef.current) {
         pushPendingRef.current = false
         pushTodos(data)
       }
     })()
     const off = window.api.onDataChanged((key) => {
+      // 설정의 '전체 데이터 삭제' 뒤 다시 읽는다
       if (key === 'all') window.api.loadTodos().then(setAllTodos)
-      // 다른 창(바탕화면 달력)은 로컬에만 저장하므로 클라우드 반영은 메인 창이 대신한다
-      if (key === 'todos') {
-        window.api.loadTodos().then((data) => {
-          setAllTodos(data)
-          pushTodos(data)
-        })
-      }
     })
     return () => { off?.() }
   }, [])
@@ -61,7 +60,6 @@ export function useTodos() {
   }
 
   const today = todayStr()
-  const thisWeek = thisWeekStr()
 
   // 부모→자식 Map 하나로 getChildren을 O(1)로. 매 렌더에서 allTodos.filter 돌지 않도록.
   const childrenByParent = useMemo(() => {
@@ -87,11 +85,6 @@ export function useTodos() {
     ...allTodos.filter(t => t.kind !== 'event' && !t.repeat && t.date === today),
   ], [allTodos, today])
 
-  const todayEvents = useMemo<Todo[]>(
-    () => allTodos.filter(t => t.kind === 'event' && t.date === today),
-    [allTodos, today]
-  )
-
   const overdueTodos = useMemo(
     () => allTodos.filter(t =>
       t.kind !== 'event' && !t.repeat && !!t.date && t.date < today && !t.done && !t.skipped && !parentIdsWithChildren.has(t.id)
@@ -99,23 +92,6 @@ export function useTodos() {
     [allTodos, today, parentIdsWithChildren]
   )
 
-  // 완료한 주간 할 일은 그날 할 일로 옮겨지므로 주간 목록엔 미완료만 남는다
-  const weekTodos = useMemo(
-    () => allTodos.filter(t => t.kind !== 'event' && !!t.week && t.week === thisWeek && !t.done),
-    [allTodos, thisWeek]
-  )
-  const pastWeekTodos = useMemo(() =>
-    allTodos
-      .filter(t => t.kind !== 'event' && !!t.week && t.week! < thisWeek && !t.done)
-      .sort((a, b) => a.week!.localeCompare(b.week!)),
-    [allTodos, thisWeek]
-  )
-  const upcomingWeekTodos = useMemo(() =>
-    allTodos
-      .filter(t => t.kind !== 'event' && !!t.week && t.week! > thisWeek && !t.done)
-      .sort((a, b) => a.week!.localeCompare(b.week!)),
-    [allTodos, thisWeek]
-  )
   const scheduledTodos = useMemo(
     () => allTodos.filter(t => t.kind !== 'event' && !t.repeat && !!t.date && t.date > today && !t.done),
     [allTodos, today]
@@ -127,21 +103,18 @@ export function useTodos() {
   const upcomingEvents = useMemo<Todo[]>(() =>
     allTodos
       .filter(t => t.kind === 'event' && !!t.date && t.date > today)
-      .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
+      .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || byStartTime(a, b)),
     [allTodos, today]
   )
 
   return {
     allTodos,
+    ready,
     todayTodos,
-    todayEvents,
     upcomingEvents,
     overdueTodos,
     scheduledTodos,
     archiveTodos,
-    weekTodos,
-    pastWeekTodos,
-    upcomingWeekTodos,
     addTodo: (text: string, options?: AddOptions) => {
       const base = {
         id: crypto.randomUUID(),
@@ -150,10 +123,6 @@ export function useTodos() {
       }
       if (options?.kind === 'event') {
         save([...allTodos, { ...base, kind: 'event', date: options.date ?? today }])
-        return
-      }
-      if (options?.week) {
-        save([...allTodos, { ...base, week: options.week }])
         return
       }
       if (options?.parentId) {
@@ -182,8 +151,6 @@ export function useTodos() {
             completedDates: has ? dates.filter(d => d !== today) : [...dates, today],
           }
         }
-        // 주간 할 일을 끝내면 그날 한 일로 옮긴다 (주간 목록에서는 빠짐)
-        if (t.week && !t.done) return { ...withDate(t, today), done: true }
         return { ...t, done: !t.done }
       })),
     removeTodo: (id: string) => {
@@ -207,6 +174,23 @@ export function useTodos() {
     },
     updateTodo: (id: string, text: string) =>
       save(allTodos.map(t => t.id === id ? { ...t, text } : t)),
+    // 여러 필드 수정 — undefined 로 준 필드는 지운다 (캘린더의 시간·색·종일 전환, 끌어다 놓기)
+    // 할 일의 날짜가 바뀌면 하위 할 일도 같은 날로 (moveToDate 와 같은 규칙)
+    patchTodo: (id: string, patch: Partial<Todo>) => {
+      const target = allTodos.find(t => t.id === id)
+      const moveChildren = !!patch.date && target?.kind !== 'event'
+      save(allTodos.map(t => {
+        if (t.id === id) return patchTodo(t, patch)
+        if (moveChildren && t.parentId === id) return withDate(t, patch.date!)
+        return t
+      }))
+    },
+    // 시간까지 정한 일정 추가 — 만든 id 를 돌려준다 (캘린더가 바로 선택)
+    addEvent: (fields: Omit<Todo, 'id' | 'done' | 'kind'>): string => {
+      const id = crypto.randomUUID()
+      save([...allTodos, { ...fields, id, done: false, kind: 'event' }])
+      return id
+    },
     moveToToday: (id: string) => {
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
       const ids = new Set([id, ...childIds])
@@ -217,12 +201,15 @@ export function useTodos() {
       const ids = new Set([id, ...childIds])
       save(allTodos.map(t => ids.has(t.id) ? withDate(t, date) : t))
     },
-    moveToWeek: (id: string, week: string) =>
-      save(allTodos.map(t => t.id === id ? withWeek(t, week) : t)),
     skipTodo: (id: string) => {
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
       const ids = new Set([id, ...childIds])
       save(allTodos.map(t => ids.has(t.id) ? { ...t, skipped: true } : t))
+    },
+    // 여러 개 한 번에 지우기 (하위 할 일까지)
+    removeTodos: (ids: string[]) => {
+      const drop = new Set(ids)
+      save(allTodos.filter(t => !drop.has(t.id) && !(t.parentId && drop.has(t.parentId))))
     },
     getChildren: (parentId: string) => childrenByParent.get(parentId) ?? [],
     moveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => {
@@ -249,17 +236,9 @@ export function useTodos() {
       // 매일 반복 할 일은 날짜 개념이 달라 다른 스코프와 섞지 않는다
       if ((dragItem.repeat === 'daily') !== (targetItem.repeat === 'daily')) return
 
-      const needsConvert =
-        !dragItem.repeat && !targetItem.repeat && (
-          targetItem.week
-            ? dragItem.week !== targetItem.week
-            : dragItem.date !== targetItem.date
-        )
+      const needsConvert = !dragItem.repeat && !targetItem.repeat && dragItem.date !== targetItem.date
 
-      const convert = (t: Todo): Todo => {
-        if (!needsConvert) return t
-        return targetItem.week ? withWeek(t, targetItem.week) : withDate(t, targetItem.date!)
-      }
+      const convert = (t: Todo): Todo => needsConvert ? withDate(t, targetItem.date!) : t
 
       const dragChildren = allTodos.filter(t => t.parentId === dragId)
       const blockIds = new Set<string>([dragId, ...dragChildren.map(c => c.id)])

@@ -1,7 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import http from 'http'
 import { storage } from './storage'
-import { setBadgeMode, setFullMode } from './window'
 
 function broadcast(channel: string, payload: unknown, exceptSenderId?: number): void {
   for (const w of BrowserWindow.getAllWindows()) {
@@ -23,10 +22,10 @@ export function registerStorageIpc(): void {
     ['inbox:save',    (data) => storage.saveInbox(data),      'inbox'],
     ['journals:load', () => storage.loadJournals(),           null],
     ['journals:save', (data) => storage.saveJournals(data),   'journals'],
-    ['planner:load',  () => storage.loadPlanner(),            null],
-    ['planner:save',  (data) => storage.savePlanner(data),    'planner'],
     ['wiki:load',     () => storage.loadWiki(),               null],
     ['wiki:save',     (data) => storage.saveWiki(data),       'wiki'],
+    ['periodNotes:load', () => storage.loadPeriodNotes(),            null],
+    ['periodNotes:save', (data) => storage.savePeriodNotes(data),    'periodNotes'],
   ]
   for (const [channel, fn, changeKey] of handlers) {
     ipcMain.handle(channel, (event, data) => {
@@ -35,20 +34,6 @@ export function registerStorageIpc(): void {
       return result
     })
   }
-}
-
-export function registerWindowIpc(): void {
-  ipcMain.handle('window:close', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender)
-    if (win) win.close()
-  })
-
-  ipcMain.handle('window:set-mode', (event, mode: 'badge' | 'full') => {
-    const win = BrowserWindow.fromWebContents(event.sender)
-    if (!win) return
-    if (mode === 'badge') setBadgeMode(win)
-    else setFullMode(win)
-  })
 }
 
 export function registerAuthIpc(): void {

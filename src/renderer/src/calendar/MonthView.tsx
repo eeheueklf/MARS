@@ -1,0 +1,137 @@
+import { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { Todo, TODO_DRAG_TYPE } from '../types/todo'
+import { AllDayChip, isTodoDrag } from './TimeGrid'
+import { useDayDrag } from './useDayDrag'
+import { DRAFT_ID, Draft, DropTarget, WEEKDAYS, buildDays, shortTime, withDraft } from './model'
+
+const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
+const CELL_HEAD_H = 30  // 날짜 숫자 줄
+
+interface Props {
+  days: string[]       // monthCells() — 7의 배수
+  month: string        // 'YYYY-MM' — 다른 달 날짜는 흐리게
+  todos: Todo[]
+  today: string
+  selectedId: string | null
+  draft: Draft | null
+  onSelect: (id: string | null) => void
+  onDraft: (draft: Draft | null) => void
+  onCommitDraft: (text: string) => void
+  onUpdate: (id: string, patch: Partial<Todo>) => void
+  onOpenDay: (date: string) => void
+  onMoveDays: (t: Todo, deltaDays: number) => void
+  onDropTodo: (id: string, target: DropTarget) => void
+}
+
+export function MonthView({
+  days, month, todos, today, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
+  onDropTodo,
+}: Props) {
+  // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다)
+  const [listOver, setListOver] = useState<string | null>(null)
+  useEffect(() => {
+    const clear = () => setListOver(null)
+    window.addEventListener('dragend', clear)
+    window.addEventListener('drop', clear)
+    return () => {
+      window.removeEventListener('dragend', clear)
+      window.removeEventListener('drop', clear)
+    }
+  }, [])
+  const onCellDragOver = (e: ReactDragEvent, day: string) => {
+    if (!isTodoDrag(e)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (listOver !== day) setListOver(day)
+  }
+  const onCellDrop = (e: ReactDragEvent, day: string) => {
+    if (!isTodoDrag(e)) return
+    e.preventDefault()
+    setListOver(null)
+    onDropTodo(e.dataTransfer.getData(TODO_DRAG_TYPE), { date: day })
+  }
+  const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [bodyH, setBodyH] = useState(0)
+  const rows = days.length / 7
+
+  // 칸 높이에 들어가는 만큼만 보여 주고 나머지는 "+N개"
+  useEffect(() => {
+    const el = bodyRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setBodyH(el.clientHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const fit = Math.max(1, Math.floor((bodyH / rows - CELL_HEAD_H) / ROW_ITEM_H))
+
+  const dayData = useMemo(() => buildDays(withDraft(todos, draft), days), [todos, draft, days])
+
+  const somethingOpen = !!selectedId || !!draft
+  const onCellPointerDown = (e: ReactPointerEvent, day: string) => {
+    if (e.button !== 0 || e.target !== e.currentTarget) return
+    if (somethingOpen) { onSelect(null); return }
+    // 뒤이은 mousedown 이 방금 뜬 제목 입력칸의 포커스를 빼앗아 바로 취소되지 않게
+    e.preventDefault()
+    onDraft({ date: day })
+  }
+
+  return (
+    <div className="cal-month">
+      <div className="cal-month-head">
+        {WEEKDAYS.map((w, i) => <div key={w} className={`cal-month-dow${i === 0 ? ' sun' : ''}`}>{w}</div>)}
+      </div>
+      <div className="cal-month-body" ref={bodyRef} style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+        {days.map(d => {
+          const { allDay, timed } = dayData[d]
+          // 종일 일정 → 시간 일정 → 할 일
+          const events = allDay.filter(t => t.kind === 'event')
+          const tasks = allDay.filter(t => t.kind !== 'event')
+          const items: Array<{ todo: Todo; prefix?: string }> = [
+            ...events.map(todo => ({ todo })),
+            ...timed.map(ev => ({ todo: ev.todo, prefix: shortTime(ev.start) })),
+            ...tasks.map(todo => ({ todo })),
+          ]
+          const overflow = items.length > fit
+          const shown = overflow ? items.slice(0, fit - 1) : items
+          // 입력 중인 새 일정은 잘리지 않게
+          const draftItem = items.find(i => i.todo.id === DRAFT_ID)
+          if (draftItem && !shown.includes(draftItem)) shown.unshift(draftItem)
+          const dow = new Date(d + 'T00:00:00').getDay()
+          return (
+            <div
+              key={d}
+              data-day={d}
+              className={`cal-month-cell${d.startsWith(month) ? '' : ' other'}${dow === 0 ? ' sun' : ''}${chipDrag.overDay === d || listOver === d ? ' drop-target' : ''}`}
+              onDragOver={e => onCellDragOver(e, d)}
+              onDrop={e => onCellDrop(e, d)}
+              onPointerDown={e => onCellPointerDown(e, d)}
+            >
+              <button className={`cal-month-num${d === today ? ' today' : ''}`} onClick={() => onOpenDay(d)}>
+                {Number(d.slice(8))}
+              </button>
+              {shown.map(({ todo, prefix }) => (
+                <AllDayChip
+                  key={todo.id}
+                  todo={todo}
+                  prefix={prefix}
+                  selected={todo.id === selectedId}
+                  dragging={chipDrag.draggingId === todo.id}
+                  onGrab={e => chipDrag.start(e, todo, d)}
+                  onToggle={() => onUpdate(todo.id, { done: !todo.done })}
+                  onCommitDraft={onCommitDraft}
+                  onCancelDraft={() => onDraft(null)}
+                />
+              ))}
+              {overflow && (
+                <button className="cal-month-more" onClick={() => onOpenDay(d)}>
+                  +{items.length - shown.length}개
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

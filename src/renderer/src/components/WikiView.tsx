@@ -1,19 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import { WikiNode } from '../types/wiki'
 import { useWiki } from '../hooks/useWiki'
-import { formatDate } from '../utils/date'
 
-// 목록 미리보기용: 공백 정리 후 앞부분만
-function preview(text: string, max = 40): string {
-  const t = text.replace(/\s+/g, ' ').trim()
-  return t.length > max ? t.slice(0, max) + '…' : t
+// 얇은 선 아이콘 (이모지 대신)
+function NodeIcon({ type }: { type: WikiNode['type'] }) {
+  return (
+    <svg className="wiki-item-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+      {type === 'folder' ? (
+        <path d="M2 4.5c0-.6.4-1 1-1h3.2l1.3 1.5H13c.6 0 1 .4 1 1v5.5c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1z" />
+      ) : (
+        <>
+          <path d="M4 2h5.5L12.5 5v8.5c0 .3-.2.5-.5.5H4c-.3 0-.5-.2-.5-.5v-11c0-.3.2-.5.5-.5z" />
+          <path d="M9.5 2v3h3M5.5 8h5M5.5 10.5h3.5" />
+        </>
+      )}
+    </svg>
+  )
 }
 
+const EXPANDED_KEY = 'wiki-expanded'
+
+function loadExpanded(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '[]')) } catch { return new Set() }
+}
+
+type Creating = { parentId: string | null; type: WikiNode['type'] } | null
+
+// 트리 — 폴더는 목록 안에서 펼치고 접는다
 export function WikiView() {
   const { nodes, createFolder, createDoc, renameNode, updateContent, removeNode } = useWiki()
-  const [folderId, setFolderId] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState<Set<string>>(loadExpanded)
   const [openDocId, setOpenDocId] = useState<string | null>(null)
-  const [creating, setCreating] = useState<null | 'folder' | 'doc'>(null)
+  const [creating, setCreating] = useState<Creating>(null)
   const [newTitle, setNewTitle] = useState('')
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameTitle, setRenameTitle] = useState('')
@@ -29,32 +47,42 @@ export function WikiView() {
     if (openDocId && !nodes.some(n => n.id === openDocId)) setOpenDocId(null)
   }, [nodes, openDocId])
 
-  // 현재 폴더 경로 (최상위 → 현재)
-  const breadcrumb: WikiNode[] = []
-  for (let cur = byId(folderId); cur; cur = byId(cur.parentId)) breadcrumb.unshift(cur)
+  const setExpandedSaved = (next: Set<string>) => {
+    setExpanded(next)
+    try { localStorage.setItem(EXPANDED_KEY, JSON.stringify([...next])) } catch { /* 못 저장해도 동작엔 지장 없음 */ }
+  }
 
-  const children = nodes
-    .filter(n => n.parentId === folderId)
+  const toggle = (id: string, open?: boolean) => {
+    const next = new Set(expanded)
+    if (open ?? !next.has(id)) next.add(id)
+    else next.delete(id)
+    setExpandedSaved(next)
+  }
+
+  const childrenOf = (parentId: string | null) => nodes
+    .filter(n => n.parentId === parentId)
     .sort((a, b) => {
       if (a.type !== b.type) return a.type === 'folder' ? -1 : 1
       return a.order - b.order || a.title.localeCompare(b.title)
     })
 
-  const startCreate = (type: 'folder' | 'doc') => {
+  const startCreate = (parentId: string | null, type: WikiNode['type']) => {
     createLock.current = false
-    setCreating(type)
+    if (parentId) toggle(parentId, true)
+    setCreating({ parentId, type })
     setNewTitle('')
   }
 
   const submitCreate = () => {
-    if (createLock.current) return
+    if (createLock.current || !creating) return
     createLock.current = true
     const title = newTitle.trim()
-    if (title && creating) {
-      if (creating === 'folder') {
-        createFolder(folderId, title)
+    if (title) {
+      if (creating.type === 'folder') {
+        const folder = createFolder(creating.parentId, title)
+        toggle(folder.id, true)
       } else {
-        const doc = createDoc(folderId, title)
+        const doc = createDoc(creating.parentId, title)
         setOpenDocId(doc.id)
       }
     }
@@ -93,93 +121,108 @@ export function WikiView() {
     )
   }
 
-  // ===== 탐색 화면 =====
-  return (
-    <div className="wiki-view">
-      <div className="wiki-bar">
-        <div className="wiki-crumbs">
-          <button className="wiki-crumb" onClick={() => setFolderId(null)}>노트</button>
-          {breadcrumb.map(n => (
-            <span key={n.id}>
-              <span className="wiki-crumb-sep">/</span>
-              <button className="wiki-crumb" onClick={() => setFolderId(n.id)}>{n.title}</button>
-            </span>
-          ))}
-        </div>
-        <div className="wiki-bar-actions">
-          <button className="wiki-add-btn" onClick={() => startCreate('folder')}>+ 폴더</button>
-          <button className="wiki-add-btn" onClick={() => startCreate('doc')}>+ 글</button>
-        </div>
-      </div>
+  const indent = (depth: number) => ({ paddingLeft: 4 + depth * 14 })
 
-      {creating && (
-        <div className="wiki-create">
-          <span className="wiki-item-icon">{creating === 'folder' ? '📁' : '📄'}</span>
+  const createRow = (parentId: string | null, depth: number) =>
+    creating && creating.parentId === parentId && (
+      <li key={`creating:${parentId}`} className="wiki-row wiki-row-editing" style={indent(depth)}>
+        <span className="wiki-chevron-space" />
+        <NodeIcon type={creating.type} />
+        <input
+          autoFocus
+          className="wiki-create-input"
+          value={newTitle}
+          placeholder={creating.type === 'folder' ? '폴더 이름' : '문서 제목'}
+          onChange={e => setNewTitle(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter') submitCreate()
+            if (e.key === 'Escape') { createLock.current = true; setCreating(null); setNewTitle('') }
+          }}
+          onBlur={submitCreate}
+        />
+      </li>
+    )
+
+  const renderLevel = (parentId: string | null, depth: number): React.ReactNode[] =>
+    childrenOf(parentId).flatMap(node => {
+      const isFolder = node.type === 'folder'
+      const isOpen = isFolder && expanded.has(node.id)
+      const row = renamingId === node.id ? (
+        <li key={node.id} className="wiki-row wiki-row-editing" style={indent(depth)}>
+          <span className="wiki-chevron-space" />
+          <NodeIcon type={node.type} />
           <input
             autoFocus
             className="wiki-create-input"
-            value={newTitle}
-            placeholder={creating === 'folder' ? '폴더 이름' : '문서 제목'}
-            onChange={e => setNewTitle(e.target.value)}
+            value={renameTitle}
+            onChange={e => setRenameTitle(e.target.value)}
             onKeyDown={e => {
-              if (e.key === 'Enter') submitCreate()
-              if (e.key === 'Escape') { setCreating(null); setNewTitle('') }
+              if (e.key === 'Enter') submitRename()
+              if (e.key === 'Escape') { renameLock.current = true; setRenamingId(null); setRenameTitle('') }
             }}
-            onBlur={submitCreate}
+            onBlur={submitRename}
           />
-        </div>
-      )}
-
-      <ul className="wiki-list">
-        {children.length === 0 && !creating && (
-          <li className="wiki-empty">비어 있어요. 폴더나 글을 추가해 보세요.</li>
-        )}
-        {children.map(node => (
-          <li key={node.id} className="wiki-item">
-            {renamingId === node.id ? (
+        </li>
+      ) : (
+        <li key={node.id} className="wiki-row" style={indent(depth)}>
+          <button
+            className="wiki-row-main"
+            onClick={() => isFolder ? toggle(node.id) : setOpenDocId(node.id)}
+          >
+            {isFolder
+              ? <span className={`wiki-chevron${isOpen ? ' open' : ''}`} aria-hidden="true">›</span>
+              : <span className="wiki-chevron-space" />}
+            <NodeIcon type={node.type} />
+            <span className="wiki-row-title">{node.title}</span>
+          </button>
+          <span className="wiki-row-actions">
+            {isFolder && (
               <>
-                <span className="wiki-item-icon">{node.type === 'folder' ? '📁' : '📄'}</span>
-                <input
-                  autoFocus
-                  className="wiki-create-input"
-                  value={renameTitle}
-                  onChange={e => setRenameTitle(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') submitRename()
-                    if (e.key === 'Escape') { setRenamingId(null); setRenameTitle('') }
-                  }}
-                  onBlur={submitRename}
-                />
-              </>
-            ) : (
-              <>
-                <button
-                  className="wiki-item-main"
-                  onClick={() => node.type === 'folder' ? setFolderId(node.id) : setOpenDocId(node.id)}
-                >
-                  <span className="wiki-item-icon">{node.type === 'folder' ? '📁' : '📄'}</span>
-                  <span className="wiki-item-title">{node.title}</span>
-                  {node.type === 'doc' && node.content && (
-                    <span className="wiki-item-preview">{preview(node.content, 40)}</span>
-                  )}
-                  <span className="wiki-item-time">{formatDate(node.updatedAt)}</span>
+                <button className="wiki-row-btn" title="이 폴더에 새 글" onClick={() => startCreate(node.id, 'doc')}>+</button>
+                <button className="wiki-row-btn" title="이 폴더에 새 폴더" onClick={() => startCreate(node.id, 'folder')}>
+                  <NodeIcon type="folder" />
                 </button>
-                <div className="wiki-item-actions">
-                  <button
-                    className="wiki-item-btn"
-                    title="이름 바꾸기"
-                    onClick={() => { renameLock.current = false; setRenamingId(node.id); setRenameTitle(node.title) }}
-                  >✎</button>
-                  <button
-                    className="wiki-item-btn wiki-item-del"
-                    title="삭제"
-                    onClick={() => handleRemove(node)}
-                  >×</button>
-                </div>
               </>
             )}
-          </li>
-        ))}
+            <button
+              className="wiki-row-btn"
+              title="이름 바꾸기"
+              onClick={() => { renameLock.current = false; setRenamingId(node.id); setRenameTitle(node.title) }}
+            >✎</button>
+            <button className="wiki-row-btn wiki-row-del" title="삭제" onClick={() => handleRemove(node)}>×</button>
+          </span>
+        </li>
+      )
+      if (!isOpen) return [row]
+      const inner = renderLevel(node.id, depth + 1)
+      const empty = inner.length === 0 && !(creating?.parentId === node.id)
+      return [
+        row,
+        ...inner,
+        createRow(node.id, depth + 1),
+        empty && <li key={node.id + ':empty'} className="wiki-row-empty" style={indent(depth + 1)}>비어 있음</li>,
+      ].filter(Boolean) as React.ReactNode[]
+    })
+
+  const tree = renderLevel(null, 0)
+
+  // ===== 트리 =====
+  return (
+    <div className="wiki-view">
+      <div className="wiki-bar">
+        <span className="wiki-bar-title">노트</span>
+        <div className="wiki-bar-actions">
+          <button className="wiki-add-btn" onClick={() => startCreate(null, 'folder')} title="새 폴더">+ 폴더</button>
+          <button className="wiki-add-btn" onClick={() => startCreate(null, 'doc')} title="새 글">+ 글</button>
+        </div>
+      </div>
+
+      <ul className="wiki-list">
+        {tree}
+        {createRow(null, 0)}
+        {tree.length === 0 && !creating && (
+          <li className="wiki-empty">비어 있어요</li>
+        )}
       </ul>
     </div>
   )
@@ -224,12 +267,12 @@ function DocEditor({ node, parentTitle, onBack, onSave }: EditorProps) {
   return (
     <div className="wiki-editor">
       <div className="wiki-editor-bar">
-        <button className="wiki-back" onClick={onBack}>← {parentTitle}</button>
-        <span className="wiki-editor-title">{node.title}</span>
+        <button className="wiki-back" onClick={onBack}>‹ {parentTitle}</button>
         {saveStatus && (
           <span className="wiki-save-status">{saveStatus === 'saved' ? '저장됨' : '…'}</span>
         )}
       </div>
+      <div className="wiki-editor-title">{node.title}</div>
 
       <textarea
         autoFocus

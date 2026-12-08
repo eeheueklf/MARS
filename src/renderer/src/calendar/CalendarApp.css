@@ -1,0 +1,1089 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --cal-gutter: 64px;
+  --cal-titlebar-h: 48px;  /* calendarWindow.ts 의 TITLEBAR_H */
+  --cal-winbtns-w: 140px;  /* 오른쪽 위 창 버튼(최소화·최대화·닫기) 자리 */
+  --cal-line: var(--c-line);
+  --cal-line-strong: var(--c-line-strong);
+  --cal-text: var(--c-text);
+  --cal-muted: var(--c-muted);
+  --cal-today: var(--c-red);
+  --cal-hover: var(--c-hover);
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background: #ffffff;
+  color: var(--cal-text);
+  font-family: 'Pretendard', -apple-system, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.cal {
+  display: flex;
+  height: 100%;
+}
+
+.cal-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-timegrid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── 상단 바 ── */
+.cal-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--cal-titlebar-h);
+  padding: 0 16px 0 calc(var(--cal-gutter) + 4px);
+  flex-shrink: 0;
+  -webkit-app-region: drag;  /* 제목 표시줄 역할 — 끌어서 창 이동 */
+}
+
+/* 상세 패널이 없으면 본문 오른쪽 위가 창 버튼 자리 */
+.cal:not(.has-panel) .cal-top {
+  padding-right: calc(var(--cal-winbtns-w) + 8px);
+}
+
+.cal-top button,
+.cal-panel-head button,
+.cal-mini-head button {
+  -webkit-app-region: no-drag;
+}
+
+.cal-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.cal-nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.cal-btn,
+.cal-icon-btn {
+  border: none;
+  background: none;
+  color: var(--cal-text);
+  font: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.cal-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--cal-line-strong);
+  margin-right: 6px;
+}
+
+.cal-icon-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--cal-muted);
+}
+
+.cal-btn:hover,
+.cal-icon-btn:hover {
+  background: var(--cal-hover);
+}
+
+/* ── 요일 머리 · 종일 줄 ── */
+.cal-head,
+.cal-allday,
+.cal-grid {
+  display: grid;
+  /* 시간표의 스크롤바 폭만큼 위쪽 줄도 비워 두어 열이 어긋나지 않게 */
+  padding-right: 10px;
+}
+
+.cal-dayhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0 8px;
+  color: var(--cal-muted);
+}
+
+.cal-dayhead-dow {
+  font-size: 12px;
+}
+
+.cal-dayhead-num {
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cal-text);
+  min-width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  border-radius: 6px;
+}
+
+.cal-dayhead.sun .cal-dayhead-num {
+  color: var(--cal-today);
+}
+
+.cal-dayhead.today .cal-dayhead-dow {
+  color: var(--cal-today);
+  font-weight: 600;
+}
+
+.cal-dayhead:not(.today) .cal-dayhead-num:hover {
+  background: var(--cal-hover);
+}
+
+.cal-dayhead.today .cal-dayhead-num {
+  background: var(--cal-today);
+  color: #fff;
+}
+
+.cal-allday {
+  border-bottom: 1px solid var(--cal-line-strong);
+  flex-shrink: 0;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.cal-allday-label {
+  font-size: 11px;
+  color: var(--cal-muted);
+  text-align: right;
+  padding: 6px 8px 0 0;
+}
+
+.cal-allday-cell {
+  border-left: 1px solid var(--cal-line);
+  padding: 3px 3px 5px;
+  min-height: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cal-chip {
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-chip-event {
+  background: color-mix(in srgb, var(--ev) 18%, #fff);
+  color: color-mix(in srgb, var(--ev) 70%, #000);
+  font-weight: 500;
+}
+
+.cal-chip-task {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--cal-text);
+}
+
+.cal-chip-check {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--c-faint);
+  border-radius: 3px;
+  font-size: 9px;
+  line-height: 9px;
+  text-align: center;
+  color: #fff;
+}
+
+.cal-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-chip-task.done .cal-chip-check {
+  background: var(--c-muted);
+  border-color: var(--c-muted);
+}
+
+.cal-chip-task.done .cal-chip-text {
+  color: var(--cal-muted);
+  text-decoration: line-through;
+}
+
+/* ── 시간표 ── */
+.cal-scroll {
+  flex: 1;
+  overflow-y: scroll;
+  overflow-x: hidden;
+}
+
+.cal-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.cal-scroll::-webkit-scrollbar-thumb {
+  background: var(--c-line-strong);
+  border-radius: 5px;
+  border: 2px solid #fff;
+}
+
+.cal-grid {
+  position: relative;
+  padding-right: 0;
+}
+
+.cal-gutter {
+  position: relative;
+}
+
+.cal-hour-label {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--cal-muted);
+  white-space: nowrap;
+}
+
+.cal-col {
+  position: relative;
+  border-left: 1px solid var(--cal-line);
+  /* 1시간마다 가로선 */
+  background-image: linear-gradient(to bottom, var(--cal-line) 1px, transparent 1px);
+  background-size: 100% 48px;
+  min-width: 0;
+}
+
+.cal-event {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 5px;
+  padding: 3px 6px;
+  background: color-mix(in srgb, var(--ev) 16%, #fff);
+  border-left: 3px solid var(--ev);
+  color: color-mix(in srgb, var(--ev) 65%, #000);
+  font-size: 12px;
+  line-height: 15px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.cal-event-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-event-time {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+/* 30분 이하 일정은 한 줄에 제목과 시간 */
+.cal-event.compact {
+  flex-direction: row;
+  gap: 6px;
+  padding-top: 1px;
+  padding-bottom: 0;
+}
+
+.cal-event.compact .cal-event-time {
+  white-space: nowrap;
+}
+
+.cal-now {
+  position: absolute;
+  left: -1px;
+  right: 0;
+  height: 2px;
+  background: var(--cal-today);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cal-now::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cal-today);
+}
+
+/* ── 조작 ── */
+.cal-event {
+  cursor: pointer;
+}
+
+.cal-event.selected {
+  background: color-mix(in srgb, var(--ev) 30%, #fff);
+  box-shadow: 0 0 0 1px #fff, 0 4px 12px rgba(0, 0, 0, 0.12);
+  z-index: 3;
+}
+
+.cal-event.draft {
+  background: color-mix(in srgb, var(--ev) 26%, #fff);
+  box-shadow: 0 0 0 1px #fff, 0 4px 12px rgba(0, 0, 0, 0.12);
+  z-index: 3;
+}
+
+.cal-event-resize {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.cal-dragging-move,
+.cal-dragging-move * {
+  cursor: grabbing !important;
+}
+
+.cal-dragging-resize,
+.cal-dragging-resize * {
+  cursor: ns-resize !important;
+}
+
+.cal-dragging-create .cal-event {
+  pointer-events: none;
+}
+
+.cal-chip-event {
+  cursor: pointer;
+}
+
+.cal-chip-event.selected {
+  background: color-mix(in srgb, var(--ev) 34%, #fff);
+}
+
+.cal-chip-task {
+  cursor: pointer;
+}
+
+.cal-chip-task:hover {
+  background: var(--cal-hover);
+}
+
+.cal-draft-input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+}
+
+.cal-draft-input::placeholder {
+  color: inherit;
+  opacity: 0.55;
+}
+
+/* ── 상세 패널 ── */
+.cal-panel {
+  width: 280px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--cal-line-strong);
+  padding: 10px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: text;
+  overflow-y: auto;
+}
+
+.cal-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  /* 오른쪽 위는 창 버튼이 덮으므로 닫기 버튼은 왼쪽, 높이는 제목 표시줄에 맞춤 */
+  height: var(--cal-titlebar-h);
+  margin: -10px -16px 0;
+  padding: 0 10px;
+  -webkit-app-region: drag;
+}
+
+.cal-panel-title {
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cal-text);
+  padding: 4px 0 8px;
+  border-bottom: 1px solid var(--cal-line);
+}
+
+.cal-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+}
+
+.cal-panel-label {
+  width: 44px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--cal-muted);
+}
+
+.cal-panel-input {
+  border: 1px solid var(--cal-line-strong);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--cal-text);
+  background: #fff;
+  min-width: 0;
+}
+
+.cal-panel-dash {
+  color: var(--cal-muted);
+}
+
+.cal-switch {
+  position: relative;
+  display: inline-block;
+  width: 30px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.cal-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.cal-switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--c-line-strong);
+  transition: background 0.15s;
+}
+
+.cal-switch span::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.cal-switch input:checked + span {
+  background: var(--c-blue);
+}
+
+.cal-switch input:checked + span::after {
+  transform: translateX(12px);
+}
+
+.cal-swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.cal-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.cal-swatch.active {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--cal-text);
+}
+
+.cal-panel-delete {
+  margin-top: 4px;
+  align-self: flex-start;
+  border: none;
+  background: none;
+  color: var(--c-red);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.cal-panel-delete:hover {
+  text-decoration: underline;
+}
+
+/* ── 보기 전환 ── */
+.cal-seg {
+  display: flex;
+  background: var(--c-active);
+  border-radius: 7px;
+  padding: 2px;
+  margin-right: 10px;
+}
+
+.cal-seg button {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--cal-muted);
+  padding: 3px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.cal-seg button.active {
+  background: #fff;
+  color: var(--cal-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* ── 왼쪽 사이드바 ── */
+.cal-side {
+  /* 아래 탭의 할 일 입력줄(버튼 4개 + 입력칸)이 들어갈 만큼 */
+  width: 280px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--cal-line-strong);
+  background: var(--c-sidebar);
+  /* 위쪽은 제목 표시줄 높이에 맞춰 미니 달력 머리를 본문 제목과 같은 줄에 */
+  padding: 12px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  overflow-y: auto;  /* 창이 낮으면 사이드바 전체가 스크롤 */
+}
+
+.cal-side > .cal-mini,
+.cal-side > .cal-agenda,
+.cal-side > .cal-shortcuts,
+.cal-side > .update-banner {
+  flex-shrink: 0;
+}
+
+/* 할 일·메모·일기·설정 — 남은 높이를 다 쓰고 각 화면 안에서 스크롤 */
+.cal-side-panel {
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -12px;   /* 목록은 사이드바 끝까지 */
+  border-top: 1px solid var(--cal-line-strong);
+  border-bottom: 1px solid var(--cal-line-strong);
+  font-size: 14px;
+}
+
+.cal-side-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px 10px 6px;
+  flex-shrink: 0;
+}
+
+.cal-side-tabs button {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--cal-muted);
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cal-side-tabs button:hover {
+  background: var(--cal-hover);
+}
+
+.cal-side-tabs button.active {
+  background: var(--c-active);
+  color: var(--cal-text);
+  font-weight: 600;
+}
+
+.cal-side-tabs button:last-child {
+  margin-left: auto;
+}
+
+.cal-side-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.cal-mini-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px 6px 6px;
+  -webkit-app-region: drag;
+}
+
+.cal-mini-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-right: auto;
+}
+
+.cal-mini-nav {
+  border: none;
+  background: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  font-size: 16px;
+  color: var(--cal-muted);
+  cursor: pointer;
+}
+
+.cal-mini-nav:hover {
+  background: var(--cal-hover);
+}
+
+.cal-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 1px;
+}
+
+.cal-mini-dow {
+  font-size: 10px;
+  color: var(--cal-muted);
+  text-align: center;
+  padding-bottom: 4px;
+}
+
+.cal-mini-day {
+  position: relative;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  height: 26px;
+  color: var(--cal-text);
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.cal-mini-day:hover {
+  background: var(--cal-hover);
+}
+
+.cal-mini-day.other {
+  color: var(--c-faint);
+}
+
+.cal-mini-day.today {
+  color: #fff;
+  font-weight: 600;
+}
+
+.cal-mini-day.today::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  margin: auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--cal-today);
+  z-index: -1;
+}
+
+.cal-mini-day {
+  z-index: 0;
+}
+
+.cal-mini-day.marked::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: var(--c-muted);
+}
+
+
+.cal-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* 일정이 많으면 이 안에서 스크롤 — 아래 탭 자리를 남긴다 */
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.cal-agenda-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cal-muted);
+  padding: 0 6px 4px;
+}
+
+.cal-agenda-empty {
+  font-size: 12px;
+  color: var(--c-faint);
+  padding: 2px 6px;
+}
+
+.cal-agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--cal-text);
+  text-align: left;
+  padding: 5px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.cal-agenda-item:hover,
+.cal-agenda-item.selected {
+  background: var(--cal-hover);
+}
+
+.cal-agenda-bar {
+  width: 3px;
+  align-self: stretch;
+  border-radius: 2px;
+  background: var(--ev);
+  flex-shrink: 0;
+}
+
+.cal-agenda-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-agenda-time {
+  color: var(--cal-muted);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.cal-shortcuts {
+  font-size: 10.5px;
+  line-height: 1.9;
+  color: var(--cal-muted);
+  padding: 0 4px;
+}
+
+.cal-shortcuts kbd {
+  font-family: inherit;
+  font-size: 10px;
+  padding: 0 4px;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: 3px;
+  background: #fff;
+}
+
+/* ── 월 보기 ── */
+.cal-month {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--cal-line-strong);
+}
+
+.cal-month-head {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--cal-line);
+}
+
+.cal-month-dow {
+  font-size: 11px;
+  color: var(--cal-muted);
+  padding: 6px 8px;
+  text-align: right;
+}
+
+.cal-month-dow.sun {
+  color: var(--cal-today);
+}
+
+.cal-month-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-month-cell {
+  border-right: 1px solid var(--cal-line);
+  border-bottom: 1px solid var(--cal-line);
+  padding: 2px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cal-month-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.cal-month-cell.other {
+  background: var(--c-sidebar);
+}
+
+.cal-month-num {
+  align-self: flex-end;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 4px;
+  border-radius: 12px;
+  color: var(--cal-text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cal-month-num:hover {
+  background: var(--cal-hover);
+}
+
+.cal-month-cell.sun .cal-month-num {
+  color: var(--cal-today);
+}
+
+.cal-month-cell.other .cal-month-num {
+  color: var(--c-faint);
+}
+
+.cal-month-num.today,
+.cal-month-cell .cal-month-num.today {
+  background: var(--cal-today);
+  color: #fff;
+  font-weight: 600;
+}
+
+.cal-month-more {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: var(--cal-muted);
+  text-align: left;
+  padding: 0 6px;
+  cursor: pointer;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.cal-month-more:hover {
+  background: var(--cal-hover);
+}
+
+.cal-chip {
+  flex-shrink: 0;
+}
+
+/* 시간 일정은 월 보기에서 배경 없이 점 + 시간 */
+.cal-chip-event.timed {
+  background: none;
+  color: var(--cal-text);
+  font-weight: 400;
+}
+
+.cal-chip-event.timed::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ev);
+  margin-right: 5px;
+  vertical-align: 1px;
+}
+
+.cal-chip-event.timed:hover,
+.cal-chip-event.timed.selected {
+  background: var(--cal-hover);
+}
+
+.cal-chip-time {
+  color: var(--cal-muted);
+  margin-right: 5px;
+}
+
+/* ── 칩 끌어 옮기기 ── */
+.cal-chip-event,
+.cal-chip-task {
+  touch-action: none;
+}
+
+.cal-chip.dragging {
+  opacity: 0.4;
+}
+
+.cal-allday-cell.drop-target,
+.cal-month-cell.drop-target,
+.cal-col.drop-target {
+  background-color: rgba(35, 131, 226, 0.08);
+}
+
+/* ── 시간표의 할 일 블록 (타임 블로킹) ── */
+.cal-event.task {
+  background: var(--c-active);
+  border-left-color: var(--c-faint);
+  color: var(--cal-text);
+}
+
+.cal-event.task .cal-event-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+
+.cal-event-check {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--c-faint);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 9px;
+  line-height: 10px;
+  text-align: center;
+  color: #fff;
+  cursor: pointer;
+}
+
+.cal-event-check:hover {
+  border-color: var(--c-text-2);
+}
+
+.cal-event-check.on {
+  background: var(--c-muted);
+  border-color: var(--c-muted);
+}
+
+.cal-event.task.done {
+  opacity: 0.6;
+}
+
+.cal-event.task.done .cal-event-title {
+  text-decoration: line-through;
+}
+
+/* 종일 칸·월 보기의 할 일 — 체크박스만 완료 토글, 나머지는 선택 */
+.cal-chip-task .cal-chip-check {
+  cursor: pointer;
+}
+
+.cal-chip-task .cal-chip-check:hover {
+  border-color: var(--c-text-2);
+}
+
+.cal-chip-task.selected {
+  background: var(--cal-hover);
+}
+
+/* ── 기간 메모 (이번 주 / 이번 달) ── */
+.cal-period-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 8px calc(var(--cal-gutter) + 4px);
+  flex-shrink: 0;
+}
+
+.cal-period-note-label {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cal-muted);
+}
+
+.cal-period-note-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--cal-text);
+  background: transparent;
+  outline: none;
+}
+
+.cal-period-note-input::placeholder {
+  color: var(--c-faint);
+}
+
+.cal-period-note-input:hover {
+  background: var(--cal-hover);
+}
+
+.cal-period-note-input:focus {
+  background: #fff;
+  border-color: var(--cal-line-strong);
+}

@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useActivityLabels } from '../hooks/useActivityLabels'
 import { useAuth } from '../hooks/useAuth'
 import { clearCloudData } from '../lib/firestoreSync'
-import { ACTIVITIES } from '../types/planner'
 export function SettingsView() {
-  const { overrides, setLabel } = useActivityLabels()
   const { user, loading: authLoading, error: authError, login, logout } = useAuth()
   const [autoLaunch, setAutoLaunch] = useState(false)
 
@@ -62,30 +59,6 @@ export function SettingsView() {
           <div className="settings-sub">
             겹치는 데이터가 있다면 로컬 기준으로 동기화됩니다. 업로드된 데이터를 소실할 수 있습니다.
           </div>
-        </div>
-      </div>
-
-      {/* 플래너 */}
-      <div className="settings-group">
-        <div className="settings-group-title">플래너</div>
-        <div className="settings-section">
-          <div className="settings-label">태그 이름</div>
-          <div className="settings-tag-list">
-            {ACTIVITIES.map(a => (
-              <div key={a.id} className="settings-tag-row">
-                <span className="settings-tag-dot" style={{ background: a.color }} />
-                <input
-                  className="settings-tag-input"
-                  type="text"
-                  value={overrides[a.id] ?? ''}
-                  placeholder={a.label}
-                  maxLength={10}
-                  onChange={(e) => setLabel(a.id, e.target.value)}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="settings-sub">비워두면 기본 이름을 사용해요.</div>
         </div>
       </div>
 

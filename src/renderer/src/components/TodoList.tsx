@@ -1,102 +1,77 @@
 import { useState, useRef } from 'react'
-import { Todo } from '../types/todo'
-import {
-  formatShortDate, todayStr, thisWeekStr, weekStartStr, addWeeks, addDays, formatWeekRange, relativeWeekName,
-} from '../utils/date'
+import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
+import { formatShortDate, todayStr } from '../utils/date'
 
-function weekLabel(week: string): string {
-  const rel = relativeWeekName(week)
-  return rel ? `${rel} · ${formatWeekRange(week)}` : formatWeekRange(week)
+// 일정 앞의 점(캘린더 일정 색) + 시작 시각 — 누르면 캘린더가 그 날짜로 이동한다
+function EventTimeButton({ ev, onOpen }: { ev: Todo; onOpen: (date: string) => void }) {
+  return (
+    <button
+      className="todo-event-time"
+      onClick={() => ev.date && onOpen(ev.date)}
+      title="캘린더에서 보기"
+    >
+      <span className="todo-event-marker" style={{ background: eventColor(ev) }} />
+      {ev.start && <span>{shortClock(ev.start)}</span>}
+    </button>
+  )
 }
 
-function tomorrowStr(): string {
-  const d = new Date()
-  d.setDate(d.getDate() + 1)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+// '09:00' → '9:00' (캘린더와 같은 표기)
+function shortClock(t: string): string {
+  return `${Number(t.slice(0, 2))}:${t.slice(3, 5)}`
 }
 
-// 내일부터 n일 — 'YYYY-MM-DD' 로컬 날짜
-function nextNDays(n: number): string[] {
-  const out: string[] = []
-  const base = new Date()
-  for (let i = 1; i <= n; i++) {
-    const d = new Date(base)
-    d.setDate(base.getDate() + i)
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, '0')
-    const day = String(d.getDate()).padStart(2, '0')
-    out.push(`${y}-${m}-${day}`)
-  }
-  return out
+// '2026-11-06' → '11/6'
+function shortDate(d: string): string {
+  return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`
 }
 
-type AddMode = 'today' | 'scheduled' | 'daily' | 'week' | 'event'
+type AddMode = 'today' | 'daily'
 
 interface AddOptions {
   date?: string
   repeat?: 'daily'
   parentId?: string
-  week?: string
   kind?: 'task' | 'event'
 }
 
 interface Props {
   todayTodos: Todo[]
-  todayEvents: Todo[]
   upcomingEvents: Todo[]
   overdueTodos: Todo[]
   scheduledTodos: Todo[]
-  weekTodos: Todo[]
-  pastWeekTodos: Todo[]
-  upcomingWeekTodos: Todo[]
   onToggle: (id: string) => void
   onRemove: (id: string) => void
   onAdd: (text: string, options?: AddOptions) => void
   onMoveToToday: (id: string) => void
   onMoveToDate: (id: string, date: string) => void
-  onMoveToWeek: (id: string, week: string) => void
   getChildren: (parentId: string) => Todo[]
   onMoveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => void
   onUpdate: (id: string, text: string) => void
   onSkip: (id: string) => void
+  onOpenDate: (date: string) => void
 }
 
 type DropTarget = { id: string; position: 'before' | 'after' } | null
 
 export function TodoList({
-  todayTodos, todayEvents, upcomingEvents,
+  todayTodos, upcomingEvents,
   overdueTodos, scheduledTodos,
-  weekTodos, pastWeekTodos, upcomingWeekTodos,
-  onToggle, onRemove, onAdd, onMoveToToday, onMoveToDate, onMoveToWeek,
-  getChildren, onMoveTodo, onUpdate, onSkip,
+  onToggle, onRemove, onAdd, onMoveToToday, onMoveToDate,
+  getChildren, onMoveTodo, onUpdate, onSkip, onOpenDate,
 }: Props) {
   const [input, setInput] = useState('')
   const [mode, setMode] = useState<AddMode>('today')
-  const [scheduleDate, setScheduleDate] = useState('')
-  const [addWeek, setAddWeek] = useState(thisWeekStr)
-  const [eventDate, setEventDate] = useState(todayStr)
-  const eventPickerRef = useRef<HTMLInputElement>(null)
-  const [movingWeekId, setMovingWeekId] = useState<string | null>(null)
-  const weekPickerRef = useRef<HTMLInputElement>(null)
-  const weekMovePickerRef = useRef<HTMLInputElement>(null)
   const [addingChildOf, setAddingChildOf] = useState<string | null>(null)
   const [childInput, setChildInput] = useState('')
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget>(null)
-  const [emptyDropHover, setEmptyDropHover] = useState<string | null>(null)
   const draggedIdRef = useRef<string | null>(null)
   const dropTargetRef = useRef<DropTarget>(null)
-  const emptyDropHoverRef = useRef<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set())
-  const [postponingId, setPostponingId] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const datePickerRef = useRef<HTMLInputElement>(null)
-  const postponePickerRef = useRef<HTMLInputElement>(null)
   const [redatingId, setRedatingId] = useState<string | null>(null)
   const donePickerRef = useRef<HTMLInputElement>(null)
 
@@ -107,10 +82,6 @@ export function TodoList({
       return next
     })
 
-  const parentIds = new Set(todayTodos.filter(t => t.parentId).map(t => t.parentId!))
-  const countableTodos = todayTodos.filter(t => !parentIds.has(t.id))
-  const done = countableTodos.filter(t => t.done).length
-  const total = countableTodos.length
 
   const startEdit = (id: string, currentText: string) => {
     setEditingId(id)
@@ -138,26 +109,13 @@ export function TodoList({
   const handleAdd = () => {
     const text = input.trim()
     if (!text) return
-    if (mode === 'event') {
-      onAdd(text, { kind: 'event', date: eventDate })
-      setInput('')
-      return
-    }
-    if (mode === 'week') {
-      onAdd(text, { week: addWeek })
-      setInput('')
-      return
-    }
-    const options: AddOptions | undefined =
-      mode === 'scheduled' ? { date: scheduleDate }
-        : mode === 'daily' ? { repeat: 'daily' }
-          : undefined
-    onAdd(text, options)
+    // 날짜 지정·일정은 캘린더에서 (칸 클릭 / 끌어다 놓기)
+    onAdd(text, mode === 'daily' ? { repeat: 'daily' } : undefined)
     setInput('')
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') handleAdd()
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleAdd()
   }
 
   const submitChild = (parentId: string) => {
@@ -185,6 +143,7 @@ export function TodoList({
     setDraggedId(id)
     e.dataTransfer.effectAllowed = 'move'
     e.dataTransfer.setData('text/plain', id)
+    e.dataTransfer.setData(TODO_DRAG_TYPE, id)  // 캘린더에 놓기용
   }
 
   const handleDragOver = (e: React.DragEvent, id: string) => {
@@ -223,39 +182,8 @@ export function TodoList({
   const handleDragEnd = () => {
     draggedIdRef.current = null
     dropTargetRef.current = null
-    emptyDropHoverRef.current = null
     setDraggedId(null)
     setDropTarget(null)
-    setEmptyDropHover(null)
-  }
-
-  const handleEmptyDateDragOver = (e: React.DragEvent, date: string) => {
-    if (!draggedIdRef.current) return
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-    if (emptyDropHoverRef.current !== date) {
-      emptyDropHoverRef.current = date
-      setEmptyDropHover(date)
-    }
-  }
-
-  const handleEmptyDateDragLeave = (e: React.DragEvent) => {
-    const related = e.relatedTarget as Node | null
-    if (related && (e.currentTarget as HTMLElement).contains(related)) return
-    emptyDropHoverRef.current = null
-    setEmptyDropHover(null)
-  }
-
-  const handleEmptyDateDrop = (e: React.DragEvent, date: string) => {
-    e.preventDefault()
-    const dragId = draggedIdRef.current
-    if (dragId) onMoveToDate(dragId, date)
-    draggedIdRef.current = null
-    dropTargetRef.current = null
-    emptyDropHoverRef.current = null
-    setDraggedId(null)
-    setDropTarget(null)
-    setEmptyDropHover(null)
   }
 
   const dropClass = (id: string) => {
@@ -266,18 +194,18 @@ export function TodoList({
 
   const rootToday = todayTodos.filter(t => !t.parentId)
 
-  const overdueRoots = overdueTodos.filter(t => !t.parentId)
-  const overdueByDate = overdueRoots.reduce<Record<string, Todo[]>>((acc, t) => {
-    const d = t.date!
-    if (!acc[d]) acc[d] = []
-    acc[d].push(t)
-    return acc
-  }, {})
+  // 지난 날짜의 안 끝낸 할 일 — 오늘 목록 맨 위에 원래 날짜를 붙여 보여 준다 (오래된 것부터)
+  const overdueRoots = overdueTodos
+    .filter(t => !t.parentId)
+    .sort((a, b) => a.date!.localeCompare(b.date!))
 
-  const upcomingLimit = nextNDays(7)[6]
+  // 다음에 — 오늘 다음으로 가장 가까운 날 하나만, 그날의 할 일·일정 전부
   const rootScheduled = scheduledTodos.filter(t => !t.parentId)
+  const nextDate = [...rootScheduled, ...upcomingEvents]
+    .map(t => t.date!)
+    .reduce<string | null>((min, d) => (min === null || d < min ? d : min), null)
   const upcomingByDate = [...rootScheduled, ...upcomingEvents]
-    .filter(t => t.date! <= upcomingLimit)
+    .filter(t => t.date === nextDate)
     .reduce<Record<string, Todo[]>>((acc, t) => {
       const d = t.date!
       if (!acc[d]) acc[d] = []
@@ -285,159 +213,25 @@ export function TodoList({
       return acc
     }, {})
 
-  const draggedTodo = draggedId
-    ? [...todayTodos, ...todayEvents, ...upcomingEvents, ...scheduledTodos, ...weekTodos, ...upcomingWeekTodos, ...pastWeekTodos]
-        .find(t => t.id === draggedId)
-    : null
-  // 하위 항목(parentId 있음)은 부모와 분리될 수 있어서 빈 슬롯 드롭 대상에서 제외
-  const showEmptySlots = !!draggedTodo && draggedTodo.repeat !== 'daily' && !draggedTodo.parentId
-  const emptyFutureDates = showEmptySlots
-    ? nextNDays(7).filter(d => !(d in upcomingByDate))
-    : []
-  const upcomingDateKeys = Array.from(
-    new Set([...Object.keys(upcomingByDate), ...emptyFutureDates])
-  ).sort((a, b) => a.localeCompare(b))
+  const upcomingDateKeys = Object.keys(upcomingByDate).sort((a, b) => a.localeCompare(b))
 
-  const placeholder =
-    mode === 'event' ? `${eventDate === todayStr() ? '오늘' : formatShortDate(eventDate)} 일정 ⏎`
-      : mode === 'scheduled' ? `${scheduleDate}에 할 일`
-        : mode === 'daily' ? '매일 반복할 일 ⏎'
-          : mode === 'week' ? `${relativeWeekName(addWeek) ?? formatWeekRange(addWeek)} 할 일 ⏎`
-            : '새 할 일 ⏎'
+  const placeholder = mode === 'daily' ? '매일 반복할 일 ⏎' : '새 할 일 ⏎'
 
-  const canHaveChildren = (t: Todo) => t.repeat !== 'daily' && !t.parentId && !t.week
-
-  const thisWeek = thisWeekStr()
-
-  const groupByWeek = (todos: Todo[]) =>
-    todos.reduce<Record<string, Todo[]>>((acc, t) => {
-      (acc[t.week!] ??= []).push(t)
-      return acc
-    }, {})
-  const pastByWeek = groupByWeek(pastWeekTodos)
-  const upcomingByWeek = groupByWeek(upcomingWeekTodos.filter(t => t.week! <= upcomingLimit))
-
-  const openWeekMove = (id: string) => {
-    setMovingWeekId(id)
-    weekMovePickerRef.current?.showPicker()
-  }
+  const canHaveChildren = (t: Todo) => t.repeat !== 'daily' && !t.parentId
 
   return (
     <div className="todo-view">
-      {todayEvents.length > 0 && (
-        <div className="todo-events">
-          <div className="todo-events-header">일정</div>
-          <ul className="todo-events-list">
-            {todayEvents.map(ev => (
-              <li
-                key={ev.id}
-                className={`todo-event-item${dropClass(ev.id)}${draggingClass(ev.id)}`}
-                draggable={editingId !== ev.id}
-                onDragStart={e => handleDragStart(e, ev.id)}
-                onDragOver={e => handleDragOver(e, ev.id)}
-                onDragLeave={handleDragLeave}
-                onDrop={e => handleDrop(e, ev.id)}
-                onDragEnd={handleDragEnd}
-              >
-                <span className="todo-event-marker" />
-                {editingId === ev.id ? (
-                  <input
-                    className="todo-event-text todo-inline-edit"
-                    value={editText}
-                    onChange={e => setEditText(e.target.value)}
-                    onKeyDown={handleEditKeyDown}
-                    onBlur={commitEdit}
-                    autoFocus
-                  />
-                ) : (
-                  <span className="todo-event-text" onDoubleClick={() => startEdit(ev.id, ev.text)}>
-                    {ev.text}
-                  </span>
-                )}
-                <button className="todo-del-btn" onClick={() => onRemove(ev.id)}>×</button>
-              </li>
-            ))}
-          </ul>
+      <div className="todo-today">
+        <div className="todo-today-header">
+          <span>오늘 할 일</span>
         </div>
-      )}
-
-      {overdueRoots.length > 0 && (
-        <div className="todo-overdue">
-          <div className="todo-overdue-header">OVERDUE</div>
-          {Object.entries(overdueByDate)
-            .sort(([a], [b]) => b.localeCompare(a))
-            .map(([d, todos]) => (
-              <div key={d} className="todo-overdue-group">
-                <div className="todo-overdue-date">{formatShortDate(d)}</div>
-                {todos.map(t => {
-                  const children = getChildren(t.id)
-                  return (
-                    <div key={t.id}>
-                      <div className="todo-overdue-item">
-                        <span className="todo-overdue-text">{t.text}</span>
-                        <button className="todo-move-btn" onClick={() => onMoveToToday(t.id)}>
-                          오늘로
-                        </button>
-                        <button className="todo-skip-btn" onClick={() => onSkip(t.id)} title="안 한 상태로 넘기기">
-                          넘기기
-                        </button>
-                        <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
-                      </div>
-                      {children.map(c => (
-                        <div key={c.id} className="todo-overdue-item todo-child-row">
-                          <span className="todo-overdue-text">{c.text}</span>
-                          <button className="todo-del-btn" onClick={() => onRemove(c.id)}>×</button>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
-        </div>
-      )}
-
-      {pastWeekTodos.length > 0 && (
-        <div className="todo-overdue">
-          <div className="todo-overdue-header">지난 주 남은 일</div>
-          {Object.entries(pastByWeek)
-            .sort(([a], [b]) => b.localeCompare(a))
-            .map(([w, todos]) => (
-              <div key={w} className="todo-overdue-group">
-                <div className="todo-overdue-date">{weekLabel(w)}</div>
-                {todos.map(t => (
-                  <div key={t.id} className="todo-overdue-item">
-                    <span className="todo-overdue-text">{t.text}</span>
-                    <button className="todo-move-btn" onClick={() => onMoveToWeek(t.id, thisWeek)}>
-                      이번 주로
-                    </button>
-                    <button className="todo-skip-btn" onClick={() => onToggle(t.id)} title="오늘 한 일로 완료 처리">
-                      완료
-                    </button>
-                    <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
-                  </div>
-                ))}
-              </div>
-            ))}
-        </div>
-      )}
-
-      {weekTodos.length > 0 && (
-        <div className="todo-week">
-          <div className="todo-today-header">
-            <span>THIS WEEK <span className="todo-week-range">{formatWeekRange(thisWeek)}</span></span>
-            <span className="todo-today-count">{weekTodos.length}개 남음</span>
-          </div>
-          <ul className="todo-week-list">
-            {weekTodos.map(t => (
-              <li
-                key={t.id}
-                className={`todo-item${dropClass(t.id)}${draggingClass(t.id)}`}
-                draggable={editingId !== t.id}
+        <ul className="todo-today-list">
+          {overdueRoots.map(t => (
+            <li key={t.id} className="todo-parent-block">
+              <div
+                className={`todo-item todo-item-overdue${draggingClass(t.id)}`}
+                draggable
                 onDragStart={e => handleDragStart(e, t.id)}
-                onDragOver={e => handleDragOver(e, t.id)}
-                onDragLeave={handleDragLeave}
-                onDrop={e => handleDrop(e, t.id)}
                 onDragEnd={handleDragEnd}
               >
                 <label className="check-round" onClick={e => e.stopPropagation()}>
@@ -448,33 +242,14 @@ export function TodoList({
                     </svg>
                   </span>
                 </label>
-                {editingId === t.id ? (
-                  <input
-                    className="todo-item-text todo-inline-edit"
-                    value={editText}
-                    onChange={e => setEditText(e.target.value)}
-                    onKeyDown={handleEditKeyDown}
-                    onBlur={commitEdit}
-                    autoFocus
-                    onClick={e => e.stopPropagation()}
-                  />
-                ) : (
-                  <span className="todo-item-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
-                )}
-                <button className="todo-postpone-btn" title="다른 주로 옮기기" onClick={() => openWeekMove(t.id)}>⬇️</button>
+                <span className="todo-item-text">{t.text}</span>
+                <span className="todo-overdue-tag" title={formatShortDate(t.date!)}>{shortDate(t.date!)}</span>
+                <button className="todo-move-btn" onClick={() => onMoveToToday(t.id)}>오늘로</button>
+                <button className="todo-skip-btn" onClick={() => onSkip(t.id)} title="안 한 상태로 넘기기">넘기기</button>
                 <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="todo-today">
-        <div className="todo-today-header">
-          <span>TODAY</span>
-          {total > 0 && <span className="todo-today-count">{done} / {total}</span>}
-        </div>
-        <ul className="todo-today-list">
+              </div>
+            </li>
+          ))}
           {rootToday.map(t => {
             const children = getChildren(t.id)
             return (
@@ -518,6 +293,7 @@ export function TodoList({
                   ) : (
                     <span className="todo-item-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
                   )}
+                  {t.start && <span className="todo-time-tag" title="캘린더에 잡힌 시간">{shortClock(t.start)}</span>}
                   {t.repeat === 'daily' && <span className="todo-repeat-badge" title="매일 반복">↻</span>}
                   {canHaveChildren(t) && (
                     <button
@@ -529,7 +305,7 @@ export function TodoList({
                       title="하위 항목 추가"
                     >+</button>
                   )}
-                  {t.repeat !== 'daily' && (t.done ? (
+                  {t.repeat !== 'daily' && t.done && (
                     <button
                       className="todo-postpone-btn"
                       title="한 날짜 바꾸기"
@@ -538,16 +314,7 @@ export function TodoList({
                         donePickerRef.current?.showPicker()
                       }}
                     >📅</button>
-                  ) : (
-                    <button
-                      className="todo-postpone-btn"
-                      title="미루기"
-                      onClick={() => {
-                        setPostponingId(t.id)
-                        postponePickerRef.current?.showPicker()
-                      }}
-                    >⬇️</button>
-                  ))}
+                  )}
                   <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
                 </div>
 
@@ -603,28 +370,15 @@ export function TodoList({
               </li>
             )
           })}
-          {rootToday.length === 0 && (
+          {rootToday.length === 0 && overdueRoots.length === 0 && (
             <li className="todo-empty">오늘 할 일이 없어요</li>
           )}
 
-          {(showEmptySlots || Object.keys(upcomingByDate).length > 0 || Object.keys(upcomingByWeek).length > 0) && (
+          {upcomingDateKeys.length > 0 && (
             <li className="todo-later">
               <div className="todo-later-header">다음에</div>
               {upcomingDateKeys.map(d => {
-                const items = upcomingByDate[d] ?? []
-                if (items.length === 0) {
-                  return (
-                    <div key={d} className="todo-later-date-group">
-                      <div className="todo-later-date-label">{formatShortDate(d)}</div>
-                      <div
-                        className={`todo-later-empty-slot${emptyDropHover === d ? ' hover' : ''}`}
-                        onDragOver={e => handleEmptyDateDragOver(e, d)}
-                        onDragLeave={handleEmptyDateDragLeave}
-                        onDrop={e => handleEmptyDateDrop(e, d)}
-                      />
-                    </div>
-                  )
-                }
+                const items = upcomingByDate[d]
                 return (
                   <div key={d} className="todo-later-date-group">
                     <div className="todo-later-date-label">{formatShortDate(d)}</div>
@@ -641,7 +395,7 @@ export function TodoList({
                             onDrop={e => handleDrop(e, t.id)}
                             onDragEnd={handleDragEnd}
                           >
-                            <span className="todo-event-marker" />
+                            <EventTimeButton ev={t} onOpen={onOpenDate} />
                             {editingId === t.id ? (
                               <input
                                 className="todo-later-text todo-inline-edit"
@@ -728,62 +482,10 @@ export function TodoList({
                   </div>
                 )
               })}
-              {Object.entries(upcomingByWeek)
-                .sort(([a], [b]) => a.localeCompare(b))
-                .map(([w, items]) => (
-                  <div key={w} className="todo-later-date-group">
-                    <div className="todo-later-date-label">{weekLabel(w)}</div>
-                    {items.map(t => (
-                      <div
-                        key={t.id}
-                        className={`todo-later-item${dropClass(t.id)}${draggingClass(t.id)}`}
-                        draggable={editingId !== t.id}
-                        onDragStart={e => handleDragStart(e, t.id)}
-                        onDragOver={e => handleDragOver(e, t.id)}
-                        onDragLeave={handleDragLeave}
-                        onDrop={e => handleDrop(e, t.id)}
-                        onDragEnd={handleDragEnd}
-                      >
-                        <span className="todo-week-marker" />
-                        {editingId === t.id ? (
-                          <input
-                            className="todo-later-text todo-inline-edit"
-                            value={editText}
-                            onChange={e => setEditText(e.target.value)}
-                            onKeyDown={handleEditKeyDown}
-                            onBlur={commitEdit}
-                            autoFocus
-                            onClick={e => e.stopPropagation()}
-                          />
-                        ) : (
-                          <span className="todo-later-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
-                        )}
-                        <button className="todo-move-btn" title="이번 주로" onClick={() => onMoveToWeek(t.id, thisWeek)}>⬆️</button>
-                        <button className="todo-move-btn" title="다른 주로 옮기기" onClick={() => openWeekMove(t.id)}>📅</button>
-                        <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
-                      </div>
-                    ))}
-                  </div>
-                ))}
             </li>
           )}
         </ul>
       </div>
-
-      <input
-        ref={postponePickerRef}
-        type="date"
-        style={{ display: 'none' }}
-        min={tomorrowStr()}
-        onChange={e => {
-          const val = e.target.value
-          if (val && postponingId) {
-            onMoveToDate(postponingId, val)
-          }
-          setPostponingId(null)
-          e.target.value = ''
-        }}
-      />
 
       {/* 완료한 할 일을 실제로 한 날짜로 옮기기 — 오늘 이전만 */}
       <input
@@ -801,127 +503,23 @@ export function TodoList({
         }}
       />
 
-      <input
-        ref={weekMovePickerRef}
-        type="date"
-        style={{ display: 'none' }}
-        onChange={e => {
-          const val = e.target.value
-          if (val && movingWeekId) {
-            onMoveToWeek(movingWeekId, weekStartStr(val))
-          }
-          setMovingWeekId(null)
-          e.target.value = ''
-        }}
-      />
-
-      {mode === 'week' && (
-        <div className="todo-week-picker">
-          <button onClick={() => setAddWeek(w => addWeeks(w, -1))} aria-label="이전 주">◀</button>
-          <button
-            className="todo-week-picker-label"
-            onClick={() => weekPickerRef.current?.showPicker()}
-            title="날짜를 골라 그 주로 이동"
-          >
-            {weekLabel(addWeek)}
-          </button>
-          <button onClick={() => setAddWeek(w => addWeeks(w, 1))} aria-label="다음 주">▶</button>
-          <input
-            ref={weekPickerRef}
-            type="date"
-            style={{ display: 'none' }}
-            value={addWeek}
-            onChange={e => {
-              if (e.target.value) setAddWeek(weekStartStr(e.target.value))
-            }}
-          />
-        </div>
-      )}
-
-      {mode === 'event' && (
-        <div className="todo-week-picker">
-          <button
-            onClick={() => setEventDate(d => addDays(d, -1))}
-            disabled={eventDate <= todayStr()}
-            aria-label="전날"
-          >◀</button>
-          <button
-            className="todo-week-picker-label"
-            onClick={() => eventPickerRef.current?.showPicker()}
-            title="일정 날짜 고르기"
-          >
-            {eventDate === todayStr() ? `오늘 · ${formatShortDate(eventDate)}` : formatShortDate(eventDate)}
-          </button>
-          <button onClick={() => setEventDate(d => addDays(d, 1))} aria-label="다음날">▶</button>
-          <input
-            ref={eventPickerRef}
-            type="date"
-            style={{ display: 'none' }}
-            value={eventDate}
-            min={todayStr()}
-            onChange={e => {
-              if (e.target.value) setEventDate(e.target.value)
-            }}
-          />
-        </div>
-      )}
-
-      <div className="todo-add-row">
+      <div className="side-add-row">
         <button
-          className={`todo-mode-toggle${mode === 'scheduled' ? ' active' : ''}`}
-          onClick={() => datePickerRef.current?.showPicker()}
-          title={mode === 'scheduled' ? scheduleDate : '날짜 지정'}
-        >
-          📅
-        </button>
-        <input
-          ref={datePickerRef}
-          type="date"
-          style={{ display: 'none' }}
-          value={scheduleDate}
-          min={tomorrowStr()}
-          onChange={e => {
-            const val = e.target.value
-            setScheduleDate(val)
-            setMode(val ? 'scheduled' : 'today')
-          }}
-        />
-        <button
-          className={`todo-mode-toggle${mode === 'daily' ? ' active' : ''}`}
+          className={`side-add-toggle${mode === 'daily' ? ' active' : ''}`}
           onClick={() => setMode(m => m === 'daily' ? 'today' : 'daily')}
           title="매일 반복 할 일로 저장"
         >
           매일
         </button>
-        <button
-          className={`todo-mode-toggle${mode === 'week' ? ' active' : ''}`}
-          onClick={() => {
-            setMode(m => m === 'week' ? 'today' : 'week')
-            setAddWeek(thisWeekStr())
-          }}
-          title="주간 할 일로 저장"
-        >
-          주간
-        </button>
-        <button
-          className={`todo-mode-toggle${mode === 'event' ? ' active' : ''}`}
-          onClick={() => {
-            setMode(m => m === 'event' ? 'today' : 'event')
-            setEventDate(todayStr())
-          }}
-          title="일정으로 저장"
-        >
-          일정
-        </button>
         <input
           ref={inputRef}
-          className="todo-add-input"
+          className="side-add-input"
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
         />
-        <button className="todo-add-btn" onClick={handleAdd}>+</button>
+        <button className="side-add-btn" onClick={handleAdd} disabled={!input.trim()} title="추가 (Enter)">+</button>
       </div>
     </div>
   )

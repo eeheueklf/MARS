@@ -6,37 +6,35 @@ import { pushData, pullData, mergeById, flushPendingPush } from '../lib/firestor
 import { Todo } from '../types/todo'
 import { Note } from '../types/note'
 import { Journal } from '../types/journal'
-import { PlannerData } from '../types/planner'
 import { WikiNode } from '../types/wiki'
-
-const mergePlanner = (cloud: PlannerData, local: PlannerData): PlannerData => ({ ...cloud, ...local })
+import { PeriodNotes, mergePeriodNotes } from '../types/periodNotes'
 
 async function uploadLocalData(): Promise<void> {
-  const [localTodos, localNotes, localJournals, localPlanner, localWiki] = await Promise.all([
+  const [localTodos, localNotes, localJournals, localWiki, localPeriodNotes] = await Promise.all([
     window.api.loadTodos(),
     window.api.loadNotes(),
     window.api.loadJournals(),
-    window.api.loadPlanner(),
     window.api.loadWiki(),
+    window.api.loadPeriodNotes(),
   ])
-  const [todos, notes, journals, planner, wiki] = await Promise.all([
+  const [todos, notes, journals, wiki, periodNotes] = await Promise.all([
     pullData('todos', localTodos as Todo[], mergeById),
     pullData('notes', localNotes as Note[], mergeById),
     pullData('journals', localJournals as Journal[], mergeById),
-    pullData('planner', localPlanner as PlannerData, mergePlanner),
     pullData('wiki', localWiki as WikiNode[], mergeById),
+    pullData('periodNotes', (localPeriodNotes as PeriodNotes | null) ?? {}, mergePeriodNotes),
   ])
   await Promise.all([
     pushData('todos', todos),
     pushData('notes', notes),
     pushData('journals', journals),
-    pushData('planner', planner),
     pushData('wiki', wiki),
+    pushData('periodNotes', periodNotes),
     window.api.saveTodos(todos),
     window.api.saveNotes(notes),
     window.api.saveJournals(journals),
-    window.api.savePlanner(planner),
     window.api.saveWiki(wiki),
+    window.api.savePeriodNotes(periodNotes),
   ])
 }
 

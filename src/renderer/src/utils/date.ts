@@ -3,6 +3,16 @@ export function parseTime(str: string): number {
   return h * 60 + (m || 0)
 }
 
+// parseTime 의 반대 — 분 → 'HH:MM' (1440 은 '24:00')
+export function formatMinutes(mins: number): string {
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
+}
+
+// b - a (일)
+export function daysBetween(a: string, b: string): number {
+  return Math.round((new Date(b + 'T00:00:00').getTime() - new Date(a + 'T00:00:00').getTime()) / 86_400_000)
+}
+
 function localDateStr(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -105,22 +115,4 @@ export function relativeWeekName(week: string): string | null {
   if (week === addWeeks(cur, 1)) return '다음 주'
   if (week === addWeeks(cur, -1)) return '지난주'
   return null
-}
-
-export function formatMonthLabel(year: number, month: number): string {
-  return `${year}년 ${month + 1}월`
-}
-
-export function getCalendarCells(year: number, month: number): Array<string | null> {
-  const firstDay = new Date(year, month, 1).getDay()
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const cells: Array<string | null> = []
-
-  for (let i = 0; i < firstDay; i++) cells.push(null)
-
-  for (let d = 1; d <= daysInMonth; d++) {
-    cells.push(`${year}-${(month + 1).toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`)
-  }
-
-  return cells
 }

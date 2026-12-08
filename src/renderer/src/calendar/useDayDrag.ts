@@ -1,0 +1,66 @@
+import { PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react'
+import { Todo } from '../types/todo'
+import { daysBetween } from '../utils/date'
+
+const DRAG_THRESHOLD = 4
+
+interface Drag {
+  todo: Todo
+  day: string   // 잡은 칸의 날짜 — 여러 날 일정은 잡은 날 기준으로 옮긴다
+  x0: number
+  y0: number
+  moved: boolean
+}
+
+// 날짜 칸 사이로 칩(종일 일정·할 일·월 보기 일정)을 끌어 옮긴다.
+// 놓을 곳은 data-day 속성이 있는 가장 가까운 요소로 찾는다.
+// 거의 움직이지 않고 떼면 클릭으로 보고 onTap.
+export function useDayDrag(onTap: (t: Todo) => void, onDrop: (t: Todo, deltaDays: number) => void) {
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const [overDay, setOverDay] = useState<string | null>(null)
+
+  const handlers = useRef({ move: (_: PointerEvent) => {}, up: () => {} })
+  handlers.current.move = (e: PointerEvent) => {
+    if (!drag) return
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_THRESHOLD) return
+      setDrag({ ...drag, moved: true })
+    }
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-day]')
+    setOverDay(el?.dataset.day ?? null)
+  }
+  handlers.current.up = () => {
+    if (!drag) return
+    setDrag(null)
+    setOverDay(null)
+    if (!drag.moved) { onTap(drag.todo); return }
+    if (!overDay) return
+    const delta = daysBetween(drag.day, overDay)
+    if (delta !== 0) onDrop(drag.todo, delta)
+  }
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => handlers.current.move(e)
+    const up = () => handlers.current.up()
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+  }, [])
+
+  const start = (e: ReactPointerEvent, todo: Todo, day: string) => {
+    if (e.button !== 0) return
+    e.stopPropagation()  // 칸의 '새 일정 만들기'로 이어지지 않게
+    setDrag({ todo, day, x0: e.clientX, y0: e.clientY, moved: false })
+  }
+
+  return {
+    draggingId: drag?.moved ? drag.todo.id : null,
+    overDay: drag?.moved ? overDay : null,
+    start,
+  }
+}

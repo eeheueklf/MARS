@@ -1,7 +1,7 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { db, auth } from './firebase'
 
-type SyncKey = 'todos' | 'notes' | 'journals' | 'planner' | 'wiki'
+type SyncKey = 'todos' | 'notes' | 'journals' | 'wiki' | 'periodNotes'
 
 // 즉시 push — useAuth 초기 동기화처럼 완료를 await 해야 하는 경로에서 사용.
 export async function pushData(key: SyncKey, data: unknown): Promise<void> {
@@ -66,9 +66,10 @@ export async function pullData<T>(
 }
 
 export async function clearCloudData(uid: string): Promise<void> {
-  const empty: Record<SyncKey, unknown> = { todos: [], notes: [], journals: [], planner: {}, wiki: [] }
+  // planner 는 기능을 없앴지만 예전에 올라간 기록이 남아 있을 수 있어 같이 비운다
+  const empty: Record<SyncKey | 'planner', unknown> = { todos: [], notes: [], journals: [], wiki: [], periodNotes: {}, planner: {} }
   await Promise.all(
-    (Object.entries(empty) as [SyncKey, unknown][]).map(([key, val]) =>
+    Object.entries(empty).map(([key, val]) =>
       setDoc(doc(db, 'users', uid, 'data', key), { value: val })
     )
   )
