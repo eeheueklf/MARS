@@ -65,7 +65,6 @@ export function Sidebar({ todos, journals, onSaveJournal, date, onOpenDate }: Pr
             onRemove={todos.removeTodo}
             onAdd={todos.addTodo}
             onMoveToToday={todos.moveToToday}
-            onMoveToDate={todos.moveToDate}
             getChildren={todos.getChildren}
             onMoveTodo={todos.moveTodo}
             onUpdate={todos.updateTodo}

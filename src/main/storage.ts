@@ -10,7 +10,6 @@ const paths = {
   todos:       join(dataDir, 'todos.json'),
   nextTodos:   join(dataDir, 'next-todos.json'),
   notes:       join(dataDir, 'notes.json'),
-  settings:    join(dataDir, 'settings.json'),
   inbox:       join(dataDir, 'inbox.json'),
   journals:    join(dataDir, 'journals.json'),
   planner:     join(dataDir, 'planner.json'),
@@ -102,8 +101,6 @@ function defineJsonStore<T>(path: string, fallback: T) {
 
 const todosStore    = defineJsonStore<unknown[]>(paths.todos, [])
 const notesStore    = defineJsonStore<unknown[]>(paths.notes, [])
-const settingsStore = defineJsonStore<unknown>(paths.settings, null)
-const inboxStore    = defineJsonStore<unknown[]>(paths.inbox, [])
 const journalsStore = defineJsonStore<unknown[]>(paths.journals, [])
 const wikiStore     = defineJsonStore<unknown[]>(paths.wiki, [])
 const periodNotesStore = defineJsonStore<unknown>(paths.periodNotes, {})
@@ -114,10 +111,6 @@ export const storage = {
   saveTodos:    (data: unknown[]) => todosStore.save(data),
   loadNotes:    () => notesStore.load(),
   saveNotes:    (data: unknown[]) => notesStore.save(data),
-  loadSettings: () => settingsStore.load(),
-  saveSettings: (data: unknown) => settingsStore.save(data),
-  loadInbox:    () => inboxStore.load(),
-  saveInbox:    (data: unknown[]) => inboxStore.save(data),
   loadJournals: () => journalsStore.load(),
   saveJournals: (data: unknown[]) => journalsStore.save(data),
   loadWiki:     () => wikiStore.load(),
@@ -132,7 +125,7 @@ export const storage = {
     scheduleWrite(paths.todos, [])
     scheduleWrite(paths.nextTodos, [])
     scheduleWrite(paths.notes, [])
-    scheduleWrite(paths.inbox, [])
+    scheduleWrite(paths.inbox, [])  // 없앤 인박스 기능의 예전 기록
     scheduleWrite(paths.journals, [])
     scheduleWrite(paths.planner, {})  // 없앤 플래너 기능의 예전 기록
     scheduleWrite(paths.wiki, [])

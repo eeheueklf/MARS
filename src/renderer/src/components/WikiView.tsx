@@ -144,7 +144,7 @@ export function WikiView() {
     )
 
   const renderLevel = (parentId: string | null, depth: number): React.ReactNode[] =>
-    childrenOf(parentId).flatMap(node => {
+    childrenOf(parentId).flatMap<React.ReactNode>(node => {
       const isFolder = node.type === 'folder'
       const isOpen = isFolder && expanded.has(node.id)
       const row = renamingId === node.id ? (
@@ -201,7 +201,7 @@ export function WikiView() {
         ...inner,
         createRow(node.id, depth + 1),
         empty && <li key={node.id + ':empty'} className="wiki-row-empty" style={indent(depth + 1)}>비어 있음</li>,
-      ].filter(Boolean) as React.ReactNode[]
+      ].filter(Boolean)
     })
 
   const tree = renderLevel(null, 0)

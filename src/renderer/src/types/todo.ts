@@ -1,6 +1,5 @@
 import { Note } from './note'
 import { Journal } from './journal'
-import { Period } from './settings'
 import { WikiNode } from './wiki'
 
 export interface Todo {
@@ -9,7 +8,6 @@ export interface Todo {
   done: boolean
   date?: string
   week?: string  // 예전 주간 할 일 (그 주 일요일). 시작할 때 그 주 기간 메모로 옮겨지고 지워진다
-  period?: Period
   repeat?: 'daily'
   completedDates?: string[]
   stopped?: boolean
@@ -50,12 +48,6 @@ export const eventColor = (t: Todo) => (t.color && (LEGACY_COLORS[t.color] ?? t.
 // 할 일 목록 → 캘린더로 끌 때 쓰는 dataTransfer 형식 (값은 할 일 id)
 export const TODO_DRAG_TYPE = 'application/x-mars-todo'
 
-export interface InboxItem {
-  id: string
-  text: string
-  createdAt: string
-}
-
 declare global {
   interface Window {
     api: {
@@ -65,10 +57,6 @@ declare global {
       saveNotes: (notes: Note[]) => Promise<void>
       loadJournals: () => Promise<Journal[]>
       saveJournals: (journals: Journal[]) => Promise<void>
-      loadSettings: () => Promise<unknown>
-      saveSettings: (settings: unknown) => Promise<void>
-      loadInbox: () => Promise<InboxItem[]>
-      saveInbox: (items: InboxItem[]) => Promise<void>
       loadWiki: () => Promise<WikiNode[]>
       saveWiki: (nodes: WikiNode[]) => Promise<void>
       loadPeriodNotes: () => Promise<unknown>
@@ -77,9 +65,12 @@ declare global {
       onUpdateDownloaded: (cb: () => void) => void
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
-      onDataChanged: (cb: (key: 'todos' | 'notes' | 'settings' | 'inbox' | 'journals' | 'wiki' | 'periodNotes' | 'all') => void) => () => void
+      onDataChanged: (cb: (key: 'todos' | 'notes' | 'journals' | 'wiki' | 'periodNotes' | 'all') => void) => () => void
       getAutoLaunch: () => Promise<boolean>
       setAutoLaunch: (enabled: boolean) => Promise<boolean>
+      openExternalUrl: (url: string) => Promise<void>
+      startGoogleAuthServer: () => Promise<number>
+      onAuthCallback: (cb: (payload: { code: string; state: string }) => void) => () => void
     }
   }
 }
