@@ -17,12 +17,14 @@ interface Props {
   onSaveJournal: (journal: Journal) => void
   date: string                        // 캘린더 기준일 — 일기 탭이 이 날을 보여 준다
   onOpenDate: (date: string) => void  // 캘린더 기준일 바꾸기
+  hideJournal: boolean                // 일 보기는 일기를 시간표 옆에 두므로 탭을 감춘다 (같은 글을 두 곳에서 고치지 않게)
 }
 
 // 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 일기 / 설정)
-export function Sidebar({ todos, journals, onSaveJournal, date, onOpenDate }: Props) {
+export function Sidebar({ todos, journals, onSaveJournal, date, onOpenDate, hideJournal }: Props) {
   const { notes, addNote, removeNote, togglePin } = useNotes()
-  const [tab, setTab] = useState<SideTab>('todo')
+  const [picked, setTab] = useState<SideTab>('todo')
+  const tab = hideJournal && picked === 'journal' ? 'todo' : picked
 
   const handleAddMemo = (content: string) => {
     const now = new Date().toISOString()
@@ -50,7 +52,7 @@ export function Sidebar({ todos, journals, onSaveJournal, date, onOpenDate }: Pr
         {tabButton('todo', '할 일')}
         {tabButton('memo', '메모')}
         {tabButton('note', '노트')}
-        {tabButton('journal', '일기')}
+        {!hideJournal && tabButton('journal', '일기')}
         {tabButton('settings', '⚙', '설정')}
       </div>
 

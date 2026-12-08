@@ -43,7 +43,8 @@ interface Props {
   selectedId: string | null
   draft: Draft | null
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
-  embedded?: boolean  // 일 보기(DayStream) 안에 쌓일 때 — 자체 스크롤 없이 높이대로 펼친다
+  // 일 보기(DayStream)가 나눠 그릴 때 — 'top': 위에 고정된 날짜·종일 줄만, 'body': 자체 스크롤 없이 펼친 시간표만
+  part?: 'top' | 'body'
   onSelect: (id: string | null) => void
   onDraft: (draft: Draft | null) => void
   onCommitDraft: (text: string) => void
@@ -55,8 +56,9 @@ interface Props {
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
-  onDropTodo, usage, embedded,
+  onDropTodo, usage, part,
 }: Props) {
+  const embedded = !!part
   const [drag, setDrag] = useState<Drag | null>(null)
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
   const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
@@ -236,52 +238,55 @@ export function TimeGrid({
 
   const cols = { gridTemplateColumns: `var(--cal-gutter) repeat(${days.length}, minmax(0, 1fr))` }
   const dragging = drag && (drag.kind !== 'move' || drag.moved) && !(drag.kind === 'create' && drag.dismissOnly)
+  const noAllDay = days.every(d => dayData[d].allDay.length === 0)
 
   return (
     <div className={`cal-timegrid${embedded ? ' embedded' : ''}${dragging ? ` cal-dragging-${drag!.kind}` : ''}`} onDragLeave={leaveList}>
-      <div className="cal-head" style={cols}>
-        <div className="cal-gutter-cell" />
-        {days.map(d => {
-          const date = new Date(d + 'T00:00:00')
-          const dow = date.getDay()
-          return (
-            <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}`}>
-              <span className="cal-dayhead-dow">{WEEKDAYS[dow]}</span>
-              <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title="이 날만 보기">{date.getDate()}</button>
-              <TokenTag usage={usage[d]} />
+      {part !== 'body' && <div className="cal-daytop">
+        <div className="cal-head" style={cols}>
+          <div className="cal-gutter-cell" />
+          {days.map(d => {
+            const date = new Date(d + 'T00:00:00')
+            const dow = date.getDay()
+            return (
+              <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}`}>
+                <span className="cal-dayhead-dow">{WEEKDAYS[dow]}</span>
+                <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title="이 날만 보기">{date.getDate()}</button>
+                <TokenTag usage={usage[d]} />
+              </div>
+            )
+          })}
+        </div>
+
+        <div className={`cal-allday${noAllDay ? ' empty' : ''}`} style={cols}>
+          <div className="cal-gutter-cell cal-allday-label">종일</div>
+          {days.map(d => (
+            <div
+              key={d}
+              data-day={d}
+              className={`cal-allday-cell${chipDrag.overDay === d || (listHover?.day === d && listHover.start === null) ? ' drop-target' : ''}`}
+              onPointerDown={e => onAllDayPointerDown(e, d)}
+              onDragOver={e => hoverList(e, d, null)}
+              onDrop={dropList}
+            >
+              {dayData[d].allDay.map(t => (
+                <AllDayChip
+                  key={t.id}
+                  todo={t}
+                  selected={t.id === selectedId}
+                  dragging={chipDrag.draggingId === t.id}
+                  onGrab={e => chipDrag.start(e, t, d)}
+                  onToggle={() => onUpdate(t.id, { done: !t.done })}
+                  onCommitDraft={onCommitDraft}
+                  onCancelDraft={() => onDraft(null)}
+                />
+              ))}
             </div>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      </div>}
 
-      <div className="cal-allday" style={cols}>
-        <div className="cal-gutter-cell cal-allday-label">종일</div>
-        {days.map(d => (
-          <div
-            key={d}
-            data-day={d}
-            className={`cal-allday-cell${chipDrag.overDay === d || (listHover?.day === d && listHover.start === null) ? ' drop-target' : ''}`}
-            onPointerDown={e => onAllDayPointerDown(e, d)}
-            onDragOver={e => hoverList(e, d, null)}
-            onDrop={dropList}
-          >
-            {dayData[d].allDay.map(t => (
-              <AllDayChip
-                key={t.id}
-                todo={t}
-                selected={t.id === selectedId}
-                dragging={chipDrag.draggingId === t.id}
-                onGrab={e => chipDrag.start(e, t, d)}
-                onToggle={() => onUpdate(t.id, { done: !t.done })}
-                onCommitDraft={onCommitDraft}
-                onCancelDraft={() => onDraft(null)}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-
-      <div className="cal-scroll" ref={scrollRef}>
+      {part !== 'top' && <div className="cal-scroll" ref={scrollRef}>
         <div className="cal-grid" ref={gridRef} style={{ ...cols, height: minToPx(DAY_MINUTES) }}>
           <div className="cal-gutter">
             {HOURS.map(h => (
@@ -307,7 +312,8 @@ export function TimeGrid({
                 const isTask = !isDraft && ev.todo.kind !== 'event'
                 const dragged = !!drag && 'id' in drag && drag.id === ev.id
                 const active = ev.id === selectedId || dragged
-                const showTime = isDraft || dragged  // 시간은 위치로 보이니 새로 만들거나 끌어 옮기는 동안만 글자로
+                // 시간은 위치로 보이니 새로 만들거나 끌어 옮기는 동안만 글자로 — 칸이 넓은 일 보기에서는 늘 같이
+                const showTime = isDraft || dragged || embedded
                 // 제목이 들어갈 줄 수 — 위아래 여백 6px, 줄 높이 15px (CSS 와 맞출 것)
                 const lines = Math.max(1, Math.floor((height - 6) / 15) - (showTime && height >= 36 ? 1 : 0))
                 return (
@@ -344,7 +350,7 @@ export function TimeGrid({
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }
