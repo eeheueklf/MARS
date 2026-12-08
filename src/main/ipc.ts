@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import http from 'http'
 import { storage } from './storage'
+import { mergeUsage, scanClaudeUsage, UsageByDay } from './claudeUsage'
 
 function broadcast(channel: string, payload: unknown, exceptSenderId?: number): void {
   for (const w of BrowserWindow.getAllWindows()) {
@@ -94,5 +95,21 @@ export function registerDataIpc(): void {
     storage.clearAllRecords()
     broadcast('data:changed', 'all', event.sender.id)
     return true
+  })
+}
+
+// Claude Code 토큰 사용량 — 대화 기록을 읽어 쌓아 둔 기록에 합치고 돌려준다. 읽는 중에 또 부르면 같은 결과를 기다린다.
+export function registerClaudeUsageIpc(): void {
+  let scanning: Promise<UsageByDay> | null = null
+  ipcMain.handle('claudeUsage:load', () => {
+    const stored = storage.loadClaudeUsage()
+    scanning ??= scanClaudeUsage(stored)
+      .then(fresh => {
+        const merged = mergeUsage(stored, fresh)
+        storage.saveClaudeUsage(merged)
+        return merged
+      })
+      .finally(() => { scanning = null })
+    return scanning
   })
 }

@@ -3,7 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initStorage, flushPendingWritesSync } from './storage'
 import { createWindow, getMainWin } from './window'
-import { registerStorageIpc, registerDataIpc, registerAuthIpc, registerAutoLaunchIpc } from './ipc'
+import { registerStorageIpc, registerDataIpc, registerAuthIpc, registerAutoLaunchIpc, registerClaudeUsageIpc } from './ipc'
 import { setupAutoUpdater, registerUpdateIpc } from './updater'
 import { createTray } from './tray'
 
@@ -40,6 +40,7 @@ app.whenReady().then(() => {
   registerUpdateIpc()
   registerAuthIpc()
   registerAutoLaunchIpc()
+  registerClaudeUsageIpc()
 
   openMainWindow()
   createTray(showMainWindow)

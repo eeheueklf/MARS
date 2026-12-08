@@ -1087,3 +1087,34 @@ body {
   background: #fff;
   border-color: var(--cal-line-strong);
 }
+
+/* 날짜 옆 Claude Code 토큰 태그 — 일정보다 눈에 덜 띄게 */
+.cal-token-tag {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--c-hover);
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* 월 칸 머리줄: 왼쪽 태그, 오른쪽 날짜. 빈 곳 클릭은 칸으로 흘려보내 새 일정이 만들어지게 */
+.cal-month-cellhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.cal-month-cellhead > * {
+  pointer-events: auto;
+}
+
+.cal-month-cellhead .cal-month-num {
+  margin-left: auto;
+}

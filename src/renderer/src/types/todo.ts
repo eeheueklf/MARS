@@ -1,6 +1,7 @@
 import { Note } from './note'
 import { Journal } from './journal'
 import { WikiNode } from './wiki'
+import { UsageByDay } from './claudeUsage'
 
 export interface Todo {
   id: string
@@ -65,6 +66,7 @@ declare global {
       onUpdateDownloaded: (cb: () => void) => void
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
+      loadClaudeUsage: () => Promise<UsageByDay>
       onDataChanged: (cb: (key: 'todos' | 'notes' | 'journals' | 'wiki' | 'periodNotes' | 'all') => void) => () => void
       getAutoLaunch: () => Promise<boolean>
       setAutoLaunch: (enabled: boolean) => Promise<boolean>

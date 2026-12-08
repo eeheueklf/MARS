@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import { migrateLegacyDataDirs, migrateToUnified } from './migrations'
+import type { UsageByDay } from './claudeUsage'
 
 // 앱 이름이 바뀌어도 데이터 경로는 고정
 const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
@@ -16,6 +17,7 @@ const paths = {
   wiki:        join(dataDir, 'wiki.json'),
   periodNotes: join(dataDir, 'period-notes.json'),
   windowState: join(dataDir, 'window-state.json'),
+  claudeUsage: join(dataDir, 'claude-usage.json'),
 }
 
 export type WindowState = {
@@ -105,6 +107,7 @@ const journalsStore = defineJsonStore<unknown[]>(paths.journals, [])
 const wikiStore     = defineJsonStore<unknown[]>(paths.wiki, [])
 const periodNotesStore = defineJsonStore<unknown>(paths.periodNotes, {})
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
+const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {})
 
 export const storage = {
   loadTodos:    () => todosStore.load(),
@@ -119,6 +122,8 @@ export const storage = {
   savePeriodNotes: (data: unknown) => periodNotesStore.save(data),
   loadWindowState: () => windowStore.load(),
   saveWindowState: (data: WindowState) => windowStore.save(data),
+  loadClaudeUsage: () => claudeUsageStore.load(),
+  saveClaudeUsage: (data: UsageByDay) => claudeUsageStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
   clearAllRecords: () => {
     initStorage()

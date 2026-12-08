@@ -4,6 +4,7 @@ import { Todo, eventColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
 import { usePeriodNotes } from '../hooks/usePeriodNotes'
 import { useJournal } from '../hooks/useJournal'
+import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { weekNoteKey } from '../types/periodNotes'
 import { Sidebar } from './Sidebar'
 import { EventPanel } from './EventPanel'
@@ -55,6 +56,7 @@ export function CalendarApp() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const periodNotes = usePeriodNotes()
   const { journals, saveJournal } = useJournal()
+  const usage = useClaudeUsage()
 
   // 예전 주간 할 일 → 그 주의 기간 메모로 옮기고 지운다 (클라우드에서 합쳐진 것까지, 남아 있을 때마다)
   useEffect(() => {
@@ -211,7 +213,7 @@ export function CalendarApp() {
   }
 
   const viewProps = {
-    days, todos, today, selectedId, draft,
+    days, todos, today, selectedId, draft, usage,
     onSelect: setSelectedId, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateTodo, onOpenDay: openDay,
     onMoveDays: moveDays,
     onDropTodo: dropTodo,
