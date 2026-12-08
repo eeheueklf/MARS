@@ -1,17 +1,25 @@
 import { ComponentProps, useLayoutEffect, useRef } from 'react'
 import { addDays, getCurrentMinutes } from '../utils/date'
 import { TimeGrid, minToPx } from './TimeGrid'
+import { JournalView } from '../components/JournalView'
+import { Journal } from '../types/journal'
+import { Todo } from '../types/todo'
 
 const AROUND = 2  // 기준일 앞뒤로 같이 그려 두는 날 수
 
-type Props = Omit<ComponentProps<typeof TimeGrid>, 'days' | 'embedded'> & {
+type Props = Omit<ComponentProps<typeof TimeGrid>, 'days' | 'part'> & {
   anchor: string
   onAnchor: (day: string) => void
+  journals: Journal[]
+  allTodos: Todo[]   // 일기 위쪽의 '이 날 완료한 일'
+  onSaveJournal: (journal: Journal) => void
 }
 
 // 일 보기 — 하루짜리 시간표를 날짜순으로 세로로 이어 붙여 끝없이 스크롤한다.
 // 화면 맨 위에 걸린 날이 기준일이 되고, 기준일이 바뀌면 그려 둔 날들도 하루씩 밀린다.
-export function DayStream({ anchor, onAnchor, ...grid }: Props) {
+// 날짜와 종일 줄은 스크롤 밖 위쪽에 고정해 두고 기준일 것을 보여 준다.
+// 하루짜리 시간표는 폭을 제한하고, 남는 오른쪽에는 기준일의 일기를 둔다.
+export function DayStream({ anchor, onAnchor, journals, allTodos, onSaveJournal, ...grid }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   // 스크롤로 기준일을 바꿀 때 — 새 기준일 구역 꼭대기에서 얼마나 내려와 있었는지
   const keep = useRef<{ day: string; offset: number } | null>(null)
@@ -27,24 +35,24 @@ export function DayStream({ anchor, onAnchor, ...grid }: Props) {
     if (!el || !sec) return
     const kept = keep.current
     keep.current = null
-    if (kept?.day === anchor) {
-      el.scrollTop = sec.offsetTop + kept.offset
-      return
-    }
-    const grid = sec.querySelector<HTMLElement>('.cal-grid')
-    const gridTop = grid ? grid.getBoundingClientRect().top - sec.getBoundingClientRect().top : 0
-    el.scrollTop = sec.offsetTop + Math.max(0, gridTop + minToPx(getCurrentMinutes()) - el.clientHeight / 3)
+    // offsetTop 은 정수로 반올림돼 화면 배율에 따라 1px 쯤 어긋나므로 실제 위치로 잰다
+    const secTop = el.scrollTop + sec.getBoundingClientRect().top - el.getBoundingClientRect().top
+    el.scrollTop = secTop + (kept?.day === anchor
+      ? kept.offset
+      : Math.max(0, minToPx(getCurrentMinutes()) - el.clientHeight / 3))
   }, [anchor])
 
   const onScroll = () => {
     const el = ref.current
     if (!el) return
+    const top = el.getBoundingClientRect().top
     for (const d of days) {
-      const sec = section(d)
-      // 화면 맨 위에 걸린 날 = 아래쪽 끝이 아직 화면 위로 넘어가지 않은 첫 구역
-      if (!sec || el.scrollTop >= sec.offsetTop + sec.offsetHeight) continue
+      const rect = section(d)?.getBoundingClientRect()
+      // 화면 맨 위에 걸린 날 = 아래쪽 끝이 아직 화면 위로 넘어가지 않은 첫 구역.
+      // 새벽에는 그 날 꼭대기에 딱 맞춰 서므로, 1px 이하로 걸친 앞 날은 넘어간 것으로 친다.
+      if (!rect || rect.bottom <= top + 1) continue
       if (d !== anchor) {
-        keep.current = { day: d, offset: el.scrollTop - sec.offsetTop }
+        keep.current = { day: d, offset: top - rect.top }
         onAnchor(d)
       }
       return
@@ -52,12 +60,20 @@ export function DayStream({ anchor, onAnchor, ...grid }: Props) {
   }
 
   return (
-    <div className="cal-stream" ref={ref} onScroll={onScroll}>
-      {days.map(d => (
-        <div key={d} data-stream-day={d}>
-          <TimeGrid {...grid} days={[d]} embedded />
+    <div className="cal-daystream">
+      <div className="cal-daystream-grid">
+        <TimeGrid {...grid} days={[anchor]} part="top" />
+        <div className="cal-stream" ref={ref} onScroll={onScroll}>
+          {days.map(d => (
+            <div key={d} data-stream-day={d}>
+              <TimeGrid {...grid} days={[d]} part="body" />
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+      <div className="cal-daystream-journal">
+        <JournalView pane date={anchor} journals={journals} allTodos={allTodos} onSave={onSaveJournal} />
+      </div>
     </div>
   )
 }

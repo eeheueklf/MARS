@@ -243,6 +243,7 @@ export function CalendarApp() {
           onSaveJournal={saveJournal}
           date={anchor}
           onOpenDate={setAnchor}
+          hideJournal={viewName === 'day'}
         />
         <div className="cal-shortcuts">
           <kbd>C</kbd> 새 일정 · <kbd>T</kbd> 오늘 · <kbd>D</kbd>/<kbd>W</kbd>/<kbd>M</kbd> 보기 · <kbd>1</kbd>–<kbd>7</kbd> 일수
@@ -268,7 +269,7 @@ export function CalendarApp() {
         {view.kind === 'month'
           ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
           : view.count === 1
-            ? <DayStream {...viewProps} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} />
+            ? <DayStream {...viewProps} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} allTodos={todoState.allTodos} onSaveJournal={saveJournal} />
             : <TimeGrid {...viewProps} nowMin={nowMin} />}
       </div>
 

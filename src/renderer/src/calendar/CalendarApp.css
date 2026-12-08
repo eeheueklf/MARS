@@ -113,6 +113,10 @@ body {
 }
 
 /* ── 요일 머리 · 종일 줄 ── */
+.cal-daytop {
+  flex-shrink: 0;
+}
+
 .cal-head,
 .cal-allday,
 .cal-grid {
@@ -1067,6 +1071,77 @@ body {
 }
 
 /* ── 일 보기: 하루짜리 시간표를 세로로 이어 붙여 끝없이 스크롤 (DayStream) ── */
+.cal-daystream {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* 하루짜리 시간표가 가로로 늘어지지 않게 폭을 제한한다 */
+.cal-daystream-grid {
+  flex: 0 1 600px;
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 남는 오른쪽 — 기준일의 일기 */
+.cal-daystream-journal {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--cal-line-strong);
+  user-select: text;
+}
+
+/* 넓은 창에서도 글 한 줄이 너무 길어지지 않게 */
+.cal-daystream-journal .journal-view > * {
+  width: 100%;
+  max-width: 640px;
+  box-sizing: border-box;
+}
+
+/* 머리줄 — 왼쪽 날짜 머리줄과 같은 높이 */
+.cal-daystream-journal .journal-nav {
+  height: 40px;
+  padding: 0 24px;
+  border-bottom: none;
+}
+
+.journal-pane-title {
+  flex: 1;
+  font-size: 12px;
+  color: var(--cal-muted);
+}
+
+.cal-daystream-journal .journal-completed {
+  padding: 4px 24px 12px;
+  background: none;
+  border-bottom: 1px solid var(--cal-line);
+}
+
+.cal-daystream-journal .journal-completed-header {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cal-daystream-journal .journal-completed-item {
+  font-size: 13px;
+}
+
+.cal-daystream-journal .journal-check {
+  color: var(--cal-muted);
+}
+
+.cal-daystream-journal .journal-textarea {
+  padding: 16px 24px 24px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
 .cal-stream {
   flex: 1;
   min-height: 0;
@@ -1095,25 +1170,23 @@ body {
   overflow: visible;
 }
 
-/* 스크롤바는 바깥(.cal-stream)에 있으니 안쪽 줄의 스크롤바 자리 여백은 없앤다 */
-.cal-timegrid.embedded .cal-head,
-.cal-timegrid.embedded .cal-allday {
-  padding-right: 0;
+/* 종일 항목이 없는 날은 줄을 얇게 (눌러서 종일 일정을 만들 수는 있게 남겨 둔다) */
+.cal-timegrid.embedded .cal-allday.empty .cal-allday-cell {
+  min-height: 12px;
+  padding: 0;
 }
 
-/* 그 날을 보는 동안 날짜가 위에 붙어 있다가 다음 날 머리줄에 밀려 올라간다 */
-.cal-timegrid.embedded .cal-head {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: #fff;
+/* 눈금 칸은 자리를 지켜야 열이 안 밀린다 — 글자만 감춘다 */
+.cal-timegrid.embedded .cal-allday.empty .cal-allday-label {
+  padding: 0;
+  font-size: 0;
 }
 
-.cal-timegrid.embedded .cal-allday {
-  max-height: none;
-  overflow: visible;
+/* 하루의 끝(자정)을 굵은 선으로 닫는다 */
+.cal-timegrid.embedded .cal-col {
+  border-bottom: 1px solid var(--cal-line-strong);
 }
 
 .cal-timegrid.embedded .cal-event.draft {
-  scroll-margin: 48px 0 12px;
+  scroll-margin: 12px 0;
 }

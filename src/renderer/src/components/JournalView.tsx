@@ -8,10 +8,11 @@ interface Props {
   journals: Journal[]
   allTodos: Todo[]
   onSave: (journal: Journal) => void
-  onDateChange: (date: string) => void
+  onDateChange?: (date: string) => void
+  pane?: boolean                     // 일 보기 옆에 놓일 때 — 날짜는 시간표 쪽에 이미 있으니 빼고 제목만
 }
 
-export function JournalView({ date, journals, allTodos, onSave, onDateChange }: Props) {
+export function JournalView({ date, journals, allTodos, onSave, onDateChange, pane }: Props) {
   const [content, setContent] = useState('')
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | ''>('')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -64,9 +65,11 @@ export function JournalView({ date, journals, allTodos, onSave, onDateChange }: 
   return (
     <div className="journal-view">
       <div className="journal-nav">
-        <span className="journal-date">{formatShortDate(date)}{isToday && ' · 오늘'}</span>
-        {!isToday && (
-          <button className="journal-today-btn" onClick={() => onDateChange(todayStr())}>오늘</button>
+        {pane
+          ? <span className="journal-pane-title">일기</span>
+          : <span className="journal-date">{formatShortDate(date)}{isToday && ' · 오늘'}</span>}
+        {!pane && !isToday && (
+          <button className="journal-today-btn" onClick={() => onDateChange?.(todayStr())}>오늘</button>
         )}
         {saveStatus && (
           <span className="journal-save-status">{saveStatus === 'saved' ? '저장됨' : '…'}</span>
