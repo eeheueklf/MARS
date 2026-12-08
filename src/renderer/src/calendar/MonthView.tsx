@@ -2,6 +2,8 @@ import { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffe
 import { Todo, TODO_DRAG_TYPE } from '../types/todo'
 import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
+import { TokenTag } from './TokenTag'
+import { UsageByDay } from '../types/claudeUsage'
 import { DRAFT_ID, Draft, DropTarget, WEEKDAYS, buildDays, shortTime, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
@@ -14,6 +16,7 @@ interface Props {
   today: string
   selectedId: string | null
   draft: Draft | null
+  usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
   onSelect: (id: string | null) => void
   onDraft: (draft: Draft | null) => void
   onCommitDraft: (text: string) => void
@@ -25,7 +28,7 @@ interface Props {
 
 export function MonthView({
   days, month, todos, today, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
-  onDropTodo,
+  onDropTodo, usage,
 }: Props) {
   // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다)
   const [listOver, setListOver] = useState<string | null>(null)
@@ -107,9 +110,12 @@ export function MonthView({
               onDrop={e => onCellDrop(e, d)}
               onPointerDown={e => onCellPointerDown(e, d)}
             >
-              <button className={`cal-month-num${d === today ? ' today' : ''}`} onClick={() => onOpenDay(d)}>
-                {Number(d.slice(8))}
-              </button>
+              <div className="cal-month-cellhead">
+                <TokenTag usage={usage[d]} />
+                <button className={`cal-month-num${d === today ? ' today' : ''}`} onClick={() => onOpenDay(d)}>
+                  {Number(d.slice(8))}
+                </button>
+              </div>
               {shown.map(({ todo, prefix }) => (
                 <AllDayChip
                   key={todo.id}

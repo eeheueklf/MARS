@@ -1,0 +1,131 @@
+import fs from 'fs'
+import { homedir } from 'os'
+import { join } from 'path'
+import readline from 'readline'
+
+// Claude Code 가 남기는 대화 기록(~/.claude/projects/**/*.jsonl)에서 날짜별 토큰 사용량을 모은다.
+// 대화 기록은 Claude Code 가 오래된 것부터 지우므로, 모은 결과는 MARS 쪽에 따로 쌓아 둔다 (mergeUsage).
+
+export type DayUsage = {
+  input: number
+  output: number
+  cacheWrite: number
+  cacheRead: number
+  messages: number                 // 응답(assistant 메시지) 수
+  models: Record<string, number>   // 모델별 출력 토큰
+}
+export type UsageByDay = Record<string, DayUsage>  // 키: 로컬 날짜 'YYYY-MM-DD'
+
+type Entry = { day: string; model: string; input: number; output: number; cacheWrite: number; cacheRead: number }
+type FileInfo = { path: string; size: number; mtimeMs: number }
+
+// 파일별 읽은 결과 — 크기·수정 시각이 그대로면 다시 읽지 않는다 (앱이 켜져 있는 동안만)
+const fileCache = new Map<string, FileInfo & { entries: Map<string, Entry> }>()
+
+export const dayTotal = (d: DayUsage): number => d.input + d.output + d.cacheWrite + d.cacheRead
+
+function projectsDir(): string {
+  return join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects')
+}
+
+function localDay(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+// since(ms) 뒤로 수정된 기록만 고른다
+async function listTranscripts(dir: string, since: number, out: FileInfo[] = []): Promise<FileInfo[]> {
+  let names: string[]
+  try {
+    names = await fs.promises.readdir(dir)
+  } catch {
+    return out  // Claude Code 를 안 쓰거나 폴더를 못 읽으면 빈 결과
+  }
+  for (const name of names) {
+    const path = join(dir, name)
+    try {
+      const st = await fs.promises.stat(path)  // 심볼릭 링크도 따라간다
+      if (st.isDirectory()) await listTranscripts(path, since, out)
+      else if (name.endsWith('.jsonl') && st.mtimeMs >= since) out.push({ path, size: st.size, mtimeMs: st.mtimeMs })
+    } catch { /* 읽는 사이 지워진 파일 */ }
+  }
+  return out
+}
+
+async function parseTranscript(path: string): Promise<Map<string, Entry>> {
+  const entries = new Map<string, Entry>()
+  const lines = readline.createInterface({ input: fs.createReadStream(path, 'utf-8'), crlfDelay: Infinity })
+  for await (const line of lines) {
+    if (!line.includes('"usage"')) continue
+    let o: any
+    try { o = JSON.parse(line) } catch { continue }
+    const usage = o?.message?.usage
+    if (o.type !== 'assistant' || !usage || !o.timestamp) continue
+    const time = new Date(o.timestamp)
+    if (isNaN(time.getTime())) continue
+    // 한 응답이 여러 줄로 나뉘어 기록된다 — 같은 키는 마지막 줄(최종 사용량)이 남는다
+    entries.set(`${o.message.id}:${o.requestId}`, {
+      day: localDay(time),
+      model: o.message.model ?? 'unknown',
+      input: usage.input_tokens ?? 0,
+      output: usage.output_tokens ?? 0,
+      cacheWrite: usage.cache_creation_input_tokens ?? 0,
+      cacheRead: usage.cache_read_input_tokens ?? 0,
+    })
+  }
+  return entries
+}
+
+// 쌓아 둔 기록이 있으면 그 마지막 날의 전날 0시부터 수정된 파일만 읽는다. 지난 날짜의 사용량은 바뀌지 않고,
+// 그 뒤에 쓴 응답이 든 파일은 반드시 그 뒤에 수정됐으므로 마지막 날부터는 빠짐없이 다시 세어진다.
+// (하루 앞당긴 건 시간대가 바뀌었을 때를 위한 여유.) 그보다 앞선 날은 일부만 세어지지만 mergeUsage 가 쌓아 둔 값을 지킨다.
+function scanSince(stored: UsageByDay): number {
+  const lastDay = Object.keys(stored).sort().pop()
+  if (!lastDay) return 0  // 처음엔 전부
+  const d = new Date(lastDay + 'T00:00:00')
+  d.setDate(d.getDate() - 1)
+  return d.getTime()
+}
+
+export async function scanClaudeUsage(stored: UsageByDay): Promise<UsageByDay> {
+  const files = (await listTranscripts(projectsDir(), scanSince(stored))).sort((a, b) => a.path.localeCompare(b.path))
+  const live = new Set(files.map(f => f.path))
+  for (const path of fileCache.keys()) if (!live.has(path)) fileCache.delete(path)
+
+  for (const f of files) {
+    const cached = fileCache.get(f.path)
+    if (cached && cached.size === f.size && cached.mtimeMs === f.mtimeMs) continue
+    try {
+      fileCache.set(f.path, { ...f, entries: await parseTranscript(f.path) })
+    } catch { /* 못 읽은 파일은 다음에 다시 */ }
+  }
+
+  const days: UsageByDay = {}
+  const seen = new Set<string>()  // 이어 하기·분기한 세션은 앞 대화를 복사해 두므로 파일끼리도 겹친다
+  for (const { entries } of fileCache.values()) {
+    for (const [key, e] of entries) {
+      if (seen.has(key)) continue
+      seen.add(key)
+      const total = e.input + e.output + e.cacheWrite + e.cacheRead
+      if (total === 0) continue
+      const d = (days[e.day] ??= { input: 0, output: 0, cacheWrite: 0, cacheRead: 0, messages: 0, models: {} })
+      d.input += e.input
+      d.output += e.output
+      d.cacheWrite += e.cacheWrite
+      d.cacheRead += e.cacheRead
+      d.messages += 1
+      d.models[e.model] = (d.models[e.model] ?? 0) + e.output
+    }
+  }
+  return days
+}
+
+// 쌓아 둔 기록에 새로 읽은 결과를 합친다. 하루 사용량은 줄어들 일이 없으므로 더 큰 쪽이 맞다 —
+// 대화 기록이 지워져 새 결과가 작아진 날은 쌓아 둔 값을 그대로 둔다.
+export function mergeUsage(stored: UsageByDay, fresh: UsageByDay): UsageByDay {
+  const merged = { ...stored }
+  for (const [day, usage] of Object.entries(fresh)) {
+    if (!merged[day] || dayTotal(usage) >= dayTotal(merged[day])) merged[day] = usage
+  }
+  return merged
+}

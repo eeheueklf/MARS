@@ -4,6 +4,8 @@ import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { MIN_VISUAL_MINUTES } from './layout'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
+import { TokenTag } from './TokenTag'
+import { UsageByDay } from '../types/claudeUsage'
 import {
   DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, WEEKDAYS, Draft, DropTarget, TimedEvent, buildDays, timeRange, withDraft,
 } from './model'
@@ -40,6 +42,7 @@ interface Props {
   nowMin: number
   selectedId: string | null
   draft: Draft | null
+  usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
   onSelect: (id: string | null) => void
   onDraft: (draft: Draft | null) => void
   onCommitDraft: (text: string) => void
@@ -51,7 +54,7 @@ interface Props {
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
-  onDropTodo,
+  onDropTodo, usage,
 }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null)
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
@@ -240,6 +243,7 @@ export function TimeGrid({
             <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}`}>
               <span className="cal-dayhead-dow">{WEEKDAYS[dow]}</span>
               <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title="이 날만 보기">{date.getDate()}</button>
+              <TokenTag usage={usage[d]} />
             </div>
           )
         })}

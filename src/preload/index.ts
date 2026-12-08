@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   onUpdateDownloaded: (cb: () => void) => ipcRenderer.on('update:downloaded', cb),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   clearAllData: () => ipcRenderer.invoke('data:clear-all'),
+  loadClaudeUsage: () => ipcRenderer.invoke('claudeUsage:load'),
   onDataChanged: (cb: (key: DataKey) => void) => {
     const handler = (_: unknown, key: DataKey) => cb(key)
     ipcRenderer.on('data:changed', handler)
