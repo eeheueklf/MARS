@@ -4,7 +4,7 @@ import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
 import { TokenTag } from './TokenTag'
 import { UsageByDay } from '../types/claudeUsage'
-import { DRAFT_ID, Draft, DropTarget, WEEKDAYS, buildDays, shortTime, withDraft } from './model'
+import { DRAFT_ID, Draft, DropTarget, WEEKDAYS, buildDays, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
 const CELL_HEAD_H = 30  // 날짜 숫자 줄
@@ -90,9 +90,9 @@ export function MonthView({
           // 종일 일정 → 시간 일정 → 할 일
           const events = allDay.filter(t => t.kind === 'event')
           const tasks = allDay.filter(t => t.kind !== 'event')
-          const items: Array<{ todo: Todo; prefix?: string }> = [
+          const items: Array<{ todo: Todo; time?: string }> = [
             ...events.map(todo => ({ todo })),
-            ...timed.map(ev => ({ todo: ev.todo, prefix: shortTime(ev.start) })),
+            ...timed.map(ev => ({ todo: ev.todo, time: timeRange(ev.start, ev.end) })),
             ...tasks.map(todo => ({ todo })),
           ]
           const overflow = items.length > fit
@@ -116,11 +116,11 @@ export function MonthView({
                   {Number(d.slice(8))}
                 </button>
               </div>
-              {shown.map(({ todo, prefix }) => (
+              {shown.map(({ todo, time }) => (
                 <AllDayChip
                   key={todo.id}
                   todo={todo}
-                  prefix={prefix}
+                  time={time}
                   selected={todo.id === selectedId}
                   dragging={chipDrag.draggingId === todo.id}
                   onGrab={e => chipDrag.start(e, todo, d)}

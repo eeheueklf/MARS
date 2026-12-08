@@ -53,13 +53,6 @@
   overflow: hidden;
 }
 
-.todo-time-tag {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--c-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .todo-overdue-tag {
   flex-shrink: 0;
   font-size: 11px;

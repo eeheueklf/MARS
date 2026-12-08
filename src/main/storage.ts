@@ -105,7 +105,6 @@ const todosStore    = defineJsonStore<unknown[]>(paths.todos, [])
 const notesStore    = defineJsonStore<unknown[]>(paths.notes, [])
 const journalsStore = defineJsonStore<unknown[]>(paths.journals, [])
 const wikiStore     = defineJsonStore<unknown[]>(paths.wiki, [])
-const periodNotesStore = defineJsonStore<unknown>(paths.periodNotes, {})
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {})
 
@@ -118,8 +117,6 @@ export const storage = {
   saveJournals: (data: unknown[]) => journalsStore.save(data),
   loadWiki:     () => wikiStore.load(),
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
-  loadPeriodNotes: () => periodNotesStore.load(),
-  savePeriodNotes: (data: unknown) => periodNotesStore.save(data),
   loadWindowState: () => windowStore.load(),
   saveWindowState: (data: WindowState) => windowStore.save(data),
   loadClaudeUsage: () => claudeUsageStore.load(),
@@ -134,6 +131,6 @@ export const storage = {
     scheduleWrite(paths.journals, [])
     scheduleWrite(paths.planner, {})  // 없앤 플래너 기능의 예전 기록
     scheduleWrite(paths.wiki, [])
-    scheduleWrite(paths.periodNotes, {})
+    scheduleWrite(paths.periodNotes, {})  // 없앤 주간 한 줄 메모의 예전 기록
   },
 }

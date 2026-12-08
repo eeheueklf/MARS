@@ -106,7 +106,8 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
         </div>
       )}
 
-      <div className="cal-panel-row">
+      {/* 색은 일정 전용 — 시간을 잡은 할 일에는 없다 */}
+      {todo.kind === 'event' && <div className="cal-panel-row">
         <span className="cal-panel-label">색</span>
         <div className="cal-swatches">
           {EVENT_COLORS.map(c => (
@@ -119,9 +120,9 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
             />
           ))}
         </div>
-      </div>
+      </div>}
 
-      <button className="cal-panel-delete" onClick={onDelete}>일정 삭제</button>
+      <button className="cal-panel-delete" onClick={onDelete}>{todo.kind === 'event' ? '일정 삭제' : '삭제'}</button>
     </aside>
   )
 }

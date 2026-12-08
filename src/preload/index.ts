@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-type DataKey = 'todos' | 'notes' | 'journals' | 'wiki' | 'periodNotes' | 'all'
+type DataKey = 'todos' | 'notes' | 'journals' | 'wiki' | 'all'
 
 contextBridge.exposeInMainWorld('api', {
   loadTodos:     () => ipcRenderer.invoke('todos:load'),
@@ -11,8 +11,6 @@ contextBridge.exposeInMainWorld('api', {
   saveJournals:  (data: unknown[]) => ipcRenderer.invoke('journals:save', data),
   loadWiki:      () => ipcRenderer.invoke('wiki:load'),
   saveWiki:      (data: unknown[]) => ipcRenderer.invoke('wiki:save', data),
-  loadPeriodNotes: () => ipcRenderer.invoke('periodNotes:load'),
-  savePeriodNotes: (data: unknown) => ipcRenderer.invoke('periodNotes:save', data),
   onUpdateAvailable: (cb: () => void) => ipcRenderer.on('update:available', cb),
   onUpdateDownloaded: (cb: () => void) => ipcRenderer.on('update:downloaded', cb),
   installUpdate: () => ipcRenderer.invoke('update:install'),

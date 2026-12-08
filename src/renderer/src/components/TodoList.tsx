@@ -15,10 +15,6 @@ function EventTimeButton({ ev, onOpen }: { ev: Todo; onOpen: (date: string) => v
   )
 }
 
-// '09:00' → '9:00' (캘린더와 같은 표기)
-function shortClock(t: string): string {
-  return `${Number(t.slice(0, 2))}:${t.slice(3, 5)}`
-}
 
 // '2026-11-06' → '11/6'
 function shortDate(d: string): string {
@@ -288,7 +284,6 @@ export function TodoList({
                   ) : (
                     <span className="todo-item-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
                   )}
-                  {t.start && <span className="todo-time-tag" title="캘린더에 잡힌 시간">{shortClock(t.start)}</span>}
                   {t.repeat === 'daily' && <span className="todo-repeat-badge" title="매일 반복">↻</span>}
                   {canHaveChildren(t) && (
                     <button
