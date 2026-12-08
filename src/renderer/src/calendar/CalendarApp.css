@@ -300,11 +300,15 @@ body {
   box-shadow: 0 0 0 1px #fff;
 }
 
+/* 블록 높이에 들어가는 줄 수(--lines, TimeGrid 가 계산)만큼 줄바꿈하고 넘치면 말줄임 */
 .cal-event-title {
   font-weight: 600;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 1);
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
 }
 
 .cal-event-time {
@@ -312,12 +316,17 @@ body {
   opacity: 0.8;
 }
 
-/* 30분 이하 일정은 한 줄에 제목과 시간 */
+/* 30분 이하 일정은 한 줄에 제목과 (끄는 동안) 시간 */
 .cal-event.compact {
   flex-direction: row;
   gap: 6px;
   padding-top: 1px;
   padding-bottom: 0;
+}
+
+.cal-event.compact .cal-event-title {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .cal-event.compact .cal-event-time {
@@ -944,7 +953,7 @@ body {
   flex-shrink: 0;
 }
 
-/* 시간 일정은 월 보기에서 배경 없이 점 + 시간 */
+/* 시간 일정은 월 보기에서 배경 없이 점 + 제목 */
 .cal-chip-event.timed {
   background: none;
   color: var(--cal-text);
@@ -965,11 +974,6 @@ body {
 .cal-chip-event.timed:hover,
 .cal-chip-event.timed.selected {
   background: var(--cal-hover);
-}
-
-.cal-chip-time {
-  color: var(--cal-muted);
-  margin-right: 5px;
 }
 
 /* ── 칩 끌어 옮기기 ── */
@@ -996,33 +1000,18 @@ body {
 }
 
 .cal-event.task .cal-event-title {
-  display: flex;
-  align-items: center;
-  gap: 5px;
   font-weight: 500;
 }
 
-.cal-event-check {
-  flex-shrink: 0;
-  width: 13px;
-  height: 13px;
-  border: 1.5px solid var(--c-faint);
+/* 시간을 잡은 할 일은 일정처럼 — 체크 대신 점 */
+.cal-event-dot {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: 1px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #fff;
-  font-size: 9px;
-  line-height: 10px;
-  text-align: center;
-  color: #fff;
-  cursor: pointer;
-}
-
-.cal-event-check:hover {
-  border-color: var(--c-text-2);
-}
-
-.cal-event-check.on {
-  background: var(--c-muted);
-  border-color: var(--c-muted);
+  background: var(--ev);
 }
 
 .cal-event.task.done {
@@ -1044,48 +1033,6 @@ body {
 
 .cal-chip-task.selected {
   background: var(--cal-hover);
-}
-
-/* ── 기간 메모 (이번 주 / 이번 달) ── */
-.cal-period-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px 8px calc(var(--cal-gutter) + 4px);
-  flex-shrink: 0;
-}
-
-.cal-period-note-label {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--cal-muted);
-}
-
-.cal-period-note-input {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  padding: 4px 8px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--cal-text);
-  background: transparent;
-  outline: none;
-}
-
-.cal-period-note-input::placeholder {
-  color: var(--c-faint);
-}
-
-.cal-period-note-input:hover {
-  background: var(--cal-hover);
-}
-
-.cal-period-note-input:focus {
-  background: #fff;
-  border-color: var(--cal-line-strong);
 }
 
 /* 날짜 옆 Claude Code 토큰 태그 — 일정보다 눈에 덜 띄게 */
@@ -1117,4 +1064,56 @@ body {
 
 .cal-month-cellhead .cal-month-num {
   margin-left: auto;
+}
+
+/* ── 일 보기: 하루짜리 시간표를 세로로 이어 붙여 끝없이 스크롤 (DayStream) ── */
+.cal-stream {
+  flex: 1;
+  min-height: 0;
+  position: relative;   /* 날짜 구역의 offsetTop 기준 */
+  overflow-y: scroll;
+  overflow-x: hidden;
+  overflow-anchor: none;  /* 날짜가 밀릴 때 스크롤 위치는 DayStream 이 직접 맞춘다 */
+}
+
+.cal-stream::-webkit-scrollbar {
+  width: 10px;
+}
+
+.cal-stream::-webkit-scrollbar-thumb {
+  background: var(--c-line-strong);
+  border-radius: 5px;
+  border: 2px solid #fff;
+}
+
+.cal-timegrid.embedded {
+  display: block;
+  flex: none;
+}
+
+.cal-timegrid.embedded .cal-scroll {
+  overflow: visible;
+}
+
+/* 스크롤바는 바깥(.cal-stream)에 있으니 안쪽 줄의 스크롤바 자리 여백은 없앤다 */
+.cal-timegrid.embedded .cal-head,
+.cal-timegrid.embedded .cal-allday {
+  padding-right: 0;
+}
+
+/* 그 날을 보는 동안 날짜가 위에 붙어 있다가 다음 날 머리줄에 밀려 올라간다 */
+.cal-timegrid.embedded .cal-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff;
+}
+
+.cal-timegrid.embedded .cal-allday {
+  max-height: none;
+  overflow: visible;
+}
+
+.cal-timegrid.embedded .cal-event.draft {
+  scroll-margin: 48px 0 12px;
 }

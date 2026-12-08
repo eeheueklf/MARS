@@ -13,8 +13,6 @@ interface AddOptions {
 
 export function useTodos() {
   const [allTodos, setAllTodos] = useState<Todo[]>([])
-  // 클라우드와 합치기까지 끝났는지 — 데이터 옮기기(예전 주간 할 일)는 그 뒤에
-  const [ready, setReady] = useState(false)
   // 시작 시 클라우드 병합이 끝나기 전에 push 하면 클라우드에만 있던 항목을 덮어쓰므로 미뤄 둔다
   const pulledRef = useRef(false)
   const pushPendingRef = useRef(false)
@@ -37,7 +35,6 @@ export function useTodos() {
       setAllTodos(data)
       if (auth.currentUser) window.api.saveTodos(data)
       pulledRef.current = true
-      setReady(true)
       if (pushPendingRef.current) {
         pushPendingRef.current = false
         pushTodos(data)
@@ -75,22 +72,23 @@ export function useTodos() {
     [allTodos]
   )
 
+  // 시간을 잡은 할 일은 일정으로 본다 — 캘린더 시간표에서만 보이고 할 일 목록(오늘·지난·예정)에는 안 띄운다
   const todayTodos = useMemo<Todo[]>(() => [
     ...allTodos
       .filter(t => t.kind !== 'event' && t.repeat === 'daily' && !t.stopped)
       .map(t => ({ ...t, done: t.completedDates?.includes(today) ?? false })),
-    ...allTodos.filter(t => t.kind !== 'event' && !t.repeat && t.date === today),
+    ...allTodos.filter(t => t.kind !== 'event' && !t.repeat && !t.start && t.date === today),
   ], [allTodos, today])
 
   const overdueTodos = useMemo(
     () => allTodos.filter(t =>
-      t.kind !== 'event' && !t.repeat && !!t.date && t.date < today && !t.done && !t.skipped && !parentIdsWithChildren.has(t.id)
+      t.kind !== 'event' && !t.repeat && !t.start && !!t.date && t.date < today && !t.done && !t.skipped && !parentIdsWithChildren.has(t.id)
     ),
     [allTodos, today, parentIdsWithChildren]
   )
 
   const scheduledTodos = useMemo(
-    () => allTodos.filter(t => t.kind !== 'event' && !t.repeat && !!t.date && t.date > today && !t.done),
+    () => allTodos.filter(t => t.kind !== 'event' && !t.repeat && !t.start && !!t.date && t.date > today && !t.done),
     [allTodos, today]
   )
   // 다가오는 종일 일정 — 시간 잡힌 일정은 캘린더 시간표에서만 보이고 할 일 목록에는 안 띄운다
@@ -103,7 +101,6 @@ export function useTodos() {
 
   return {
     allTodos,
-    ready,
     todayTodos,
     upcomingEvents,
     overdueTodos,
@@ -198,11 +195,6 @@ export function useTodos() {
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
       const ids = new Set([id, ...childIds])
       save(allTodos.map(t => ids.has(t.id) ? { ...t, skipped: true } : t))
-    },
-    // 여러 개 한 번에 지우기 (하위 할 일까지)
-    removeTodos: (ids: string[]) => {
-      const drop = new Set(ids)
-      save(allTodos.filter(t => !drop.has(t.id) && !(t.parentId && drop.has(t.parentId))))
     },
     getChildren: (parentId: string) => childrenByParent.get(parentId) ?? [],
     moveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => {

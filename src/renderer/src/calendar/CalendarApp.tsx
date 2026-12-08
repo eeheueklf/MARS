@@ -1,14 +1,13 @@
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
-import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, formatWeekRange, getCurrentMinutes, parseTime, relativeWeekName } from '../utils/date'
+import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, eventColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
-import { usePeriodNotes } from '../hooks/usePeriodNotes'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
-import { weekNoteKey } from '../types/periodNotes'
 import { Sidebar } from './Sidebar'
 import { EventPanel } from './EventPanel'
 import { TimeGrid } from './TimeGrid'
+import { DayStream } from './DayStream'
 import { MonthView } from './MonthView'
 import { MiniCalendar } from './MiniCalendar'
 import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, buildDays, monthCells, shiftMonth, shortTime } from './model'
@@ -54,23 +53,9 @@ export function CalendarApp() {
   const [view, setViewState] = useState<View>(loadView)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const periodNotes = usePeriodNotes()
   const { journals, saveJournal } = useJournal()
   const usage = useClaudeUsage()
 
-  // 예전 주간 할 일 → 그 주의 기간 메모로 옮기고 지운다 (클라우드에서 합쳐진 것까지, 남아 있을 때마다)
-  useEffect(() => {
-    if (!todoState.ready || !periodNotes.loaded) return
-    const legacy = todos.filter(t => t.week && !t.done)
-    if (legacy.length === 0) return
-    const additions: Record<string, string> = {}
-    for (const t of legacy) {
-      const key = weekNoteKey(t.week!)
-      additions[key] = additions[key] ? `${additions[key]} · ${t.text}` : t.text
-    }
-    periodNotes.appendNotes(additions)
-    todoState.removeTodos(legacy.map(t => t.id))
-  }, [todoState.ready, periodNotes.loaded, todos])
 
   const setView = (v: View) => {
     setViewState(v)
@@ -99,9 +84,9 @@ export function CalendarApp() {
     setView({ kind: 'days', count: 1 })
   }
 
-  // 선택한 항목 (Delete 로 지우기) — 일정이면 오른쪽 상세 패널도 연다. 할 일은 선택 표시만
+  // 선택한 항목 (Delete 로 지우기) — 일정이나 시간을 잡은 할 일이면 오른쪽 상세 패널도 연다. 시간 없는 할 일은 선택 표시만
   const selectedItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
-  const selected = selectedItem?.kind === 'event' ? selectedItem : undefined
+  const panelItem = selectedItem && (selectedItem.kind === 'event' || selectedItem.start) ? selectedItem : undefined
 
   const commitDraft = (text: string) => {
     if (!draft) return
@@ -171,9 +156,6 @@ export function CalendarApp() {
     [journals]
   )
 
-  // 주·일 보기 위 한 줄 메모 — 기준일이 든 주 (월 보기에는 없음)
-  const weekStart = weekStartStr(anchor)
-  const weekLabel = relativeWeekName(weekStart) ?? formatWeekRange(weekStart)
 
   const viewName = view.kind === 'month' ? 'month' : view.count === 7 ? 'week' : view.count === 1 ? 'day' : 'custom'
   const title = view.kind === 'month'
@@ -220,7 +202,7 @@ export function CalendarApp() {
   }
 
   return (
-    <div className={`cal${selected ? ' has-panel' : ''}`}>
+    <div className={`cal${panelItem ? ' has-panel' : ''}`}>
       <aside className="cal-side">
         <MiniCalendar
           anchor={anchor}
@@ -283,24 +265,18 @@ export function CalendarApp() {
           </div>
         </header>
 
-        {view.kind !== 'month' && (
-          <PeriodNote
-            label={weekLabel}
-            value={periodNotes.notes[weekNoteKey(weekStart)] ?? ''}
-            onChange={text => periodNotes.setNote(weekNoteKey(weekStart), text)}
-          />
-        )}
-
         {view.kind === 'month'
           ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
-          : <TimeGrid {...viewProps} nowMin={nowMin} />}
+          : view.count === 1
+            ? <DayStream {...viewProps} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} />
+            : <TimeGrid {...viewProps} nowMin={nowMin} />}
       </div>
 
-      {selected && (
+      {panelItem && (
         <EventPanel
-          todo={selected}
-          onChange={patch => updateTodo(selected.id, patch)}
-          onDelete={() => { removeTodo(selected.id); setSelectedId(null) }}
+          todo={panelItem}
+          onChange={patch => updateTodo(panelItem.id, patch)}
+          onDelete={() => { removeTodo(panelItem.id); setSelectedId(null) }}
           onClose={() => setSelectedId(null)}
         />
       )}
@@ -308,19 +284,3 @@ export function CalendarApp() {
   )
 }
 
-
-// 그 주에 적어 두고 보는 한 줄 (Enter 나 바깥 클릭으로 마무리, 입력할 때마다 저장)
-function PeriodNote({ label, value, onChange }: { label: string; value: string; onChange: (text: string) => void }) {
-  return (
-    <div className="cal-period-note">
-      <span className="cal-period-note-label">{label}</span>
-      <input
-        className="cal-period-note-input"
-        value={value}
-        placeholder="적어 두고 볼 것"
-        onChange={e => onChange(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur() }}
-      />
-    </div>
-  )
-}

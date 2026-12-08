@@ -21,8 +21,6 @@ export function registerStorageIpc(): void {
     ['journals:save', (data) => storage.saveJournals(data),   'journals'],
     ['wiki:load',     () => storage.loadWiki(),               null],
     ['wiki:save',     (data) => storage.saveWiki(data),       'wiki'],
-    ['periodNotes:load', () => storage.loadPeriodNotes(),            null],
-    ['periodNotes:save', (data) => storage.savePeriodNotes(data),    'periodNotes'],
   ]
   for (const [channel, fn, changeKey] of handlers) {
     ipcMain.handle(channel, (event, data) => {

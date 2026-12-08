@@ -7,34 +7,29 @@ import { Todo } from '../types/todo'
 import { Note } from '../types/note'
 import { Journal } from '../types/journal'
 import { WikiNode } from '../types/wiki'
-import { PeriodNotes, mergePeriodNotes } from '../types/periodNotes'
 
 async function uploadLocalData(): Promise<void> {
-  const [localTodos, localNotes, localJournals, localWiki, localPeriodNotes] = await Promise.all([
+  const [localTodos, localNotes, localJournals, localWiki] = await Promise.all([
     window.api.loadTodos(),
     window.api.loadNotes(),
     window.api.loadJournals(),
     window.api.loadWiki(),
-    window.api.loadPeriodNotes(),
   ])
-  const [todos, notes, journals, wiki, periodNotes] = await Promise.all([
+  const [todos, notes, journals, wiki] = await Promise.all([
     pullData('todos', localTodos as Todo[], mergeById),
     pullData('notes', localNotes as Note[], mergeById),
     pullData('journals', localJournals as Journal[], mergeById),
     pullData('wiki', localWiki as WikiNode[], mergeById),
-    pullData('periodNotes', (localPeriodNotes as PeriodNotes | null) ?? {}, mergePeriodNotes),
   ])
   await Promise.all([
     pushData('todos', todos),
     pushData('notes', notes),
     pushData('journals', journals),
     pushData('wiki', wiki),
-    pushData('periodNotes', periodNotes),
     window.api.saveTodos(todos),
     window.api.saveNotes(notes),
     window.api.saveJournals(journals),
     window.api.saveWiki(wiki),
-    window.api.savePeriodNotes(periodNotes),
   ])
 }
 

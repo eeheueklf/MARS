@@ -60,14 +60,12 @@ declare global {
       saveJournals: (journals: Journal[]) => Promise<void>
       loadWiki: () => Promise<WikiNode[]>
       saveWiki: (nodes: WikiNode[]) => Promise<void>
-      loadPeriodNotes: () => Promise<unknown>
-      savePeriodNotes: (notes: unknown) => Promise<void>
       onUpdateAvailable: (cb: () => void) => void
       onUpdateDownloaded: (cb: () => void) => void
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
       loadClaudeUsage: () => Promise<UsageByDay>
-      onDataChanged: (cb: (key: 'todos' | 'notes' | 'journals' | 'wiki' | 'periodNotes' | 'all') => void) => () => void
+      onDataChanged: (cb: (key: 'todos' | 'notes' | 'journals' | 'wiki' | 'all') => void) => () => void
       getAutoLaunch: () => Promise<boolean>
       setAutoLaunch: (enabled: boolean) => Promise<boolean>
       openExternalUrl: (url: string) => Promise<void>

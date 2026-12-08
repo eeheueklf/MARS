@@ -56,33 +56,9 @@ export function weekStartStr(dateStr: string): string {
   return localDateStr(d)
 }
 
-export function thisWeekStr(): string {
-  return weekStartStr(todayStr())
-}
-
 export function addDays(dateStr: string, n: number): string {
   const d = new Date(dateStr + 'T00:00:00')
   d.setDate(d.getDate() + n)
   return localDateStr(d)
 }
 
-export function addWeeks(week: string, n: number): string {
-  return addDays(week, n * 7)
-}
-
-// '10/4 – 10/10'
-export function formatWeekRange(week: string): string {
-  const s = new Date(week + 'T00:00:00')
-  const e = new Date(s)
-  e.setDate(e.getDate() + 6)
-  return `${s.getMonth() + 1}/${s.getDate()} – ${e.getMonth() + 1}/${e.getDate()}`
-}
-
-// 이번 주 / 다음 주 / 지난주, 그 외는 null
-export function relativeWeekName(week: string): string | null {
-  const cur = thisWeekStr()
-  if (week === cur) return '이번 주'
-  if (week === addWeeks(cur, 1)) return '다음 주'
-  if (week === addWeeks(cur, -1)) return '지난주'
-  return null
-}
