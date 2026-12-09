@@ -18,8 +18,11 @@ contextBridge.exposeInMainWorld('api', {
   resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => ipcRenderer.invoke('activity:resolve', id, action),
   getActivityEnabled: (): Promise<boolean> => ipcRenderer.invoke('activity:get-enabled'),
   setActivityEnabled: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('activity:set-enabled', enabled),
-  onDataChanged: (cb: (key: 'activity') => void) => {
-    const handler = (_: unknown, key: 'activity') => cb(key)
+  viewFolder: ipcRenderer.sendSync('view:get') as string | null,
+  chooseViewFolder: () => ipcRenderer.invoke('view:choose'),
+  clearViewFolder: () => ipcRenderer.invoke('view:clear'),
+  onDataChanged: (cb: (key: 'activity' | 'records') => void) => {
+    const handler = (_: unknown, key: 'activity' | 'records') => cb(key)
     ipcRenderer.on('data:changed', handler)
     return () => ipcRenderer.removeListener('data:changed', handler)
   },

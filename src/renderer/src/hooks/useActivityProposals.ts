@@ -8,6 +8,7 @@ export function useActivityProposals(today: string) {
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
+    if (window.api.viewFolder) return  // 보기 전용 — 확정해도 저장되지 않으므로 제안하지 않는다
     let alive = true
     window.api.loadActivityProposals()
       .then(p => { if (alive) setProposals(p) })

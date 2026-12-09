@@ -283,6 +283,7 @@ export function CalendarApp() {
       <div className="cal-main">
         <header className="cal-top">
           <h1 className="cal-title">{title}</h1>
+          {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>보기 전용</span>}
           <div className="cal-nav">
             <div className="cal-seg" role="tablist">
               <button className={viewName === 'day' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 1 })} title="D">일</button>

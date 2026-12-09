@@ -1,17 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useRecords } from './useRecords'
 import { Journal } from '../types/journal'
 
 export function useJournal() {
-  const [journals, setJournals] = useState<Journal[]>([])
-
-  useEffect(() => {
-    window.api.loadJournals().then(setJournals)
-  }, [])
-
-  const save = (next: Journal[]) => {
-    setJournals(next)
-    window.api.saveJournals(next)
-  }
+  const [journals, save] = useRecords<Journal>(window.api.loadJournals, window.api.saveJournals)
 
   return {
     journals,
