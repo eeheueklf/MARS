@@ -8,13 +8,20 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "node --test \"test/*.test.mjs\"",
     "package": "electron-builder",
+    "verify-release": "node scripts/verify-release.mjs",
     "release": "node scripts/release.mjs"
   },
   "build": {
     "appId": "com.mars-widget",
     "productName": "MARS",
+    "files": [
+      "out/**/*",
+      "resources/**/*",
+      "package.json"
+    ],
     "win": {
       "icon": "resources/icon.ico",
       "target": "nsis",
@@ -25,7 +32,7 @@
       "provider": "github",
       "owner": "eeheueklf",
       "repo": "MARS-release",
-      "releaseType": "release"
+      "releaseType": "draft"
     }
   },
   "dependencies": {
@@ -34,12 +41,14 @@
   "devDependencies": {
     "@electron-toolkit/tsconfig": "^2.0.0",
     "@electron-toolkit/utils": "^4.0.0",
+    "@electron/asar": "^3.4.1",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "electron": "^45.6.2",
     "electron-builder": "^24.13.3",
     "electron-vite": "^2.3.0",
+    "js-yaml": "^4.3.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "^5.5.2",
