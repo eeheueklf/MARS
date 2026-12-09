@@ -22,8 +22,6 @@ jobs:
         with:
           node-version: 22 # 테스트가 .ts 를 바로 읽어서 22.18 이상
           cache: npm
-      # package-lock.json 은 npm 11 로 만든다 (Node 22 기본 npm 10 은 peer 의존성 목록이 달라 npm ci 가 실패)
-      - run: npm install -g npm@11.6.1
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -37,8 +35,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # package-lock.json 은 npm 11 로 만든다 (Node 22 기본 npm 10 은 peer 의존성 목록이 달라 npm ci 가 실패)
-      - run: npm install -g npm@11.6.1
       - run: npm ci
       - run: npm run build
       # 배포하지 않는다: 토큰 없이 dist/ 에만 만든다
