@@ -2,6 +2,7 @@ import { Note } from './note'
 import { Journal } from './journal'
 import { WikiNode } from './wiki'
 import { UsageByDay } from './claudeUsage'
+import { ActivityProposal } from './activity'
 
 export interface Todo {
   id: string
@@ -60,6 +61,11 @@ declare global {
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
       loadClaudeUsage: () => Promise<UsageByDay>
+      loadActivityProposals: () => Promise<ActivityProposal[]>
+      resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
+      getActivityEnabled: () => Promise<boolean>
+      setActivityEnabled: (enabled: boolean) => Promise<boolean>
+      onDataChanged: (cb: (key: 'activity') => void) => () => void
       getAutoLaunch: () => Promise<boolean>
       setAutoLaunch: (enabled: boolean) => Promise<boolean>
     }

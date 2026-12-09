@@ -13,6 +13,14 @@ const paths = {
   wiki:        join(dataDir, 'wiki.json'),
   windowState: join(dataDir, 'window-state.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
+  claudeActivity: join(dataDir, 'claude-activity.json'),
+}
+
+// 'Claude Code로 한 일 제안' — 이 기기에만 둔다
+export type ClaudeActivityState = {
+  enabled: boolean                                  // 설정. 기본은 꺼짐
+  names: Record<string, string>                     // 구간 id → 요약한 이름 (다시 요약하지 않게)
+  handled: Record<string, 'accepted' | 'dismissed'> // 확정하거나 무시한 구간 — 다시 띄우지 않는다
 }
 
 export type WindowState = {
@@ -100,6 +108,7 @@ const journalsStore = defineJsonStore<unknown[]>(paths.journals, [])
 const wikiStore     = defineJsonStore<unknown[]>(paths.wiki, [])
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {})
+const claudeActivityStore = defineJsonStore<ClaudeActivityState>(paths.claudeActivity, { enabled: false, names: {}, handled: {} })
 
 export const storage = {
   loadTodos:    () => todosStore.load(),
@@ -114,6 +123,8 @@ export const storage = {
   saveWindowState: (data: WindowState) => windowStore.save(data),
   loadClaudeUsage: () => claudeUsageStore.load(),
   saveClaudeUsage: (data: UsageByDay) => claudeUsageStore.save(data),
+  loadClaudeActivity: () => claudeActivityStore.load(),
+  saveClaudeActivity: (data: ClaudeActivityState) => claudeActivityStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
   clearAllRecords: () => {
     initStorage()
@@ -122,5 +133,7 @@ export const storage = {
     for (const name of ['next-todos.json', 'inbox.json', 'planner.json', 'period-notes.json', 'settings.json']) {
       fs.rmSync(join(dataDir, name), { force: true })
     }
+    // Claude Code 제안의 이름·확정/무시 기록도 지운다 (켜고 끈 설정은 남긴다)
+    scheduleWrite(paths.claudeActivity, { ...claudeActivityStore.load(), names: {}, handled: {} })
   },
 }

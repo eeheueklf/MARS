@@ -1,13 +1,14 @@
 {
   "name": "mars",
   "productName": "MARS",
-  "version": "1.14.1",
+  "version": "1.14.2",
   "description": "Always-on-top todo widget",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
+    "test": "node --test \"test/*.test.mjs\"",
     "package": "electron-builder",
     "release": "node scripts/release.mjs"
   },

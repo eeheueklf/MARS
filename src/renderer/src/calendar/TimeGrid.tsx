@@ -6,6 +6,7 @@ import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
 import { TokenTag } from './TokenTag'
 import { UsageByDay } from '../types/claudeUsage'
+import { ActivityProposal, PROPOSAL_ID_PREFIX } from '../types/activity'
 import {
   DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, WEEKDAYS, Draft, DropTarget, TimedEvent, buildDays, timeRange, withDraft,
 } from './model'
@@ -43,6 +44,7 @@ interface Props {
   selectedId: string | null
   draft: Draft | null
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
+  proposals?: ActivityProposal[]  // Claude Code로 한 일 제안 — 확정 전 블록 (일 보기에서만)
   // 일 보기(DayStream)가 나눠 그릴 때 — 'top': 위에 고정된 날짜·종일 줄만, 'body': 자체 스크롤 없이 펼친 시간표만
   part?: 'top' | 'body'
   onSelect: (id: string | null) => void
@@ -56,7 +58,7 @@ interface Props {
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
-  onDropTodo, usage, part,
+  onDropTodo, usage, part, proposals,
 }: Props) {
   const embedded = !!part
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -70,6 +72,12 @@ export function TimeGrid({
   // 드래그 중인 일정·새 일정을 실제 데이터에 겹쳐서 그린다 (저장은 손을 뗄 때 한 번)
   const viewTodos = useMemo(() => {
     let list = todos
+    // 제안은 실제 블록과 나란히 자리를 나눠 갖도록 같은 목록에 임시 항목으로 넣는다 (id 머리로 구분)
+    if (proposals?.length) {
+      list = [...list, ...proposals.map((p): Todo => ({
+        id: PROPOSAL_ID_PREFIX + p.id, text: p.name, done: false, date: p.date, start: p.start, end: p.end,
+      }))]
+    }
     if (drag?.kind === 'move' && drag.moved) {
       list = list.map(t => t.id === drag.id
         ? { ...t, date: drag.day, start: formatMinutes(drag.start), end: formatMinutes(drag.start + drag.dur) }
@@ -85,7 +93,7 @@ export function TimeGrid({
       return withDraft(list, { date: drag.day, start: s, end: Math.max(drag.anchor, drag.cur, s + SNAP) })
     }
     return withDraft(list, draft)
-  }, [todos, drag, draft, listHover])
+  }, [todos, drag, draft, listHover, proposals])
 
   const dayData = useMemo(() => buildDays(viewTodos, days), [viewTodos, days])
 
@@ -185,6 +193,8 @@ export function TimeGrid({
   const onEventPointerDown = (e: ReactPointerEvent, ev: TimedEvent) => {
     if (e.button !== 0 || ev.id === DRAFT_ID) return
     e.stopPropagation()
+    // 제안은 옮기지 않고 선택만 — 오른쪽 패널에서 이름을 고쳐 확정하거나 무시한다
+    if (ev.id.startsWith(PROPOSAL_ID_PREFIX)) { onSelect(ev.id); return }
     setDrag({
       kind: 'move', id: ev.id, day: ev.todo.date!, start: ev.start, dur: ev.end - ev.start,
       grab: minutesAt(e.clientY) - ev.start, x0: e.clientX, y0: e.clientY, moved: false,
@@ -309,7 +319,8 @@ export function TimeGrid({
                 // 자정 직전의 짧은 일정은 최소 높이 때문에 하루 밖으로 삐져나가지 않게 위로 당겨 그린다
                 const top = minToPx(Math.min(ev.start, DAY_MINUTES - visual))
                 const isDraft = ev.id === DRAFT_ID
-                const isTask = !isDraft && ev.todo.kind !== 'event'
+                const isProposal = ev.id.startsWith(PROPOSAL_ID_PREFIX)
+                const isTask = !isDraft && !isProposal && ev.todo.kind !== 'event'
                 const dragged = !!drag && 'id' in drag && drag.id === ev.id
                 const active = ev.id === selectedId || dragged
                 // 이미 끝난 것(지금 시각보다 앞)은 흐리게
@@ -321,16 +332,16 @@ export function TimeGrid({
                 return (
                   <div
                     key={ev.id}
-                    className={`cal-event${height < 36 ? ' compact' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${past ? ' past' : ''}`}
+                    className={`cal-event${height < 36 ? ' compact' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}`}
                     style={{
                       top,
                       height,
                       left: `calc(${(ev.col / ev.cols) * 100}% + 2px)`,
                       width: `calc(${100 / ev.cols}% - 4px)`,
-                      '--ev': isTask ? TASK_COLOR : eventColor(ev.todo),
+                      '--ev': isTask || isProposal ? TASK_COLOR : eventColor(ev.todo),
                       '--lines': lines,
                     } as CSSProperties}
-                    title={isDraft ? undefined : `${ev.todo.text}\n${timeRange(ev.start, ev.end)}`}
+                    title={isDraft ? undefined : `${isProposal ? '제안 · ' : ''}${ev.todo.text}\n${timeRange(ev.start, ev.end)}`}
                     onPointerDown={e => onEventPointerDown(e, ev)}
                   >
                     {isDraft && draft && !listHover
@@ -342,7 +353,7 @@ export function TimeGrid({
                         </span>
                       )}
                     {showTime && <span className="cal-event-time">{timeRange(ev.start, ev.end)}</span>}
-                    {!isDraft && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
+                    {!isDraft && !isProposal && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
                   </div>
                 )
               })}

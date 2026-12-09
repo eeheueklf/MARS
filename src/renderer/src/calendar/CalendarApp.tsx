@@ -4,12 +4,15 @@ import { Todo, eventColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
+import { useActivityProposals } from '../hooks/useActivityProposals'
+import { ActivityProposal, PROPOSAL_ID_PREFIX } from '../types/activity'
 import { Sidebar } from './Sidebar'
 import { EventPanel } from './EventPanel'
 import { TimeGrid } from './TimeGrid'
 import { DayStream } from './DayStream'
 import { MonthView } from './MonthView'
 import { MiniCalendar } from './MiniCalendar'
+import { ProposalPanel } from './ProposalPanel'
 import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, buildDays, monthCells, shiftMonth, shortTime } from './model'
 
 type View = { kind: 'days'; count: number } | { kind: 'month' }
@@ -35,6 +38,17 @@ function rangeLabel(days: string[]): string {
   return `${s.getFullYear()}년 ${s.getMonth() + 1}월`
 }
 
+// 이미 있는 시간 블록(시간을 잡은 할 일)이 제안 구간의 절반 넘게 덮으면 같은 일로 보고 제안을 띄우지 않는다
+function coveredByBlock(p: ActivityProposal, todos: Todo[]): boolean {
+  const s = parseTime(p.start)
+  const e = parseTime(p.end)
+  return todos.some(t => {
+    if (t.kind === 'event' || t.date !== p.date || !t.start || !t.end) return false
+    const overlap = Math.min(e, parseTime(t.end)) - Math.max(s, parseTime(t.start))
+    return overlap >= (e - s) / 2
+  })
+}
+
 function useNowMinutes(): number {
   const [now, setNow] = useState(getCurrentMinutes)
   useEffect(() => {
@@ -55,6 +69,11 @@ export function CalendarApp() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { journals, saveJournal } = useJournal()
   const usage = useClaudeUsage()
+  const activity = useActivityProposals(today)
+  const proposals = useMemo(
+    () => activity.proposals.filter(p => !coveredByBlock(p, todos)),
+    [activity.proposals, todos]
+  )
 
 
   const setView = (v: View) => {
@@ -86,6 +105,20 @@ export function CalendarApp() {
 
   // 선택한 항목 (Delete 로 지우기) — 오른쪽 상세 패널에서 고친다 (일정·할 일 모두)
   const panelItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
+  const selectedProposal = selectedId?.startsWith(PROPOSAL_ID_PREFIX)
+    ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId)
+    : undefined
+
+  // 제안 확정 — 완료한 시간 블록으로 추가하고 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게)
+  const acceptProposal = (p: ActivityProposal, name: string) => {
+    const id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end })
+    activity.resolve(p.id, 'accepted')
+    setSelectedId(id)
+  }
+  const dismissProposal = (p: ActivityProposal) => {
+    activity.resolve(p.id, 'dismissed')
+    setSelectedId(null)
+  }
 
   const commitDraft = (text: string) => {
     if (!draft) return
@@ -131,6 +164,8 @@ export function CalendarApp() {
     else if ((k === 'delete' || k === 'backspace') && panelItem) {
       removeTodo(panelItem.id)
       setSelectedId(null)
+    } else if ((k === 'delete' || k === 'backspace') && selectedProposal) {
+      dismissProposal(selectedProposal)
     } else return
     e.preventDefault()
   }
@@ -201,7 +236,7 @@ export function CalendarApp() {
   }
 
   return (
-    <div className={`cal${panelItem ? ' has-panel' : ''}`}>
+    <div className={`cal${panelItem || selectedProposal ? ' has-panel' : ''}`}>
       <aside className="cal-side">
         <MiniCalendar
           anchor={anchor}
@@ -264,7 +299,7 @@ export function CalendarApp() {
         {view.kind === 'month'
           ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
           : view.count === 1
-            ? <DayStream {...viewProps} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal} />
+            ? <DayStream {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal} />
             : <TimeGrid {...viewProps} nowMin={nowMin} />}
       </div>
 
@@ -273,6 +308,14 @@ export function CalendarApp() {
           todo={panelItem}
           onChange={patch => updateTodo(panelItem.id, patch)}
           onDelete={() => { removeTodo(panelItem.id); setSelectedId(null) }}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
+      {selectedProposal && (
+        <ProposalPanel
+          proposal={selectedProposal}
+          onAccept={name => acceptProposal(selectedProposal, name)}
+          onDismiss={() => dismissProposal(selectedProposal)}
           onClose={() => setSelectedId(null)}
         />
       )}
