@@ -12,13 +12,17 @@ export type FileActivity = { prompts: Prompt[]; replies: number[]; cwd?: string 
 export type ProjectActivity = { folder: string; label: string; prompts: Prompt[]; replies: number[] }
 
 export type Segment = {
-  id: string        // 프로젝트 폴더 + 시작 시각 — 이름·확정·무시 기록의 키
-  label: string     // 프로젝트 이름 (요약을 못 받았을 때 이름으로 쓴다)
+  id: string        // 프로젝트 폴더 + 시작 시각 (합친 구간은 '+' 로 이음) — 이름·확정·무시 기록의 키
+  label: string     // 프로젝트 이름, 합친 구간은 이름들을 쉼표로 (요약을 못 받았을 때 이름으로 쓴다)
   date: string      // 로컬 'YYYY-MM-DD'
   start: string     // 'HH:MM'
   end: string       // 'HH:MM'
+  startMs: number
+  endMs: number
   prompts: string[] // 이 구간에 보낸 글 (요약 재료)
 }
+
+const LABEL_CHARS = 40  // 합친 구간의 프로젝트 이름 줄 길이
 
 // ── 사람이 친 글 고르기 ──
 
@@ -139,6 +143,8 @@ export function buildSegments(p: ProjectActivity, now: number): Segment[] {
         date: localDay(cur.start),
         start: localHM(cur.start),
         end: localHMCeil(cur.end),
+        startMs: cur.start,
+        endMs: cur.end,
         prompts: cur.prompts,
       })
     }
@@ -159,4 +165,40 @@ export function buildSegments(p: ProjectActivity, now: number): Segment[] {
   }
   close()
   return out
+}
+
+// 여러 프로젝트를 동시에 오가며 한 일은 한 제안으로 — 같은 날 시간이 겹치거나 맞닿는 구간을 합친다.
+// 시작은 가장 이른 시각, 끝은 가장 늦은 시각. 요약 재료는 프로젝트마다 번갈아 뽑아 앞쪽에 고루 들어가게 한다.
+export function mergeSegments(segments: Segment[]): Segment[] {
+  const sorted = [...segments].sort((a, b) => a.startMs - b.startMs)
+  const groups: Segment[][] = []
+  let groupEnd = -1
+  for (const s of sorted) {
+    const last = groups[groups.length - 1]
+    if (last && s.date === last[0].date && s.startMs <= groupEnd) {
+      last.push(s)
+      groupEnd = Math.max(groupEnd, s.endMs)
+    } else {
+      groups.push([s])
+      groupEnd = s.endMs
+    }
+  }
+  return groups.map(g => {
+    if (g.length === 1) return g[0]
+    const latest = g.reduce((a, b) => (b.endMs > a.endMs ? b : a))
+    const labels = [...new Set(g.map(s => s.label))].join(', ')
+    const prompts: string[] = []
+    const longest = Math.max(...g.map(s => s.prompts.length))
+    for (let i = 0; i < longest; i++) for (const s of g) if (i < s.prompts.length) prompts.push(s.prompts[i])
+    return {
+      id: g.map(s => s.id).join('+'),
+      label: labels.length > LABEL_CHARS ? labels.slice(0, LABEL_CHARS - 1) + '…' : labels,
+      date: g[0].date,
+      start: g[0].start,
+      end: latest.end,
+      startMs: g[0].startMs,
+      endMs: latest.endMs,
+      prompts,
+    }
+  })
 }

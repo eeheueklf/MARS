@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import http from 'http'
 import { storage } from './storage'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { buildSegments, localDay } from './claudeActivity'
+import { buildSegments, localDay, mergeSegments } from './claudeActivity'
 import { summarizeSegments } from './claudeSummary'
 
 function broadcast(channel: string, payload: unknown, exceptSenderId?: number): void {
@@ -139,9 +139,9 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   const fromDay = localDay(daysAgoStart(ACTIVITY_DAYS))
   const now = Date.now()
   const state = storage.loadClaudeActivity()
-  const segments = activity
-    .flatMap(p => buildSegments(p, now))
-    .filter(s => s.date >= fromDay && !state.handled[s.id])
+  // 프로젝트를 오가며 같은 시간에 한 일은 한 제안으로 합친다
+  const segments = mergeSegments(activity.flatMap(p => buildSegments(p, now)))
+    .filter(s => s.date >= fromDay && !isHandled(state.handled, s.id))
   const unnamed = segments.filter(s => !state.names[s.id])
   if (unnamed.length) {
     const got = await summarizeSegments(unnamed)
@@ -151,9 +151,14 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   const latest = storage.loadClaudeActivity()  // 요약하는 사이 설정을 끄거나 확정했을 수 있다
   if (!latest.enabled) return []
   return segments
-    .filter(s => !latest.handled[s.id])
+    .filter(s => !isHandled(latest.handled, s.id))
     .map(s => ({ id: s.id, date: s.date, start: s.start, end: s.end, name: latest.names[s.id] ?? s.label, project: s.label }))
 }
+
+// 합친 제안의 id 는 프로젝트 구간 id 들을 '+' 로 이은 것 — 확정·무시는 구간마다 적어 두고, 모든 구간이 처리된 제안만 감춘다.
+// (나중에 새 구간이 겹쳐 붙어 id 가 바뀌어도 이미 무시한 것만 다시 뜨지 않는다)
+const memberIds = (id: string) => id.split('+')
+const isHandled = (handled: Record<string, unknown>, id: string) => memberIds(id).every(m => handled[m])
 
 // 구간 id 끝의 시작 시각(ms)으로 오래된 기록을 지운다
 function pruneActivity<T>(rec: Record<string, T>): Record<string, T> {
@@ -184,7 +189,7 @@ export function registerClaudeUsageIpc(): void {
     storage.saveClaudeActivity({
       ...st,
       names: pruneActivity(st.names),
-      handled: pruneActivity({ ...st.handled, [id]: action }),
+      handled: pruneActivity({ ...st.handled, ...Object.fromEntries(memberIds(id).map(m => [m, action])) }),
     })
   })
 }

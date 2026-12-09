@@ -1,7 +1,7 @@
 // 대화 기록 걸러내기·구간 묶기 시험 — `npm test` (Node 22.18+ 는 .ts 를 바로 읽는다)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { humanText, collectActivity, buildSegments, projectLabel } from '../src/main/claudeActivity.ts'
+import { humanText, collectActivity, buildSegments, mergeSegments, projectLabel } from '../src/main/claudeActivity.ts'
 
 const at = (h, m, day = 9) => new Date(2026, 11, day, h, m).getTime()
 const iso = (t) => new Date(t).toISOString()
@@ -89,4 +89,33 @@ test('날짜가 바뀌면 나눈다', () => {
 test('아직 진행 중인 구간(마지막 활동에서 45분이 안 지남)은 내지 않는다', () => {
   assert.equal(buildSegments(proj([[at(10, 0), 'a']], [at(10, 30)]), at(11, 0)).length, 0)
   assert.equal(buildSegments(proj([[at(10, 0), 'a']], [at(10, 30)]), at(11, 15)).length, 1)
+})
+
+// 프로젝트별 구간을 직접 만든다 (mergeSegments 입력) — 응답은 20분마다 이어진다
+const seg = (folder, label, from, to, prompts = [label]) => {
+  const [s, e] = [at(...from), at(...to)]
+  return buildSegments({ folder, label, prompts: prompts.map((text, i) => ({ key: folder + i, t: s + i, text })), replies: Array.from({ length: Math.floor((e - s) / 1200000) }, (_, i) => s + (i + 1) * 1200000).concat(e) }, LATER)[0]
+}
+
+test('다른 프로젝트 구간이 겹치거나 맞닿으면 한 제안으로', () => {
+  const merged = mergeSegments([
+    seg('A', 'mars', [10, 0], [11, 0], ['a1', 'a2', 'a3']),
+    seg('B', 'bot-5', [10, 30], [12, 0], ['b1', 'b2']),
+    seg('C', 'resume', [12, 0], [12, 30], ['c1']),   // B 끝에 맞닿음
+    seg('D', 'mars', [14, 0], [14, 30]),             // 떨어져 있음
+  ])
+  assert.equal(merged.length, 2)
+  assert.deepEqual([merged[0].start, merged[0].end, merged[0].label], ['10:00', '12:30', 'mars, bot-5, resume'])
+  assert.equal(merged[0].id, 'A@' + at(10, 0) + '+B@' + at(10, 30) + '+C@' + at(12, 0))
+  // 요약 재료는 프로젝트마다 번갈아
+  assert.deepEqual(merged[0].prompts, ['a1', 'b1', 'c1', 'a2', 'b2', 'a3'])
+  assert.deepEqual([merged[1].start, merged[1].end, merged[1].label], ['14:00', '14:30', 'mars'])
+})
+
+test('날짜가 다르면 합치지 않고, 긴 프로젝트 이름 줄은 줄인다', () => {
+  const cross = mergeSegments([seg('A', 'a', [23, 0, 8], [23, 59, 8]), seg('B', 'b', [0, 0, 9], [0, 30, 9])])
+  assert.equal(cross.length, 2)
+  const many = mergeSegments(['alpha-project', 'beta-project', 'gamma-project', 'delta-project'].map((l, i) => seg(l, l, [10, i], [11, 0])))
+  assert.equal(many.length, 1)
+  assert.ok(many[0].label.length <= 40 && many[0].label.endsWith('…'))
 })
