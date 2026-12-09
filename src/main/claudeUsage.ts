@@ -1,7 +1,8 @@
 import fs from 'fs'
 import { homedir } from 'os'
-import { join } from 'path'
+import { join, relative, sep } from 'path'
 import readline from 'readline'
+import { collectActivity, FileActivity, projectLabel, ProjectActivity } from './claudeActivity'
 
 // Claude Code 가 남기는 대화 기록(~/.claude/projects/**/*.jsonl)에서 날짜별 토큰 사용량을 모은다.
 // 대화 기록은 Claude Code 가 오래된 것부터 지우므로, 모은 결과는 MARS 쪽에 따로 쌓아 둔다 (mergeUsage).
@@ -19,8 +20,10 @@ export type UsageByDay = Record<string, DayUsage>  // 키: 로컬 날짜 'YYYY-M
 type Entry = { day: string; model: string; input: number; output: number; cacheWrite: number; cacheRead: number }
 type FileInfo = { path: string; size: number; mtimeMs: number }
 
-// 파일별 읽은 결과 — 크기·수정 시각이 그대로면 다시 읽지 않는다 (앱이 켜져 있는 동안만)
-const fileCache = new Map<string, FileInfo & { entries: Map<string, Entry> }>()
+// 파일별 읽은 결과 — 크기·수정 시각이 그대로면 다시 읽지 않는다 (앱이 켜져 있는 동안만).
+// activity 는 'Claude Code로 한 일 제안'을 켰을 때만 같이 모은다 (사용자가 보낸 글이 들어 있다)
+type Parsed = FileInfo & { entries: Map<string, Entry>; activity?: FileActivity & { since: number } }
+const fileCache = new Map<string, Parsed>()
 
 export const dayTotal = (d: DayUsage): number => d.input + d.output + d.cacheWrite + d.cacheRead
 
@@ -52,14 +55,18 @@ async function listTranscripts(dir: string, since: number, out: FileInfo[] = [])
   return out
 }
 
-async function parseTranscript(path: string): Promise<Map<string, Entry>> {
+// activitySince 를 주면 그 뒤의 사람이 보낸 글·응답 시각도 같이 모은다 (한 번 읽을 때 같이)
+async function parseTranscript(path: string, activitySince?: number): Promise<Pick<Parsed, 'entries' | 'activity'>> {
   const entries = new Map<string, Entry>()
+  const activity = activitySince != null ? { prompts: [], replies: [], since: activitySince } as Parsed['activity'] : undefined
   const lines = readline.createInterface({ input: fs.createReadStream(path, 'utf-8'), crlfDelay: Infinity })
   for await (const line of lines) {
-    if (!line.includes('"usage"')) continue
+    const hasUsage = line.includes('"usage"')
+    if (!hasUsage && !(activity && line.includes('"type":"user"'))) continue
     let o: any
     try { o = JSON.parse(line) } catch { continue }
-    const usage = o?.message?.usage
+    if (activity) collectActivity(o, activity, activitySince!)
+    const usage = hasUsage && o?.message?.usage
     if (o.type !== 'assistant' || !usage || !o.timestamp) continue
     const time = new Date(o.timestamp)
     if (isNaN(time.getTime())) continue
@@ -73,7 +80,7 @@ async function parseTranscript(path: string): Promise<Map<string, Entry>> {
       cacheRead: usage.cache_read_input_tokens ?? 0,
     })
   }
-  return entries
+  return { entries, activity }
 }
 
 // 쌓아 둔 기록이 있으면 그 마지막 날의 전날 0시부터 수정된 파일만 읽는다. 지난 날짜의 사용량은 바뀌지 않고,
@@ -87,16 +94,31 @@ function scanSince(stored: UsageByDay): number {
   return d.getTime()
 }
 
-export async function scanClaudeUsage(stored: UsageByDay): Promise<UsageByDay> {
-  const files = (await listTranscripts(projectsDir(), scanSince(stored))).sort((a, b) => a.path.localeCompare(b.path))
+export type ScanResult = {
+  usage: UsageByDay
+  activity: ProjectActivity[] | null  // activitySince 를 줬을 때만 — 프로젝트(기록 폴더)별 사람이 보낸 글과 응답 시각
+}
+
+// activitySince(ms) 를 주면 그 뒤에 수정된 파일까지 읽고, 그 뒤의 활동도 같이 모은다.
+// 안 주면 사용자가 보낸 글은 읽지 않고, 전에 모아 둔 것도 버린다.
+export async function scanClaudeUsage(stored: UsageByDay, activitySince?: number): Promise<ScanResult> {
+  const root = projectsDir()
+  const since = activitySince != null ? Math.min(scanSince(stored), activitySince) : scanSince(stored)
+  const files = (await listTranscripts(root, since)).sort((a, b) => a.path.localeCompare(b.path))
   const live = new Set(files.map(f => f.path))
   for (const path of fileCache.keys()) if (!live.has(path)) fileCache.delete(path)
 
   for (const f of files) {
     const cached = fileCache.get(f.path)
-    if (cached && cached.size === f.size && cached.mtimeMs === f.mtimeMs) continue
+    const unchanged = cached && cached.size === f.size && cached.mtimeMs === f.mtimeMs
+    if (unchanged && activitySince == null) {
+      delete cached.activity
+      continue
+    }
+    // 같은 파일이라도 활동을 안 모았거나 더 앞에서부터 필요하면 다시 읽는다
+    if (unchanged && cached.activity && cached.activity.since <= activitySince!) continue
     try {
-      fileCache.set(f.path, { ...f, entries: await parseTranscript(f.path) })
+      fileCache.set(f.path, { ...f, ...await parseTranscript(f.path, activitySince) })
     } catch { /* 못 읽은 파일은 다음에 다시 */ }
   }
 
@@ -117,7 +139,22 @@ export async function scanClaudeUsage(stored: UsageByDay): Promise<UsageByDay> {
       d.models[e.model] = (d.models[e.model] ?? 0) + e.output
     }
   }
-  return days
+  return { usage: days, activity: activitySince != null ? groupActivity(root, activitySince) : null }
+}
+
+// 파일별로 모은 활동을 프로젝트(projects 바로 아래 폴더)별로 합친다
+function groupActivity(root: string, since: number): ProjectActivity[] {
+  const byFolder = new Map<string, ProjectActivity & { cwd?: string }>()
+  for (const [path, { activity }] of fileCache) {
+    if (!activity) continue
+    const folder = relative(root, path).split(sep)[0]
+    const p = byFolder.get(folder) ?? { folder, label: '', prompts: [], replies: [] }
+    p.cwd ??= activity.cwd
+    p.prompts.push(...activity.prompts.filter(x => x.t >= since))
+    p.replies.push(...activity.replies.filter(t => t >= since))
+    byFolder.set(folder, p)
+  }
+  return [...byFolder.values()].map(({ cwd, ...p }) => ({ ...p, label: projectLabel(p.folder, cwd) }))
 }
 
 // 쌓아 둔 기록에 새로 읽은 결과를 합친다. 하루 사용량은 줄어들 일이 없으므로 더 큰 쪽이 맞다 —

@@ -4,10 +4,16 @@ import { clearCloudData } from '../lib/firestoreSync'
 export function SettingsView() {
   const { user, loading: authLoading, error: authError, login, logout } = useAuth()
   const [autoLaunch, setAutoLaunch] = useState(false)
+  const [activityOn, setActivityOn] = useState(false)
 
   useEffect(() => {
     window.api.getAutoLaunch().then(setAutoLaunch)
+    window.api.getActivityEnabled().then(setActivityOn)
   }, [])
+
+  const toggleActivity = async (enabled: boolean) => {
+    setActivityOn(await window.api.setActivityEnabled(enabled))
+  }
 
   const toggleAutoLaunch = async (enabled: boolean) => {
     const result = await window.api.setAutoLaunch(enabled)
@@ -74,6 +80,20 @@ export function SettingsView() {
             />
             <span className="settings-label">컴퓨터 시작 시 자동 실행</span>
           </label>
+        </div>
+        <div className="settings-section">
+          <label className="settings-toggle-row">
+            <input
+              type="checkbox"
+              checked={activityOn}
+              onChange={(e) => toggleActivity(e.target.checked)}
+            />
+            <span className="settings-label">Claude Code로 한 일 제안</span>
+          </label>
+          <div className="settings-sub">
+            Claude Code로 작업한 시간을 일 보기에 블록으로 제안해요. 켜면 이 컴퓨터의 Claude Code 대화 기록에서
+            내가 보낸 글을 읽고, 그 일부를 내 Claude Code로 보내 이름을 요약해요. 요약할 때 Claude 사용량이 조금 들어요.
+          </div>
         </div>
         <div className="settings-section">
           <div className="settings-info-row">
