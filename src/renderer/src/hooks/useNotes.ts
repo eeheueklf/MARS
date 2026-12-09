@@ -1,17 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useRecords } from './useRecords'
 import { Note } from '../types/note'
 
 export function useNotes() {
-  const [notes, setNotes] = useState<Note[]>([])
-
-  useEffect(() => {
-    window.api.loadNotes().then(setNotes)
-  }, [])
-
-  const save = (next: Note[]) => {
-    setNotes(next)
-    window.api.saveNotes(next)
-  }
+  const [notes, save] = useRecords<Note>(window.api.loadNotes, window.api.saveNotes)
 
   return {
     notes,

@@ -1255,3 +1255,14 @@ body {
   color: var(--cal-muted);
   line-height: 1.5;
 }
+
+/* 보기 전용 표시 — 다른 PC 의 기록을 읽기만 하는 중 */
+.cal-view-only {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--c-line-strong);
+  color: var(--c-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}

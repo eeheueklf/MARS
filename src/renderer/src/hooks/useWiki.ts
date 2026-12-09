@@ -1,17 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useRecords } from './useRecords'
 import { WikiNode } from '../types/wiki'
 
 export function useWiki() {
-  const [nodes, setNodes] = useState<WikiNode[]>([])
-
-  useEffect(() => {
-    window.api.loadWiki().then(setNodes)
-  }, [])
-
-  const save = (next: WikiNode[]) => {
-    setNodes(next)
-    window.api.saveWiki(next)
-  }
+  const [nodes, save] = useRecords<WikiNode>(window.api.loadWiki, window.api.saveWiki)
 
   // 같은 부모 안에서 다음 정렬 순서
   const nextOrder = (parentId: string | null) =>

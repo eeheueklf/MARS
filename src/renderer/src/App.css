@@ -608,6 +608,22 @@
   color: var(--c-text);
 }
 
+.settings-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--c-line-strong);
+  background: transparent;
+  color: var(--c-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.settings-btn:hover {
+  border-color: var(--c-text-2);
+}
+
 .settings-danger-btn {
   align-self: flex-start;
   margin-top: 6px;

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
-import { storage } from './storage'
+import { storage, viewFolder, setViewFolder, watchViewFolder } from './storage'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
 import { buildSegments, localDay, mergeSegments } from './claudeActivity'
 import { summarizeSegments } from './claudeSummary'
@@ -49,6 +49,27 @@ export function registerDataIpc(): void {
     storage.clearAllRecords()
     return true
   })
+}
+
+// 보기 전용 — 다른 PC 의 기록 폴더를 골라 읽기만 한다. 켜고 끌 때는 앱을 다시 켠다.
+export function registerViewIpc(): void {
+  ipcMain.on('view:get', (event) => { event.returnValue = viewFolder })
+  const restart = () => { app.relaunch(); app.quit() }
+  ipcMain.handle('view:choose', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)!
+    const { filePaths } = await dialog.showOpenDialog(win, {
+      title: '다른 PC의 MARS 기록 폴더',
+      properties: ['openDirectory'],
+    })
+    if (!filePaths[0]) return
+    setViewFolder(filePaths[0])
+    restart()
+  })
+  ipcMain.handle('view:clear', () => {
+    setViewFolder(null)
+    restart()
+  })
+  watchViewFolder(() => broadcast('data:changed', 'records'))
 }
 
 const ACTIVITY_DAYS = 7        // 오늘 포함 며칠 전까지의 구간을 제안하나

@@ -65,7 +65,10 @@ declare global {
       resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
       getActivityEnabled: () => Promise<boolean>
       setActivityEnabled: (enabled: boolean) => Promise<boolean>
-      onDataChanged: (cb: (key: 'activity') => void) => () => void
+      viewFolder: string | null  // 보기 전용으로 읽는 다른 PC 의 기록 폴더 (아니면 null)
+      chooseViewFolder: () => Promise<void>
+      clearViewFolder: () => Promise<void>
+      onDataChanged: (cb: (key: 'activity' | 'records') => void) => () => void
       getAutoLaunch: () => Promise<boolean>
       setAutoLaunch: (enabled: boolean) => Promise<boolean>
     }

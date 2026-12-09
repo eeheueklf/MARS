@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
+import { useRecords } from './useRecords'
 import { Todo, withDate, patchTodo } from '../types/todo'
 import { todayStr } from '../utils/date'
 
@@ -8,16 +9,7 @@ interface AddOptions {
 }
 
 export function useTodos() {
-  const [allTodos, setAllTodos] = useState<Todo[]>([])
-
-  useEffect(() => {
-    window.api.loadTodos().then(setAllTodos)
-  }, [])
-
-  const save = (next: Todo[]) => {
-    setAllTodos(next)
-    window.api.saveTodos(next)
-  }
+  const [allTodos, save] = useRecords<Todo>(window.api.loadTodos, window.api.saveTodos)
 
   const today = todayStr()
 

@@ -6,11 +6,25 @@ import type { UsageByDay } from './claudeUsage'
 // 앱 이름이 바뀌어도 데이터 경로는 고정
 const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
 
+// 보기 전용 — 다른 PC 의 기록 폴더(폴더 동기화 도구가 받아 온 것)를 읽기만 한다.
+// 이 기기에만 두는 설정이고, 바꾸면 앱을 다시 켠다 (그래서 켤 때 한 번만 읽는다).
+const viewConfigPath = join(dataDir, 'view.json')
+function readViewFolder(): string | null {
+  try {
+    const { folder } = JSON.parse(fs.readFileSync(viewConfigPath, 'utf-8'))
+    return typeof folder === 'string' && folder ? folder : null
+  } catch {
+    return null
+  }
+}
+export const viewFolder = readViewFolder()
+const recordDir = viewFolder ?? dataDir
+
 const paths = {
-  todos:       join(dataDir, 'todos.json'),
-  notes:       join(dataDir, 'notes.json'),
-  journals:    join(dataDir, 'journals.json'),
-  wiki:        join(dataDir, 'wiki.json'),
+  todos:       join(recordDir, 'todos.json'),
+  notes:       join(recordDir, 'notes.json'),
+  journals:    join(recordDir, 'journals.json'),
+  wiki:        join(recordDir, 'wiki.json'),
   windowState: join(dataDir, 'window-state.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
   claudeActivity: join(dataDir, 'claude-activity.json'),
@@ -102,13 +116,39 @@ function defineJsonStore<T>(path: string, fallback: T) {
   }
 }
 
-const todosStore    = defineJsonStore<unknown[]>(paths.todos, [])
-const notesStore    = defineJsonStore<unknown[]>(paths.notes, [])
-const journalsStore = defineJsonStore<unknown[]>(paths.journals, [])
-const wikiStore     = defineJsonStore<unknown[]>(paths.wiki, [])
+// 기록(할 일·메모·일기·노트) — 보기 전용이면 읽기만 하고 쓰지 않는다
+function defineRecordStore(path: string) {
+  const store = defineJsonStore<unknown[]>(path, [])
+  return viewFolder ? { ...store, save: () => {} } : store
+}
+
+const todosStore    = defineRecordStore(paths.todos)
+const notesStore    = defineRecordStore(paths.notes)
+const journalsStore = defineRecordStore(paths.journals)
+const wikiStore     = defineRecordStore(paths.wiki)
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {})
 const claudeActivityStore = defineJsonStore<ClaudeActivityState>(paths.claudeActivity, { enabled: false, names: {}, handled: {} })
+
+// 보기 전용 폴더를 정한다 (null 이면 끈다). 바로 써 두고, 부른 쪽이 앱을 다시 켠다.
+export function setViewFolder(folder: string | null): void {
+  initStorage()
+  syncWriteNow(viewConfigPath, { folder })
+}
+
+// 보기 전용일 때 폴더의 기록 파일이 바뀌면 알린다 (동기화 도구가 임시 파일을 거쳐 바꾸므로 잠깐 모았다가 한 번)
+export function watchViewFolder(onChange: () => void): void {
+  if (!viewFolder) return
+  let timer: NodeJS.Timeout | undefined
+  try {
+    fs.watch(viewFolder, () => {
+      clearTimeout(timer)
+      timer = setTimeout(onChange, 300)
+    })
+  } catch (err) {
+    console.error('[storage] watch failed', viewFolder, err)
+  }
+}
 
 export const storage = {
   loadTodos:    () => todosStore.load(),
@@ -127,6 +167,7 @@ export const storage = {
   saveClaudeActivity: (data: ClaudeActivityState) => claudeActivityStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
   clearAllRecords: () => {
+    if (viewFolder) return
     initStorage()
     for (const p of [paths.todos, paths.notes, paths.journals, paths.wiki]) scheduleWrite(p, [])
     // 없앤 기능들의 예전 기록은 파일째 지운다

@@ -57,15 +57,32 @@ export function SettingsView() {
           </div>
         </div>
         <div className="settings-section">
+          <div className="settings-label">다른 PC 기록 보기</div>
+          {window.api.viewFolder ? (
+            <>
+              <div className="settings-value">{window.api.viewFolder}</div>
+              <button className="settings-btn" onClick={() => window.api.clearViewFolder()}>보기 끝내기</button>
+            </>
+          ) : (
+            <button className="settings-btn" onClick={() => window.api.chooseViewFolder()}>폴더 선택</button>
+          )}
+          <div className="settings-sub">
+            폴더 동기화 도구로 받아 온 다른 PC의 MARS 기록 폴더를 읽기만 해요. 켜져 있는 동안은 고치거나 추가할 수 없고,
+            이 컴퓨터의 기록은 그대로 남아요. 켜고 끌 때 앱이 다시 시작돼요.
+          </div>
+        </div>
+        <div className="settings-section">
           <div className="settings-label">버전</div>
           <div className="settings-value">{__APP_VERSION__}</div>
         </div>
-        <div className="settings-section">
-          <div className="settings-label">기록 관리</div>
-          <button className="settings-danger-btn" onClick={handleClear}>
-            모든 기록 초기화
-          </button>
-        </div>
+        {!window.api.viewFolder && (
+          <div className="settings-section">
+            <div className="settings-label">기록 관리</div>
+            <button className="settings-danger-btn" onClick={handleClear}>
+              모든 기록 초기화
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
