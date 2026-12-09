@@ -1008,6 +1008,11 @@ body {
 }
 
 /* 시간을 잡은 할 일은 일정처럼 — 체크 대신 점 */
+/* 지난 일정 — 고르거나 끄는 동안은 또렷하게 */
+.cal-event.past:not(.selected) {
+  opacity: 0.6;
+}
+
 .cal-event-dot {
   display: inline-block;
   margin-right: 5px;
@@ -1016,14 +1021,6 @@ body {
   height: 6px;
   border-radius: 50%;
   background: var(--ev);
-}
-
-.cal-event.task.done {
-  opacity: 0.6;
-}
-
-.cal-event.task.done .cal-event-title {
-  text-decoration: line-through;
 }
 
 /* 종일 칸·월 보기의 할 일 — 체크박스만 완료 토글, 나머지는 선택 */

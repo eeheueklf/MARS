@@ -8,10 +8,8 @@ export interface Todo {
   text: string
   done: boolean
   date?: string
-  week?: string  // 예전 주간 할 일 (그 주 일요일). 시작할 때 그 주 기간 메모로 옮겨지고 지워진다
   repeat?: 'daily'
   completedDates?: string[]
-  stopped?: boolean
   skipped?: boolean
   parentId?: string
   kind?: 'task' | 'event'
@@ -22,12 +20,9 @@ export interface Todo {
   color?: string    // 일정 전용
 }
 
-// 날짜 지정 — 예전 week 키는 지운다. 값을 undefined 로 두지 않고 키를 지운다 (Firestore 는 undefined 필드를 거부)
 export function withDate(t: Todo, date: string): Todo {
-  const { week: _week, ...rest } = t
-  return { ...rest, date }
+  return { ...t, date }
 }
-
 
 // 부분 수정 — patch 에서 undefined 로 준 키는 지운다
 export function patchTodo(t: Todo, patch: Partial<Todo>): Todo {
@@ -65,12 +60,8 @@ declare global {
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
       loadClaudeUsage: () => Promise<UsageByDay>
-      onDataChanged: (cb: (key: 'todos' | 'notes' | 'journals' | 'wiki' | 'all') => void) => () => void
       getAutoLaunch: () => Promise<boolean>
       setAutoLaunch: (enabled: boolean) => Promise<boolean>
-      openExternalUrl: (url: string) => Promise<void>
-      startGoogleAuthServer: () => Promise<number>
-      onAuthCallback: (cb: (payload: { code: string; state: string }) => void) => () => void
     }
   }
 }

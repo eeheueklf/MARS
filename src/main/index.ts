@@ -3,13 +3,12 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initStorage, flushPendingWritesSync } from './storage'
 import { createWindow, getMainWin } from './window'
-import { registerStorageIpc, registerDataIpc, registerAuthIpc, registerAutoLaunchIpc, registerClaudeUsageIpc } from './ipc'
+import { registerStorageIpc, registerDataIpc, registerAutoLaunchIpc, registerClaudeUsageIpc } from './ipc'
 import { setupAutoUpdater, registerUpdateIpc } from './updater'
 import { createTray } from './tray'
 
 // productName("MARS")과 무관하게 Electron 캐시/세션도 mars-widget 아래로 통일
 app.setPath('userData', join(app.getPath('appData'), 'mars-widget'))
-app.commandLine.appendSwitch('no-sandbox')
 
 // 두 번째 인스턴스 실행 시 종료하고 기존 창에 포커스
 if (!app.requestSingleInstanceLock()) {
@@ -38,7 +37,6 @@ app.whenReady().then(() => {
   registerStorageIpc()
   registerDataIpc()
   registerUpdateIpc()
-  registerAuthIpc()
   registerAutoLaunchIpc()
   registerClaudeUsageIpc()
 

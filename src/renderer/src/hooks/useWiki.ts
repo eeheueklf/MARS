@@ -1,30 +1,16 @@
 import { useState, useEffect } from 'react'
 import { WikiNode } from '../types/wiki'
-import { queuePush, pullData, mergeById } from '../lib/firestoreSync'
-import { auth } from '../lib/firebase'
 
 export function useWiki() {
   const [nodes, setNodes] = useState<WikiNode[]>([])
 
-  const load = () =>
-    window.api.loadWiki().then(async (local) => {
-      const data = await pullData('wiki', local as WikiNode[], mergeById)
-      setNodes(data)
-      if (auth.currentUser) window.api.saveWiki(data)
-    })
-
   useEffect(() => {
-    load()
-    const off = window.api.onDataChanged((key) => {
-      if (key === 'wiki' || key === 'all') load()
-    })
-    return off
+    window.api.loadWiki().then(setNodes)
   }, [])
 
   const save = (next: WikiNode[]) => {
     setNodes(next)
     window.api.saveWiki(next)
-    queuePush('wiki', next)
   }
 
   // 같은 부모 안에서 다음 정렬 순서
@@ -75,9 +61,5 @@ export function useWiki() {
       const toRemove = collectDescendants(id, nodes)
       save(nodes.filter(n => !toRemove.has(n.id)))
     },
-    moveNode: (id: string, parentId: string | null) =>
-      save(nodes.map(n => n.id === id
-        ? { ...n, parentId, order: nextOrder(parentId), updatedAt: new Date().toISOString() }
-        : n)),
   }
 }

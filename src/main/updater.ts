@@ -2,11 +2,6 @@ import { BrowserWindow, ipcMain } from 'electron'
 import { autoUpdater } from 'electron-updater'
 
 export function setupAutoUpdater(getMainWin: () => BrowserWindow | null): void {
-  autoUpdater.forceDevUpdateConfig = false
-  autoUpdater.autoDownload = true
-  autoUpdater.disableWebInstaller = false
-  autoUpdater.allowDowngrade = false
-
   autoUpdater.on('update-available', () => {
     getMainWin()?.webContents.send('update:available')
   })

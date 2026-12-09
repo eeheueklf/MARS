@@ -30,7 +30,8 @@ export function MonthView({
   days, month, todos, today, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
   onDropTodo, usage,
 }: Props) {
-  // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다)
+  // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다).
+  // 오늘 칸은 받지 않는다 — 목록의 할 일은 이미 오늘 것이라 놓아도 달라지는 게 없다.
   const [listOver, setListOver] = useState<string | null>(null)
   useEffect(() => {
     const clear = () => setListOver(null)
@@ -43,12 +44,16 @@ export function MonthView({
   }, [])
   const onCellDragOver = (e: ReactDragEvent, day: string) => {
     if (!isTodoDrag(e)) return
+    if (day === today) {
+      if (listOver) setListOver(null)  // 앞 칸의 강조가 남지 않게
+      return
+    }
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
     if (listOver !== day) setListOver(day)
   }
   const onCellDrop = (e: ReactDragEvent, day: string) => {
-    if (!isTodoDrag(e)) return
+    if (!isTodoDrag(e) || day === today) return
     e.preventDefault()
     setListOver(null)
     onDropTodo(e.dataTransfer.getData(TODO_DRAG_TYPE), { date: day })
@@ -87,13 +92,14 @@ export function MonthView({
       <div className="cal-month-body" ref={bodyRef} style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
         {days.map(d => {
           const { allDay, timed } = dayData[d]
-          // 종일 일정 → 시간 일정 → 할 일
-          const events = allDay.filter(t => t.kind === 'event')
-          const tasks = allDay.filter(t => t.kind !== 'event')
+          // 종일 일정 → 시간 일정 → 할 일 → 시간표에 올려 둔 할 일
+          const isEvent = (t: Todo) => t.kind === 'event'
+          const timedItems = timed.map(ev => ({ todo: ev.todo, time: timeRange(ev.start, ev.end) }))
           const items: Array<{ todo: Todo; time?: string }> = [
-            ...events.map(todo => ({ todo })),
-            ...timed.map(ev => ({ todo: ev.todo, time: timeRange(ev.start, ev.end) })),
-            ...tasks.map(todo => ({ todo })),
+            ...allDay.filter(isEvent).map(todo => ({ todo })),
+            ...timedItems.filter(i => isEvent(i.todo)),
+            ...allDay.filter(t => !isEvent(t)).map(todo => ({ todo })),
+            ...timedItems.filter(i => !isEvent(i.todo)),
           ]
           const overflow = items.length > fit
           const shown = overflow ? items.slice(0, fit - 1) : items

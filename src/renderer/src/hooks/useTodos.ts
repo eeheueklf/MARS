@@ -1,56 +1,22 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Todo, withDate, patchTodo } from '../types/todo'
 import { todayStr } from '../utils/date'
-import { queuePush, pullData, mergeById } from '../lib/firestoreSync'
-import { auth } from '../lib/firebase'
 
 interface AddOptions {
-  date?: string
   repeat?: 'daily'
   parentId?: string
-  kind?: 'task' | 'event'
 }
 
 export function useTodos() {
   const [allTodos, setAllTodos] = useState<Todo[]>([])
-  // 시작 시 클라우드 병합이 끝나기 전에 push 하면 클라우드에만 있던 항목을 덮어쓰므로 미뤄 둔다
-  const pulledRef = useRef(false)
-  const pushPendingRef = useRef(false)
-
-  const pushTodos = (data: Todo[]) => {
-    if (!pulledRef.current) {
-      pushPendingRef.current = true
-      return
-    }
-    queuePush('todos', data)
-  }
 
   useEffect(() => {
-    (async () => {
-      let cloud: Todo[] = []
-      await pullData('todos', [] as Todo[], (c) => { cloud = c ?? []; return c })
-      // 받아오는 동안 다른 창이 저장했을 수 있으니 최신 로컬 기준으로 합친다
-      const latest = (await window.api.loadTodos()) as Todo[]
-      const data = mergeById(cloud, latest)
-      setAllTodos(data)
-      if (auth.currentUser) window.api.saveTodos(data)
-      pulledRef.current = true
-      if (pushPendingRef.current) {
-        pushPendingRef.current = false
-        pushTodos(data)
-      }
-    })()
-    const off = window.api.onDataChanged((key) => {
-      // 설정의 '전체 데이터 삭제' 뒤 다시 읽는다
-      if (key === 'all') window.api.loadTodos().then(setAllTodos)
-    })
-    return () => { off?.() }
+    window.api.loadTodos().then(setAllTodos)
   }, [])
 
   const save = (next: Todo[]) => {
     setAllTodos(next)
     window.api.saveTodos(next)
-    pushTodos(next)
   }
 
   const today = todayStr()
@@ -75,7 +41,7 @@ export function useTodos() {
   // 시간을 잡은 할 일은 일정으로 본다 — 캘린더 시간표에서만 보이고 할 일 목록(오늘·지난·예정)에는 안 띄운다
   const todayTodos = useMemo<Todo[]>(() => [
     ...allTodos
-      .filter(t => t.kind !== 'event' && t.repeat === 'daily' && !t.stopped)
+      .filter(t => t.kind !== 'event' && t.repeat === 'daily')
       .map(t => ({ ...t, done: t.completedDates?.includes(today) ?? false })),
     ...allTodos.filter(t => t.kind !== 'event' && !t.repeat && !t.start && t.date === today),
   ], [allTodos, today])
@@ -111,10 +77,6 @@ export function useTodos() {
         text,
         done: false,
       }
-      if (options?.kind === 'event') {
-        save([...allTodos, { ...base, kind: 'event', date: options.date ?? today }])
-        return
-      }
       if (options?.parentId) {
         const parent = allTodos.find(t => t.id === options.parentId)
         const newChild: Todo = {
@@ -127,7 +89,7 @@ export function useTodos() {
       }
       const newTodo: Todo = options?.repeat === 'daily'
         ? { ...base, repeat: 'daily', completedDates: [] }
-        : { ...base, date: options?.date ?? today }
+        : { ...base, date: today }
       save([...allTodos, newTodo])
     },
     toggleTodo: (id: string) =>
@@ -144,22 +106,8 @@ export function useTodos() {
         return { ...t, done: !t.done }
       })),
     removeTodo: (id: string) => {
-      const target = allTodos.find(t => t.id === id)
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
       const idsToRemove = new Set([id, ...childIds])
-      if (target?.repeat === 'daily') {
-        const remainingDates = (target.completedDates ?? []).filter(d => d !== today)
-        if (remainingDates.length === 0) {
-          save(allTodos.filter(t => !idsToRemove.has(t.id)))
-          return
-        }
-        save(allTodos.map(t =>
-          idsToRemove.has(t.id)
-            ? { ...t, stopped: true, completedDates: remainingDates }
-            : t
-        ))
-        return
-      }
       save(allTodos.filter(t => !idsToRemove.has(t.id)))
     },
     updateTodo: (id: string, text: string) =>

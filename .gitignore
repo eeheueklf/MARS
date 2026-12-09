@@ -9,7 +9,6 @@ out/
 electron.vite.config.*.mjs
 
 # TypeScript build cache
-tsconfig.web.tsbuildinfo
 *.tsbuildinfo
 
 # Environment variables (API keys, secrets)
@@ -17,8 +16,7 @@ tsconfig.web.tsbuildinfo
 .env.local
 .env.*.local
 
-# Claude Code local settings (personal permissions)
-.claude/settings.local.json
+# Claude Code local files
 .claude/
 # OS
 .DS_Store
