@@ -1,74 +1,28 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import http from 'http'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { storage } from './storage'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
 import { buildSegments, localDay, mergeSegments } from './claudeActivity'
 import { summarizeSegments } from './claudeSummary'
 
-function broadcast(channel: string, payload: unknown, exceptSenderId?: number): void {
-  for (const w of BrowserWindow.getAllWindows()) {
-    if (w.isDestroyed()) continue
-    if (exceptSenderId != null && w.webContents.id === exceptSenderId) continue
-    w.webContents.send(channel, payload)
-  }
+// 설정을 바꾸면 열려 있는 화면이 다시 받아 가게 알린다
+function broadcast(channel: string, key: string): void {
+  for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, key)
 }
 
 export function registerStorageIpc(): void {
-  const handlers: Array<[string, (data: any) => unknown, string | null]> = [
-    ['todos:load',    () => storage.loadTodos(),              null],
-    ['todos:save',    (data) => storage.saveTodos(data),      'todos'],
-    ['notes:load',    () => storage.loadNotes(),              null],
-    ['notes:save',    (data) => storage.saveNotes(data),      'notes'],
-    ['journals:load', () => storage.loadJournals(),           null],
-    ['journals:save', (data) => storage.saveJournals(data),   'journals'],
-    ['wiki:load',     () => storage.loadWiki(),               null],
-    ['wiki:save',     (data) => storage.saveWiki(data),       'wiki'],
+  const handlers: Array<[string, (data: any) => unknown]> = [
+    ['todos:load',    () => storage.loadTodos()],
+    ['todos:save',    (data) => storage.saveTodos(data)],
+    ['notes:load',    () => storage.loadNotes()],
+    ['notes:save',    (data) => storage.saveNotes(data)],
+    ['journals:load', () => storage.loadJournals()],
+    ['journals:save', (data) => storage.saveJournals(data)],
+    ['wiki:load',     () => storage.loadWiki()],
+    ['wiki:save',     (data) => storage.saveWiki(data)],
   ]
-  for (const [channel, fn, changeKey] of handlers) {
-    ipcMain.handle(channel, (event, data) => {
-      const result = fn(data)
-      if (changeKey) broadcast('data:changed', changeKey, event.sender.id)
-      return result
-    })
+  for (const [channel, fn] of handlers) {
+    ipcMain.handle(channel, (_, data) => fn(data))
   }
-}
-
-export function registerAuthIpc(): void {
-  ipcMain.handle('auth:open-external', (_, url: string) => shell.openExternal(url))
-
-  ipcMain.handle('auth:start-google-server', async (event) => {
-    return new Promise<number>((resolve, reject) => {
-      const server = http.createServer((req, res) => {
-        const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-        const code = url.searchParams.get('code')
-        const error = url.searchParams.get('error')
-        const state = url.searchParams.get('state') ?? ''
-
-        // 리다이렉트 외의 요청(favicon 등)은 서버를 닫지 않고 무시
-        if (!code && !error) {
-          res.writeHead(204)
-          res.end()
-          return
-        }
-
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        res.end('<html><body style="font-family:sans-serif;padding:40px"><h2>로그인 완료!</h2><p>이 탭을 닫고 앱으로 돌아오세요.</p></body></html>')
-
-        server.close()
-        if (code) {
-          BrowserWindow.fromWebContents(event.sender)?.webContents.send('auth:callback', { code, state })
-        }
-      })
-
-      const timeout = setTimeout(() => { server.close(); reject(new Error('timeout')) }, 5 * 60 * 1000)
-      server.on('close', () => clearTimeout(timeout))
-      server.on('error', reject)
-
-      server.listen(0, '127.0.0.1', () => {
-        resolve((server.address() as { port: number }).port)
-      })
-    })
-  })
 }
 
 export function registerAutoLaunchIpc(): void {
@@ -89,11 +43,10 @@ export function registerDataIpc(): void {
       cancelId: 0,
       title: '기록 초기화',
       message: '모든 로컬 기록을 삭제할까요?',
-      detail: '할 일, 메모, 일기, 플래너 기록이 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.\n(창 위치와 설정은 유지됩니다.)',
+      detail: '일정·할 일, 메모, 노트, 일기가 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.\n(창 위치와 설정은 유지됩니다.)',
     })
     if (response !== 1) return false
     storage.clearAllRecords()
-    broadcast('data:changed', 'all', event.sender.id)
     return true
   })
 }

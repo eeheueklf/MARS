@@ -323,6 +323,8 @@ export function TimeGrid({
                 const isTask = !isDraft && !isProposal && ev.todo.kind !== 'event'
                 const dragged = !!drag && 'id' in drag && drag.id === ev.id
                 const active = ev.id === selectedId || dragged
+                // 이미 끝난 것(지금 시각보다 앞)은 흐리게
+                const past = !isDraft && (d < today || (d === today && ev.end <= nowMin))
                 // 시간은 위치로 보이니 새로 만들거나 끌어 옮기는 동안만 글자로 — 칸이 넓은 일 보기에서는 늘 같이
                 const showTime = isDraft || dragged || embedded
                 // 제목이 들어갈 줄 수 — 위아래 여백 6px, 줄 높이 15px (CSS 와 맞출 것)
@@ -330,7 +332,7 @@ export function TimeGrid({
                 return (
                   <div
                     key={ev.id}
-                    className={`cal-event${height < 36 ? ' compact' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isTask && ev.todo.done ? ' done' : ''}${isProposal ? ' proposal' : ''}`}
+                    className={`cal-event${height < 36 ? ' compact' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}`}
                     style={{
                       top,
                       height,

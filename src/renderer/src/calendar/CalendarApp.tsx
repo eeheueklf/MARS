@@ -103,9 +103,8 @@ export function CalendarApp() {
     setView({ kind: 'days', count: 1 })
   }
 
-  // 선택한 항목 (Delete 로 지우기) — 일정이나 시간을 잡은 할 일이면 오른쪽 상세 패널도 연다. 시간 없는 할 일은 선택 표시만
-  const selectedItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
-  const panelItem = selectedItem && (selectedItem.kind === 'event' || selectedItem.start) ? selectedItem : undefined
+  // 선택한 항목 (Delete 로 지우기) — 오른쪽 상세 패널에서 고친다 (일정·할 일 모두)
+  const panelItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
   const selectedProposal = selectedId?.startsWith(PROPOSAL_ID_PREFIX)
     ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId)
     : undefined
@@ -162,8 +161,8 @@ export function CalendarApp() {
     else if (/^[1-7]$/.test(k)) setView({ kind: 'days', count: Number(k) })
     else if (k === 'c') newEvent()
     else if (k === 'escape') setSelectedId(null)
-    else if ((k === 'delete' || k === 'backspace') && selectedItem) {
-      removeTodo(selectedItem.id)
+    else if ((k === 'delete' || k === 'backspace') && panelItem) {
+      removeTodo(panelItem.id)
       setSelectedId(null)
     } else if ((k === 'delete' || k === 'backspace') && selectedProposal) {
       dismissProposal(selectedProposal)
@@ -206,12 +205,12 @@ export function CalendarApp() {
   }
 
   // 할 일 목록에서 끌어다 놓기 — 시간표면 그 시각(길이는 원래대로, 없으면 1시간), 종일 줄이면 시간 빼기,
-  // 월 칸이면 날짜만. 주간 할 일은 날짜가 생기며 주간 목록에서 빠진다.
+  // 월 칸이면 날짜만 (그날의 할 일이 된다 — 오늘 칸은 MonthView 가 받지 않는다).
   const dropTodo = (id: string, target: DropTarget) => {
     const t = todos.find(x => x.id === id)
     // 매일 반복·하위 할 일은 날짜 개념이 달라서 옮기지 않는다
     if (!t || t.repeat === 'daily' || t.parentId) return
-    const patch: Partial<Todo> = { date: target.date, week: undefined }
+    const patch: Partial<Todo> = { date: target.date }
     if (target.start === null) {
       patch.start = undefined
       patch.end = undefined
@@ -274,11 +273,7 @@ export function CalendarApp() {
         </div>
         <Sidebar
           todos={todoState}
-          journals={journals}
-          onSaveJournal={saveJournal}
-          date={anchor}
           onOpenDate={setAnchor}
-          hideJournal={viewName === 'day'}
         />
         <div className="cal-shortcuts">
           <kbd>C</kbd> 새 일정 · <kbd>T</kbd> 오늘 · <kbd>D</kbd>/<kbd>W</kbd>/<kbd>M</kbd> 보기 · <kbd>1</kbd>–<kbd>7</kbd> 일수
@@ -304,7 +299,7 @@ export function CalendarApp() {
         {view.kind === 'month'
           ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
           : view.count === 1
-            ? <DayStream {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} allTodos={todoState.allTodos} onSaveJournal={saveJournal} />
+            ? <DayStream {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal} />
             : <TimeGrid {...viewProps} nowMin={nowMin} />}
       </div>
 

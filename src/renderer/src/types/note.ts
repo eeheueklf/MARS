@@ -1,10 +1,9 @@
 export interface Note {
   id: string
-  title: string
+  title?: string  // 예전 메모에만 있다
   content: string
   createdAt: string
   updatedAt: string
   pinned: boolean
-  tags: string[]
   archived?: boolean
 }

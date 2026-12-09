@@ -24,10 +24,8 @@ function shortDate(d: string): string {
 type AddMode = 'today' | 'daily'
 
 interface AddOptions {
-  date?: string
   repeat?: 'daily'
   parentId?: string
-  kind?: 'task' | 'event'
 }
 
 interface Props {

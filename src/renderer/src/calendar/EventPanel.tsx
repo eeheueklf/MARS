@@ -25,6 +25,7 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
 
   const date = todo.date!
   const allDay = !todo.start
+  const isEvent = todo.kind === 'event'
   const start = todo.start ? parseTime(todo.start) : 9 * 60
   const end = todo.end ? parseTime(todo.end) : start + 60
 
@@ -79,11 +80,12 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
       </div>
 
       <div className="cal-panel-row">
-        <span className="cal-panel-label">{allDay ? '시작' : '날짜'}</span>
+        <span className="cal-panel-label">{allDay && isEvent ? '시작' : '날짜'}</span>
         <input type="date" className="cal-panel-input" value={date} onChange={e => changeDate(e.target.value)} />
       </div>
 
-      {allDay ? (
+      {/* 여러 날로 늘리는 건 일정만 — 할 일은 하루짜리 */}
+      {allDay ? isEvent && (
         <div className="cal-panel-row">
           <span className="cal-panel-label">끝</span>
           <input
@@ -107,7 +109,7 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
       )}
 
       {/* 색은 일정 전용 — 시간을 잡은 할 일에는 없다 */}
-      {todo.kind === 'event' && <div className="cal-panel-row">
+      {isEvent && <div className="cal-panel-row">
         <span className="cal-panel-label">색</span>
         <div className="cal-swatches">
           {EVENT_COLORS.map(c => (
@@ -122,7 +124,7 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
         </div>
       </div>}
 
-      <button className="cal-panel-delete" onClick={onDelete}>{todo.kind === 'event' ? '일정 삭제' : '삭제'}</button>
+      <button className="cal-panel-delete" onClick={onDelete}>{isEvent ? '일정 삭제' : '할 일 삭제'}</button>
     </aside>
   )
 }

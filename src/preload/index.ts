@@ -1,7 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-type DataKey = 'todos' | 'notes' | 'journals' | 'wiki' | 'all' | 'activity'
-
 contextBridge.exposeInMainWorld('api', {
   loadTodos:     () => ipcRenderer.invoke('todos:load'),
   saveTodos:     (data: unknown[]) => ipcRenderer.invoke('todos:save', data),
@@ -20,18 +18,11 @@ contextBridge.exposeInMainWorld('api', {
   resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => ipcRenderer.invoke('activity:resolve', id, action),
   getActivityEnabled: (): Promise<boolean> => ipcRenderer.invoke('activity:get-enabled'),
   setActivityEnabled: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('activity:set-enabled', enabled),
-  onDataChanged: (cb: (key: DataKey) => void) => {
-    const handler = (_: unknown, key: DataKey) => cb(key)
+  onDataChanged: (cb: (key: 'activity') => void) => {
+    const handler = (_: unknown, key: 'activity') => cb(key)
     ipcRenderer.on('data:changed', handler)
     return () => ipcRenderer.removeListener('data:changed', handler)
   },
   getAutoLaunch: (): Promise<boolean> => ipcRenderer.invoke('app:get-auto-launch'),
   setAutoLaunch: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('app:set-auto-launch', enabled),
-  openExternalUrl: (url: string) => ipcRenderer.invoke('auth:open-external', url),
-  startGoogleAuthServer: (): Promise<number> => ipcRenderer.invoke('auth:start-google-server'),
-  onAuthCallback: (cb: (payload: { code: string; state: string }) => void) => {
-    const handler = (_: unknown, payload: { code: string; state: string }) => cb(payload)
-    ipcRenderer.on('auth:callback', handler)
-    return () => ipcRenderer.removeListener('auth:callback', handler)
-  },
 })

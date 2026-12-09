@@ -98,7 +98,6 @@ export function createWindow(): void {
     icon: join(__dirname, '../../resources/icon.ico'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
     },
   })
 

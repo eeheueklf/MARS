@@ -16,7 +16,7 @@ export function useActivityProposals(today: string) {
   }, [today, reload])
 
   useEffect(() => window.api.onDataChanged(key => {
-    if (key === 'activity' || key === 'all') setReload(n => n + 1)
+    if (key === 'activity') setReload(n => n + 1)
   }), [])
 
   // 확정(할 일로 추가한 뒤)·무시 — 화면에서 바로 빼고 다시 뜨지 않게 기록한다

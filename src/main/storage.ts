@@ -1,7 +1,6 @@
 import { app } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
-import { migrateLegacyDataDirs, migrateToUnified } from './migrations'
 import type { UsageByDay } from './claudeUsage'
 
 // 앱 이름이 바뀌어도 데이터 경로는 고정
@@ -9,19 +8,15 @@ const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
 
 const paths = {
   todos:       join(dataDir, 'todos.json'),
-  nextTodos:   join(dataDir, 'next-todos.json'),
   notes:       join(dataDir, 'notes.json'),
-  inbox:       join(dataDir, 'inbox.json'),
   journals:    join(dataDir, 'journals.json'),
-  planner:     join(dataDir, 'planner.json'),
   wiki:        join(dataDir, 'wiki.json'),
-  periodNotes: join(dataDir, 'period-notes.json'),
   windowState: join(dataDir, 'window-state.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
   claudeActivity: join(dataDir, 'claude-activity.json'),
 }
 
-// 'Claude Code로 한 일 제안' — 이 기기에만 둔다 (Firestore 로는 확정한 블록만 할 일로 올라간다)
+// 'Claude Code로 한 일 제안' — 이 기기에만 둔다
 export type ClaudeActivityState = {
   enabled: boolean                                  // 설정. 기본은 꺼짐
   names: Record<string, string>                     // 구간 id → 요약한 이름 (다시 요약하지 않게)
@@ -97,8 +92,6 @@ let initialized = false
 export function initStorage(): void {
   if (initialized) return
   fs.mkdirSync(dataDir, { recursive: true })
-  migrateLegacyDataDirs(dataDir)
-  migrateToUnified(paths)
   initialized = true
 }
 
@@ -135,14 +128,11 @@ export const storage = {
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
   clearAllRecords: () => {
     initStorage()
-    scheduleWrite(paths.todos, [])
-    scheduleWrite(paths.nextTodos, [])
-    scheduleWrite(paths.notes, [])
-    scheduleWrite(paths.inbox, [])  // 없앤 인박스 기능의 예전 기록
-    scheduleWrite(paths.journals, [])
-    scheduleWrite(paths.planner, {})  // 없앤 플래너 기능의 예전 기록
-    scheduleWrite(paths.wiki, [])
-    scheduleWrite(paths.periodNotes, {})  // 없앤 주간 한 줄 메모의 예전 기록
+    for (const p of [paths.todos, paths.notes, paths.journals, paths.wiki]) scheduleWrite(p, [])
+    // 없앤 기능들의 예전 기록은 파일째 지운다
+    for (const name of ['next-todos.json', 'inbox.json', 'planner.json', 'period-notes.json', 'settings.json']) {
+      fs.rmSync(join(dataDir, name), { force: true })
+    }
     // Claude Code 제안의 이름·확정/무시 기록도 지운다 (켜고 끈 설정은 남긴다)
     scheduleWrite(paths.claudeActivity, { ...claudeActivityStore.load(), names: {}, handled: {} })
   },
