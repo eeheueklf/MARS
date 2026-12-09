@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-type DataKey = 'todos' | 'notes' | 'journals' | 'wiki' | 'all'
+type DataKey = 'todos' | 'notes' | 'journals' | 'wiki' | 'all' | 'activity'
 
 contextBridge.exposeInMainWorld('api', {
   loadTodos:     () => ipcRenderer.invoke('todos:load'),
@@ -16,6 +16,10 @@ contextBridge.exposeInMainWorld('api', {
   installUpdate: () => ipcRenderer.invoke('update:install'),
   clearAllData: () => ipcRenderer.invoke('data:clear-all'),
   loadClaudeUsage: () => ipcRenderer.invoke('claudeUsage:load'),
+  loadActivityProposals: () => ipcRenderer.invoke('activity:load'),
+  resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => ipcRenderer.invoke('activity:resolve', id, action),
+  getActivityEnabled: (): Promise<boolean> => ipcRenderer.invoke('activity:get-enabled'),
+  setActivityEnabled: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('activity:set-enabled', enabled),
   onDataChanged: (cb: (key: DataKey) => void) => {
     const handler = (_: unknown, key: DataKey) => cb(key)
     ipcRenderer.on('data:changed', handler)

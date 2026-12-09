@@ -1190,3 +1190,71 @@ body {
 .cal-timegrid.embedded .cal-event.draft {
   scroll-margin: 12px 0;
 }
+
+/* ── Claude Code로 한 일 제안 (확정 전 블록) ── */
+.cal-event.proposal {
+  background: color-mix(in srgb, var(--c-active) 55%, transparent);
+  border: 1px dashed var(--c-faint);
+  border-left: 3px dashed var(--c-faint);
+  color: var(--c-text-2);
+  box-shadow: none;
+}
+
+.cal-event.proposal .cal-event-title {
+  font-weight: 500;
+  font-style: italic;
+}
+
+.cal-event.proposal.selected {
+  background: var(--c-active);
+  border-color: var(--c-text-2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.cal-proposal-kicker {
+  font-size: 11px;
+  color: var(--cal-muted);
+  margin-bottom: -8px;
+}
+
+.cal-proposal-value {
+  font-size: 12px;
+  color: var(--cal-text);
+}
+
+.cal-proposal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cal-proposal-accept,
+.cal-proposal-dismiss {
+  border-radius: 6px;
+  padding: 5px 14px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cal-proposal-accept {
+  border: none;
+  background: var(--c-blue);
+  color: #fff;
+}
+
+.cal-proposal-dismiss {
+  border: 1px solid var(--cal-line-strong);
+  background: #fff;
+  color: var(--cal-text);
+}
+
+.cal-proposal-dismiss:hover {
+  background: var(--c-active);
+}
+
+.cal-proposal-note {
+  font-size: 11px;
+  color: var(--cal-muted);
+  line-height: 1.5;
+}

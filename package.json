@@ -8,6 +8,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
+    "test": "node --test \"test/*.test.mjs\"",
     "package": "electron-builder",
     "release": "electron-vite build && electron-builder --publish always"
   },

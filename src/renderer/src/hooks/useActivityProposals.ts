@@ -1,0 +1,29 @@
+import { useEffect, useState } from 'react'
+import { ActivityProposal } from '../types/activity'
+
+// Claude Code로 한 일 제안 — 켤 때와 날짜가 바뀔 때(today), 설정을 바꿨을 때 다시 받는다.
+// 대화 기록 읽기와 요약은 main 프로세스가 하므로 화면은 기다리지 않는다. 설정이 꺼져 있으면 빈 목록.
+export function useActivityProposals(today: string) {
+  const [proposals, setProposals] = useState<ActivityProposal[]>([])
+  const [reload, setReload] = useState(0)
+
+  useEffect(() => {
+    let alive = true
+    window.api.loadActivityProposals()
+      .then(p => { if (alive) setProposals(p) })
+      .catch(() => { /* 다음에 다시 */ })
+    return () => { alive = false }
+  }, [today, reload])
+
+  useEffect(() => window.api.onDataChanged(key => {
+    if (key === 'activity' || key === 'all') setReload(n => n + 1)
+  }), [])
+
+  // 확정(할 일로 추가한 뒤)·무시 — 화면에서 바로 빼고 다시 뜨지 않게 기록한다
+  const resolve = (id: string, action: 'accepted' | 'dismissed') => {
+    setProposals(ps => ps.filter(p => p.id !== id))
+    window.api.resolveActivityProposal(id, action)
+  }
+
+  return { proposals, resolve }
+}

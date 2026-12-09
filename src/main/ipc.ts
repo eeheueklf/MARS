@@ -1,7 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import http from 'http'
 import { storage } from './storage'
-import { mergeUsage, scanClaudeUsage, UsageByDay } from './claudeUsage'
+import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
+import { buildSegments, localDay } from './claudeActivity'
+import { summarizeSegments } from './claudeSummary'
 
 function broadcast(channel: string, payload: unknown, exceptSenderId?: number): void {
   for (const w of BrowserWindow.getAllWindows()) {
@@ -96,18 +98,93 @@ export function registerDataIpc(): void {
   })
 }
 
-// Claude Code 토큰 사용량 — 대화 기록을 읽어 쌓아 둔 기록에 합치고 돌려준다. 읽는 중에 또 부르면 같은 결과를 기다린다.
+const ACTIVITY_DAYS = 7        // 오늘 포함 며칠 전까지의 구간을 제안하나
+const ACTIVITY_KEEP_DAYS = 30  // 이름·확정/무시 기록을 얼마나 두나
+
+function daysAgoStart(n: number): number {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - n)
+  return d.getTime()
+}
+
+// 대화 기록 읽기 — 토큰 사용량을 쌓아 둔 기록에 합치고, 제안 기능을 켰으면 같은 읽기에서 활동도 모은다.
+// 읽는 중에 또 부르면 같은 결과를 기다린다. 활동이 필요한데 지금 읽기에 없으면 끝난 뒤 한 번 더 읽는다.
+let scanning: { withActivity: boolean; p: Promise<ScanResult> } | null = null
+function scanTranscripts(): Promise<ScanResult> {
+  const withActivity = storage.loadClaudeActivity().enabled
+  if (scanning && (scanning.withActivity || !withActivity)) return scanning.p
+  const p: Promise<ScanResult> = (scanning?.p.catch(() => null) ?? Promise.resolve())
+    .then(() => {
+      const stored = storage.loadClaudeUsage()
+      return scanClaudeUsage(stored, withActivity ? daysAgoStart(ACTIVITY_DAYS) : undefined)
+        .then(fresh => {
+          const usage = mergeUsage(stored, fresh.usage)
+          storage.saveClaudeUsage(usage)
+          return { ...fresh, usage }
+        })
+    })
+    .finally(() => { if (scanning?.p === p) scanning = null })
+  scanning = { withActivity, p }
+  return p
+}
+
+export type ActivityProposal = { id: string; date: string; start: string; end: string; name: string; project: string }
+
+// 확정·무시하지 않은 최근 구간 — 이름이 없는 구간은 claude 로 요약해 저장해 둔다
+async function loadProposals(): Promise<ActivityProposal[]> {
+  if (!storage.loadClaudeActivity().enabled) return []
+  const { activity } = await scanTranscripts()
+  if (!activity) return []
+  const fromDay = localDay(daysAgoStart(ACTIVITY_DAYS))
+  const now = Date.now()
+  const state = storage.loadClaudeActivity()
+  const segments = activity
+    .flatMap(p => buildSegments(p, now))
+    .filter(s => s.date >= fromDay && !state.handled[s.id])
+  const unnamed = segments.filter(s => !state.names[s.id])
+  if (unnamed.length) {
+    const got = await summarizeSegments(unnamed)
+    const cur = storage.loadClaudeActivity()
+    if (got.size) storage.saveClaudeActivity({ ...cur, names: pruneActivity({ ...cur.names, ...Object.fromEntries(got) }) })
+  }
+  const latest = storage.loadClaudeActivity()  // 요약하는 사이 설정을 끄거나 확정했을 수 있다
+  if (!latest.enabled) return []
+  return segments
+    .filter(s => !latest.handled[s.id])
+    .map(s => ({ id: s.id, date: s.date, start: s.start, end: s.end, name: latest.names[s.id] ?? s.label, project: s.label }))
+}
+
+// 구간 id 끝의 시작 시각(ms)으로 오래된 기록을 지운다
+function pruneActivity<T>(rec: Record<string, T>): Record<string, T> {
+  const cutoff = daysAgoStart(ACTIVITY_KEEP_DAYS)
+  return Object.fromEntries(Object.entries(rec).filter(([id]) => Number(id.slice(id.lastIndexOf('@') + 1)) >= cutoff))
+}
+
 export function registerClaudeUsageIpc(): void {
-  let scanning: Promise<UsageByDay> | null = null
-  ipcMain.handle('claudeUsage:load', () => {
-    const stored = storage.loadClaudeUsage()
-    scanning ??= scanClaudeUsage(stored)
-      .then(fresh => {
-        const merged = mergeUsage(stored, fresh)
-        storage.saveClaudeUsage(merged)
-        return merged
-      })
-      .finally(() => { scanning = null })
-    return scanning
+  ipcMain.handle('claudeUsage:load', async () => (await scanTranscripts()).usage)
+
+  let proposing: Promise<ActivityProposal[]> | null = null
+  ipcMain.handle('activity:load', () => {
+    proposing ??= loadProposals().finally(() => { proposing = null })
+    return proposing
+  })
+  ipcMain.handle('activity:get-enabled', () => storage.loadClaudeActivity().enabled)
+  ipcMain.handle('activity:set-enabled', (_, enabled: boolean) => {
+    const st = storage.loadClaudeActivity()
+    // 끄면 요약해 둔 이름도 지운다 (사용자가 보낸 글에서 나온 것이므로). 확정·무시한 기록은 남긴다
+    storage.saveClaudeActivity({ ...st, enabled: !!enabled, names: enabled ? st.names : {} })
+    broadcast('data:changed', 'activity')
+    return !!enabled
+  })
+  // 확정(할 일로 추가한 뒤)·무시 — 다시 띄우지 않는다
+  ipcMain.handle('activity:resolve', (_, id: string, action: 'accepted' | 'dismissed') => {
+    if (typeof id !== 'string' || (action !== 'accepted' && action !== 'dismissed')) return
+    const st = storage.loadClaudeActivity()
+    storage.saveClaudeActivity({
+      ...st,
+      names: pruneActivity(st.names),
+      handled: pruneActivity({ ...st.handled, [id]: action }),
+    })
   })
 }

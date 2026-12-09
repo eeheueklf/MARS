@@ -181,6 +181,12 @@ export function useTodos() {
       save([...allTodos, { ...fields, id, done: false, kind: 'event' }])
       return id
     },
+    // 이미 한 일을 시간 블록으로 (Claude Code 제안 확정) — 완료된 할 일. 만든 id 를 돌려준다
+    addDoneBlock: (fields: { text: string; date: string; start: string; end: string }): string => {
+      const id = crypto.randomUUID()
+      save([...allTodos, { ...fields, id, done: true }])
+      return id
+    },
     moveToToday: (id: string) => {
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
       const ids = new Set([id, ...childIds])
