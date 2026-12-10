@@ -3,6 +3,11 @@
    어두운 모드는 아래 @media 가 같은 이름의 색을 바꿔 끼운다 (설정의 '화면' → main/theme.ts 의 nativeTheme) */
 :root {
   color-scheme: light dark;   /* 입력칸·스크롤 등 기본 부품도 테마를 따른다 */
+  /* 모서리 둥글기 — 네 단계에서만 고른다 (진짜 원은 50%) */
+  --r-sm: 4px;                /* 체크박스·작은 버튼·띠 */
+  --r-md: 6px;                /* 버튼·입력칸·일정 블록·목록 줄 */
+  --r-lg: 10px;               /* 카드·풍선 */
+  --r-pill: 999px;            /* 스위치·날짜 숫자·태그·칩 */
   --c-bg: #ffffff;            /* 바탕 (창 바탕 — main/theme.ts 의 windowColors 와 맞출 것) */
   --c-raised: #ffffff;        /* 회색 판 위에 올라온 것 (선택된 탭·키 표시) */
   --c-text: #1c1c1c;          /* 본문 */

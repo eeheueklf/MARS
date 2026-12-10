@@ -90,7 +90,7 @@ body {
   color: var(--cal-text);
   font: inherit;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--r-md);
 }
 
 .cal-btn {
@@ -156,7 +156,7 @@ body {
   height: 26px;
   line-height: 26px;
   text-align: center;
-  border-radius: 6px;
+  border-radius: var(--r-md);
 }
 
 .cal-dayhead.sun .cal-dayhead-num {
@@ -205,7 +205,7 @@ body {
   font-size: 12px;
   line-height: 20px;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -222,7 +222,7 @@ body {
 .cal-chip-event {
   flex-shrink: 0;
   padding: 0 8px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
   color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
   font-weight: 500;
@@ -305,7 +305,7 @@ body {
 
 .cal-scroll::-webkit-scrollbar-thumb {
   background: var(--c-line-strong);
-  border-radius: 5px;
+  border-radius: var(--r-md);
   border: 2px solid var(--c-bg);
 }
 
@@ -339,7 +339,7 @@ body {
 .cal-event {
   position: absolute;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--r-md);
   padding: 3px 6px 3px 12px;
   /* 바탕은 고른 색(--ev)을 조금 비치게 — 파스텔은 그 색 그대로, 진한 색(주황·노랑)만 파스텔에 맞게 조금 연해진다.
      왼쪽 띠(--ev-bar)는 같은 색을 또렷하게, 글자는 어둡게 */
@@ -364,7 +364,7 @@ body {
   top: 3px;
   bottom: 3px;
   width: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-sm);
   background: var(--ev-bar);
 }
 
@@ -560,7 +560,7 @@ body {
 
 .cal-panel-input {
   border: 1px solid var(--cal-line-strong);
-  border-radius: 6px;
+  border-radius: var(--r-md);
   padding: 4px 6px;
   font: inherit;
   font-size: 12px;
@@ -590,7 +590,7 @@ body {
 .cal-switch span {
   position: absolute;
   inset: 0;
-  border-radius: 9px;
+  border-radius: var(--r-pill);
   background: var(--c-line-strong);
   transition: background 0.15s;
 }
@@ -653,7 +653,7 @@ body {
 .cal-seg {
   display: flex;
   background: var(--c-active);
-  border-radius: 7px;
+  border-radius: var(--r-md);
   padding: 2px;
   margin-right: 10px;
 }
@@ -665,7 +665,7 @@ body {
   font-size: 12px;
   color: var(--cal-muted);
   padding: 3px 12px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   cursor: pointer;
 }
 
@@ -725,7 +725,7 @@ body {
   font-size: 12.5px;
   color: var(--cal-muted);
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-md);
   cursor: pointer;
 }
 
@@ -771,7 +771,7 @@ body {
   background: none;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   font-size: 16px;
   color: var(--cal-muted);
   cursor: pointer;
@@ -803,7 +803,7 @@ body {
   height: 26px;
   color: var(--cal-text);
   cursor: pointer;
-  border-radius: 5px;
+  border-radius: var(--r-md);
 }
 
 .cal-mini-day:hover {
@@ -881,7 +881,7 @@ body {
   color: var(--cal-text);
   text-align: left;
   padding: 5px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   cursor: pointer;
   min-width: 0;
 }
@@ -894,7 +894,7 @@ body {
 .cal-agenda-bar {
   width: 3px;
   align-self: stretch;
-  border-radius: 2px;
+  border-radius: var(--r-sm);
   background: var(--ev);
   flex-shrink: 0;
 }
@@ -925,7 +925,7 @@ body {
   font-size: 10px;
   padding: 0 4px;
   border: 1px solid var(--cal-line-strong);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   background: var(--c-raised);
 }
 
@@ -991,7 +991,7 @@ body {
   height: 24px;
   min-width: 24px;
   padding: 0 4px;
-  border-radius: 12px;
+  border-radius: var(--r-pill);
   color: var(--cal-text);
   cursor: pointer;
   flex-shrink: 0;
@@ -1025,7 +1025,7 @@ body {
   text-align: left;
   padding: 0 8px;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   flex-shrink: 0;
 }
 
@@ -1137,7 +1137,7 @@ body {
   font-weight: 500;
   line-height: 16px;
   padding: 0 5px;
-  border-radius: 8px;
+  border-radius: var(--r-pill);
   background: var(--c-hover);
   color: var(--c-muted);
   font-variant-numeric: tabular-nums;
@@ -1261,7 +1261,7 @@ body {
 
 .cal-stream::-webkit-scrollbar-thumb {
   background: var(--c-line-strong);
-  border-radius: 5px;
+  border-radius: var(--r-md);
   border: 2px solid var(--c-bg);
 }
 
@@ -1381,7 +1381,7 @@ body {
 
 .cal-proposal-accept,
 .cal-proposal-dismiss {
-  border-radius: 6px;
+  border-radius: var(--r-md);
   padding: 5px 14px;
   font: inherit;
   font-size: 12px;
@@ -1418,7 +1418,7 @@ body {
   min-width: 0;
   margin-left: 8px;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--c-sidebar);
   color: var(--c-text-2);
   font-size: 11px;
@@ -1461,7 +1461,7 @@ body {
 .cal-view-only {
   margin-left: 8px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--c-line-strong);
   color: var(--c-muted);
   font-size: 11px;
