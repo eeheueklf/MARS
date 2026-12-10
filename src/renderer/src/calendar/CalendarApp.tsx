@@ -341,6 +341,7 @@ export function CalendarApp() {
 
       {panelItem && (
         <EventPanel
+          key={panelItem.id}
           todo={panelItem}
           onChange={patch => updateTodo(panelItem.id, patch)}
           onDelete={() => { removeTodo(panelItem.id); setSelectedId(null) }}
