@@ -6,13 +6,9 @@ export function useJournal() {
 
   return {
     journals,
-    saveJournal: (journal: Journal) => {
-      const exists = journals.some(j => j.id === journal.id)
-      if (exists) {
-        save(journals.map(j => j.id === journal.id ? journal : j))
-      } else {
-        save([...journals, journal])
-      }
-    },
+    saveJournal: (journal: Journal) =>
+      save(all => all.some(j => j.id === journal.id)
+        ? all.map(j => j.id === journal.id ? journal : j)
+        : [...all, journal]),
   }
 }

@@ -1,6 +1,8 @@
 // Claude Code 대화 기록에서 "사람이 Claude 와 일한 시간 구간"을 만든다.
 // 파일 읽기는 claudeUsage.ts 가 하고, 여기는 한 줄씩 넘겨받아 고르고 묶는 순수 함수만 둔다 (test/ 에서 node 로 바로 시험).
 
+import type { LiveActivity } from '../shared/claude'
+
 export const GAP_MS = 45 * 60_000        // 이 안에 이어지면 한 구간
 export const MIN_SEGMENT_MS = 5 * 60_000 // 이보다 짧은 구간은 버린다
 const PROMPT_CHARS = 300                 // 사용자 글 하나에서 남겨 두는 길이 (이름을 짓는 데 쓰는 만큼만)
@@ -293,13 +295,6 @@ function joinLabels(labels: string[]): string {
 // ── 지금 작업 중 ──
 
 export const LIVE_MS = 10 * 60_000  // 마지막 글·응답이 이 안이면 지금 작업 중으로 본다
-
-export type LiveActivity = {
-  project: string  // 프로젝트 이름 (여럿이면 쉼표로)
-  date: string     // 시작한 날 'YYYY-MM-DD'
-  start: string    // 'HH:MM'
-  startMs: number
-}
 
 // 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 방금까지 이어졌으면 그 덩어리. 여럿이면 가장 이른 시작
 export function liveActivity(projects: ProjectActivity[], now: number): LiveActivity | null {

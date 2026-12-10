@@ -4,7 +4,7 @@ import { Todo, TODO_DRAG_TYPE } from '../types/todo'
 import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
-import { UsageByDay } from '../types/claudeUsage'
+import type { UsageByDay } from '../../../shared/claude'
 import { useWeekStart } from '../hooks/useSettings'
 import { DRAFT_ID, Draft, DropTarget, weekdayHeads, buildDays, chipJoin, timeRange, withDraft } from './model'
 

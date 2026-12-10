@@ -3,11 +3,13 @@ import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
+import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
-import { ActivityProposal, PROPOSAL_ID_PREFIX, matchTodo } from '../types/activity'
+import { PROPOSAL_ID_PREFIX, matchTodo } from '../types/activity'
+import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { EventPanel } from './EventPanel'
 import { TimeGrid } from './TimeGrid'
@@ -62,7 +64,9 @@ export function CalendarApp() {
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   const [anchor, setAnchor] = useState(todayStr)
   const [view, setViewState] = useState<View>(loadView)
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [draft, setDraftState] = useState<Draft | null>(null)
+  // 보기 전용이면 새 일정을 열지 않는다 (C 키, 빈 칸 클릭 모두 여기를 거친다)
+  const setDraft = (d: Draft | null) => { if (!VIEW_ONLY || d === null) setDraftState(d) }
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { journals, saveJournal } = useJournal()
   const usage = useClaudeUsage()
@@ -72,6 +76,7 @@ export function CalendarApp() {
     [activity.proposals, todos]
   )
   const live = useLiveActivity()
+  const loadFailed = useLoadFailed()  // 기록 파일을 못 읽는 중 — 다시 읽힐 때까지 저장되지 않는다
 
   const setView = (v: View) => {
     setViewState(v)
@@ -80,8 +85,9 @@ export function CalendarApp() {
 
   const [updateState, setUpdateState] = useState<'idle' | 'available' | 'downloaded'>('idle')
   useEffect(() => {
-    window.api.onUpdateAvailable(() => setUpdateState('available'))
-    window.api.onUpdateDownloaded(() => setUpdateState('downloaded'))
+    const offAvailable = window.api.onUpdateAvailable(() => setUpdateState('available'))
+    const offDownloaded = window.api.onUpdateDownloaded(() => setUpdateState('downloaded'))
+    return () => { offAvailable(); offDownloaded() }
   }, [])
 
   // 보이는 날짜들 — 7일이면 그 주 첫날부터, 그 외엔 기준일부터 (시작 요일은 설정에 따라)
@@ -168,7 +174,7 @@ export function CalendarApp() {
     else if (/^[1-7]$/.test(k)) setView({ kind: 'days', count: Number(k) })
     else if (k === 'c') newEvent()
     else if (k === 'escape') setSelectedId(null)
-    else if ((k === 'delete' || k === 'backspace') && panelItem) {
+    else if ((k === 'delete' || k === 'backspace') && panelItem && !VIEW_ONLY) {
       removeTodo(panelItem.id)
       setSelectedId(null)
     } else if ((k === 'delete' || k === 'backspace') && selectedProposal) {
@@ -246,7 +252,7 @@ export function CalendarApp() {
   }
 
   return (
-    <div className={`cal${panelItem || selectedProposal ? ' has-panel' : ''}`}>
+    <div className={`cal${panelItem || selectedProposal ? ' has-panel' : ''}${VIEW_ONLY ? ' view-only' : ''}`}>
       <aside className="cal-side">
         <MiniCalendar
           anchor={anchor}
@@ -254,6 +260,7 @@ export function CalendarApp() {
           markedDates={markedDates}
           onPick={setAnchor}
         />
+        {loadFailed && <div className="update-banner warn" role="alert">{L.cal.loadFailed}</div>}
         {updateState !== 'idle' && (
           <div className="update-banner">
             {updateState === 'available' && <span>{L.cal.updateDownloading}</span>}
@@ -335,6 +342,7 @@ export function CalendarApp() {
 
       {panelItem && (
         <EventPanel
+          key={panelItem.id}
           todo={panelItem}
           onChange={patch => updateTodo(panelItem.id, patch)}
           onDelete={() => { removeTodo(panelItem.id); setSelectedId(null) }}

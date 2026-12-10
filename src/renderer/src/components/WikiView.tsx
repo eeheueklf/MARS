@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { WikiNode } from '../types/wiki'
 import { useWiki } from '../hooks/useWiki'
+import { VIEW_ONLY } from '../hooks/useRecords'
 
 // 얇은 선 아이콘 (이모지 대신)
 function NodeIcon({ type }: { type: WikiNode['type'] }) {
@@ -278,9 +279,11 @@ function DocEditor({ node, parentTitle, onBack, onSave }: EditorProps) {
       <textarea
         autoFocus
         className="wiki-textarea"
-        value={content}
+        // 보기 전용이면 읽기만 — 폴더의 파일이 바뀌면 바로 따라가게 받은 내용을 그대로 보여 준다
+        value={VIEW_ONLY ? node.content ?? '' : content}
+        readOnly={VIEW_ONLY}
         onChange={e => handleChange(e.target.value)}
-        placeholder={L.wiki.docPlaceholder}
+        placeholder={VIEW_ONLY ? undefined : L.wiki.docPlaceholder}
       />
     </div>
   )

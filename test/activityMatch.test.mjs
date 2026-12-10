@@ -26,12 +26,11 @@ test('시간을 잡아 둔 할 일은 제안의 절반 넘게 겹치면 — 이�
   assert.equal(match([todo('a', '색 설정', { start: '09:00', end: '10:00' })]), undefined)
 })
 
-test('다른 날, 끝낸 것, 일정, 매일 반복, 건너뛴 것, 하위 할 일을 가진 것은 보지 않는다', () => {
+test('다른 날, 끝낸 것, 일정, 매일 반복, 하위 할 일을 가진 것은 보지 않는다', () => {
   assert.equal(match([todo('a', '색 설정', { date: '2026-12-08' })]), undefined)
   assert.equal(match([todo('a', '색 설정', { done: true })]), undefined)
   assert.equal(match([todo('a', '색 설정', { kind: 'event' })]), undefined)
   assert.equal(match([{ id: 'a', text: '색 설정', done: false, repeat: 'daily' }]), undefined)
-  assert.equal(match([todo('a', '색 설정', { skipped: true })]), undefined)
   // 하위 할 일은 그 자체로 맞춘다
   assert.equal(match([todo('a', '색 설정'), todo('c', '색 설정 화면', { parentId: 'a' })]), 'c')
 })

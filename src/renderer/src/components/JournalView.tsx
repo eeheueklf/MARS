@@ -3,6 +3,7 @@ import { L } from '../i18n'
 import { Journal } from '../types/journal'
 import { Todo } from '../types/todo'
 import { todayStr } from '../utils/date'
+import { VIEW_ONLY } from '../hooks/useRecords'
 
 interface Props {
   date: string                       // 보여 줄 날 — 일 보기의 기준일을 따라간다 (날짜 표시는 시간표 쪽에 있다)
@@ -33,7 +34,8 @@ export function JournalView({ date, journals, allTodos, onSave }: Props) {
     journalIdRef.current = journal?.id ?? crypto.randomUUID()
     setSaveStatus('')
     return flush
-  }, [date, journals.length])
+  // 보기 전용이면 다른 PC 에서 고친 내용도 따라간다 (평소에 내용까지 보면 내 저장이 입력 중인 글을 되돌린다)
+  }, [date, journals.length, VIEW_ONLY ? journal?.content : null])
 
   const triggerSave = (newContent: string) => {
     setSaveStatus('saving')
@@ -88,7 +90,8 @@ export function JournalView({ date, journals, allTodos, onSave }: Props) {
         className="journal-textarea"
         value={content}
         onChange={e => handleContentChange(e.target.value)}
-        placeholder={isToday ? L.journal.placeholderToday : L.journal.placeholder}
+        readOnly={VIEW_ONLY}
+        placeholder={VIEW_ONLY ? undefined : isToday ? L.journal.placeholderToday : L.journal.placeholder}
       />
     </div>
   )

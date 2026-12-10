@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR as DEFAULT_COLOR, colorKey, shownColor } from '../types/todo'
 import { parseTime, formatMinutes, addDays, daysBetween } from '../utils/date'
+import { VIEW_ONLY } from '../hooks/useRecords'
 
 
 interface Props {
@@ -15,14 +16,22 @@ interface Props {
 const timeInputValue = (t: string) => (t === '24:00' ? '23:59' : t)
 
 export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
-  const [title, setTitle] = useState(todo.text)
-  useEffect(() => setTitle(todo.text), [todo.id, todo.text])
+  // 항목마다 새로 만들어진다 (CalendarApp 이 key 로 구분) — 제목 입력은 그 항목의 것만 들고 있다
+  const [title, setTitleState] = useState(todo.text)
+  // 가장 최근 입력 — 다시 그려지기 전에도 최신 (Esc 로 되돌린 직후의 blur, 패널이 닫힐 때)
+  const titleRef = useRef(todo.text)
+  const setTitle = (v: string) => { titleRef.current = v; setTitleState(v) }
+  useEffect(() => setTitle(todo.text), [todo.text])
 
   const commitTitle = () => {
-    const v = title.trim()
+    const v = titleRef.current.trim()
     if (v && v !== todo.text) onChange({ text: v })
     else setTitle(todo.text)
   }
+  // 달력의 빈 곳을 눌러 패널을 닫으면 입력칸이 blur 없이 사라진다 — 고치던 제목을 닫힐 때 저장한다
+  const commitRef = useRef(commitTitle)
+  commitRef.current = commitTitle
+  useEffect(() => () => commitRef.current(), [])
 
   const date = todo.date!
   const allDay = !todo.start
@@ -61,6 +70,8 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
         <button className="cal-icon-btn" onClick={onClose} title={L.common.close}>×</button>
       </div>
 
+      {/* 보기 전용이면 내용은 읽기만 (닫기 버튼은 밖에 둔다) */}
+      <fieldset className="cal-panel-fields" disabled={VIEW_ONLY}>
       <input
         className="cal-panel-title"
         value={title}
@@ -125,6 +136,8 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
           ))}
         </div>
       </div>}
+
+      </fieldset>
 
       <button className="cal-panel-delete" onClick={onDelete}>{isEvent ? L.event.deleteEvent : L.event.deleteTodo}</button>
     </aside>

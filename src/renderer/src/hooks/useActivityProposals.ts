@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityProposal, LiveActivity } from '../types/activity'
+import type { ActivityProposal, LiveActivity } from '../../../shared/claude'
 import { useSettings } from './useSettings'
 
 // 코딩 작업 제안 — 켤 때와 날짜가 바뀔 때(today), 설정을 바꿨을 때, 그리고 refresh 를 부를 때 다시 받는다.
@@ -34,7 +34,7 @@ export function useActivityProposals(today: string) {
   return { proposals, resolve, enabled, loading, refresh: () => setReload(n => n + 1) }
 }
 
-// 지금 Claude Code 로 작업 중인 구간 — main 프로세스가 1분마다 보고 바뀔 때 알려 준다. 없으면(또는 설정이 꺼져 있으면) null
+// 지금 Claude Code 로 작업 중인 구간 — main 프로세스가 한 시간마다, 그리고 제안을 새로 받을 때 보고 바뀌면 알려 준다. 없으면(또는 설정이 꺼져 있으면) null
 export function useLiveActivity(): LiveActivity | null {
   const [live, setLive] = useState<LiveActivity | null>(null)
   useEffect(() => {

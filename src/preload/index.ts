@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Settings, SettingsPatch } from '../shared/settings'
+import type { LiveActivity } from '../shared/claude'
 
 // 설정은 켤 때 한 번, 기다리지 않고 받는다 — 첫 화면부터 테마·색·한 주 시작이 맞게 그려진다
 const settings = ipcRenderer.sendSync('settings:get') as Settings
@@ -22,16 +23,24 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('settings:changed', handler)
     return () => ipcRenderer.removeListener('settings:changed', handler)
   },
-  onUpdateAvailable: (cb: () => void) => ipcRenderer.on('update:available', cb),
-  onUpdateDownloaded: (cb: () => void) => ipcRenderer.on('update:downloaded', cb),
+  onUpdateAvailable: (cb: () => void) => {
+    const handler = () => cb()
+    ipcRenderer.on('update:available', handler)
+    return () => ipcRenderer.removeListener('update:available', handler)
+  },
+  onUpdateDownloaded: (cb: () => void) => {
+    const handler = () => cb()
+    ipcRenderer.on('update:downloaded', handler)
+    return () => ipcRenderer.removeListener('update:downloaded', handler)
+  },
   installUpdate: () => ipcRenderer.invoke('update:install'),
   clearAllData: () => ipcRenderer.invoke('data:clear-all'),
   loadClaudeUsage: () => ipcRenderer.invoke('claudeUsage:load'),
   loadActivityProposals: () => ipcRenderer.invoke('activity:load'),
   resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => ipcRenderer.invoke('activity:resolve', id, action),
   getLiveActivity: () => ipcRenderer.invoke('activity:live'),
-  onLiveActivity: (cb: (live: unknown) => void) => {
-    const handler = (_: unknown, live: unknown) => cb(live)
+  onLiveActivity: (cb: (live: LiveActivity | null) => void) => {
+    const handler = (_: unknown, live: LiveActivity | null) => cb(live)
     ipcRenderer.on('activity:live', handler)
     return () => ipcRenderer.removeListener('activity:live', handler)
   },

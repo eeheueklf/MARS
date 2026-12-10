@@ -6,22 +6,24 @@ export function usePlanner(date: string) {
   const [data, save] = useStored<PlannerData>(window.api.loadPlanner, window.api.savePlanner, {})
 
   const dayBlocks: DayBlocks = data[date] ?? { actual: {}, memos: {} }
-  const saveDay = (day: DayBlocks) => save({ ...data, [date]: day })
+  // 그 날의 최신 값에서 고친다 — 끌어서 칠할 때는 다시 그려지기 전에 여러 칸이 잇달아 온다
+  const editDay = (edit: (day: DayBlocks) => DayBlocks) =>
+    save(all => ({ ...all, [date]: edit(all[date] ?? { actual: {}, memos: {} }) }))
 
-  const setBlock = (time: string, activity: ActivityType | null) => {
-    const actual = { ...dayBlocks.actual }
+  const setBlock = (time: string, activity: ActivityType | null) => editDay(day => {
+    const actual = { ...day.actual }
     if (activity === null) delete actual[time]
     else actual[time] = activity
-    saveDay({ ...dayBlocks, actual })
-  }
+    return { ...day, actual }
+  })
 
-  const setMemo = (hour: number, text: string) => {
+  const setMemo = (hour: number, text: string) => editDay(day => {
     const key = String(hour).padStart(2, '0')
-    const memos = { ...dayBlocks.memos }
+    const memos = { ...day.memos }
     if (text.trim() === '') delete memos[key]
     else memos[key] = text
-    saveDay({ ...dayBlocks, memos })
-  }
+    return { ...day, memos }
+  })
 
   return { data, dayBlocks, setBlock, setMemo }
 }

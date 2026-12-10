@@ -9,7 +9,8 @@ export type LanguageSetting = 'system' | Lang
 export const resolveLang = (setting: LanguageSetting, systemLocale: string): Lang =>
   setting === 'system' ? (systemLocale.toLowerCase().startsWith('ko') ? 'ko' : 'en') : setting
 
-type ActivityId = 'study' | 'exercise' | 'meal' | 'coding' | 'gaming'
+// 플래너의 활동 종류 — 화면의 types/planner.ts 가 같이 쓴다
+export type ActivityId = 'study' | 'exercise' | 'meal' | 'coding' | 'gaming'
 
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -56,6 +57,7 @@ const ko = {
   cal: {
     updateDownloading: '업데이트 다운로드 중...',
     updateReady: '업데이트 준비 완료',
+    loadFailed: '기록을 읽지 못했어요. 다시 읽는 중이며, 읽힐 때까지는 고친 내용이 저장되지 않아요.',
     installNow: '지금 설치',
     noEvents: '일정 없음',
     shortcutView: '보기',
@@ -133,9 +135,6 @@ const ko = {
     dailyPlaceholder: '매일 반복할 일 ⏎',
     placeholder: '새 할 일 ⏎',
     todayTodos: '오늘 할 일',
-    toToday: '오늘로',
-    skip: '넘기기',
-    skipTitle: '안 한 상태로 넘기기',
     repeatsDaily: '매일 반복',
     addChild: '하위 항목 추가',
     childPlaceholder: '하위 항목 (Enter 저장, Esc 취소)',
@@ -213,6 +212,9 @@ const ko = {
     clearMessage: '모든 로컬 기록을 삭제할까요?',
     clearDetail: '일정·할 일, 메모, 노트, 일기, 플래너와 쌓아 둔 토큰 사용량이 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.\n(창 위치와 설정은 유지됩니다.)',
     chooseFolderTitle: '다른 PC의 MARS 기록 폴더',
+    corruptTitle: '기록 파일을 읽을 수 없어요',
+    corruptMessage: (file: string) => `${file} 파일이 깨져 있어 새로 시작합니다.`,
+    corruptDetail: (backup: string) => `원래 파일은 지우지 않고 아래 이름으로 옮겨 두었어요.\n${backup}`,
     trayOpen: '열기',
     trayQuit: '종료',
     trayWorking: (project: string, start: string) => `MARS — 코딩 작업 중 · ${project} (${start}~)`,
@@ -265,6 +267,7 @@ const en: Strings = {
   cal: {
     updateDownloading: 'Downloading update...',
     updateReady: 'Update ready',
+    loadFailed: "Couldn't read your records. Retrying — changes won't be saved until they load.",
     installNow: 'Install now',
     noEvents: 'No events',
     shortcutView: 'view',
@@ -342,9 +345,6 @@ const en: Strings = {
     dailyPlaceholder: 'Daily to-do ⏎',
     placeholder: 'New to-do ⏎',
     todayTodos: "Today's to-dos",
-    toToday: 'To today',
-    skip: 'Skip',
-    skipTitle: 'Move on without doing it',
     repeatsDaily: 'Repeats daily',
     addChild: 'Add sub-item',
     childPlaceholder: 'Sub-item (Enter to save, Esc to cancel)',
@@ -420,6 +420,9 @@ const en: Strings = {
     clearMessage: 'Delete all local records?',
     clearDetail: 'Events, to-dos, memos, notes, journal, planner and the kept token usage will all be deleted. This cannot be undone.\n(Window position and settings are kept.)',
     chooseFolderTitle: "Another PC's MARS records folder",
+    corruptTitle: "Couldn't read a records file",
+    corruptMessage: file => `${file} is damaged, so MARS is starting it fresh.`,
+    corruptDetail: backup => `The original file was not deleted. It was moved to:\n${backup}`,
     trayOpen: 'Open',
     trayQuit: 'Quit',
     trayWorking: (project, start) => `MARS — Coding · ${project} (${start}~)`,

@@ -1,6 +1,7 @@
 import type { Todo } from './todo'
+import type { ActivityId } from '../../../shared/i18n'
 
-export type ActivityType = 'study' | 'exercise' | 'meal' | 'coding' | 'gaming'
+export type ActivityType = ActivityId
 
 export interface Activity {
   id: ActivityType

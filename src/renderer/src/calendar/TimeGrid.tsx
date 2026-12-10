@@ -4,9 +4,10 @@ import { Todo, TODO_DRAG_TYPE, DEFAULT_EVENT_COLOR, eventColor, taskColor, markC
 import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
+import { VIEW_ONLY } from '../hooks/useRecords'
 import { TokenTag, typicalOutput } from './TokenTag'
-import { UsageByDay } from '../types/claudeUsage'
-import { ActivityProposal, PROPOSAL_ID_PREFIX } from '../types/activity'
+import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
+import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import {
   DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, timeRange, withDraft,
 } from './model'
@@ -185,6 +186,7 @@ export function TimeGrid({
   const onColPointerDown = (e: ReactPointerEvent, day: string) => {
     if (e.button !== 0) return
     if (somethingOpen) onSelect(null)
+    if (VIEW_ONLY) return  // 새 일정을 만들지 않는다
     const m = clamp(Math.floor(minutesAt(e.clientY) / SNAP) * SNAP, 0, DAY_MINUTES - SNAP)
     setDrag({ kind: 'create', day, anchor: m, cur: m, dismissOnly: somethingOpen })
   }
@@ -192,8 +194,8 @@ export function TimeGrid({
   const onEventPointerDown = (e: ReactPointerEvent, ev: TimedEvent) => {
     if (e.button !== 0 || ev.id === DRAFT_ID) return
     e.stopPropagation()
-    // 제안은 옮기지 않고 선택만 — 오른쪽 패널에서 이름을 고쳐 확정하거나 무시한다
-    if (ev.id.startsWith(PROPOSAL_ID_PREFIX)) { onSelect(ev.id); return }
+    // 제안은 옮기지 않고 선택만 — 오른쪽 패널에서 이름을 고쳐 확정하거나 무시한다. 보기 전용이면 무엇이든 선택만
+    if (VIEW_ONLY || ev.id.startsWith(PROPOSAL_ID_PREFIX)) { onSelect(ev.id); return }
     setDrag({
       kind: 'move', id: ev.id, day: ev.todo.date!, start: ev.start, dur: ev.end - ev.start,
       grab: minutesAt(e.clientY) - ev.start, x0: e.clientX, y0: e.clientY, moved: false,

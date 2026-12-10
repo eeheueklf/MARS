@@ -1,9 +1,8 @@
-import { Note } from './note'
-import { Journal } from './journal'
-import { WikiNode } from './wiki'
-import { PlannerData } from './planner'
-import { UsageByDay } from './claudeUsage'
-import { ActivityProposal, LiveActivity } from './activity'
+import type { Note } from './note'
+import type { Journal } from './journal'
+import type { WikiNode } from './wiki'
+import type { PlannerData } from './planner'
+import type { ActivityProposal, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
 
 export interface Todo {
@@ -13,7 +12,6 @@ export interface Todo {
   date?: string
   repeat?: 'daily'
   completedDates?: string[]
-  skipped?: boolean
   parentId?: string
   kind?: 'task' | 'event'
   // 시간 — 일정은 start 가 없으면 종일, 할 일은 start 가 있으면 시간표에 블록으로 (타임 블로킹)
@@ -81,8 +79,8 @@ declare global {
       settings: Settings  // 켤 때의 설정 — 화면에서는 hooks/useSettings.ts 를 거쳐 쓴다
       setSettings: (patch: SettingsPatch) => Promise<void>
       onSettingsChanged: (cb: (next: Settings) => void) => () => void
-      onUpdateAvailable: (cb: () => void) => void
-      onUpdateDownloaded: (cb: () => void) => void
+      onUpdateAvailable: (cb: () => void) => () => void
+      onUpdateDownloaded: (cb: () => void) => () => void
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
       loadClaudeUsage: () => Promise<UsageByDay>

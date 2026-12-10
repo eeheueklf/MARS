@@ -1,9 +1,11 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
-import { storage, getSettings, setViewFolder, watchViewFolder } from './storage'
+import { basename } from 'path'
+import { storage, getSettings, onCorruptRecord, setViewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { buildSegments, joinNames, liveActivity, LiveActivity, localDay, mergeSegments, NamedPart, Segment, segmentNames, SegmentPart } from './claudeActivity'
+import { buildSegments, joinNames, liveActivity, localDay, mergeSegments, NamedPart, Segment, segmentNames, SegmentPart } from './claudeActivity'
+import type { ActivityProposal, LiveActivity } from '../shared/claude'
 import { commitSubject } from './gitSubject'
 import { setTrayTooltip } from './tray'
 
@@ -28,6 +30,11 @@ export function registerStorageIpc(): void {
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))
   }
+  // 깨진 기록 파일은 옆으로 치워 두고 새로 시작한다 — 어디에 남겼는지 알린다
+  onCorruptRecord((path, backup) => {
+    const L = strings().main
+    dialog.showMessageBox({ type: 'warning', title: L.corruptTitle, message: L.corruptMessage(basename(path)), detail: L.corruptDetail(backup) })
+  })
 }
 
 export function registerAutoLaunchIpc(): void {
@@ -80,7 +87,9 @@ export function registerViewIpc(): void {
 
 // 확정/무시 기록을 얼마나 두나 — 제안 기간(설정의 activityDays)은 이보다 길 수 없다 (무시한 것이 다시 뜨므로)
 const ACTIVITY_KEEP_DAYS = MAX_ACTIVITY_DAYS
-const LIVE_POLL_MS = 60_000     // 지금 작업 중인지 다시 보는 간격
+// 지금 작업 중인지 저절로 다시 보는 간격 — 볼 때마다 대화 기록 폴더 전체를 훑으므로 드물게 본다.
+// 그 사이에는 제안을 새로 받을 때(↻ 버튼, 화면을 켤 때) 같이 본다
+const LIVE_POLL_MS = 60 * 60_000
 
 const activityOn = (): boolean => getSettings().activityEnabled
 const usageOn = (): boolean => getSettings().usageEnabled
@@ -112,7 +121,8 @@ function scanTranscripts(): Promise<ScanResult> {
           // 읽는 사이 표시를 껐거나 기록을 지웠으면 다시 쌓지 않는다
           if (!stored || !usageOn() || cleared !== usageCleared) return { ...fresh, usage: {} }
           const usage = mergeUsage(stored, fresh.usage)
-          storage.saveClaudeUsage(usage)
+          // 달라졌을 때만 쓴다 (작업 중 확인으로 자주 불린다)
+          if (JSON.stringify(usage) !== JSON.stringify(stored)) storage.saveClaudeUsage(usage)
           return { ...fresh, usage }
         })
     })
@@ -120,9 +130,6 @@ function scanTranscripts(): Promise<ScanResult> {
   scanning = { since, usage: withUsage, p }
   return p
 }
-
-// name: 이름들을 이어 붙인 제목, parts: 세션마다 하나씩의 이름과 그 프로젝트
-export type ActivityProposal = { id: string; date: string; start: string; end: string; name: string; project: string; parts: NamedPart[] }
 
 // 제목이 없는 세션은 그 시간에 작업 폴더에서 만든 커밋 제목을 찾아 본다 — 한 번 찾은 것은 앱이 켜져 있는 동안 기억한다
 const commitCache = new Map<string, string | null>()
@@ -187,10 +194,13 @@ export function registerClaudeUsageIpc(): void {
 
   let proposing: Promise<ActivityProposal[]> | null = null
   ipcMain.handle('activity:load', () => {
-    proposing ??= loadProposals().finally(() => { proposing = null })
+    if (!proposing) {
+      proposing = loadProposals().finally(() => { proposing = null })
+      refreshLive()  // 같은 대화 기록 읽기를 같이 쓴다
+    }
     return proposing
   })
-  // 지금 작업 중 — 1분마다 다시 보고, 바뀌면 열린 화면과 트레이에 알린다. 보여 주기만 하고 기록으로 남기지 않는다
+  // 지금 작업 중 — 한 시간마다, 그리고 제안을 새로 받을 때 다시 보고, 바뀌면 열린 화면과 트레이에 알린다. 보여 주기만 하고 기록으로 남기지 않는다
   let live: LiveActivity | null = null
   const refreshLive = async () => {
     const next = await loadLive().catch(() => null)
