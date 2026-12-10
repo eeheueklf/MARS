@@ -300,9 +300,6 @@ export function CalendarApp() {
 
       <div className="cal-main">
         <header className="cal-top">
-          <button className="cal-btn cal-today-btn" onClick={() => setAnchor(today)} title={L.cal.todayKey}>{L.common.today}</button>
-          <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
-          <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
           <h1 className="cal-title">{title}</h1>
           {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}
           {live && (
@@ -330,6 +327,9 @@ export function CalendarApp() {
                 {activity.loading ? L.cal.proposalsLoading : `↻ ${L.cal.proposals}${proposals.length ? ` ${proposals.length}` : ''}`}
               </button>
             )}
+            <button className="cal-btn" onClick={() => setAnchor(today)} title={L.cal.todayKey}>{L.common.today}</button>
+            <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
+            <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
           </div>
         </header>
 

@@ -1,192 +1,55 @@
-/* MARS 테마 — 앱 전체(캘린더·사이드바)가 색과 테마 숫자를 여기서만 가져온다.
-   테마를 바꾸려면 이 파일의 값만 고치면 된다. 어두운 모드는 아래 미디어 쿼리 한 곳이 같은 이름의 값을 바꿔 끼운다
-   (설정의 '화면' → main/theme.ts 의 nativeTheme). 다른 CSS 파일에는 어두운 모드 분기를 두지 않는다.
-
-   밝은 모드는 중성 회색 — 사이드바는 옅은 회색, 선택은 한 톤 진한 회색, 글자는 거의 검정. 어두운 모드는 중성 짙은 회색.
-   주요 테마 색(--c-primary)은 앱 아이콘의 파랑에서 뽑은 궤도 블루 — 오늘·지금 시각·Today 버튼처럼 앱의 얼굴이 되는 곳.
-   강조 색(--c-accent)은 조작에 답하는 곳 — 포커스·켜짐·놓을 자리·확정 버튼.
-   빨강(--c-red)은 삭제·경고처럼 뜻이 빨강인 곳에만, 일요일은 --c-sunday.
-   글자 대비는 WCAG AA(4.5:1) — --c-primary·--c-accent 는 바탕 위 글자로, --c-on-* 는 그 색을 채운 곳의 글자로 맞춘 값 */
+/* MARS 색 — 앱 전체(캘린더·사이드바)가 여기서만 색을 가져온다
+   중성 회색(푸른 기·누런 기 없음) — 사이드바는 옅은 회색, 선택은 한 톤 진한 회색, 글자는 거의 검정
+   어두운 모드는 아래 @media 가 같은 이름의 색을 바꿔 끼운다 (설정의 '화면' → main/theme.ts 의 nativeTheme) */
 :root {
   color-scheme: light dark;   /* 입력칸·스크롤 등 기본 부품도 테마를 따른다 */
-
-  /* ── 바탕·표면 ── */
   --c-bg: #ffffff;            /* 바탕 (창 바탕 — main/theme.ts 의 windowColors 와 맞출 것) */
   --c-raised: #ffffff;        /* 회색 판 위에 올라온 것 (선택된 탭·키 표시) */
-  --c-sidebar: #f5f5f5;       /* 사이드바 배경 */
-  --c-active: #e8e8e8;        /* 선택된 탭·버튼 배경 */
-  --c-other-month: var(--c-sidebar);  /* 월 보기의 다른 달 칸 */
-  --c-live-chip: var(--c-sidebar);    /* '작업 중' 칩 배경 */
-  --c-shadow: rgba(0, 0, 0, 0.12);    /* 떠 있는 것의 그림자 */
-  --shadow-pop: 0 4px 12px var(--c-shadow);  /* 그림자는 띄운 풍선에만 — 나머지는 테두리로 나눈다 */
-
-  /* ── 글자 ── */
-  --c-text: #1c1c1c;          /* 본문 (창 버튼 기호 — main/theme.ts 와 맞출 것) */
+  --c-text: #1c1c1c;          /* 본문 */
   --c-text-2: #5c5c5c;        /* 보조 글자 */
   --c-muted: #8a8a8a;         /* 흐린 글자·아이콘 */
   --c-faint: #c4c4c4;         /* 아주 흐린 글자·빈 상태 */
-  --c-hint: var(--c-line-strong);      /* 일기 입력칸의 안내 글자 */
-  --c-disabled: var(--c-line-strong);  /* 꺼진 버튼의 글자 */
-
-  /* ── 선 ── */
   --c-line: #ececec;          /* 구분선 */
   --c-line-strong: #e0e0e0;   /* 진한 구분선·테두리 */
-  --c-line-soft: var(--c-hover-strong);  /* 일기 영역의 구분선 */
-  --c-grid: color-mix(in srgb, var(--c-line) 60%, transparent);  /* 시간표 격자선·월 칸 선 — 구분선보다 옅게 */
-
-  /* ── 호버·스크롤바 ── */
+  --c-active: #e8e8e8;        /* 선택된 탭·버튼 배경 */
+  --c-sidebar: #f5f5f5;       /* 사이드바 배경 */
   --c-hover-weak: rgba(0, 0, 0, 0.035);
   --c-hover: rgba(0, 0, 0, 0.055);
   --c-hover-strong: rgba(0, 0, 0, 0.085);
-  --c-scroll: rgba(0, 0, 0, 0.15);        /* 스크롤바 (사이드바) */
+  --c-scroll: rgba(0, 0, 0, 0.15);        /* 스크롤바 */
   --c-scroll-hover: rgba(0, 0, 0, 0.3);
-  --c-scroll-cal: var(--c-line-strong);   /* 스크롤바 (캘린더 시간표) */
-
-  /* ── 주요 테마 색·강조 색 ── */
-  --c-primary: #3565dc;       /* 궤도 블루 — 흰 바탕 위 5.2:1. 오늘·지금 시각·Today 버튼 */
-  --c-on-primary: #ffffff;    /* 주요 테마 색을 채운 버튼의 글자 — 5.2:1 */
-  --c-accent: #3565dc;        /* 포커스·스위치 켜짐·놓을 자리·확정 버튼 */
-  --c-on-accent: #ffffff;     /* 강조 색을 채운 버튼의 글자 */
-  --primary-hover: 88%;       /* Today 버튼 호버 — 주요 테마 색을 이만큼, 나머지는 본문색 */
-  --drop-tint: 10%;           /* 끌어 놓을 자리의 강조 색 세기 */
-
-  /* ── 오늘·지금 ── */
-  --c-today: var(--c-primary);  /* 오늘 날짜를 채우는 원·요일 글자, 지금 시각 선, 작업 중 표시 */
-  --c-on-today: var(--c-on-primary);  /* 오늘 원 위의 날짜 숫자 */
-  --c-sunday: #e5484d;        /* 일요일 날짜·요일 */
-  --today-tint: 6%;           /* 오늘 열·칸의 옅은 바탕 — 오늘 색의 세기 */
-  --now-fade: 15%;            /* 지금 시각 선의 오른쪽 끝 — 오늘 색의 세기 */
-  --live-tint: 45%;           /* 작업 중 구간 — 오늘 색의 세기 */
-
-  /* ── 상태 색 ── */
-  --c-red: #e5484d;           /* 삭제·경고 */
+  --c-shadow: rgba(0, 0, 0, 0.12);        /* 떠 있는 것의 그림자 */
+  --c-red: #e5484d;           /* 오늘·지난 날짜·삭제 */
+  --c-blue: #3e7bfa;          /* 켜짐(스위치) */
   --c-info: #1a6fa8;          /* 업데이트 알림 */
-  --c-on-info: var(--c-bg);   /* 업데이트 알림 버튼의 글자 */
   --c-warn: #b8532e;          /* '나중에'로 미루기 */
   --c-warn-strong: #8a3a1e;
-  --c-orange: #f0883e;        /* 평소보다 많이 쓴 날 — 태그 바탕에 옅게 깐다 */
-  --c-orange-text: #b85c12;   /* 평소보다 많이 쓴 날 — 글자 */
-
-  /* ── 색을 채운 곳 위의 흰색 ── */
-  --c-check-mark: #ffffff;    /* 완료한 할 일 칩의 체크 표시 */
-  --c-switch-thumb: #ffffff;  /* 스위치 손잡이 */
-  --c-on-activity: #ffffff;   /* 플래너에서 고른 활동 버튼의 글자 */
-
-  /* ── 모양 눈금 — 둥글기·글자·간격·선 굵기는 여기 눈금에서만 고른다 ── */
-  --r-sm: 4px;                /* 둥글기: 작은 것 (체크박스, 태그, 작은 버튼) */
-  --r-md: 6px;                /* 둥글기: 보통 (버튼, 입력칸, 일정 블록, 목록 줄) */
-  --r-lg: 10px;               /* 둥글기: 큰 판 (설정 카드, 풍선) */
-  --r-pill: 999px;            /* 둥글기: 알약·원 (스위치, 날짜 원, 점, 칩) */
-  --fs-xs: 10px;              /* 글자: 아주 작은 표시 (요일 머리글자, 태그) */
-  --fs-sm: 11px;              /* 글자: 라벨·시각 */
-  --fs-md: 12px;              /* 글자: 버튼·일정 이름·보조 본문 */
-  --fs-base: 13px;            /* 글자: 본문 */
-  --fs-lg: 16px;              /* 글자: 날짜 숫자 */
-  --fs-xl: 18px;              /* 글자: 제목 */
-  --fw-regular: 400;
-  --fw-medium: 500;           /* 일정 이름, 작은 강조 */
-  --fw-bold: 600;             /* 제목, 날짜 숫자, 선택된 것 */
-  --sp-1: 4px;                /* 간격: 4px 배수 */
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 24px;
-  --bw: 1px;                  /* 선: 구분선·테두리 */
-  --bw-control: 1.5px;        /* 선: 체크박스처럼 작은 부품의 테두리 */
-  --bw-strong: 2px;           /* 선: 포커스 링, 지금 시각 */
-  --ctl-h: 28px;              /* 버튼·입력칸·보기 전환의 높이 */
-  --focus-ring: var(--bw-strong) solid var(--c-accent);  /* 포커스 표시 */
-
-  /* ── 일정 블록 — 일정마다 고른 색(--ev)에서 바탕·테두리·점·글자를 만드는 숫자.
-        식은 CalendarApp.css 의 '일정 블록의 색' 한 곳에 있다 (밝기 l 0~1, 채도 c 0~0.4, 불투명도 a 0~1).
-        밝기는 min~max 사이로 맞춘다 — 둘을 같게 적으면 그 밝기로 고정 ── */
-  --ev-bg-l-min: 0.8;         /* 바탕 */
-  --ev-bg-l-max: 1;
-  --ev-bg-c: 0.11;
-  --ev-bg-a: 0.6;
-  --ev-strong-l-min: 0.76;    /* 고르거나 만드는 중인 블록의 바탕 */
-  --ev-strong-l-max: 1;
-  --ev-strong-c: 0.12;
-  --ev-strong-a: 0.85;
-  --ev-line-l: 0.72;          /* 테두리 */
-  --ev-line-c-add: 0.04;
-  --ev-line-c: 0.14;
-  --ev-line-a: 0.9;
-  --ev-dot-l: 0.66;           /* 색 점 (종일 막대·할 일 블록), 고른 블록의 테두리 */
-  --ev-dot-c-add: 0.05;
-  --ev-text-l: 0.3;           /* 글자 */
-  --ev-text-c: 0.08;
-  --ev-month-l-min: 0.76;     /* 월 보기의 종일 막대 바탕 */
-  --ev-month-l-max: 1;
-  --ev-month-c: 0.11;
-  --ev-month-a: 0.6;
-  --ev-month-selected-shift: -0.05;  /* 월 보기에서 고른 막대 — 바탕 밝기에 더한다 */
-  --ev-month-selected-c: 0.12;
-  --ev-month-text-l: 0.3;     /* 월 보기 막대의 글자 */
-  --ev-month-text-c: 0.08;
+  --c-orange-text: #b85c12;   /* 평소보다 많이 쓴 날 */
 }
 
-/* 어두운 모드 — 앱에서 어두운 모드를 가르는 곳은 여기 하나다.
-   일정 블록은 같은 색을 어두운 바탕 위에 어둡게 비치게 깔고, 테두리·점·글자는 밝게 */
 @media (prefers-color-scheme: dark) {
   :root {
-    --c-bg: #191919;            /* Radix gray-2 (MIT) */
-    --c-raised: #3a3a3a;        /* Radix gray-6 (MIT) */
-    --c-sidebar: #222222;       /* Radix gray-3 (MIT) */
-    --c-active: #2e2e2e;
-    --c-shadow: rgba(0, 0, 0, 0.5);
-
+    --c-bg: #191919;
+    --c-raised: #3a3a3a;
     --c-text: #e6e6e6;
-    --c-text-2: #b4b4b4;        /* Radix gray-11 (MIT) */
+    --c-text-2: #b4b4b4;
     --c-muted: #8c8c8c;
     --c-faint: #5c5c5c;
-
-    --c-line: #2a2a2a;          /* Radix gray-4 (MIT) */
+    --c-line: #2a2a2a;
     --c-line-strong: #383838;
-
+    --c-active: #2e2e2e;
+    --c-sidebar: #202020;
     --c-hover-weak: rgba(255, 255, 255, 0.035);
     --c-hover: rgba(255, 255, 255, 0.06);
     --c-hover-strong: rgba(255, 255, 255, 0.1);
     --c-scroll: rgba(255, 255, 255, 0.18);
     --c-scroll-hover: rgba(255, 255, 255, 0.32);
-
-    --c-primary: #5b8cff;       /* 어두운 바탕 위 5.6:1 */
-    --c-on-primary: #0b1020;    /* 궤도 블루 위 6.0:1 */
-    --c-accent: #5b8cff;
-    --c-on-accent: #0b1020;
-
-    --c-sunday: #ff6369;
-
+    --c-shadow: rgba(0, 0, 0, 0.5);
     --c-red: #ff6369;
+    --c-blue: #5b8ff9;
     --c-info: #6cb4ee;
     --c-warn: #e5906a;
     --c-warn-strong: #f2b090;
     --c-orange-text: #f0a35e;
-
-    --ev-bg-l-min: 0.38;
-    --ev-bg-l-max: 0.38;
-    --ev-bg-c: 0.09;
-    --ev-bg-a: 0.7;
-    --ev-strong-l-min: 0.46;
-    --ev-strong-l-max: 0.46;
-    --ev-strong-c: 0.1;
-    --ev-strong-a: 0.9;
-    --ev-line-l: 0.64;
-    --ev-line-c-add: 0;
-    --ev-line-c: 0.11;
-    --ev-line-a: 0.8;
-    --ev-dot-l: 0.76;
-    --ev-dot-c-add: 0.04;
-    --ev-text-l: 0.93;
-    --ev-text-c: 0.04;
-    --ev-month-l-min: 0;
-    --ev-month-l-max: 0.42;
-    --ev-month-c: 0.09;
-    --ev-month-a: 0.8;
-    --ev-month-selected-shift: 0.08;
-    --ev-month-selected-c: 0.1;
-    --ev-month-text-l: 0.92;
-    --ev-month-text-c: 0.05;
   }
 }

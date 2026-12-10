@@ -275,7 +275,7 @@ export function TimeGrid({
             <div
               key={d}
               data-day={d}
-              className={`cal-allday-cell${d === today ? ' today' : ''}${chipDrag.overDay === d || (listHover?.day === d && listHover.start === null) ? ' drop-target' : ''}`}
+              className={`cal-allday-cell${chipDrag.overDay === d || (listHover?.day === d && listHover.start === null) ? ' drop-target' : ''}`}
               onPointerDown={e => onAllDayPointerDown(e, d)}
               onDragOver={e => hoverList(e, d, null)}
               onDrop={dropList}
