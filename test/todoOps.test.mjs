@@ -1,0 +1,110 @@
+// 할 일 목록 고르기·바꾸기 시험 — `npm test`
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import * as ops from '../src/renderer/src/hooks/todoOps.ts'
+
+const TODAY = '2026-12-10'
+const TOMORROW = '2026-12-11'
+const todo = (id, extra = {}) => ({ id, text: id, done: false, date: TODAY, ...extra })
+const ids = list => list.map(t => t.id)
+
+test('오늘 목록 — 매일 반복이 먼저, 시간을 잡은 할 일과 일정은 빼고', () => {
+  const all = [
+    todo('a'),
+    todo('timed', { start: '09:00', end: '10:00' }),
+    todo('event', { kind: 'event' }),
+    todo('later', { date: TOMORROW }),
+    { id: 'daily', text: 'daily', done: false, repeat: 'daily', completedDates: [TODAY] },
+    { id: 'daily2', text: 'daily2', done: false, repeat: 'daily', completedDates: ['2026-12-09'] },
+  ]
+  const today = ops.todayTodos(all, TODAY)
+  assert.deepEqual(ids(today), ['daily', 'daily2', 'a'])
+  assert.deepEqual(today.map(t => t.done), [true, false, false])  // 매일 반복은 오늘 했는지
+})
+
+test('예정 — 오늘 뒤의 안 끝낸 할 일, 다가오는 종일 일정은 가까운 날부터', () => {
+  const all = [
+    todo('a'),
+    todo('later', { date: TOMORROW }),
+    todo('later-done', { date: TOMORROW, done: true }),
+    todo('ev-far', { kind: 'event', date: '2026-12-20' }),
+    todo('ev-near', { kind: 'event', date: TOMORROW }),
+    todo('ev-timed', { kind: 'event', date: TOMORROW, start: '09:00' }),
+  ]
+  assert.deepEqual(ids(ops.scheduledTodos(all, TODAY)), ['later'])
+  assert.deepEqual(ids(ops.upcomingEvents(all, TODAY)), ['ev-near', 'ev-far'])
+})
+
+test('추가 — 오늘 날짜로, 매일 반복은 날짜 없이, 하위 할 일은 부모 날짜로', () => {
+  assert.deepEqual(ops.addTodo([], 'n', '새 일', TODAY), [{ id: 'n', text: '새 일', done: false, date: TODAY }])
+  assert.deepEqual(ops.addTodo([], 'n', '매일', TODAY, { repeat: 'daily' }),
+    [{ id: 'n', text: '매일', done: false, repeat: 'daily', completedDates: [] }])
+  const parent = todo('p', { date: TOMORROW })
+  assert.deepEqual(ops.addTodo([parent], 'c', '하위', TODAY, { parentId: 'p' })[1],
+    { id: 'c', text: '하위', done: false, parentId: 'p', date: TOMORROW })
+})
+
+test('체크 — 매일 반복은 오늘 날짜만 넣고 뺀다', () => {
+  assert.equal(ops.toggleTodo([todo('a')], 'a', TODAY)[0].done, true)
+  const daily = { id: 'd', text: 'd', done: false, repeat: 'daily', completedDates: ['2026-12-09'] }
+  const on = ops.toggleTodo([daily], 'd', TODAY)
+  assert.deepEqual(on[0].completedDates, ['2026-12-09', TODAY])
+  assert.equal(on[0].done, false)
+  assert.deepEqual(ops.toggleTodo(on, 'd', TODAY)[0].completedDates, ['2026-12-09'])
+})
+
+test('지우면 하위 할 일도 같이', () => {
+  const all = [todo('a'), todo('a1', { parentId: 'a' }), todo('b'), todo('b1', { parentId: 'b' })]
+  assert.deepEqual(ids(ops.removeTodo(all, 'a')), ['b', 'b1'])
+  assert.deepEqual(ids(ops.removeTodo(all, 'a1')), ['a', 'b', 'b1'])
+})
+
+test('고치기 — undefined 로 준 필드는 지우고, 할 일의 날짜를 옮기면 하위 할 일도 따라간다', () => {
+  const all = [todo('a', { start: '09:00', end: '10:00', color: '#fff' }), todo('a1', { parentId: 'a' }), todo('b')]
+  const next = ops.patchTodoIn(all, 'a', { date: TOMORROW, start: undefined, end: undefined })
+  assert.deepEqual(next[0], { id: 'a', text: 'a', done: false, date: TOMORROW, color: '#fff' })
+  assert.equal(next[1].date, TOMORROW)
+  assert.equal(next[2], all[2])  // 다른 것은 그대로
+  // 일정은 하위 할 일을 끌고 가지 않는다
+  const ev = [todo('e', { kind: 'event' }), todo('x', { parentId: 'e' })]
+  assert.equal(ops.patchTodoIn(ev, 'e', { date: TOMORROW })[1].date, TODAY)
+})
+
+test('다른 날로 옮기기 — 하위 할 일과 함께', () => {
+  const next = ops.moveToDate([todo('a'), todo('a1', { parentId: 'a' }), todo('b')], 'a', TOMORROW)
+  assert.deepEqual(next.map(t => t.date), [TOMORROW, TOMORROW, TODAY])
+})
+
+test('블록 넣기 — 이미 있는 id 는 건너뛰고, 넣을 게 없으면 목록 그대로', () => {
+  const all = [todo('a')]
+  assert.deepEqual(ids(ops.addBlocks(all, [todo('a'), todo('b')])), ['a', 'b'])
+  assert.equal(ops.addBlocks(all, [todo('a')]), all)
+})
+
+test('순서 바꾸기 — 부모는 하위 할 일과 한 덩어리로, 뒤에 놓으면 놓는 곳의 하위 할 일 다음에', () => {
+  const all = [todo('a'), todo('a1', { parentId: 'a' }), todo('b'), todo('b1', { parentId: 'b' }), todo('c')]
+  assert.deepEqual(ids(ops.moveTodo(all, 'a', 'b', 'after')), ['b', 'b1', 'a', 'a1', 'c'])
+  assert.deepEqual(ids(ops.moveTodo(all, 'c', 'a', 'before')), ['c', 'a', 'a1', 'b', 'b1'])
+  assert.deepEqual(ids(ops.moveTodo(all, 'c', 'a', 'after')), ['a', 'a1', 'c', 'b', 'b1'])
+})
+
+test('순서 바꾸기 — 다른 날의 할 일 옆에 놓으면 그 날짜가 된다 (하위 할 일도)', () => {
+  const all = [todo('a'), todo('later', { date: TOMORROW }), todo('later1', { date: TOMORROW, parentId: 'later' })]
+  const next = ops.moveTodo(all, 'later', 'a', 'before')
+  assert.deepEqual(ids(next), ['later', 'later1', 'a'])
+  assert.deepEqual(next.map(t => t.date), [TODAY, TODAY, TODAY])
+})
+
+test('순서 바꾸기 — 하위 할 일은 같은 부모 안에서만, 옮길 수 없으면 목록 그대로', () => {
+  const all = [
+    todo('a'), todo('a1', { parentId: 'a' }), todo('a2', { parentId: 'a' }), todo('b'), todo('b1', { parentId: 'b' }),
+    { id: 'daily', text: 'daily', done: false, repeat: 'daily' },
+  ]
+  assert.deepEqual(ids(ops.moveTodo(all, 'a2', 'a1', 'before')), ['a', 'a2', 'a1', 'b', 'b1', 'daily'])
+  assert.equal(ops.moveTodo(all, 'a1', 'b1', 'before'), all)    // 다른 부모의 하위 할 일
+  assert.equal(ops.moveTodo(all, 'a1', 'b', 'before'), all)     // 하위 할 일을 부모 자리로
+  assert.equal(ops.moveTodo(all, 'b', 'a1', 'before'), all)     // 부모를 하위 할 일 자리로
+  assert.equal(ops.moveTodo(all, 'a', 'daily', 'after'), all)   // 매일 반복과는 섞지 않는다
+  assert.equal(ops.moveTodo(all, 'a', 'a', 'after'), all)
+  assert.equal(ops.moveTodo(all, 'a', 'none', 'after'), all)
+})
