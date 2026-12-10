@@ -6,6 +6,8 @@ import { createWindow, getMainWin } from './window'
 import { registerStorageIpc, registerDataIpc, registerAutoLaunchIpc, registerClaudeUsageIpc, registerViewIpc } from './ipc'
 import { setupAutoUpdater, registerUpdateIpc } from './updater'
 import { createTray } from './tray'
+import { initTheme } from './theme'
+import { registerSettingsIpc } from './settings'
 
 // productName("MARS")과 무관하게 Electron 캐시/세션도 mars-widget 아래로 통일
 app.setPath('userData', join(app.getPath('appData'), 'mars-widget'))
@@ -40,6 +42,8 @@ app.whenReady().then(() => {
   registerAutoLaunchIpc()
   registerClaudeUsageIpc()
   registerViewIpc()
+  registerSettingsIpc()
+  initTheme()
 
   openMainWindow()
   createTray(showMainWindow)

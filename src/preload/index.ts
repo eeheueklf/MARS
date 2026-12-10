@@ -1,4 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { Settings, SettingsPatch } from '../shared/settings'
+
+// 설정은 켤 때 한 번, 기다리지 않고 받는다 — 첫 화면부터 테마·색·한 주 시작이 맞게 그려진다
+const settings = ipcRenderer.sendSync('settings:get') as Settings
 
 contextBridge.exposeInMainWorld('api', {
   loadTodos:     () => ipcRenderer.invoke('todos:load'),
@@ -11,8 +15,13 @@ contextBridge.exposeInMainWorld('api', {
   savePlanner:   (data: unknown) => ipcRenderer.invoke('planner:save', data),
   loadWiki:      () => ipcRenderer.invoke('wiki:load'),
   saveWiki:      (data: unknown[]) => ipcRenderer.invoke('wiki:save', data),
-  loadColors:    () => ipcRenderer.invoke('colors:load'),
-  saveColors:    (data: Record<string, string>) => ipcRenderer.invoke('colors:save', data),
+  settings,
+  setSettings: (patch: SettingsPatch): Promise<void> => ipcRenderer.invoke('settings:set', patch),
+  onSettingsChanged: (cb: (next: Settings) => void) => {
+    const handler = (_: unknown, next: Settings) => cb(next)
+    ipcRenderer.on('settings:changed', handler)
+    return () => ipcRenderer.removeListener('settings:changed', handler)
+  },
   onUpdateAvailable: (cb: () => void) => ipcRenderer.on('update:available', cb),
   onUpdateDownloaded: (cb: () => void) => ipcRenderer.on('update:downloaded', cb),
   installUpdate: () => ipcRenderer.invoke('update:install'),
@@ -20,15 +29,13 @@ contextBridge.exposeInMainWorld('api', {
   loadClaudeUsage: () => ipcRenderer.invoke('claudeUsage:load'),
   loadActivityProposals: () => ipcRenderer.invoke('activity:load'),
   resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => ipcRenderer.invoke('activity:resolve', id, action),
-  getActivityEnabled: (): Promise<boolean> => ipcRenderer.invoke('activity:get-enabled'),
-  setActivityEnabled: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('activity:set-enabled', enabled),
   getLiveActivity: () => ipcRenderer.invoke('activity:live'),
   onLiveActivity: (cb: (live: unknown) => void) => {
     const handler = (_: unknown, live: unknown) => cb(live)
     ipcRenderer.on('activity:live', handler)
     return () => ipcRenderer.removeListener('activity:live', handler)
   },
-  viewFolder: ipcRenderer.sendSync('view:get') as string | null,
+  viewFolder: settings.viewFolder,
   chooseViewFolder: () => ipcRenderer.invoke('view:choose'),
   clearViewFolder: () => ipcRenderer.invoke('view:clear'),
   onDataChanged: (cb: (key: 'activity' | 'records') => void) => {

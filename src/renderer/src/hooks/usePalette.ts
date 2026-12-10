@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import { EVENT_COLORS } from '../types/todo'
+import { updateSettings, useSettings } from './useSettings'
 
 // 설정에서 바꾼 색 — 팔레트의 원래 색 → 바꾼 색.
 // 일정·할 일에는 원래 색이 그대로 저장되고 화면에 그릴 때만 바뀌므로, 바꾸면 그 색으로 칠한 것이 모두 같이 바뀐다.
@@ -17,13 +17,11 @@ export function applyPalette(overrides: PaletteOverrides | null): void {
 }
 
 export function usePalette() {
-  const [overrides, setOverrides] = useState<PaletteOverrides>({})
-  useEffect(() => { window.api.loadColors().then(o => setOverrides(o ?? {})) }, [])
+  const overrides = useSettings().colors
 
   const update = (next: PaletteOverrides) => {
-    setOverrides(next)
     applyPalette(next)
-    window.api.saveColors(next)
+    updateSettings({ colors: next })
   }
 
   return {

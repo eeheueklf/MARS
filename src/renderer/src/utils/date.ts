@@ -1,3 +1,5 @@
+import type { WeekStartDay } from '../../../shared/settings'
+
 export function parseTime(str: string): number {
   const [h, m] = str.split(':').map(Number)
   return h * 60 + (m || 0)
@@ -49,10 +51,16 @@ export function formatShortDate(dateStr: string): string {
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`
 }
 
-// 주간 할 일의 키 — 그 주 일요일 'YYYY-MM-DD'
+// 한 주 시작 요일 — 설정(hooks/useSettings.ts)이 켤 때와 바뀔 때 넣어 준다
+let weekStartDay: WeekStartDay = 0
+export function setWeekStartDay(day: WeekStartDay): void {
+  weekStartDay = day
+}
+
+// 그 주의 첫날 'YYYY-MM-DD' — 주 보기·월 보기가 모두 여기서 시작 요일을 정한다
 export function weekStartStr(dateStr: string): string {
   const d = new Date(dateStr + 'T00:00:00')
-  d.setDate(d.getDate() - d.getDay())
+  d.setDate(d.getDate() - (d.getDay() - weekStartDay + 7) % 7)
   return localDateStr(d)
 }
 

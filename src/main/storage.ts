@@ -2,22 +2,47 @@ import { app } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import type { UsageByDay } from './claudeUsage'
+import { Settings, sanitizeSettings, settingsFromLegacy } from '../shared/settings'
 
 // 앱 이름이 바뀌어도 데이터 경로는 고정
 const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
 
-// 보기 전용 — 다른 PC 의 기록 폴더(폴더 동기화 도구가 받아 온 것)를 읽기만 한다.
-// 이 기기에만 두는 설정이고, 바꾸면 앱을 다시 켠다 (그래서 켤 때 한 번만 읽는다).
-const viewConfigPath = join(dataDir, 'view.json')
-function readViewFolder(): string | null {
+function readFile(path: string): unknown {
   try {
-    const { folder } = JSON.parse(fs.readFileSync(viewConfigPath, 'utf-8'))
-    return typeof folder === 'string' && folder ? folder : null
+    return JSON.parse(fs.readFileSync(path, 'utf-8'))
   } catch {
-    return null
+    return undefined
   }
 }
-export const viewFolder = readViewFolder()
+
+// 설정 — 켤 때 한 번 읽어 메모리에 두고, 바꿀 때만 쓴다 (이 앱만 쓰는 파일이라 다시 읽을 일이 없다)
+const settingsPath = join(dataDir, 'settings.json')
+function readSettings(): Settings {
+  const raw = readFile(settingsPath)
+  if ((raw as { version?: unknown } | undefined)?.version === 1) return sanitizeSettings(raw)
+  // 처음 — 항목마다 따로 두던 예전 파일에서 옮기고, 잘 써졌으면 예전 파일을 지운다
+  const legacy = { theme: join(dataDir, 'theme.json'), colors: join(dataDir, 'colors.json'), view: join(dataDir, 'view.json') }
+  const next = settingsFromLegacy({
+    theme: readFile(legacy.theme),
+    colors: readFile(legacy.colors),
+    view: readFile(legacy.view),
+    activity: readFile(join(dataDir, 'claude-activity.json')),
+  })
+  fs.mkdirSync(dataDir, { recursive: true })
+  syncWriteNow(settingsPath, next)
+  if (fs.existsSync(settingsPath)) for (const p of Object.values(legacy)) fs.rmSync(p, { force: true })
+  return next
+}
+let settings = readSettings()
+export const getSettings = (): Settings => settings
+export function saveSettings(next: Settings): void {
+  settings = next
+  scheduleWrite(settingsPath, next)
+}
+
+// 보기 전용 — 다른 PC 의 기록 폴더(폴더 동기화 도구가 받아 온 것)를 읽기만 한다.
+// 바꾸면 앱을 다시 켠다 (그래서 켤 때의 값으로 기록 폴더를 정한다).
+export const viewFolder = settings.viewFolder
 const recordDir = viewFolder ?? dataDir
 
 const paths = {
@@ -27,14 +52,12 @@ const paths = {
   planner:     join(recordDir, 'planner.json'),
   wiki:        join(recordDir, 'wiki.json'),
   windowState: join(dataDir, 'window-state.json'),
-  colors:      join(dataDir, 'colors.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
   claudeActivity: join(dataDir, 'claude-activity.json'),
 }
 
-// 'Claude Code로 한 일 제안' — 이 기기에만 둔다
+// 'Claude Code로 한 일 제안'의 기록 — 이 기기에만 둔다 (켜고 끄기·기간은 설정에 있다)
 export type ClaudeActivityState = {
-  enabled: boolean                                  // 설정. 기본은 꺼짐
   names: Record<string, string>                     // 구간 id → 요약한 이름 (다시 요약하지 않게)
   handled: Record<string, 'accepted' | 'dismissed'> // 확정하거나 무시한 구간 — 다시 띄우지 않는다
 }
@@ -87,11 +110,7 @@ function readJson<T>(path: string, fallback: T): T {
   // 대기 중인 쓰기가 있으면 그 쪽이 최신. 디스크엔 아직 반영 안 됐을 수 있음.
   const pending = pendingWrites.get(path)
   if (pending) return pending.data as T
-  try {
-    return JSON.parse(fs.readFileSync(path, 'utf-8')) as T
-  } catch {
-    return fallback
-  }
+  return (readFile(path) as T | undefined) ?? fallback
 }
 
 // 앱 종료 전 대기 중인 쓰기를 모두 flush. 종료 시엔 sync로 끝내서 보장.
@@ -130,15 +149,13 @@ const journalsStore = defineRecordStore(paths.journals)
 const plannerStore  = defineRecordStore<unknown>(paths.planner, {})  // 날짜 → 그날 칠한 칸·메모
 const wikiStore     = defineRecordStore(paths.wiki)
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
-// 설정에서 바꾼 색 (팔레트의 원래 색 → 바꾼 색) — 기록이 아니라 설정이라 초기화해도 남는다
-const colorsStore   = defineJsonStore<Record<string, string>>(paths.colors, {})
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {})
-const claudeActivityStore = defineJsonStore<ClaudeActivityState>(paths.claudeActivity, { enabled: false, names: {}, handled: {} })
+const claudeActivityStore = defineJsonStore<Partial<ClaudeActivityState>>(paths.claudeActivity, {})
 
 // 보기 전용 폴더를 정한다 (null 이면 끈다). 바로 써 두고, 부른 쪽이 앱을 다시 켠다.
 export function setViewFolder(folder: string | null): void {
-  initStorage()
-  syncWriteNow(viewConfigPath, { folder })
+  saveSettings({ ...settings, viewFolder: folder })
+  flushPendingWritesSync()
 }
 
 // 보기 전용일 때 폴더의 기록 파일이 바뀌면 알린다 (동기화 도구가 임시 파일을 거쳐 바꾸므로 잠깐 모았다가 한 번)
@@ -166,13 +183,15 @@ export const storage = {
   savePlanner:  (data: unknown) => plannerStore.save(data),
   loadWiki:     () => wikiStore.load(),
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
-  loadColors:   () => colorsStore.load(),
-  saveColors:   (data: Record<string, string>) => colorsStore.save(data),
   loadWindowState: () => windowStore.load(),
   saveWindowState: (data: WindowState) => windowStore.save(data),
   loadClaudeUsage: () => claudeUsageStore.load(),
   saveClaudeUsage: (data: UsageByDay) => claudeUsageStore.save(data),
-  loadClaudeActivity: () => claudeActivityStore.load(),
+  // 예전 파일에 남은 enabled·days 는 버린다 (설정으로 옮겼다)
+  loadClaudeActivity: (): ClaudeActivityState => {
+    const { names = {}, handled = {} } = claudeActivityStore.load()
+    return { names, handled }
+  },
   saveClaudeActivity: (data: ClaudeActivityState) => claudeActivityStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
   clearAllRecords: () => {
@@ -181,10 +200,10 @@ export const storage = {
     for (const p of [paths.todos, paths.notes, paths.journals, paths.wiki]) scheduleWrite(p, [])
     scheduleWrite(paths.planner, {})
     // 없앤 기능들의 예전 기록은 파일째 지운다
-    for (const name of ['next-todos.json', 'inbox.json', 'period-notes.json', 'settings.json']) {
+    for (const name of ['next-todos.json', 'inbox.json', 'period-notes.json']) {
       fs.rmSync(join(dataDir, name), { force: true })
     }
-    // Claude Code 제안의 이름·확정/무시 기록도 지운다 (켜고 끈 설정은 남긴다)
-    scheduleWrite(paths.claudeActivity, { ...claudeActivityStore.load(), names: {}, handled: {} })
+    // Claude Code 제안의 이름·확정/무시 기록도 지운다
+    scheduleWrite(paths.claudeActivity, { names: {}, handled: {} })
   },
 }

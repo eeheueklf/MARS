@@ -1,11 +1,13 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
-import { storage, viewFolder, setViewFolder, watchViewFolder } from './storage'
+import { storage, getSettings, setViewFolder, watchViewFolder } from './storage'
+import { onSettingsChange } from './settings'
+import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
 import { buildSegments, liveActivity, LiveActivity, localDay, mergeSegments } from './claudeActivity'
 import { summarizeSegments } from './claudeSummary'
 import { setTrayTooltip } from './tray'
 
-// 설정·상태가 바뀌면 열려 있는 화면에 알린다
+// 기록·상태가 바뀌면 열려 있는 화면에 알린다
 function broadcast(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, payload)
 }
@@ -22,8 +24,6 @@ export function registerStorageIpc(): void {
     ['planner:save',  (data) => storage.savePlanner(data)],
     ['wiki:load',     () => storage.loadWiki()],
     ['wiki:save',     (data) => storage.saveWiki(data)],
-    ['colors:load',   () => storage.loadColors()],
-    ['colors:save',   (data) => storage.saveColors(data)],
   ]
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))
@@ -58,7 +58,6 @@ export function registerDataIpc(): void {
 
 // 보기 전용 — 다른 PC 의 기록 폴더를 골라 읽기만 한다. 켜고 끌 때는 앱을 다시 켠다.
 export function registerViewIpc(): void {
-  ipcMain.on('view:get', (event) => { event.returnValue = viewFolder })
   const restart = () => { app.relaunch(); app.quit() }
   ipcMain.handle('view:choose', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)!
@@ -77,9 +76,12 @@ export function registerViewIpc(): void {
   watchViewFolder(() => broadcast('data:changed', 'records'))
 }
 
-const ACTIVITY_DAYS = 7        // 오늘 포함 며칠 전까지의 구간을 제안하나
-const ACTIVITY_KEEP_DAYS = 30  // 이름·확정/무시 기록을 얼마나 두나
-const LIVE_POLL_MS = 60_000    // 지금 작업 중인지 다시 보는 간격
+// 이름·확정/무시 기록을 얼마나 두나 — 제안 기간(설정의 activityDays)은 이보다 길 수 없다 (무시한 것이 다시 뜨므로)
+const ACTIVITY_KEEP_DAYS = MAX_ACTIVITY_DAYS
+const LIVE_POLL_MS = 60_000     // 지금 작업 중인지 다시 보는 간격
+
+const activityOn = (): boolean => getSettings().activityEnabled
+const activityDays = (): number => getSettings().activityDays  // 오늘 포함 며칠 전까지의 구간을 제안하나
 
 function daysAgoStart(n: number): number {
   const d = new Date()
@@ -89,15 +91,15 @@ function daysAgoStart(n: number): number {
 }
 
 // 대화 기록 읽기 — 토큰 사용량을 쌓아 둔 기록에 합치고, 제안 기능을 켰으면 같은 읽기에서 활동도 모은다.
-// 읽는 중에 또 부르면 같은 결과를 기다린다. 활동이 필요한데 지금 읽기에 없으면 끝난 뒤 한 번 더 읽는다.
-let scanning: { withActivity: boolean; p: Promise<ScanResult> } | null = null
+// 읽는 중에 또 부르면 같은 결과를 기다린다. 필요한 활동 구간이 지금 읽기에 없으면 끝난 뒤 한 번 더 읽는다.
+let scanning: { since: number | undefined; p: Promise<ScanResult> } | null = null
 function scanTranscripts(): Promise<ScanResult> {
-  const withActivity = storage.loadClaudeActivity().enabled
-  if (scanning && (scanning.withActivity || !withActivity)) return scanning.p
+  const since = activityOn() ? daysAgoStart(activityDays()) : undefined
+  if (scanning && (since === undefined || (scanning.since !== undefined && scanning.since <= since))) return scanning.p
   const p: Promise<ScanResult> = (scanning?.p.catch(() => null) ?? Promise.resolve())
     .then(() => {
       const stored = storage.loadClaudeUsage()
-      return scanClaudeUsage(stored, withActivity ? daysAgoStart(ACTIVITY_DAYS) : undefined)
+      return scanClaudeUsage(stored, since)
         .then(fresh => {
           const usage = mergeUsage(stored, fresh.usage)
           storage.saveClaudeUsage(usage)
@@ -105,7 +107,7 @@ function scanTranscripts(): Promise<ScanResult> {
         })
     })
     .finally(() => { if (scanning?.p === p) scanning = null })
-  scanning = { withActivity, p }
+  scanning = { since, p }
   return p
 }
 
@@ -113,10 +115,10 @@ export type ActivityProposal = { id: string; date: string; start: string; end: s
 
 // 확정·무시하지 않은 최근 구간 — 이름이 없는 구간은 claude 로 요약해 저장해 둔다
 async function loadProposals(): Promise<ActivityProposal[]> {
-  if (!storage.loadClaudeActivity().enabled) return []
+  if (!activityOn()) return []
   const { activity } = await scanTranscripts()
   if (!activity) return []
-  const fromDay = localDay(daysAgoStart(ACTIVITY_DAYS))
+  const fromDay = localDay(daysAgoStart(activityDays()))
   const now = Date.now()
   const state = storage.loadClaudeActivity()
   // 프로젝트를 오가며 같은 시간에 한 일은 한 제안으로 합친다
@@ -129,7 +131,7 @@ async function loadProposals(): Promise<ActivityProposal[]> {
     if (got.size) storage.saveClaudeActivity({ ...cur, names: pruneActivity({ ...cur.names, ...Object.fromEntries(got) }) })
   }
   const latest = storage.loadClaudeActivity()  // 요약하는 사이 설정을 끄거나 확정했을 수 있다
-  if (!latest.enabled) return []
+  if (!activityOn()) return []
   return segments
     .filter(s => !isHandled(latest.handled, s.id))
     .map(s => ({ id: s.id, date: s.date, start: s.start, end: s.end, name: latest.names[s.id] ?? s.label, project: s.label }))
@@ -137,7 +139,7 @@ async function loadProposals(): Promise<ActivityProposal[]> {
 
 // 지금 Claude Code 로 작업 중인 구간 — 제안 기능을 켰을 때만 본다 (같은 대화 기록 읽기를 쓴다)
 async function loadLive(): Promise<LiveActivity | null> {
-  if (!storage.loadClaudeActivity().enabled) return null
+  if (!activityOn()) return null
   const { activity } = await scanTranscripts()
   return activity ? liveActivity(activity, Date.now()) : null
 }
@@ -174,14 +176,14 @@ export function registerClaudeUsageIpc(): void {
   refreshLive()
   setInterval(refreshLive, LIVE_POLL_MS)
 
-  ipcMain.handle('activity:get-enabled', () => storage.loadClaudeActivity().enabled)
-  ipcMain.handle('activity:set-enabled', (_, enabled: boolean) => {
-    const st = storage.loadClaudeActivity()
+  // 설정에서 켜고 끄거나 기간을 바꾸면 — 제안을 다시 받게 알린다
+  onSettingsChange((next, prev) => {
+    const toggled = next.activityEnabled !== prev.activityEnabled
+    if (!toggled && next.activityDays === prev.activityDays) return
     // 끄면 요약해 둔 이름도 지운다 (사용자가 보낸 글에서 나온 것이므로). 확정·무시한 기록은 남긴다
-    storage.saveClaudeActivity({ ...st, enabled: !!enabled, names: enabled ? st.names : {} })
+    if (toggled && !next.activityEnabled) storage.saveClaudeActivity({ ...storage.loadClaudeActivity(), names: {} })
     broadcast('data:changed', 'activity')
-    refreshLive()
-    return !!enabled
+    if (toggled) refreshLive()
   })
   // 확정(할 일로 추가한 뒤)·무시 — 다시 띄우지 않는다
   ipcMain.handle('activity:resolve', (_, id: string, action: 'accepted' | 'dismissed') => {

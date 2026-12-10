@@ -2,12 +2,13 @@ import { app, BrowserWindow, screen, shell } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import { storage, WindowState } from './storage'
+import { windowColors } from './theme'
 
 const DEFAULT_WIDTH = 1200
 const DEFAULT_HEIGHT = 780
 const MIN_WIDTH = 860   // 사이드바 280 + 시간표
 const MIN_HEIGHT = 520
-// 기본 제목 표시줄 대신 흰 바탕 위에 창 버튼만 얹는다 — CalendarApp.css 의 --cal-titlebar-h 와 맞출 것
+// 기본 제목 표시줄 대신 앱 바탕 위에 창 버튼만 얹는다 — CalendarApp.css 의 --cal-titlebar-h 와 맞출 것
 const TITLEBAR_H = 48
 
 let mainWin: BrowserWindow | null = null
@@ -85,15 +86,16 @@ function loadRenderer(win: BrowserWindow): void {
 export function createWindow(): void {
   const bounds = computeInitialBounds(storage.loadWindowState())
 
+  const { bg, symbol } = windowColors()
   const win = new BrowserWindow({
     ...bounds,
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
     title: 'MARS',
     autoHideMenuBar: true,
-    backgroundColor: '#ffffff',
+    backgroundColor: bg,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#ffffff', symbolColor: '#37352f', height: TITLEBAR_H },
+    titleBarOverlay: { color: bg, symbolColor: symbol, height: TITLEBAR_H },
     show: false,
     icon: join(__dirname, '../../resources/icon.ico'),
     webPreferences: {
