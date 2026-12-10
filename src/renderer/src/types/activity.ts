@@ -1,14 +1,16 @@
 import type { Todo } from './todo'
 
-// 'Claude Code로 한 일 제안' — main/ipc.ts 의 loadProposals 가 넘겨 주는 모양.
+// '코딩 작업 제안' — main/ipc.ts 의 loadProposals 가 넘겨 주는 모양.
 // Claude Code 대화 기록에서 찾은 작업 구간. 확정하면 완료된 시간 블록(할 일)이 된다.
 export interface ActivityProposal {
   id: string       // 구간 id (확정·무시 기록의 키)
   date: string     // 'YYYY-MM-DD'
   start: string    // 'HH:MM'
   end: string      // 'HH:MM'
-  name: string     // 요약한 이름 (요약을 못 받았으면 프로젝트 이름)
-  project: string  // 프로젝트(작업 폴더) 이름
+  name: string     // 제목 — 아래 이름들을 모두 이어 붙인 것
+  project: string  // 프로젝트(작업 폴더) 이름, 여럿이면 쉼표로
+  // 세션마다 하나씩의 이름 (세션 제목·커밋 제목·처음 보낸 글에서 고른 것, 없으면 프로젝트 이름) 과 그 프로젝트
+  parts: { name: string; project: string }[]
 }
 
 // 시간표에 같이 그릴 때 쓰는 임시 할 일 id 의 머리

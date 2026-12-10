@@ -13,13 +13,13 @@ interface Props {
   onClose: () => void
 }
 
-// Claude Code로 한 일 제안의 상세 — 이름을 고쳐 확정하면 완료된 시간 블록이 되고, 무시하면 다시 뜨지 않는다.
+// 코딩 작업 제안의 상세 — 이름을 고쳐 확정하면 완료된 시간 블록이 되고, 무시하면 다시 뜨지 않는다.
 // 같은 일로 보이는 할 일이 있으면 확정이 그 할 일을 완료로 바꾸고, 새 블록으로 남기는 건 따로 고른다
 export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose }: Props) {
   const [name, setName] = useState(p.name)
   useEffect(() => setName(p.name), [p.id, p.name])
 
-  const asNew = () => onAccept(name.trim() || p.name)
+  const asNew = () => onAccept(name.replace(/\s+/g, ' ').trim() || p.name)
   const accept = () => match ? onAccept(match.text, match) : asNew()
 
   return (
@@ -29,13 +29,15 @@ export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose
       </div>
 
       <div className="cal-proposal-kicker">{L.proposal.kicker}</div>
-      <input
-        className="cal-panel-title"
+      {/* 여러 이름을 이어 붙인 제목은 길다 — 줄을 바꿔 가며 다 보이게 */}
+      <textarea
+        className="cal-panel-title cal-proposal-title"
+        rows={1}
         value={name}
         placeholder={p.name}
         autoFocus
         onChange={e => setName(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') accept() }}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); accept() } }}
       />
 
       <div className="cal-panel-row">
@@ -46,9 +48,17 @@ export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose
         <span className="cal-panel-label">{L.common.time}</span>
         <span className="cal-proposal-value">{timeRange(parseTime(p.start), parseTime(p.end))}</span>
       </div>
-      <div className="cal-panel-row">
+      {/* 이 시간에 한 일들 — 세션마다 이름 하나, 어느 프로젝트에서 했는지는 옆에 작게 */}
+      <div className="cal-panel-row cal-proposal-parts-row">
         <span className="cal-panel-label">{L.proposal.work}</span>
-        <span className="cal-proposal-value">{p.project}</span>
+        <ul className="cal-proposal-parts">
+          {p.parts.map(part => (
+            <li key={part.name}>
+              <span className="cal-proposal-value">{part.name}</span>
+              {part.project !== part.name && <span className="cal-proposal-project">{part.project}</span>}
+            </li>
+          ))}
+        </ul>
       </div>
 
       {match && (

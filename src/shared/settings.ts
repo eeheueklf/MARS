@@ -13,7 +13,8 @@ export type Settings = {
   language: LanguageSetting        // 한국어·영어·시스템 따라
   colors: Record<string, string>   // 바꾼 색 — 팔레트의 원래 색 → 바꾼 색
   weekStart: WeekStartDay          // 한 주 시작 요일
-  activityEnabled: boolean         // Claude Code 로 한 일 제안
+  usageEnabled: boolean            // 날짜별 토큰 사용량 표시 (Claude Code 대화 기록을 읽는다)
+  activityEnabled: boolean         // 코딩 작업 제안 (Claude Code 대화 기록을 읽는다)
   activityDays: number             // 며칠 전까지 제안하나 (1 ~ MAX_ACTIVITY_DAYS)
   viewFolder: string | null        // 보기 전용으로 읽는 다른 PC 의 기록 폴더 (바꾸면 앱을 다시 켠다)
 }
@@ -26,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'system',
   colors: {},
   weekStart: 0,
+  usageEnabled: true,
   activityEnabled: false,
   activityDays: 7,
   viewFolder: null,
@@ -39,6 +41,7 @@ const valid: { [K in keyof Settings]: (v: unknown) => boolean } = {
   language: v => v === 'system' || v === 'ko' || v === 'en',
   colors: v => isRecord(v) && Object.values(v).every(c => typeof c === 'string'),
   weekStart: v => v === 0 || v === 1,
+  usageEnabled: v => typeof v === 'boolean',
   activityEnabled: v => typeof v === 'boolean',
   activityDays: v => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= MAX_ACTIVITY_DAYS,
   viewFolder: v => v === null || (typeof v === 'string' && v !== ''),

@@ -1,7 +1,10 @@
 // 대화 기록 걸러내기·구간 묶기 시험 — `npm test` (Node 22.18+ 는 .ts 를 바로 읽는다)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { humanText, collectActivity, buildSegments, mergeSegments, projectLabel, liveActivity } from '../src/main/claudeActivity.ts'
+import {
+  humanText, collectActivity, buildSegments, mergeSegments, projectLabel, liveActivity,
+  sessionInfo, sharedTitles, promptName, partName, segmentNames, joinNames, cleanName,
+} from '../src/main/claudeActivity.ts'
 
 const at = (h, m, day = 9) => new Date(2026, 11, day, h, m).getTime()
 const iso = (t) => new Date(t).toISOString()
@@ -60,7 +63,7 @@ test('45분 안에 이어지면 한 구간, 끝은 마지막 응답', () => {
   ), LATER)
   assert.equal(segs.length, 1)
   assert.deepEqual([segs[0].date, segs[0].start, segs[0].end], ['2026-12-09', '10:00', '11:10'])
-  assert.deepEqual(segs[0].prompts, ['시작', '이어서'])
+  assert.deepEqual(segs[0].parts.map(x => x.prompts), [['시작', '이어서']])
 })
 
 test('45분 넘게 떨어지면 나누고, 사람 글 없이 늦게 온 응답은 버린다', () => {
@@ -78,7 +81,7 @@ test('5분 안 되는 구간은 버린다', () => {
 test('같은 글이 여러 파일에 복사돼 있어도 한 번만', () => {
   const p = proj([[at(10, 0), 'a'], [at(10, 0), 'a']], [at(10, 30)])
   p.prompts[1].key = p.prompts[0].key
-  assert.deepEqual(buildSegments(p, LATER)[0].prompts, ['a'])
+  assert.deepEqual(buildSegments(p, LATER)[0].parts[0].prompts, ['a'])
 })
 
 test('날짜가 바뀌면 나눈다', () => {
@@ -107,8 +110,8 @@ test('다른 프로젝트 구간이 겹치거나 맞닿으면 한 제안으로',
   assert.equal(merged.length, 2)
   assert.deepEqual([merged[0].start, merged[0].end, merged[0].label], ['10:00', '12:30', 'mars, bot-5, resume'])
   assert.equal(merged[0].id, 'A@' + at(10, 0) + '+B@' + at(10, 30) + '+C@' + at(12, 0))
-  // 요약 재료는 프로젝트마다 번갈아
-  assert.deepEqual(merged[0].prompts, ['a1', 'b1', 'c1', 'a2', 'b2', 'a3'])
+  // 세션들은 먼저 시작한 프로젝트의 것부터 모두
+  assert.deepEqual(merged[0].parts.map(x => [x.label, x.prompts]), [['mars', ['a1', 'a2', 'a3']], ['bot-5', ['b1', 'b2']], ['resume', ['c1']]])
   assert.deepEqual([merged[1].start, merged[1].end, merged[1].label], ['14:00', '14:30', 'mars'])
 })
 
@@ -136,4 +139,138 @@ test('지금 작업 중 — 앞서 끝난 덩어리는 빼고, 여러 프로젝�
   const idle = { ...proj([[at(7, 0), 'y']], [at(7, 30)]), folder: 'C--code-old', label: 'old' }
   assert.deepEqual(liveActivity([b, a, idle], at(10, 25)), { project: 'mars, orca', date: '2026-12-09', start: '10:00', startMs: at(10, 0) })
   assert.equal(liveActivity([], at(10, 0)), null)
+})
+
+// ── 제안 이름 ──
+
+const fileOf = (lines) => {
+  const acc = { prompts: [], replies: [] }
+  for (const o of lines) collectActivity(o, acc, 0)
+  return acc
+}
+
+test('세션 제목 줄 — 여러 개면 마지막 것, 모양이 다른 줄은 건너뛴다', () => {
+  const acc = fileOf([
+    { type: 'ai-title', aiTitle: '처음 붙은 제목', sessionId: 's' },
+    { type: 'custom-title', customTitle: '첫 이름', sessionId: 's' },
+    { type: 'ai-title', aiTitle: '  나중에\n붙은 제목 ', sessionId: 's' },
+    { type: 'custom-title', customTitle: '고친 이름', sessionId: 's', uuid: 'u', timestamp: iso(at(10, 0)) },
+    // 모르는 모양 — 값이 글이 아니거나 비었거나, 이름이 다른 칸에 있거나, 모르는 종류
+    { type: 'custom-title', customTitle: 42 },
+    { type: 'custom-title', customTitle: '   ' },
+    { type: 'custom-title', title: '다른 칸' },
+    { type: 'ai-title', aiTitle: { text: 'x' } },
+    { type: 'ai-title' },
+    { type: 'summary', summary: '옛 형식 요약' },
+    { type: 'pr-title', prTitle: '모르는 종류' },
+    null, 'text', 7, [],
+  ])
+  assert.deepEqual(sessionInfo(acc), { customTitle: '고친 이름', aiTitle: '나중에 붙은 제목', cwd: undefined })
+  assert.deepEqual(acc.prompts, [])
+})
+
+test('에이전트 이름 줄은 읽지 않고, 여러 세션에 되풀이되는 /rename 제목은 뺀다', () => {
+  // 에이전트 이름만 있으면 제목이 없다
+  assert.deepEqual(sessionInfo(fileOf([{ type: 'agent-name', agentName: 'Home', sessionId: 's' }])), { customTitle: undefined, aiTitle: undefined, cwd: undefined })
+  // 세션을 띄운 도구가 붙인 이름은 여러 세션에 똑같이 붙는다
+  const files = [
+    fileOf([{ type: 'custom-title', customTitle: 'Home', sessionId: 'a' }, { type: 'ai-title', aiTitle: '달력 스크롤 고치기', sessionId: 'a' }]),
+    fileOf([{ type: 'custom-title', customTitle: 'Home', sessionId: 'b' }, { type: 'custom-title', customTitle: 'Home', sessionId: 'b' }]),
+    fileOf([{ type: 'custom-title', customTitle: '배포 점검', sessionId: 'c' }, { type: 'custom-title', customTitle: '배포 점검', sessionId: 'c' }]),
+    fileOf([]),
+  ]
+  const shared = sharedTitles(files)
+  assert.deepEqual([...shared], ['Home'])
+  assert.deepEqual(files.map(f => sessionInfo(f, shared).customTitle), [undefined, undefined, '배포 점검', undefined])
+  assert.equal(sessionInfo(files[0], shared).aiTitle, '달력 스크롤 고치기')
+})
+
+test('사람이 친 글을 이름으로 — 말끝을 떼고, 짧거나 뜻 없는 글은 건너뛴다', () => {
+  assert.equal(promptName('로그인 버그 수정해줘'), '로그인 버그 수정')
+  assert.equal(promptName('토큰 태그 고쳐줘.'), '토큰 태그 고쳐')
+  assert.equal(promptName('README 좀 정리해 주세요!!'), 'README 좀 정리')
+  assert.equal(promptName('배포 스크립트 확인 부탁드립니다'), '배포 스크립트 확인')
+  assert.equal(promptName('[Image #1] 이 화면처럼 바꿔줘'), '이 화면처럼 바꿔')
+  assert.equal(promptName('Please fix the login bug. Then run the tests.'), 'fix the login bug')
+  assert.equal(promptName('Can you add dark mode, please?'), 'add dark mode')
+  for (const t of ['ㅇㅇ', '응', '네', 'ok', 'OK!', '계속', '계속해줘', 'go on', 'yes', '?', '', '해줘', 'ㄱㄱ', '좋아 좋아']) {
+    assert.equal(promptName(t), null, t)
+  }
+  const long = promptName('가'.repeat(100))
+  assert.equal(long.length, 40)
+  assert.ok(long.endsWith('…'))
+  assert.equal(cleanName('  두  줄\n이름 '), '두 줄 이름')
+})
+
+const part = (extra) => ({ label: 'mars', prompts: [], startMs: 1, endMs: 2, ...extra })
+
+test('세션 하나의 이름 고르는 순서 — /rename 제목 → 자동 제목 → 커밋 제목 → 처음 친 글 → 프로젝트 이름', () => {
+  const all = { customTitle: '직접 붙인 이름', aiTitle: '자동 제목', prompts: ['ㅇㅇ', '달력 버그 고쳐줘', '테스트도 돌려줘'] }
+  assert.equal(partName(part(all), '커밋 제목'), '직접 붙인 이름')
+  assert.equal(partName(part({ ...all, customTitle: undefined }), '커밋 제목'), '자동 제목')
+  assert.equal(partName(part({ prompts: all.prompts }), '커밋 제목'), '커밋 제목')
+  assert.equal(partName(part({ prompts: all.prompts }), null), '달력 버그 고쳐')
+  assert.equal(partName(part({ prompts: all.prompts })), '달력 버그 고쳐')
+  assert.equal(partName(part({ prompts: ['ㅇㅇ', '계속'] }), '  '), 'mars')
+  assert.equal(partName(part({})), 'mars')
+  // 긴 제목은 40자 안으로
+  assert.equal(partName(part({ aiTitle: 'x'.repeat(60) })).length, 40)
+})
+
+test('한 구간에 세션이 여럿이면 세션마다 이름을 낸다 — 글을 먼저 보낸 세션부터', () => {
+  const p = {
+    folder: 'C--code-mars', label: 'mars',
+    prompts: [
+      { key: 'a', t: at(10, 0), text: '시작', session: 's1' },
+      { key: 'b', t: at(10, 10), text: '플래너 옮기기 계획 세워줘', session: 's2' },
+      { key: 'c', t: at(10, 15), text: '이어서', session: 's1' },
+      { key: 'd', t: at(15, 0), text: '오후 작업 정리해줘', session: 's3' },
+    ],
+    replies: [at(10, 20), at(15, 30)],
+    sessions: {
+      s1: { aiTitle: '첫 세션 제목', cwd: '/code/mars' },
+      s2: { cwd: '/code/mars-wt' },
+      s3: { cwd: '/code/mars' },
+      s4: { customTitle: '이 구간에 글이 없는 세션' },
+    },
+  }
+  const [morning, afternoon] = buildSegments(p, LATER)
+  assert.deepEqual(morning.parts.map(x => [x.aiTitle, x.cwd, x.prompts, x.startMs, x.endMs]), [
+    ['첫 세션 제목', '/code/mars', ['시작', '이어서'], at(10, 0), at(10, 20)],
+    [undefined, '/code/mars-wt', ['플래너 옮기기 계획 세워줘'], at(10, 0), at(10, 20)],
+  ])
+  assert.deepEqual(segmentNames(morning), [{ name: '첫 세션 제목', project: 'mars' }, { name: '플래너 옮기기 계획 세워', project: 'mars' }])
+  // 커밋 제목은 제목이 없는 세션에만 쓰인다
+  assert.deepEqual(segmentNames(morning, () => '커밋 제목').map(n => n.name), ['첫 세션 제목', '커밋 제목'])
+  assert.deepEqual(segmentNames(afternoon), [{ name: '오후 작업 정리', project: 'mars' }])
+  // 세션 정보가 없는 예전 모양도 그대로 돈다
+  const plain = buildSegments(proj([[at(10, 0), '달력 고쳐줘']], [at(10, 30)]), LATER)[0]
+  assert.deepEqual(segmentNames(plain), [{ name: '달력 고쳐', project: 'mars' }])
+})
+
+test('여러 프로젝트를 합친 제안은 모든 세션의 이름을 보여 준다 — 같은 이름은 한 번만', () => {
+  const one = (folder, label, from, to, session, info, text = 'ㅇㅇ') => buildSegments({
+    folder, label,
+    prompts: [{ key: folder, t: at(...from), text, session }],
+    replies: [at(...to)],
+    sessions: { [session]: info },
+  }, LATER)[0]
+  const merged = mergeSegments([
+    one('B', 'bot-20', [12, 30], [13, 10], 'b', { customTitle: '배포 점검' }),
+    one('A', 'mars', [12, 0], [12, 40], 'a', { aiTitle: 'planner-to-calendar-migration' }),
+    one('C', 'bot-22', [13, 0], [13, 40], 'c', {}, 'PR 81 merge 했어'),
+    one('D', 'ddingTown', [13, 30], [14, 10], 'd', {}),                                        // 제목도 쓸 만한 글도 없다
+    one('E', 'bot-23', [14, 0], [14, 40], 'e', { aiTitle: 'planner-to-calendar-migration' }),  // 이어 한 세션 — 같은 제목
+  ])
+  assert.equal(merged.length, 1)
+  assert.deepEqual([merged[0].start, merged[0].end], ['12:00', '14:40'])
+  const names = segmentNames(merged[0])
+  assert.deepEqual(names, [
+    { name: 'planner-to-calendar-migration', project: 'mars' },
+    { name: '배포 점검', project: 'bot-20' },
+    { name: 'PR 81 merge 했어', project: 'bot-22' },
+    { name: 'ddingTown', project: 'ddingTown' },
+  ])
+  assert.equal(joinNames(names), 'planner-to-calendar-migration · 배포 점검 · PR 81 merge 했어 · ddingTown')
+  assert.equal(merged[0].label, 'mars, bot-20, bot-22, ddingTown, bot-23')
 })

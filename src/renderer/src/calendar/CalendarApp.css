@@ -1295,7 +1295,7 @@ body {
   scroll-margin: 12px 0;
 }
 
-/* ── Claude Code로 한 일 제안 (확정 전 블록) ── */
+/* ── 코딩 작업 제안 (확정 전 블록) ── */
 .cal-event.proposal {
   background: color-mix(in srgb, var(--c-active) 55%, transparent);
   border: 1px dashed var(--c-faint);
@@ -1332,6 +1332,45 @@ body {
 .cal-proposal-value {
   font-size: 12px;
   color: var(--cal-text);
+}
+
+.cal-proposal-title {
+  field-sizing: content;
+  resize: none;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cal-proposal-parts-row {
+  align-items: flex-start;
+}
+
+.cal-proposal-parts-row .cal-panel-label {
+  line-height: 30px;
+}
+
+.cal-proposal-parts {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cal-proposal-parts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.cal-proposal-project {
+  font-size: 11px;
+  color: var(--cal-muted);
 }
 
 .cal-proposal-actions {

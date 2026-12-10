@@ -3,8 +3,8 @@ import { storage, getSettings, setViewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { buildSegments, liveActivity, LiveActivity, localDay, mergeSegments } from './claudeActivity'
-import { summarizeSegments } from './claudeSummary'
+import { buildSegments, joinNames, liveActivity, LiveActivity, localDay, mergeSegments, NamedPart, Segment, segmentNames, SegmentPart } from './claudeActivity'
+import { commitSubject } from './gitSubject'
 import { setTrayTooltip } from './tray'
 
 // 기록·상태가 바뀌면 열려 있는 화면에 알린다
@@ -52,6 +52,7 @@ export function registerDataIpc(): void {
       detail: L.clearDetail,
     })
     if (response !== 1) return false
+    usageCleared++
     storage.clearAllRecords()
     return true
   })
@@ -77,11 +78,12 @@ export function registerViewIpc(): void {
   watchViewFolder(() => broadcast('data:changed', 'records'))
 }
 
-// 이름·확정/무시 기록을 얼마나 두나 — 제안 기간(설정의 activityDays)은 이보다 길 수 없다 (무시한 것이 다시 뜨므로)
+// 확정/무시 기록을 얼마나 두나 — 제안 기간(설정의 activityDays)은 이보다 길 수 없다 (무시한 것이 다시 뜨므로)
 const ACTIVITY_KEEP_DAYS = MAX_ACTIVITY_DAYS
 const LIVE_POLL_MS = 60_000     // 지금 작업 중인지 다시 보는 간격
 
 const activityOn = (): boolean => getSettings().activityEnabled
+const usageOn = (): boolean => getSettings().usageEnabled
 const activityDays = (): number => getSettings().activityDays  // 오늘 포함 며칠 전까지의 구간을 제안하나
 
 function daysAgoStart(n: number): number {
@@ -91,30 +93,54 @@ function daysAgoStart(n: number): number {
   return d.getTime()
 }
 
-// 대화 기록 읽기 — 토큰 사용량을 쌓아 둔 기록에 합치고, 제안 기능을 켰으면 같은 읽기에서 활동도 모은다.
+// 대화 기록 읽기 — 토큰 사용량 표시를 켰으면 쌓아 둔 기록에 합치고, 제안 기능을 켰으면 같은 읽기에서 활동도 모은다.
+// 둘 다 껐으면 아무 파일도 읽지 않는다.
 // 읽는 중에 또 부르면 같은 결과를 기다린다. 필요한 활동 구간이 지금 읽기에 없으면 끝난 뒤 한 번 더 읽는다.
-let scanning: { since: number | undefined; p: Promise<ScanResult> } | null = null
+let scanning: { since: number | undefined; usage: boolean; p: Promise<ScanResult> } | null = null
+let usageCleared = 0  // '모든 기록 지우기'를 한 횟수 — 읽는 사이 지웠으면 지우기 전 값을 다시 쌓지 않는다
 function scanTranscripts(): Promise<ScanResult> {
   const since = activityOn() ? daysAgoStart(activityDays()) : undefined
-  if (scanning && (since === undefined || (scanning.since !== undefined && scanning.since <= since))) return scanning.p
+  const withUsage = usageOn()
+  if (scanning && scanning.usage === withUsage
+    && (since === undefined || (scanning.since !== undefined && scanning.since <= since))) return scanning.p
   const p: Promise<ScanResult> = (scanning?.p.catch(() => null) ?? Promise.resolve())
     .then(() => {
-      const stored = storage.loadClaudeUsage()
+      const stored = withUsage ? storage.loadClaudeUsage() : null
+      const cleared = usageCleared
       return scanClaudeUsage(stored, since)
         .then(fresh => {
+          // 읽는 사이 표시를 껐거나 기록을 지웠으면 다시 쌓지 않는다
+          if (!stored || !usageOn() || cleared !== usageCleared) return { ...fresh, usage: {} }
           const usage = mergeUsage(stored, fresh.usage)
           storage.saveClaudeUsage(usage)
           return { ...fresh, usage }
         })
     })
     .finally(() => { if (scanning?.p === p) scanning = null })
-  scanning = { since, p }
+  scanning = { since, usage: withUsage, p }
   return p
 }
 
-export type ActivityProposal = { id: string; date: string; start: string; end: string; name: string; project: string }
+// name: 이름들을 이어 붙인 제목, parts: 세션마다 하나씩의 이름과 그 프로젝트
+export type ActivityProposal = { id: string; date: string; start: string; end: string; name: string; project: string; parts: NamedPart[] }
 
-// 확정·무시하지 않은 최근 구간 — 이름이 없는 구간은 claude 로 요약해 저장해 둔다
+// 제목이 없는 세션은 그 시간에 작업 폴더에서 만든 커밋 제목을 찾아 본다 — 한 번 찾은 것은 앱이 켜져 있는 동안 기억한다
+const commitCache = new Map<string, string | null>()
+async function proposalNames(s: Segment): Promise<NamedPart[]> {
+  const commits = new Map<SegmentPart, string | null>()
+  for (const p of s.parts) {
+    if (p.customTitle || p.aiTitle || !p.cwd) continue
+    const key = `${p.cwd}@${p.startMs}-${p.endMs}`
+    if (!commitCache.has(key)) {
+      if (commitCache.size > 1000) commitCache.clear()
+      commitCache.set(key, await commitSubject(p.cwd, p.startMs, p.endMs))
+    }
+    commits.set(p, commitCache.get(key) ?? null)
+  }
+  return segmentNames(s, p => commits.get(p))
+}
+
+// 확정·무시하지 않은 최근 구간. 이름은 이 컴퓨터에서 정한다 (segmentName) — 밖으로 보내는 것이 없다
 async function loadProposals(): Promise<ActivityProposal[]> {
   if (!activityOn()) return []
   const { activity } = await scanTranscripts()
@@ -125,17 +151,16 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   // 프로젝트를 오가며 같은 시간에 한 일은 한 제안으로 합친다
   const segments = mergeSegments(activity.flatMap(p => buildSegments(p, now)))
     .filter(s => s.date >= fromDay && !isHandled(state.handled, s.id))
-  const unnamed = segments.filter(s => !state.names[s.id])
-  if (unnamed.length) {
-    const got = await summarizeSegments(unnamed)
-    const cur = storage.loadClaudeActivity()
-    if (got.size) storage.saveClaudeActivity({ ...cur, names: pruneActivity({ ...cur.names, ...Object.fromEntries(got) }) })
-  }
-  const latest = storage.loadClaudeActivity()  // 요약하는 사이 설정을 끄거나 확정했을 수 있다
+  const names = new Map<string, NamedPart[]>()
+  for (const s of segments) names.set(s.id, await proposalNames(s))
+  const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
   return segments
     .filter(s => !isHandled(latest.handled, s.id))
-    .map(s => ({ id: s.id, date: s.date, start: s.start, end: s.end, name: latest.names[s.id] ?? s.label, project: s.label }))
+    .map(s => {
+      const parts = names.get(s.id)!
+      return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(parts), project: s.label, parts }
+    })
 }
 
 // 지금 Claude Code 로 작업 중인 구간 — 제안 기능을 켰을 때만 본다 (같은 대화 기록 읽기를 쓴다)
@@ -157,7 +182,8 @@ function pruneActivity<T>(rec: Record<string, T>): Record<string, T> {
 }
 
 export function registerClaudeUsageIpc(): void {
-  ipcMain.handle('claudeUsage:load', async () => (await scanTranscripts()).usage)
+  storage.loadClaudeActivity()  // 예전 버전이 남긴 요약 이름을 지운다
+  ipcMain.handle('claudeUsage:load', async () => (usageOn() ? (await scanTranscripts()).usage : {}))
 
   let proposing: Promise<ActivityProposal[]> | null = null
   ipcMain.handle('activity:load', () => {
@@ -181,8 +207,8 @@ export function registerClaudeUsageIpc(): void {
   onSettingsChange((next, prev) => {
     const toggled = next.activityEnabled !== prev.activityEnabled
     if (!toggled && next.activityDays === prev.activityDays) return
-    // 끄면 요약해 둔 이름도 지운다 (사용자가 보낸 글에서 나온 것이므로). 확정·무시한 기록은 남긴다
-    if (toggled && !next.activityEnabled) storage.saveClaudeActivity({ ...storage.loadClaudeActivity(), names: {} })
+    // 끄면 찾아 둔 커밋 제목도 버린다. 확정·무시한 기록은 남긴다 (다시 켰을 때 같은 제안이 또 뜨지 않게)
+    if (toggled && !next.activityEnabled) commitCache.clear()
     broadcast('data:changed', 'activity')
     if (toggled) refreshLive()
   })
@@ -191,8 +217,6 @@ export function registerClaudeUsageIpc(): void {
     if (typeof id !== 'string' || (action !== 'accepted' && action !== 'dismissed')) return
     const st = storage.loadClaudeActivity()
     storage.saveClaudeActivity({
-      ...st,
-      names: pruneActivity(st.names),
       handled: pruneActivity({ ...st.handled, ...Object.fromEntries(memberIds(id).map(m => [m, action])) }),
     })
   })

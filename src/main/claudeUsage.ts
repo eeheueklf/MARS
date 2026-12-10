@@ -2,10 +2,11 @@ import fs from 'fs'
 import { homedir } from 'os'
 import { join, relative, sep } from 'path'
 import readline from 'readline'
-import { collectActivity, FileActivity, projectLabel, ProjectActivity } from './claudeActivity'
+import { collectActivity, FileActivity, projectLabel, ProjectActivity, sessionInfo, sharedTitles } from './claudeActivity'
 
 // Claude Code 가 남기는 대화 기록(~/.claude/projects/**/*.jsonl)에서 날짜별 토큰 사용량을 모은다.
 // 대화 기록은 Claude Code 가 오래된 것부터 지우므로, 모은 결과는 MARS 쪽에 따로 쌓아 둔다 (mergeUsage).
+// 읽기만 한다 — 여기서 읽은 것은 어디로도 보내지 않는다.
 
 export type DayUsage = {
   input: number
@@ -21,7 +22,7 @@ type Entry = { day: string; model: string; input: number; output: number; cacheW
 type FileInfo = { path: string; size: number; mtimeMs: number }
 
 // 파일별 읽은 결과 — 크기·수정 시각이 그대로면 다시 읽지 않는다 (앱이 켜져 있는 동안만).
-// activity 는 'Claude Code로 한 일 제안'을 켰을 때만 같이 모은다 (사용자가 보낸 글이 들어 있다)
+// activity 는 '코딩 작업 제안'을 켰을 때만 같이 모은다 (사용자가 보낸 글과 세션 제목이 들어 있다)
 type Parsed = FileInfo & { entries: Map<string, Entry>; activity?: FileActivity & { since: number } }
 const fileCache = new Map<string, Parsed>()
 
@@ -36,8 +37,12 @@ function localDay(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
+// 기록은 projects/<프로젝트>/<세션>.jsonl 과 그 아래 몇 단계(서브에이전트)에만 있다.
+// 심볼릭 링크를 따라가므로, 링크가 돌고 돌아도 끝나도록 깊이를 막아 둔다
+const MAX_DEPTH = 6
+
 // since(ms) 뒤로 수정된 기록만 고른다
-async function listTranscripts(dir: string, since: number, out: FileInfo[] = []): Promise<FileInfo[]> {
+async function listTranscripts(dir: string, since: number, out: FileInfo[] = [], depth = 0): Promise<FileInfo[]> {
   let names: string[]
   try {
     names = await fs.promises.readdir(dir)
@@ -48,26 +53,29 @@ async function listTranscripts(dir: string, since: number, out: FileInfo[] = [])
     const path = join(dir, name)
     try {
       const st = await fs.promises.stat(path)  // 심볼릭 링크도 따라간다
-      if (st.isDirectory()) await listTranscripts(path, since, out)
+      if (st.isDirectory()) { if (depth < MAX_DEPTH) await listTranscripts(path, since, out, depth + 1) }
       else if (name.endsWith('.jsonl') && st.mtimeMs >= since) out.push({ path, size: st.size, mtimeMs: st.mtimeMs })
     } catch { /* 읽는 사이 지워진 파일 */ }
   }
   return out
 }
 
-// activitySince 를 주면 그 뒤의 사람이 보낸 글·응답 시각도 같이 모은다 (한 번 읽을 때 같이)
+// 세션 제목 줄 (/rename 제목, 자동 제목) — 줄 맨 앞이 이 모양이다
+const TITLE_LINE = /^\{"type":"(custom-title|ai-title)"/
+
+// activitySince 를 주면 그 뒤의 사람이 보낸 글·응답 시각과 세션 제목도 같이 모은다 (한 번 읽을 때 같이)
 async function parseTranscript(path: string, activitySince?: number): Promise<Pick<Parsed, 'entries' | 'activity'>> {
   const entries = new Map<string, Entry>()
   const activity = activitySince != null ? { prompts: [], replies: [], since: activitySince } as Parsed['activity'] : undefined
   const lines = readline.createInterface({ input: fs.createReadStream(path, 'utf-8'), crlfDelay: Infinity })
   for await (const line of lines) {
     const hasUsage = line.includes('"usage"')
-    if (!hasUsage && !(activity && line.includes('"type":"user"'))) continue
+    if (!hasUsage && !(activity && (line.includes('"type":"user"') || TITLE_LINE.test(line)))) continue
     let o: any
     try { o = JSON.parse(line) } catch { continue }
     if (activity) collectActivity(o, activity, activitySince!)
     const usage = hasUsage && o?.message?.usage
-    if (o.type !== 'assistant' || !usage || !o.timestamp) continue
+    if (o?.type !== 'assistant' || !usage || !o.timestamp) continue
     const time = new Date(o.timestamp)
     if (isNaN(time.getTime())) continue
     // 한 응답이 여러 줄로 나뉘어 기록된다 — 같은 키는 마지막 줄(최종 사용량)이 남는다
@@ -99,11 +107,16 @@ export type ScanResult = {
   activity: ProjectActivity[] | null  // activitySince 를 줬을 때만 — 프로젝트(기록 폴더)별 사람이 보낸 글과 응답 시각
 }
 
+// stored: 쌓아 둔 토큰 사용량 — null 이면 사용량은 세지 않는다 (토큰 사용량 표시를 껐을 때).
 // activitySince(ms) 를 주면 그 뒤에 수정된 파일까지 읽고, 그 뒤의 활동도 같이 모은다.
-// 안 주면 사용자가 보낸 글은 읽지 않고, 전에 모아 둔 것도 버린다.
-export async function scanClaudeUsage(stored: UsageByDay, activitySince?: number): Promise<ScanResult> {
+// 안 주면 사용자가 보낸 글은 읽지 않고, 전에 모아 둔 것도 버린다. 둘 다 없으면 아무 파일도 읽지 않는다.
+export async function scanClaudeUsage(stored: UsageByDay | null, activitySince?: number): Promise<ScanResult> {
   const root = projectsDir()
-  const since = activitySince != null ? Math.min(scanSince(stored), activitySince) : scanSince(stored)
+  const since = Math.min(stored ? scanSince(stored) : Infinity, activitySince ?? Infinity)
+  if (since === Infinity) {
+    fileCache.clear()
+    return { usage: {}, activity: null }
+  }
   const files = (await listTranscripts(root, since)).sort((a, b) => a.path.localeCompare(b.path))
   const live = new Set(files.map(f => f.path))
   for (const path of fileCache.keys()) if (!live.has(path)) fileCache.delete(path)
@@ -124,7 +137,7 @@ export async function scanClaudeUsage(stored: UsageByDay, activitySince?: number
 
   const days: UsageByDay = {}
   const seen = new Set<string>()  // 이어 하기·분기한 세션은 앞 대화를 복사해 두므로 파일끼리도 겹친다
-  for (const { entries } of fileCache.values()) {
+  for (const { entries } of stored ? fileCache.values() : []) {
     for (const [key, e] of entries) {
       if (seen.has(key)) continue
       seen.add(key)
@@ -145,12 +158,14 @@ export async function scanClaudeUsage(stored: UsageByDay, activitySince?: number
 // 파일별로 모은 활동을 프로젝트(projects 바로 아래 폴더)별로 합친다
 function groupActivity(root: string, since: number): ProjectActivity[] {
   const byFolder = new Map<string, ProjectActivity & { cwd?: string }>()
+  const shared = sharedTitles([...fileCache.values()].flatMap(f => f.activity ?? []))
   for (const [path, { activity }] of fileCache) {
     if (!activity) continue
     const folder = relative(root, path).split(sep)[0]
-    const p = byFolder.get(folder) ?? { folder, label: '', prompts: [], replies: [] }
+    const p = byFolder.get(folder) ?? { folder, label: '', prompts: [], replies: [], sessions: {} }
     p.cwd ??= activity.cwd
-    p.prompts.push(...activity.prompts.filter(x => x.t >= since))
+    p.sessions![path] = sessionInfo(activity, shared)
+    p.prompts.push(...activity.prompts.filter(x => x.t >= since).map(x => ({ ...x, session: path })))
     p.replies.push(...activity.replies.filter(t => t >= since))
     byFolder.set(folder, p)
   }
