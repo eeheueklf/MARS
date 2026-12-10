@@ -1,15 +1,18 @@
 import { app } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
+import { flushPendingWritesSync, pendingData, readJsonFile, scheduleWrite, setAsideCorrupt, writeJsonSync } from './jsonFile'
 import type { UsageByDay } from './claudeUsage'
 import { Settings, sanitizeSettings, settingsFromLegacy } from '../shared/settings'
 
 // 앱 이름이 바뀌어도 데이터 경로는 고정
 const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
 
+// 설정·예전 파일 읽기 — 없거나 못 읽으면 undefined (기본값으로 시작한다)
 function readFile(path: string): unknown {
   try {
-    return JSON.parse(fs.readFileSync(path, 'utf-8'))
+    const r = readJsonFile(path)
+    return r.state === 'ok' ? r.value : undefined
   } catch {
     return undefined
   }
@@ -29,7 +32,7 @@ function readSettings(): Settings {
     activity: readFile(join(dataDir, 'claude-activity.json')),
   })
   fs.mkdirSync(dataDir, { recursive: true })
-  syncWriteNow(settingsPath, next)
+  writeJsonSync(settingsPath, next)
   if (fs.existsSync(settingsPath)) for (const p of Object.values(legacy)) fs.rmSync(p, { force: true })
   return next
 }
@@ -69,59 +72,37 @@ export type WindowState = {
   y?: number
 }
 
-// 경로별 대기 중인 쓰기. 디스크 I/O를 디바운스하면서 메모리 캐시 역할도 겸한다.
-type Pending = { data: unknown; timer: NodeJS.Timeout }
-const pendingWrites = new Map<string, Pending>()
-const DEBOUNCE_MS = 150
+const isRecord = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v)
 
-function syncWriteNow(path: string, data: unknown): void {
-  const tmp = path + '.tmp'
-  try {
-    fs.writeFileSync(tmp, JSON.stringify(data), 'utf-8')
-    fs.renameSync(tmp, path)
-  } catch (err) {
-    console.error('[storage] sync write failed', path, err)
-    try { fs.unlinkSync(tmp) } catch { /* ignore */ }
-  }
+// 기록 파일이 깨져서 옆으로 치워 두었을 때 알린다 (ipc.ts 가 안내 창을 띄운다)
+let corruptListener: (path: string, backup: string) => void = () => {}
+export function onCorruptRecord(fn: (path: string, backup: string) => void): void {
+  corruptListener = fn
 }
 
-async function asyncWriteNow(path: string, data: unknown): Promise<void> {
-  const tmp = path + '.tmp'
-  try {
-    await fs.promises.writeFile(tmp, JSON.stringify(data), 'utf-8')
-    await fs.promises.rename(tmp, path)
-  } catch (err) {
-    console.error('[storage] async write failed', path, err)
-    try { await fs.promises.unlink(tmp) } catch { /* ignore */ }
-  }
+type StoreOptions = {
+  record?: boolean    // 사용자의 기록 — 깨졌으면 알린다
+  readOnly?: boolean  // 보기 전용 폴더의 파일 — 치우지도 쓰지도 않는다
 }
 
-function scheduleWrite(path: string, data: unknown): void {
-  const existing = pendingWrites.get(path)
-  if (existing) clearTimeout(existing.timer)
-  const timer = setTimeout(() => {
-    pendingWrites.delete(path)
-    asyncWriteNow(path, data)
-  }, DEBOUNCE_MS)
-  pendingWrites.set(path, { data, timer })
-}
-
-function readJson<T>(path: string, fallback: T): T {
-  // 대기 중인 쓰기가 있으면 그 쪽이 최신. 디스크엔 아직 반영 안 됐을 수 있음.
-  const pending = pendingWrites.get(path)
+// 파일을 읽는다. 없으면 fallback. 깨졌거나 모양이 다르면(valid) 옆으로 치워 두고 fallback 으로 새로 시작한다.
+// 잠깐 못 읽은 것(잠김 등)은 던진다 — 빈 값으로 돌려주면 그 위에 저장해 기록을 덮어쓰게 된다.
+function readJson<T>(path: string, fallback: T, valid: (v: unknown) => boolean, opts: StoreOptions): T {
+  // 대기 중이거나 쓰는 중인 값이 있으면 그 쪽이 최신. 디스크엔 아직 반영 안 됐을 수 있음.
+  const pending = pendingData(path)
   if (pending) return pending.data as T
-  return (readFile(path) as T | undefined) ?? fallback
+  const r = readJsonFile(path)
+  if (r.state === 'missing') return fallback
+  if (r.state === 'ok' && valid(r.value)) return r.value as T
+  // 동기화 도구가 받는 중인 파일일 수 있다 — 화면은 앞서 읽은 것을 그대로 둔다
+  if (opts.readOnly) throw new Error(`[storage] unreadable ${path}`)
+  const backup = setAsideCorrupt(path)
+  console.error('[storage] corrupt file set aside', path, '→', backup)
+  if (opts.record) corruptListener(path, backup)
+  return fallback
 }
 
-// 앱 종료 전 대기 중인 쓰기를 모두 flush. 종료 시엔 sync로 끝내서 보장.
-export function flushPendingWritesSync(): void {
-  if (pendingWrites.size === 0) return
-  for (const [path, { data, timer }] of pendingWrites) {
-    clearTimeout(timer)
-    syncWriteNow(path, data)
-  }
-  pendingWrites.clear()
-}
+export { flushPendingWritesSync }
 
 let initialized = false
 export function initStorage(): void {
@@ -130,27 +111,32 @@ export function initStorage(): void {
   initialized = true
 }
 
-function defineJsonStore<T>(path: string, fallback: T) {
+function defineJsonStore<T>(path: string, fallback: T, valid: (v: unknown) => boolean, opts: StoreOptions = {}) {
   return {
-    load: (): T => { initStorage(); return readJson<T>(path, fallback) },
-    save: (data: T): void => { initStorage(); scheduleWrite(path, data) },
+    load: (): T => { initStorage(); return readJson<T>(path, fallback, valid, opts) },
+    save: (data: T): void => {
+      if (!valid(data)) throw new TypeError(`[storage] refusing to save malformed data to ${path}`)
+      initStorage()
+      scheduleWrite(path, data)
+    },
   }
 }
 
 // 기록(할 일·메모·일기·플래너·노트) — 보기 전용이면 읽기만 하고 쓰지 않는다
-function defineRecordStore<T = unknown[]>(path: string, fallback = [] as T) {
-  const store = defineJsonStore<T>(path, fallback)
+function defineRecordStore<T>(path: string, fallback: T, valid: (v: unknown) => boolean) {
+  const store = defineJsonStore<T>(path, fallback, valid, { record: true, readOnly: !!viewFolder })
   return viewFolder ? { ...store, save: () => {} } : store
 }
+const defineListStore = (path: string) => defineRecordStore<unknown[]>(path, [], Array.isArray)
 
-const todosStore    = defineRecordStore(paths.todos)
-const notesStore    = defineRecordStore(paths.notes)
-const journalsStore = defineRecordStore(paths.journals)
-const plannerStore  = defineRecordStore<unknown>(paths.planner, {})  // 날짜 → 그날 칠한 칸·메모
-const wikiStore     = defineRecordStore(paths.wiki)
-const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
-const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {})
-const claudeActivityStore = defineJsonStore<Partial<ClaudeActivityState>>(paths.claudeActivity, {})
+const todosStore    = defineListStore(paths.todos)
+const notesStore    = defineListStore(paths.notes)
+const journalsStore = defineListStore(paths.journals)
+const plannerStore  = defineRecordStore<unknown>(paths.planner, {}, isRecord)  // 날짜 → 그날 칠한 칸·메모
+const wikiStore     = defineListStore(paths.wiki)
+const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null, v => v === null || isRecord(v))
+const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {}, isRecord)
+const claudeActivityStore = defineJsonStore<Partial<ClaudeActivityState>>(paths.claudeActivity, {}, isRecord)
 
 // 보기 전용 폴더를 정한다 (null 이면 끈다). 바로 써 두고, 부른 쪽이 앱을 다시 켠다.
 export function setViewFolder(folder: string | null): void {
@@ -183,7 +169,8 @@ export const storage = {
   savePlanner:  (data: unknown) => plannerStore.save(data),
   loadWiki:     () => wikiStore.load(),
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
-  loadWindowState: () => windowStore.load(),
+  // 창 위치는 못 읽어도 켜져야 한다 — 기본 위치로
+  loadWindowState: (): WindowState | null => { try { return windowStore.load() } catch { return null } },
   saveWindowState: (data: WindowState) => windowStore.save(data),
   loadClaudeUsage: () => claudeUsageStore.load(),
   saveClaudeUsage: (data: UsageByDay) => claudeUsageStore.save(data),
