@@ -4,6 +4,7 @@ import { homedir, tmpdir } from 'os'
 import { join } from 'path'
 import type { Segment } from './claudeActivity'
 import { strings } from './settings'
+import { findClaude } from './claudeCommand'
 
 // 구간마다 사용자가 보낸 글 몇 줄을 로컬 `claude -p` 에 넘겨 한 줄 이름을 받는다.
 // 사용자의 Claude Code 로그인을 그대로 쓰고 API 키는 받지 않는다. 실패하면 null — 부르는 쪽이 프로젝트 이름을 쓴다.
@@ -23,11 +24,8 @@ function describe(s: Segment, i: number): string {
   return `${i + 1}) [${s.label}] ${body}`
 }
 
-// PATH 에 없을 때(바로가기로 켠 앱은 PATH 가 짧을 수 있다) 기본 설치 위치도 본다
-function claudeCommand(): string {
-  const local = join(homedir(), '.local', 'bin', process.platform === 'win32' ? 'claude.exe' : 'claude')
-  return fs.existsSync(local) ? local : 'claude'
-}
+const claudeCommand = (): string =>
+  findClaude({ platform: process.platform, home: homedir(), env: process.env, exists: fs.existsSync })
 
 // 요약 호출은 빈 임시 폴더에서 돌린다 — 프로젝트의 CLAUDE.md·설정을 읽지 않게
 function workDir(): string {

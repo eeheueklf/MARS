@@ -86,7 +86,9 @@ export function registerViewIpc(): void {
 
 // 이름·확정/무시 기록을 얼마나 두나 — 제안 기간(설정의 activityDays)은 이보다 길 수 없다 (무시한 것이 다시 뜨므로)
 const ACTIVITY_KEEP_DAYS = MAX_ACTIVITY_DAYS
-const LIVE_POLL_MS = 60_000     // 지금 작업 중인지 다시 보는 간격
+// 지금 작업 중인지 저절로 다시 보는 간격 — 볼 때마다 대화 기록 폴더 전체를 훑으므로 드물게 본다.
+// 그 사이에는 제안을 새로 받을 때(↻ 버튼, 화면을 켤 때) 같이 본다
+const LIVE_POLL_MS = 60 * 60_000
 
 const activityOn = (): boolean => getSettings().activityEnabled
 const activityDays = (): number => getSettings().activityDays  // 오늘 포함 며칠 전까지의 구간을 제안하나
@@ -110,7 +112,8 @@ function scanTranscripts(): Promise<ScanResult> {
       return scanClaudeUsage(stored, since)
         .then(fresh => {
           const usage = mergeUsage(stored, fresh.usage)
-          storage.saveClaudeUsage(usage)
+          // 달라졌을 때만 쓴다 (작업 중 확인으로 자주 불린다)
+          if (JSON.stringify(usage) !== JSON.stringify(stored)) storage.saveClaudeUsage(usage)
           return { ...fresh, usage }
         })
     })
@@ -166,10 +169,13 @@ export function registerClaudeUsageIpc(): void {
 
   let proposing: Promise<ActivityProposal[]> | null = null
   ipcMain.handle('activity:load', () => {
-    proposing ??= loadProposals().finally(() => { proposing = null })
+    if (!proposing) {
+      proposing = loadProposals().finally(() => { proposing = null })
+      refreshLive()  // 같은 대화 기록 읽기를 같이 쓴다
+    }
     return proposing
   })
-  // 지금 작업 중 — 1분마다 다시 보고, 바뀌면 열린 화면과 트레이에 알린다. 보여 주기만 하고 기록으로 남기지 않는다
+  // 지금 작업 중 — 한 시간마다, 그리고 제안을 새로 받을 때 다시 보고, 바뀌면 열린 화면과 트레이에 알린다. 보여 주기만 하고 기록으로 남기지 않는다
   let live: LiveActivity | null = null
   const refreshLive = async () => {
     const next = await loadLive().catch(() => null)
