@@ -15,7 +15,7 @@ import asar from '@electron/asar'
 
 // 이미 설치된 앱들은 app-update.yml 에 적힌 이 저장소만 본다. 여기를 바꾸면
 // 기존 사용자는 새 버전을 영영 못 받으므로, 설정이 이와 다르면 실패시킨다.
-export const UPDATE_FEED = { provider: 'github', owner: 'eeheueklf', repo: 'MARS-release' }
+export const UPDATE_FEED = { provider: 'github', owner: 'eeheueklf', repo: 'MARS' }
 
 // app.asar 최상위에 들어가도 되는 것. 나머지(.env, .claude/, src/ …)는 배포 파일에 실리면 안 된다.
 const ASAR_ALLOWED_TOP = new Set(['out', 'resources', 'node_modules', 'package.json'])

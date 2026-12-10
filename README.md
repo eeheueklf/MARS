@@ -46,7 +46,7 @@ The app's interface is in Korean.
 
 ## Download
 
-Download the latest Windows installer from the [Releases page](https://github.com/eeheueklf/MARS-release/releases).
+Download the latest Windows installer from the [Releases page](https://github.com/eeheueklf/MARS/releases).
 
 The installer is not code-signed, so Windows SmartScreen may show a warning the first time you run it.
 
@@ -55,8 +55,8 @@ The installer is not code-signed, so Windows SmartScreen may show a warning the 
 Requirements: Node.js 22 or later and npm. Packaging is configured for Windows only.
 
 ```sh
-git clone https://github.com/eeheueklf/mars.git
-cd mars
+git clone https://github.com/eeheueklf/MARS.git
+cd MARS
 npm ci
 ```
 
