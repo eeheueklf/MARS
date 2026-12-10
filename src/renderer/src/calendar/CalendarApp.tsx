@@ -85,8 +85,9 @@ export function CalendarApp() {
 
   const [updateState, setUpdateState] = useState<'idle' | 'available' | 'downloaded'>('idle')
   useEffect(() => {
-    window.api.onUpdateAvailable(() => setUpdateState('available'))
-    window.api.onUpdateDownloaded(() => setUpdateState('downloaded'))
+    const offAvailable = window.api.onUpdateAvailable(() => setUpdateState('available'))
+    const offDownloaded = window.api.onUpdateDownloaded(() => setUpdateState('downloaded'))
+    return () => { offAvailable(); offDownloaded() }
   }, [])
 
   // 보이는 날짜들 — 7일이면 그 주 첫날부터, 그 외엔 기준일부터 (시작 요일은 설정에 따라)

@@ -2,6 +2,7 @@
   "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
   "include": ["src/renderer/src/**/*", "src/shared/**/*"],
   "compilerOptions": {
-    "composite": true
+    "composite": true,
+    "outDir": "./node_modules/.tmp/tsc-web"
   }
 }

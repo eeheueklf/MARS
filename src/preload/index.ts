@@ -23,8 +23,16 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('settings:changed', handler)
     return () => ipcRenderer.removeListener('settings:changed', handler)
   },
-  onUpdateAvailable: (cb: () => void) => ipcRenderer.on('update:available', cb),
-  onUpdateDownloaded: (cb: () => void) => ipcRenderer.on('update:downloaded', cb),
+  onUpdateAvailable: (cb: () => void) => {
+    const handler = () => cb()
+    ipcRenderer.on('update:available', handler)
+    return () => ipcRenderer.removeListener('update:available', handler)
+  },
+  onUpdateDownloaded: (cb: () => void) => {
+    const handler = () => cb()
+    ipcRenderer.on('update:downloaded', handler)
+    return () => ipcRenderer.removeListener('update:downloaded', handler)
+  },
   installUpdate: () => ipcRenderer.invoke('update:install'),
   clearAllData: () => ipcRenderer.invoke('data:clear-all'),
   loadClaudeUsage: () => ipcRenderer.invoke('claudeUsage:load'),
