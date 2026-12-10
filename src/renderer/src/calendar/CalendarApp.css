@@ -12,7 +12,7 @@
   --cal-line-strong: var(--c-line-strong);
   --cal-text: var(--c-text);
   --cal-muted: var(--c-muted);
-  --cal-today: var(--c-red);
+  --cal-today: var(--c-today);
   --cal-hover: var(--c-hover);
 }
 
@@ -160,7 +160,7 @@ body {
 }
 
 .cal-dayhead.sun .cal-dayhead-num {
-  color: var(--cal-today);
+  color: var(--c-red);
 }
 
 .cal-dayhead.today .cal-dayhead-dow {
@@ -952,7 +952,7 @@ body {
 }
 
 .cal-month-dow.sun {
-  color: var(--cal-today);
+  color: var(--c-red);
 }
 
 .cal-month-body {
@@ -1002,7 +1002,7 @@ body {
 }
 
 .cal-month-cell.sun .cal-month-num {
-  color: var(--cal-today);
+  color: var(--c-red);
 }
 
 .cal-month-cell.other .cal-month-num {
