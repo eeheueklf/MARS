@@ -56,9 +56,8 @@ const paths = {
   claudeActivity: join(dataDir, 'claude-activity.json'),
 }
 
-// 'Claude Code로 한 일 제안'의 기록 — 이 기기에만 둔다 (켜고 끄기·기간은 설정에 있다)
+// '코딩 작업 제안'의 기록 — 이 기기에만 둔다 (켜고 끄기·기간은 설정에 있다)
 export type ClaudeActivityState = {
-  names: Record<string, string>                     // 구간 id → 요약한 이름 (다시 요약하지 않게)
   handled: Record<string, 'accepted' | 'dismissed'> // 확정하거나 무시한 구간 — 다시 띄우지 않는다
 }
 
@@ -187,10 +186,13 @@ export const storage = {
   saveWindowState: (data: WindowState) => windowStore.save(data),
   loadClaudeUsage: () => claudeUsageStore.load(),
   saveClaudeUsage: (data: UsageByDay) => claudeUsageStore.save(data),
-  // 예전 파일에 남은 enabled·days 는 버린다 (설정으로 옮겼다)
+  // 예전 파일에 남은 enabled·days(설정으로 옮겼다)는 버린다.
+  // names(예전에 요약해 둔 이름 — 사용자가 보낸 글에서 나온 것)는 이제 두지 않으므로, 남아 있으면 파일에서도 바로 지운다
   loadClaudeActivity: (): ClaudeActivityState => {
-    const { names = {}, handled = {} } = claudeActivityStore.load()
-    return { names, handled }
+    const raw = claudeActivityStore.load()
+    const state = { handled: raw.handled ?? {} }
+    if ('names' in raw) claudeActivityStore.save(state)
+    return state
   },
   saveClaudeActivity: (data: ClaudeActivityState) => claudeActivityStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
@@ -203,7 +205,8 @@ export const storage = {
     for (const name of ['next-todos.json', 'inbox.json', 'period-notes.json']) {
       fs.rmSync(join(dataDir, name), { force: true })
     }
-    // Claude Code 제안의 이름·확정/무시 기록도 지운다
-    scheduleWrite(paths.claudeActivity, { names: {}, handled: {} })
+    // 코딩 작업 제안의 확정/무시 기록, 쌓아 둔 날짜별 토큰 사용량도 지운다
+    scheduleWrite(paths.claudeActivity, { handled: {} })
+    scheduleWrite(paths.claudeUsage, {})
   },
 }

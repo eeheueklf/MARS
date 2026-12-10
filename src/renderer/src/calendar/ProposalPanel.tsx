@@ -13,7 +13,7 @@ interface Props {
   onClose: () => void
 }
 
-// Claude Code로 한 일 제안의 상세 — 이름을 고쳐 확정하면 완료된 시간 블록이 되고, 무시하면 다시 뜨지 않는다.
+// 코딩 작업 제안의 상세 — 이름을 고쳐 확정하면 완료된 시간 블록이 되고, 무시하면 다시 뜨지 않는다.
 // 같은 일로 보이는 할 일이 있으면 확정이 그 할 일을 완료로 바꾸고, 새 블록으로 남기는 건 따로 고른다
 export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose }: Props) {
   const [name, setName] = useState(p.name)

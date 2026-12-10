@@ -1295,7 +1295,7 @@ body {
   scroll-margin: 12px 0;
 }
 
-/* ── Claude Code로 한 일 제안 (확정 전 블록) ── */
+/* ── 코딩 작업 제안 (확정 전 블록) ── */
 .cal-event.proposal {
   background: color-mix(in srgb, var(--c-active) 55%, transparent);
   border: 1px dashed var(--c-faint);
