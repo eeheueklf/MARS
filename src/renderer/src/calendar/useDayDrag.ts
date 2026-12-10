@@ -1,6 +1,7 @@
 import { PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react'
 import { Todo } from '../types/todo'
 import { daysBetween } from '../utils/date'
+import { VIEW_ONLY } from '../hooks/useRecords'
 
 const DRAG_THRESHOLD = 4
 
@@ -23,6 +24,7 @@ export function useDayDrag(onTap: (t: Todo) => void, onDrop: (t: Todo, deltaDays
   handlers.current.move = (e: PointerEvent) => {
     if (!drag) return
     if (!drag.moved) {
+      if (VIEW_ONLY) return  // 옮기지 않는다 — 떼면 선택
       if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_THRESHOLD) return
       setDrag({ ...drag, moved: true })
     }

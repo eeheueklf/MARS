@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { L } from '../i18n'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR as DEFAULT_COLOR, colorKey, shownColor } from '../types/todo'
 import { parseTime, formatMinutes, addDays, daysBetween } from '../utils/date'
+import { VIEW_ONLY } from '../hooks/useRecords'
 
 
 interface Props {
@@ -61,6 +62,8 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
         <button className="cal-icon-btn" onClick={onClose} title={L.common.close}>×</button>
       </div>
 
+      {/* 보기 전용이면 내용은 읽기만 (닫기 버튼은 밖에 둔다) */}
+      <fieldset className="cal-panel-fields" disabled={VIEW_ONLY}>
       <input
         className="cal-panel-title"
         value={title}
@@ -125,6 +128,8 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
           ))}
         </div>
       </div>}
+
+      </fieldset>
 
       <button className="cal-panel-delete" onClick={onDelete}>{isEvent ? L.event.deleteEvent : L.event.deleteTodo}</button>
     </aside>

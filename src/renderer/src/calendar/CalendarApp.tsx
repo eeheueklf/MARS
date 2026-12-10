@@ -3,7 +3,7 @@ import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
-import { useLoadFailed } from '../hooks/useRecords'
+import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
@@ -64,7 +64,9 @@ export function CalendarApp() {
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   const [anchor, setAnchor] = useState(todayStr)
   const [view, setViewState] = useState<View>(loadView)
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [draft, setDraftState] = useState<Draft | null>(null)
+  // 보기 전용이면 새 일정을 열지 않는다 (C 키, 빈 칸 클릭 모두 여기를 거친다)
+  const setDraft = (d: Draft | null) => { if (!VIEW_ONLY || d === null) setDraftState(d) }
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { journals, saveJournal } = useJournal()
   const usage = useClaudeUsage()
@@ -171,7 +173,7 @@ export function CalendarApp() {
     else if (/^[1-7]$/.test(k)) setView({ kind: 'days', count: Number(k) })
     else if (k === 'c') newEvent()
     else if (k === 'escape') setSelectedId(null)
-    else if ((k === 'delete' || k === 'backspace') && panelItem) {
+    else if ((k === 'delete' || k === 'backspace') && panelItem && !VIEW_ONLY) {
       removeTodo(panelItem.id)
       setSelectedId(null)
     } else if ((k === 'delete' || k === 'backspace') && selectedProposal) {
@@ -249,7 +251,7 @@ export function CalendarApp() {
   }
 
   return (
-    <div className={`cal${panelItem || selectedProposal ? ' has-panel' : ''}`}>
+    <div className={`cal${panelItem || selectedProposal ? ' has-panel' : ''}${VIEW_ONLY ? ' view-only' : ''}`}>
       <aside className="cal-side">
         <MiniCalendar
           anchor={anchor}

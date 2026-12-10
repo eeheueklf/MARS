@@ -1429,6 +1429,31 @@ body {
   white-space: nowrap;
 }
 
+/* 보기 전용일 때 — 기록을 고치는 조작은 감춘다 (저장되지 않으므로). 읽는 것(이동·선택·열기)은 그대로 */
+.view-only .side-add-row,
+.view-only .todo-del-btn,
+.view-only .todo-add-child-btn,
+.view-only .memo-row-actions,
+.view-only .wiki-row-actions,
+.view-only .wiki-bar-actions,
+.view-only .planner-palette,
+.view-only .cal-panel-delete,
+.view-only .cal-event-resize {
+  display: none;
+}
+.view-only .check-round,
+.view-only .cal-chip-check,
+.view-only .planner-block {
+  pointer-events: none;
+}
+.view-only [draggable="true"] {
+  -webkit-user-drag: none;
+}
+/* 상세 패널의 내용 묶음 — 보기 전용이면 한꺼번에 막는다 (배치에는 끼어들지 않는다) */
+.cal-panel-fields {
+  display: contents;
+}
+
 /* ── 어두운 모드의 일정 블록 — 밝은 바탕에 쓰던 파스텔 대신, 같은 색을 어둡게 깔고 글자를 밝게 ── */
 @media (prefers-color-scheme: dark) {
   .cal-chip-event,

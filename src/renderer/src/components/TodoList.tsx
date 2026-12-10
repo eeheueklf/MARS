@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
 import { formatShortDate } from '../utils/date'
+import { VIEW_ONLY } from '../hooks/useRecords'
 
 // 일정 앞의 점(캘린더 일정 색) — 누르면 캘린더가 그 날짜로 이동한다
 function EventTimeButton({ ev, onOpen }: { ev: Todo; onOpen: (date: string) => void }) {
@@ -66,6 +67,7 @@ export function TodoList({
 
 
   const startEdit = (id: string, currentText: string) => {
+    if (VIEW_ONLY) return
     setEditingId(id)
     setEditText(currentText)
   }
