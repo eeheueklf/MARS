@@ -24,8 +24,10 @@ const paths = {
   todos:       join(recordDir, 'todos.json'),
   notes:       join(recordDir, 'notes.json'),
   journals:    join(recordDir, 'journals.json'),
+  planner:     join(recordDir, 'planner.json'),
   wiki:        join(recordDir, 'wiki.json'),
   windowState: join(dataDir, 'window-state.json'),
+  colors:      join(dataDir, 'colors.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
   claudeActivity: join(dataDir, 'claude-activity.json'),
 }
@@ -116,17 +118,20 @@ function defineJsonStore<T>(path: string, fallback: T) {
   }
 }
 
-// 기록(할 일·메모·일기·노트) — 보기 전용이면 읽기만 하고 쓰지 않는다
-function defineRecordStore(path: string) {
-  const store = defineJsonStore<unknown[]>(path, [])
+// 기록(할 일·메모·일기·플래너·노트) — 보기 전용이면 읽기만 하고 쓰지 않는다
+function defineRecordStore<T = unknown[]>(path: string, fallback = [] as T) {
+  const store = defineJsonStore<T>(path, fallback)
   return viewFolder ? { ...store, save: () => {} } : store
 }
 
 const todosStore    = defineRecordStore(paths.todos)
 const notesStore    = defineRecordStore(paths.notes)
 const journalsStore = defineRecordStore(paths.journals)
+const plannerStore  = defineRecordStore<unknown>(paths.planner, {})  // 날짜 → 그날 칠한 칸·메모
 const wikiStore     = defineRecordStore(paths.wiki)
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
+// 설정에서 바꾼 색 (팔레트의 원래 색 → 바꾼 색) — 기록이 아니라 설정이라 초기화해도 남는다
+const colorsStore   = defineJsonStore<Record<string, string>>(paths.colors, {})
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {})
 const claudeActivityStore = defineJsonStore<ClaudeActivityState>(paths.claudeActivity, { enabled: false, names: {}, handled: {} })
 
@@ -157,8 +162,12 @@ export const storage = {
   saveNotes:    (data: unknown[]) => notesStore.save(data),
   loadJournals: () => journalsStore.load(),
   saveJournals: (data: unknown[]) => journalsStore.save(data),
+  loadPlanner:  () => plannerStore.load(),
+  savePlanner:  (data: unknown) => plannerStore.save(data),
   loadWiki:     () => wikiStore.load(),
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
+  loadColors:   () => colorsStore.load(),
+  saveColors:   (data: Record<string, string>) => colorsStore.save(data),
   loadWindowState: () => windowStore.load(),
   saveWindowState: (data: WindowState) => windowStore.save(data),
   loadClaudeUsage: () => claudeUsageStore.load(),
@@ -170,8 +179,9 @@ export const storage = {
     if (viewFolder) return
     initStorage()
     for (const p of [paths.todos, paths.notes, paths.journals, paths.wiki]) scheduleWrite(p, [])
+    scheduleWrite(paths.planner, {})
     // 없앤 기능들의 예전 기록은 파일째 지운다
-    for (const name of ['next-todos.json', 'inbox.json', 'planner.json', 'period-notes.json', 'settings.json']) {
+    for (const name of ['next-todos.json', 'inbox.json', 'period-notes.json', 'settings.json']) {
       fs.rmSync(join(dataDir, name), { force: true })
     }
     // Claude Code 제안의 이름·확정/무시 기록도 지운다 (켜고 끈 설정은 남긴다)

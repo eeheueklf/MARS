@@ -17,8 +17,12 @@ export function registerStorageIpc(): void {
     ['notes:save',    (data) => storage.saveNotes(data)],
     ['journals:load', () => storage.loadJournals()],
     ['journals:save', (data) => storage.saveJournals(data)],
+    ['planner:load',  () => storage.loadPlanner()],
+    ['planner:save',  (data) => storage.savePlanner(data)],
     ['wiki:load',     () => storage.loadWiki()],
     ['wiki:save',     (data) => storage.saveWiki(data)],
+    ['colors:load',   () => storage.loadColors()],
+    ['colors:save',   (data) => storage.saveColors(data)],
   ]
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))
@@ -43,7 +47,7 @@ export function registerDataIpc(): void {
       cancelId: 0,
       title: '기록 초기화',
       message: '모든 로컬 기록을 삭제할까요?',
-      detail: '일정·할 일, 메모, 노트, 일기가 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.\n(창 위치와 설정은 유지됩니다.)',
+      detail: '일정·할 일, 메모, 노트, 일기, 플래너가 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.\n(창 위치와 설정은 유지됩니다.)',
     })
     if (response !== 1) return false
     storage.clearAllRecords()

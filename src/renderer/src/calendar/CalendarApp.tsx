@@ -1,6 +1,6 @@
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
-import { Todo, eventColor } from '../types/todo'
+import { Todo, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
@@ -262,7 +262,7 @@ export function CalendarApp() {
             <button
               key={todo.id}
               className={`cal-agenda-item${todo.id === selectedId ? ' selected' : ''}`}
-              style={{ '--ev': eventColor(todo) } as CSSProperties}
+              style={{ '--ev': markColor(todo) } as CSSProperties}
               onClick={() => setSelectedId(todo.id)}
             >
               <span className="cal-agenda-bar" />
@@ -273,6 +273,7 @@ export function CalendarApp() {
         </div>
         <Sidebar
           todos={todoState}
+          date={anchor}
           onOpenDate={setAnchor}
         />
         <div className="cal-shortcuts">
@@ -291,6 +292,16 @@ export function CalendarApp() {
               <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} title="M">월</button>
               {viewName === 'custom' && view.kind === 'days' && <button className="active">{view.count}일</button>}
             </div>
+            {activity.enabled && !window.api.viewFolder && (
+              <button
+                className="cal-btn"
+                onClick={activity.refresh}
+                disabled={activity.loading}
+                title="Claude Code로 한 일 제안을 지금 다시 받아요 (최근 7일). 숫자는 아직 확정·무시하지 않은 제안 수"
+              >
+                {activity.loading ? '제안 받는 중…' : `↻ 제안${proposals.length ? ` ${proposals.length}` : ''}`}
+              </button>
+            )}
             <button className="cal-btn" onClick={() => setAnchor(today)} title="오늘 (T)">오늘</button>
             <button className="cal-icon-btn" onClick={() => shift(-1)} title="이전 (←)">‹</button>
             <button className="cal-icon-btn" onClick={() => shift(1)} title="다음 (→)">›</button>

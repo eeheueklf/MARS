@@ -112,6 +112,12 @@ body {
   background: var(--cal-hover);
 }
 
+.cal-btn:disabled {
+  color: var(--cal-muted);
+  background: none;
+  cursor: default;
+}
+
 /* ── 요일 머리 · 종일 줄 ── */
 .cal-daytop {
   flex-shrink: 0;
@@ -205,29 +211,68 @@ body {
   text-overflow: ellipsis;
 }
 
+/* 여러 날 일정의 높이를 맞추는 빈 자리 — 눌러도 칸을 누른 것으로 */
+.cal-chip-gap {
+  flex-shrink: 0;
+  height: 20px;
+  pointer-events: none;
+}
+
+/* 종일 일정 — 색으로 채운 둥근 막대 하나. 띠나 점 같은 장식은 두지 않는다 */
 .cal-chip-event {
-  background: color-mix(in srgb, var(--ev) 18%, #fff);
-  color: color-mix(in srgb, var(--ev) 70%, #000);
+  flex-shrink: 0;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
+  color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
   font-weight: 500;
 }
 
+/* 여러 날 일정 — 이어지는 쪽은 모서리를 펴고 칸 끝까지 붙여 한 줄 막대처럼. 이름은 줄의 첫 칸에만 */
+.cal-chip-event.join-prev {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  margin-left: -4px;
+  color: transparent;
+}
+
+.cal-chip-event.join-next {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  margin-right: -4px;
+}
+
+/* 한 칸 안의 줄 맞춤 — 막대의 글자, 동그라미, 점이 모두 왼쪽 8px 에서 시작하고,
+   동그라미·점은 같은 너비(13px) 자리를 차지해 그 뒤 글자도 같은 곳에서 시작한다 */
 .cal-chip-task {
   display: flex;
   align-items: center;
   gap: 5px;
+  padding-left: 8px;
   color: var(--cal-text);
 }
 
+/* 할 일의 체크 — 동그라미. 끝낸 것은 채우고 안에 체크 표시 */
 .cal-chip-check {
+  position: relative;
   flex-shrink: 0;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   border: 1.5px solid var(--c-faint);
-  border-radius: 3px;
-  font-size: 9px;
-  line-height: 9px;
-  text-align: center;
-  color: #fff;
+  border-radius: 50%;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.cal-chip-task.done .cal-chip-check::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 1.5px;
+  width: 3px;
+  height: 5.5px;
+  border: solid #fff;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
 }
 
 .cal-chip-text {
@@ -236,13 +281,15 @@ body {
 }
 
 .cal-chip-task.done .cal-chip-check {
-  background: var(--c-muted);
-  border-color: var(--c-muted);
+  background: var(--c-faint);
+  border-color: var(--c-faint);
 }
 
+/* 끝낸 할 일 — 글자를 흐리게, 취소선은 글자보다 옅게 */
 .cal-chip-task.done .cal-chip-text {
   color: var(--cal-muted);
   text-decoration: line-through;
+  text-decoration-color: var(--c-faint);
 }
 
 /* ── 시간표 ── */
@@ -292,16 +339,38 @@ body {
 .cal-event {
   position: absolute;
   overflow: hidden;
-  border-radius: 5px;
-  padding: 3px 6px;
-  background: color-mix(in srgb, var(--ev) 16%, #fff);
-  border-left: 3px solid var(--ev);
-  color: color-mix(in srgb, var(--ev) 65%, #000);
+  border-radius: 7px;
+  padding: 3px 6px 3px 12px;
+  /* 바탕은 고른 색(--ev)을 조금 비치게 — 파스텔은 그 색 그대로, 진한 색(주황·노랑)만 파스텔에 맞게 조금 연해진다.
+     왼쪽 띠(--ev-bar)는 같은 색을 또렷하게, 글자는 어둡게 */
+  --ev-bar: oklch(from var(--ev) 0.68 calc(c + 0.05) h);
+  background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
+  color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
   font-size: 12px;
   line-height: 15px;
   display: flex;
   flex-direction: column;
+  /* 맞닿은 블록 사이가 살짝 떨어져 보이게 아래 1px 을 비운다 */
+  border-bottom: 1px solid transparent;
+  background-clip: padding-box;
   box-shadow: 0 0 0 1px #fff;
+}
+
+/* 왼쪽 색 띠 — 블록 안쪽에 떠 있는 둥근 막대 */
+.cal-event::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  bottom: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ev-bar);
+}
+
+.cal-event.compact::before {
+  top: 2px;
+  bottom: 2px;
 }
 
 /* 블록 높이에 들어가는 줄 수(--lines, TimeGrid 가 계산)만큼 줄바꿈하고 넘치면 말줄임 */
@@ -317,7 +386,7 @@ body {
 
 .cal-event-time {
   font-size: 11px;
-  opacity: 0.8;
+  opacity: 0.65;
 }
 
 /* 30분 이하 일정은 한 줄에 제목과 (끄는 동안) 시간 */
@@ -335,6 +404,17 @@ body {
 
 .cal-event.compact .cal-event-time {
   white-space: nowrap;
+}
+
+/* 15분짜리가 바로 다음 일정과 맞닿을 때 — 한 칸(12px)에 들어가게 글자를 줄인다 */
+.cal-event.tiny {
+  padding-top: 0;
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.cal-event.tiny .cal-event-time {
+  font-size: 10px;
 }
 
 .cal-now {
@@ -364,13 +444,13 @@ body {
 }
 
 .cal-event.selected {
-  background: color-mix(in srgb, var(--ev) 30%, #fff);
+  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
   box-shadow: 0 0 0 1px #fff, 0 4px 12px rgba(0, 0, 0, 0.12);
   z-index: 3;
 }
 
 .cal-event.draft {
-  background: color-mix(in srgb, var(--ev) 26%, #fff);
+  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
   box-shadow: 0 0 0 1px #fff, 0 4px 12px rgba(0, 0, 0, 0.12);
   z-index: 3;
 }
@@ -403,7 +483,7 @@ body {
 }
 
 .cal-chip-event.selected {
-  background: color-mix(in srgb, var(--ev) 34%, #fff);
+  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
 }
 
 .cal-chip-task {
@@ -943,7 +1023,7 @@ body {
   font-size: 11px;
   color: var(--cal-muted);
   text-align: left;
-  padding: 0 6px;
+  padding: 0 8px;
   cursor: pointer;
   border-radius: 4px;
   flex-shrink: 0;
@@ -971,7 +1051,8 @@ body {
   height: 6px;
   border-radius: 50%;
   background: var(--ev);
-  margin-right: 5px;
+  /* 할 일의 동그라미(13px) 자리 한가운데에 — 3.5 + 6 + 3.5, 그 뒤 간격 5 */
+  margin: 0 8.5px 0 3.5px;
   vertical-align: 1px;
 }
 
@@ -996,10 +1077,10 @@ body {
   background-color: rgba(35, 131, 226, 0.08);
 }
 
-/* ── 시간표의 할 일 블록 (타임 블로킹) ── */
-.cal-event.task {
+/* ── 시간표의 할 일 블록 (타임 블로킹) — 색을 고르지 않은 것은 회색 ── */
+.cal-event.task:not(.colored) {
+  --ev-bar: var(--c-faint);
   background: var(--c-active);
-  border-left-color: var(--c-faint);
   color: var(--cal-text);
 }
 
@@ -1008,9 +1089,23 @@ body {
 }
 
 /* 시간을 잡은 할 일은 일정처럼 — 체크 대신 점 */
+/* 할 일은 왼쪽 띠 대신 제목 앞의 점으로 표시한다 (띠는 일정) */
+.cal-event.task {
+  padding-left: 7px;
+}
+
+.cal-event.task::before {
+  display: none;
+}
+
+/* 색을 고른 할 일 — 점이 바탕에 묻히지 않게 또렷한 색으로 */
+.cal-event.colored .cal-event-dot {
+  background: var(--ev-bar);
+}
+
 /* 지난 일정 — 고르거나 끄는 동안은 또렷하게 */
 .cal-event.past:not(.selected) {
-  opacity: 0.6;
+  opacity: 0.75;
 }
 
 .cal-event-dot {
@@ -1048,6 +1143,18 @@ body {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: default;
+}
+
+/* 평소보다 많이 쓴 날 — 많음은 주황, 아주 많음은 빨강 */
+.cal-token-tag.high {
+  background: color-mix(in srgb, #f0883e 18%, transparent);
+  color: #b85c12;
+}
+
+.cal-token-tag.very-high {
+  background: color-mix(in srgb, var(--c-red) 16%, transparent);
+  color: var(--c-red);
+  font-weight: 600;
 }
 
 /* 월 칸 머리줄: 왼쪽 태그, 오른쪽 날짜. 빈 곳 클릭은 칸으로 흘려보내 새 일정이 만들어지게 */
@@ -1195,6 +1302,14 @@ body {
   border-left: 3px dashed var(--c-faint);
   color: var(--c-text-2);
   box-shadow: none;
+}
+
+.cal-event.proposal {
+  padding-left: 6px;
+}
+
+.cal-event.proposal::before {
+  display: none;
 }
 
 .cal-event.proposal .cal-event-title {
