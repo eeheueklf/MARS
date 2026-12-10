@@ -30,6 +30,13 @@
   gap: 8px;
 }
 
+/* 기록을 못 읽는 중 — 경고 색으로 */
+.update-banner.warn {
+  background: color-mix(in srgb, var(--c-warn) 12%, var(--c-bg));
+  border-bottom-color: color-mix(in srgb, var(--c-warn) 35%, var(--c-bg));
+  color: var(--c-warn-strong);
+}
+
 .update-banner button {
   padding: 2px 10px;
   border-radius: 6px;

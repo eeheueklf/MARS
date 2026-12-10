@@ -3,6 +3,7 @@ import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
+import { useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
@@ -73,6 +74,7 @@ export function CalendarApp() {
     [activity.proposals, todos]
   )
   const live = useLiveActivity()
+  const loadFailed = useLoadFailed()  // 기록 파일을 못 읽는 중 — 다시 읽힐 때까지 저장되지 않는다
 
   const setView = (v: View) => {
     setViewState(v)
@@ -255,6 +257,7 @@ export function CalendarApp() {
           markedDates={markedDates}
           onPick={setAnchor}
         />
+        {loadFailed && <div className="update-banner warn" role="alert">{L.cal.loadFailed}</div>}
         {updateState !== 'idle' && (
           <div className="update-banner">
             {updateState === 'available' && <span>{L.cal.updateDownloading}</span>}

@@ -57,6 +57,7 @@ const ko = {
   cal: {
     updateDownloading: '업데이트 다운로드 중...',
     updateReady: '업데이트 준비 완료',
+    loadFailed: '기록을 읽지 못했어요. 다시 읽는 중이며, 읽힐 때까지는 고친 내용이 저장되지 않아요.',
     installNow: '지금 설치',
     noEvents: '일정 없음',
     shortcutView: '보기',
@@ -269,6 +270,7 @@ const en: Strings = {
   cal: {
     updateDownloading: 'Downloading update...',
     updateReady: 'Update ready',
+    loadFailed: "Couldn't read your records. Retrying — changes won't be saved until they load.",
     installNow: 'Install now',
     noEvents: 'No events',
     shortcutView: 'view',

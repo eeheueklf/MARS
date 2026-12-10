@@ -20,7 +20,7 @@ export function useWiki() {
       createdAt: now,
       updatedAt: now,
     }
-    save([...nodes, node])
+    save(all => [...all, node])
     return node
   }
 
@@ -45,12 +45,12 @@ export function useWiki() {
     createFolder: (parentId: string | null, title: string) => createNode('folder', parentId, title),
     createDoc: (parentId: string | null, title: string) => createNode('doc', parentId, title),
     renameNode: (id: string, title: string) =>
-      save(nodes.map(n => n.id === id ? { ...n, title, updatedAt: new Date().toISOString() } : n)),
+      save(all => all.map(n => n.id === id ? { ...n, title, updatedAt: new Date().toISOString() } : n)),
     updateContent: (id: string, content: string) =>
-      save(nodes.map(n => n.id === id ? { ...n, content, updatedAt: new Date().toISOString() } : n)),
-    removeNode: (id: string) => {
-      const toRemove = collectDescendants(id, nodes)
-      save(nodes.filter(n => !toRemove.has(n.id)))
-    },
+      save(all => all.map(n => n.id === id ? { ...n, content, updatedAt: new Date().toISOString() } : n)),
+    removeNode: (id: string) => save(all => {
+      const toRemove = collectDescendants(id, all)
+      return all.filter(n => !toRemove.has(n.id))
+    }),
   }
 }
