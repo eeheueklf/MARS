@@ -1,1 +1,78 @@
-# MARS-release
+# MARS
+
+A local-first desktop calendar for Windows that keeps your events, todos, time blocks, notes and journal in one window — no account, no sync server.
+
+<!-- TODO: add a screenshot or GIF of the week view (e.g. docs/screenshot.png) -->
+> _Screenshot coming soon._
+
+The app's interface is in Korean.
+
+## Features
+
+**Calendar**
+
+- Day, week and month views, plus any custom span of 1–7 days.
+- Timed, all-day and multi-day events, each with a color.
+- Drag on the time grid to create an event; drag to move it or resize it.
+- A mini calendar and an agenda for the selected day in the sidebar.
+- Keyboard shortcuts: `C` new event, `T` today, `D` / `W` / `M` day / week / month, `1`–`7` number of days, `←` / `→` (or `K` / `J`) previous / next, `Delete` remove the selected item.
+
+**Todos and time blocking**
+
+- Todos for today, upcoming and overdue, with sub-todos and daily repeating todos.
+- Drag a todo from the list onto the calendar to give it a time — it becomes a time block.
+- Overdue todos can be moved to today or skipped.
+
+**Notes and records**
+
+- Memos: quick notes you can pin.
+- Notes: documents organized in folders.
+- Journal: one entry per day, shown next to the day view; days with an entry are marked in the mini calendar.
+- Planner: record what you actually did in 10-minute cells (study, exercise, meal, coding, gaming) with hourly memos, and send the result to the calendar as completed time blocks.
+
+**Claude Code integration** (optional)
+
+- Shows your Claude Code token usage per day on the calendar, read from the Claude Code transcripts on the same PC.
+- "Suggest work done with Claude Code" (off by default): proposes time blocks for the periods you worked with Claude Code, names them using your own Claude Code, and shows a "working now" indicator while a session is active. You confirm or dismiss each suggestion. See the [privacy policy](PRIVACY_POLICY.md) for exactly what is read and sent.
+
+**App**
+
+- All data is stored as JSON files in the app data folder on your PC.
+- View another PC's records read-only by pointing the app at a folder that a folder-sync tool brought over.
+- Customizable color palette.
+- Closing the window hides it to the system tray; quit from the tray menu.
+- Optional launch at system startup.
+- Automatic updates from GitHub Releases.
+
+## Download
+
+Download the latest Windows installer from the [Releases page](https://github.com/eeheueklf/MARS-release/releases).
+
+The installer is not code-signed, so Windows SmartScreen may show a warning the first time you run it.
+
+## Build from source
+
+Requirements: Node.js 22 or later and npm. Packaging is configured for Windows only.
+
+```sh
+git clone https://github.com/eeheueklf/mars.git
+cd mars
+npm ci
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Run the app in development mode with hot reload |
+| `npm run build` | Build the main, preload and renderer bundles into `out/` |
+| `npm run preview` | Run the built app |
+| `npm run typecheck` | Type-check the main and renderer code |
+| `npm test` | Run the tests |
+| `npm run package -- --win --publish never` | Build a Windows installer into `dist/` without publishing it (run `npm run build` first) |
+
+`npm run release` and `npm run verify-release` publish and verify official releases and are for maintainers only.
+
+## Privacy
+
+MARS has no accounts and collects no personal information. See the [privacy policy](PRIVACY_POLICY.md).
+
+Third-party license notices are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
