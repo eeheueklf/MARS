@@ -252,14 +252,14 @@ body {
   color: var(--cal-text);
 }
 
-/* 할 일의 체크 — 동그라미. 끝낸 것은 채우고 안에 체크 표시 */
+/* 할 일의 체크 — 사이드바 할 일과 같은 둥근 네모. 끝낸 것은 채우고 안에 체크 표시 */
 .cal-chip-check {
   position: relative;
   flex-shrink: 0;
   width: 13px;
   height: 13px;
   border: 1.5px solid var(--c-faint);
-  border-radius: 50%;
+  border-radius: var(--r-sm);
   transition: border-color 0.12s, background 0.12s;
 }
 
