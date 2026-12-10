@@ -1,4 +1,4 @@
-import { DayUsage, UsageByDay } from '../types/claudeUsage'
+import type { DayUsage, UsageByDay } from '../../../shared/claude'
 import { L } from '../i18n'
 
 // 950 · 1.1k · 800k · 1.2m

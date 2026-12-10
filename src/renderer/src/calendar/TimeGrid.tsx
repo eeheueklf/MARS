@@ -5,8 +5,8 @@ import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
-import { UsageByDay } from '../types/claudeUsage'
-import { ActivityProposal, PROPOSAL_ID_PREFIX } from '../types/activity'
+import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
+import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import {
   DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, timeRange, withDraft,
 } from './model'

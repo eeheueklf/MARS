@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityProposal, LiveActivity } from '../types/activity'
+import type { ActivityProposal, LiveActivity } from '../../../shared/claude'
 import { useSettings } from './useSettings'
 
 // Claude Code로 한 일 제안 — 켤 때와 날짜가 바뀔 때(today), 설정을 바꿨을 때, 그리고 refresh 를 부를 때 다시 받는다.

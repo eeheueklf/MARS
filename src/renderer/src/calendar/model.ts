@@ -1,8 +1,8 @@
-import { Todo } from '../types/todo'
+import type { Todo } from '../types/todo'
 import { L } from '../i18n'
-import { parseTime, formatMinutes, addDays, weekStartStr } from '../utils/date'
+import { parseTime, formatMinutes, addDays, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
-import { layoutDay, Placed } from './layout'
+import { layoutDay, type Placed } from './layout'
 
 export const DAY_MINUTES = 24 * 60
 export const DEFAULT_DURATION = 60
@@ -138,7 +138,7 @@ export function chipJoin(t: Todo, day: string, first: boolean, last: boolean): {
 export function monthCells(anchor: string): string[] {
   const first = anchor.slice(0, 8) + '01'
   const d = new Date(first + 'T00:00:00')
-  const lastOfMonth = formatDateOnly(new Date(d.getFullYear(), d.getMonth() + 1, 0))
+  const lastOfMonth = localDateStr(new Date(d.getFullYear(), d.getMonth() + 1, 0))
   const cells: string[] = []
   for (let c = weekStartStr(first); c <= lastOfMonth || cells.length % 7 !== 0; c = addDays(c, 1)) cells.push(c)
   return cells
@@ -146,9 +146,5 @@ export function monthCells(anchor: string): string[] {
 
 export function shiftMonth(anchor: string, n: number): string {
   const d = new Date(anchor + 'T00:00:00')
-  return formatDateOnly(new Date(d.getFullYear(), d.getMonth() + n, 1))
-}
-
-function formatDateOnly(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return localDateStr(new Date(d.getFullYear(), d.getMonth() + n, 1))
 }

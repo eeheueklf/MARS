@@ -9,7 +9,8 @@ export type LanguageSetting = 'system' | Lang
 export const resolveLang = (setting: LanguageSetting, systemLocale: string): Lang =>
   setting === 'system' ? (systemLocale.toLowerCase().startsWith('ko') ? 'ko' : 'en') : setting
 
-type ActivityId = 'study' | 'exercise' | 'meal' | 'coding' | 'gaming'
+// 플래너의 활동 종류 — 화면의 types/planner.ts 가 같이 쓴다
+export type ActivityId = 'study' | 'exercise' | 'meal' | 'coding' | 'gaming'
 
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토']
 

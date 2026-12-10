@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Settings, SettingsPatch } from '../shared/settings'
+import type { LiveActivity } from '../shared/claude'
 
 // 설정은 켤 때 한 번, 기다리지 않고 받는다 — 첫 화면부터 테마·색·한 주 시작이 맞게 그려진다
 const settings = ipcRenderer.sendSync('settings:get') as Settings
@@ -30,8 +31,8 @@ contextBridge.exposeInMainWorld('api', {
   loadActivityProposals: () => ipcRenderer.invoke('activity:load'),
   resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => ipcRenderer.invoke('activity:resolve', id, action),
   getLiveActivity: () => ipcRenderer.invoke('activity:live'),
-  onLiveActivity: (cb: (live: unknown) => void) => {
-    const handler = (_: unknown, live: unknown) => cb(live)
+  onLiveActivity: (cb: (live: LiveActivity | null) => void) => {
+    const handler = (_: unknown, live: LiveActivity | null) => cb(live)
     ipcRenderer.on('activity:live', handler)
     return () => ipcRenderer.removeListener('activity:live', handler)
   },

@@ -1,9 +1,8 @@
-import { Note } from './note'
-import { Journal } from './journal'
-import { WikiNode } from './wiki'
-import { PlannerData } from './planner'
-import { UsageByDay } from './claudeUsage'
-import { ActivityProposal, LiveActivity } from './activity'
+import type { Note } from './note'
+import type { Journal } from './journal'
+import type { WikiNode } from './wiki'
+import type { PlannerData } from './planner'
+import type { ActivityProposal, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
 
 export interface Todo {

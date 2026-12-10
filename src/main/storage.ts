@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import { flushPendingWritesSync, pendingData, readJsonFile, scheduleWrite, setAsideCorrupt, writeJsonSync } from './jsonFile'
-import type { UsageByDay } from './claudeUsage'
+import type { UsageByDay } from '../shared/claude'
 import { Settings, sanitizeSettings, settingsFromLegacy } from '../shared/settings'
 
 // 앱 이름이 바뀌어도 데이터 경로는 고정

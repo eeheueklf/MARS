@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { UsageByDay } from '../types/claudeUsage'
+import type { UsageByDay } from '../../../shared/claude'
 
 // Claude Code 날짜별 토큰 사용량 — 켤 때 한 번, 그 뒤로는 6시간마다
 export function useClaudeUsage(): UsageByDay {

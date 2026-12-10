@@ -1,0 +1,31 @@
+// Claude Code 연동에서 main 이 만들어 화면으로 넘기는 것들의 모양 — 양쪽이 이 파일을 같이 본다.
+// (main/claudeUsage.ts · claudeActivity.ts · ipc.ts 가 만들고, 화면의 달력이 그린다)
+
+// 하루 토큰 사용량
+export type DayUsage = {
+  input: number
+  output: number
+  cacheWrite: number
+  cacheRead: number
+  messages: number                 // 응답(assistant 메시지) 수
+  models: Record<string, number>   // 모델별 출력 토큰
+}
+export type UsageByDay = Record<string, DayUsage>  // 키: 로컬 날짜 'YYYY-MM-DD'
+
+// 'Claude Code로 한 일 제안' — 대화 기록에서 찾은 작업 구간. 확정하면 완료된 시간 블록(할 일)이 된다
+export type ActivityProposal = {
+  id: string       // 구간 id (확정·무시 기록의 키)
+  date: string     // 'YYYY-MM-DD'
+  start: string    // 'HH:MM'
+  end: string      // 'HH:MM'
+  name: string     // 요약한 이름 (요약을 못 받았으면 프로젝트 이름)
+  project: string  // 프로젝트(작업 폴더) 이름
+}
+
+// 지금 Claude Code 로 작업 중인 구간 — 보여 주기만 한다
+export type LiveActivity = {
+  project: string  // 프로젝트 이름 (여럿이면 쉼표로)
+  date: string     // 시작한 날 'YYYY-MM-DD'
+  start: string    // 'HH:MM'
+  startMs: number
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { L } from '../i18n'
-import { ActivityProposal } from '../types/activity'
+import type { ActivityProposal } from '../../../shared/claude'
 import { Todo } from '../types/todo'
 import { formatShortDate, parseTime } from '../utils/date'
 import { timeRange } from './model'

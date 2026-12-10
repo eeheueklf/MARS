@@ -2,20 +2,11 @@ import fs from 'fs'
 import { homedir } from 'os'
 import { join, relative, sep } from 'path'
 import readline from 'readline'
-import { collectActivity, FileActivity, projectLabel, ProjectActivity } from './claudeActivity'
+import { collectActivity, FileActivity, localDay, projectLabel, ProjectActivity } from './claudeActivity'
+import type { DayUsage, UsageByDay } from '../shared/claude'
 
 // Claude Code 가 남기는 대화 기록(~/.claude/projects/**/*.jsonl)에서 날짜별 토큰 사용량을 모은다.
 // 대화 기록은 Claude Code 가 오래된 것부터 지우므로, 모은 결과는 MARS 쪽에 따로 쌓아 둔다 (mergeUsage).
-
-export type DayUsage = {
-  input: number
-  output: number
-  cacheWrite: number
-  cacheRead: number
-  messages: number                 // 응답(assistant 메시지) 수
-  models: Record<string, number>   // 모델별 출력 토큰
-}
-export type UsageByDay = Record<string, DayUsage>  // 키: 로컬 날짜 'YYYY-MM-DD'
 
 type Entry = { day: string; model: string; input: number; output: number; cacheWrite: number; cacheRead: number }
 type FileInfo = { path: string; size: number; mtimeMs: number }
@@ -29,11 +20,6 @@ export const dayTotal = (d: DayUsage): number => d.input + d.output + d.cacheWri
 
 function projectsDir(): string {
   return join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects')
-}
-
-function localDay(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
 // since(ms) 뒤로 수정된 기록만 고른다
@@ -72,7 +58,7 @@ async function parseTranscript(path: string, activitySince?: number): Promise<Pi
     if (isNaN(time.getTime())) continue
     // 한 응답이 여러 줄로 나뉘어 기록된다 — 같은 키는 마지막 줄(최종 사용량)이 남는다
     entries.set(`${o.message.id}:${o.requestId}`, {
-      day: localDay(time),
+      day: localDay(time.getTime()),
       model: o.message.model ?? 'unknown',
       input: usage.input_tokens ?? 0,
       output: usage.output_tokens ?? 0,

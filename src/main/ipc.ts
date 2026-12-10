@@ -4,7 +4,8 @@ import { storage, getSettings, onCorruptRecord, setViewFolder, watchViewFolder }
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { buildSegments, liveActivity, LiveActivity, localDay, mergeSegments } from './claudeActivity'
+import { buildSegments, liveActivity, localDay, mergeSegments } from './claudeActivity'
+import type { ActivityProposal, LiveActivity } from '../shared/claude'
 import { summarizeSegments } from './claudeSummary'
 import { setTrayTooltip } from './tray'
 
@@ -117,8 +118,6 @@ function scanTranscripts(): Promise<ScanResult> {
   scanning = { since, p }
   return p
 }
-
-export type ActivityProposal = { id: string; date: string; start: string; end: string; name: string; project: string }
 
 // 확정·무시하지 않은 최근 구간 — 이름이 없는 구간은 claude 로 요약해 저장해 둔다
 async function loadProposals(): Promise<ActivityProposal[]> {
