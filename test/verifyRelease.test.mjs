@@ -13,7 +13,7 @@ import {
 const pkg = (version, publish = {}) => ({
   version,
   productName: 'MARS',
-  build: { productName: 'MARS', publish: { provider: 'github', owner: 'eeheueklf', repo: 'MARS-release', releaseType: 'draft', ...publish } },
+  build: { productName: 'MARS', publish: { provider: 'github', owner: 'eeheueklf', repo: 'MARS', releaseType: 'draft', ...publish } },
 })
 const failed = (results) => results.filter((r) => !r.ok).map((r) => r.label)
 
@@ -37,7 +37,7 @@ function fakeDist(version, { ymlVersion = version, url, size, sha, appUpdate } =
   ].join('\n') + '\n')
   mkdirSync(join(dir, 'win-unpacked', 'resources'), { recursive: true })
   writeFileSync(join(dir, 'win-unpacked', 'resources', 'app-update.yml'),
-    appUpdate ?? 'owner: eeheueklf\nrepo: MARS-release\nprovider: github\nreleaseType: draft\nupdaterCacheDirName: mars-updater\n')
+    appUpdate ?? 'owner: eeheueklf\nrepo: MARS\nprovider: github\nreleaseType: draft\nupdaterCacheDirName: mars-updater\n')
   return dir
 }
 
