@@ -115,13 +115,14 @@ function localHMCeil(t: number): string {
 }
 
 type Event = { t: number; text?: string }
+// 이어진 활동 한 덩어리 — 아직 진행 중인 것, 너무 짧은 것도 들어 있다
+type Run = { start: number; end: number; prompts: string[] }
 
-// 프로젝트 하나의 글·응답을 시간순으로 훑어 구간을 만든다.
-// - 구간은 사람이 보낸 글로만 시작한다.
+// 프로젝트 하나의 글·응답을 시간순으로 훑어 이어진 덩어리로 묶는다.
+// - 덩어리는 사람이 보낸 글로만 시작한다.
 // - 직전 활동(글 또는 응답)에서 GAP 안에 온 글·응답은 이어 붙인다. 사람 글 없이 GAP 넘게 떨어진 응답은 버린다.
-// - 날짜가 바뀌면 나눈다 (자정을 넘겨 이어진 활동은 다음 날 구간으로 새로 시작).
-// - now 기준으로 아직 GAP 이 지나지 않은 구간은 진행 중이라 내지 않는다.
-export function buildSegments(p: ProjectActivity, now: number): Segment[] {
+// - 날짜가 바뀌면 나눈다 (자정을 넘겨 이어진 활동은 다음 날 덩어리로 새로 시작).
+function buildRuns(p: ProjectActivity): Run[] {
   const seen = new Set<string>()
   const events: Event[] = []
   // 이어 하기·분기한 세션은 앞 대화를 복사해 두므로 같은 글이 여러 파일에 있다
@@ -133,24 +134,8 @@ export function buildSegments(p: ProjectActivity, now: number): Segment[] {
   for (const t of p.replies) events.push({ t })
   events.sort((a, b) => a.t - b.t)
 
-  const out: Segment[] = []
-  let cur: { start: number; end: number; prompts: string[] } | null = null
-  const close = () => {
-    if (cur && cur.end - cur.start >= MIN_SEGMENT_MS && now - cur.end >= GAP_MS) {
-      out.push({
-        id: `${p.folder}@${cur.start}`,
-        label: p.label,
-        date: localDay(cur.start),
-        start: localHM(cur.start),
-        end: localHMCeil(cur.end),
-        startMs: cur.start,
-        endMs: cur.end,
-        prompts: cur.prompts,
-      })
-    }
-    cur = null
-  }
-
+  const out: Run[] = []
+  let cur: Run | null = null
   for (const ev of events) {
     const continues = cur && ev.t - cur.end <= GAP_MS
     if (continues && localDay(ev.t) === localDay(cur!.start)) {
@@ -158,13 +143,57 @@ export function buildSegments(p: ProjectActivity, now: number): Segment[] {
       if (ev.text) cur!.prompts.push(ev.text)
       continue
     }
-    // 자정을 넘겨 이어진 활동은 응답이라도 다음 날 구간을 시작한다
-    const startsNew = ev.text != null || continues
-    close()
-    if (startsNew) cur = { start: ev.t, end: ev.t, prompts: ev.text ? [ev.text] : [] }
+    // 자정을 넘겨 이어진 활동은 응답이라도 다음 날 덩어리를 시작한다
+    cur = ev.text != null || continues ? { start: ev.t, end: ev.t, prompts: ev.text ? [ev.text] : [] } : null
+    if (cur) out.push(cur)
   }
-  close()
   return out
+}
+
+// 끝난 작업 구간 — 너무 짧은 것, now 기준으로 아직 GAP 이 지나지 않은 것(진행 중)은 내지 않는다
+export function buildSegments(p: ProjectActivity, now: number): Segment[] {
+  return buildRuns(p)
+    .filter(r => r.end - r.start >= MIN_SEGMENT_MS && now - r.end >= GAP_MS)
+    .map(r => ({
+      id: `${p.folder}@${r.start}`,
+      label: p.label,
+      date: localDay(r.start),
+      start: localHM(r.start),
+      end: localHMCeil(r.end),
+      startMs: r.start,
+      endMs: r.end,
+      prompts: r.prompts,
+    }))
+}
+
+// 여러 프로젝트 이름을 한 줄로
+function joinLabels(labels: string[]): string {
+  const joined = [...new Set(labels)].join(', ')
+  return joined.length > LABEL_CHARS ? joined.slice(0, LABEL_CHARS - 1) + '…' : joined
+}
+
+// ── 지금 작업 중 ──
+
+export const LIVE_MS = 10 * 60_000  // 마지막 글·응답이 이 안이면 지금 작업 중으로 본다
+
+export type LiveActivity = {
+  project: string  // 프로젝트 이름 (여럿이면 쉼표로)
+  date: string     // 시작한 날 'YYYY-MM-DD'
+  start: string    // 'HH:MM'
+  startMs: number
+}
+
+// 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 방금까지 이어졌으면 그 덩어리. 여럿이면 가장 이른 시작
+export function liveActivity(projects: ProjectActivity[], now: number): LiveActivity | null {
+  const live: Array<Run & { label: string }> = []
+  for (const p of projects) {
+    const last = buildRuns(p).pop()
+    if (last && now - last.end <= LIVE_MS) live.push({ ...last, label: p.label })
+  }
+  if (!live.length) return null
+  live.sort((a, b) => a.start - b.start)
+  const startMs = live[0].start
+  return { project: joinLabels(live.map(r => r.label)), date: localDay(startMs), start: localHM(startMs), startMs }
 }
 
 // 여러 프로젝트를 동시에 오가며 한 일은 한 제안으로 — 같은 날 시간이 겹치거나 맞닿는 구간을 합친다.
@@ -186,13 +215,12 @@ export function mergeSegments(segments: Segment[]): Segment[] {
   return groups.map(g => {
     if (g.length === 1) return g[0]
     const latest = g.reduce((a, b) => (b.endMs > a.endMs ? b : a))
-    const labels = [...new Set(g.map(s => s.label))].join(', ')
     const prompts: string[] = []
     const longest = Math.max(...g.map(s => s.prompts.length))
     for (let i = 0; i < longest; i++) for (const s of g) if (i < s.prompts.length) prompts.push(s.prompts[i])
     return {
       id: g.map(s => s.id).join('+'),
-      label: labels.length > LABEL_CHARS ? labels.slice(0, LABEL_CHARS - 1) + '…' : labels,
+      label: joinLabels(g.map(s => s.label)),
       date: g[0].date,
       start: g[0].start,
       end: latest.end,

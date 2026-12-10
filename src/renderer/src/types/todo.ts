@@ -3,7 +3,7 @@ import { Journal } from './journal'
 import { WikiNode } from './wiki'
 import { PlannerData } from './planner'
 import { UsageByDay } from './claudeUsage'
-import { ActivityProposal } from './activity'
+import { ActivityProposal, LiveActivity } from './activity'
 
 export interface Todo {
   id: string
@@ -88,6 +88,8 @@ declare global {
       resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
       getActivityEnabled: () => Promise<boolean>
       setActivityEnabled: (enabled: boolean) => Promise<boolean>
+      getLiveActivity: () => Promise<LiveActivity | null>
+      onLiveActivity: (cb: (live: LiveActivity | null) => void) => () => void
       viewFolder: string | null  // 보기 전용으로 읽는 다른 PC 의 기록 폴더 (아니면 null)
       chooseViewFolder: () => Promise<void>
       clearViewFolder: () => Promise<void>

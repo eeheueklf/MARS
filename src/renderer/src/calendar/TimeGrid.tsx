@@ -44,6 +44,7 @@ interface Props {
   draft: Draft | null
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
   proposals?: ActivityProposal[]  // Claude Code로 한 일 제안 — 확정 전 블록 (일 보기에서만)
+  liveStart?: number              // 지금 Claude Code 로 작업 중이면 오늘 시작한 시각(분) — 오늘 칸에 띠로 그린다
   // 일 보기(DayStream)가 나눠 그릴 때 — 'top': 위에 고정된 날짜·종일 줄만, 'body': 자체 스크롤 없이 펼친 시간표만
   part?: 'top' | 'body'
   onSelect: (id: string | null) => void
@@ -57,7 +58,7 @@ interface Props {
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
-  onDropTodo, usage, part, proposals,
+  onDropTodo, usage, part, proposals, liveStart,
 }: Props) {
   const embedded = !!part
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -359,6 +360,9 @@ export function TimeGrid({
                   </div>
                 )
               })}
+              {d === today && liveStart != null && nowMin > liveStart && (
+                <div className="cal-live" style={{ top: minToPx(liveStart), height: minToPx(nowMin - liveStart) }} />
+              )}
               {d === today && (
                 <div className="cal-now" style={{ top: minToPx(nowMin) }} />
               )}

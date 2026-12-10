@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityProposal } from '../types/activity'
+import { ActivityProposal, LiveActivity } from '../types/activity'
 
 // Claude Code로 한 일 제안 — 켤 때와 날짜가 바뀔 때(today), 설정을 바꿨을 때, 그리고 refresh 를 부를 때 다시 받는다.
 // 대화 기록 읽기와 요약은 main 프로세스가 하므로 화면은 기다리지 않는다. 설정이 꺼져 있으면 빈 목록.
@@ -32,4 +32,16 @@ export function useActivityProposals(today: string) {
   }
 
   return { proposals, resolve, enabled, loading, refresh: () => setReload(n => n + 1) }
+}
+
+// 지금 Claude Code 로 작업 중인 구간 — main 프로세스가 1분마다 보고 바뀔 때 알려 준다. 없으면(또는 설정이 꺼져 있으면) null
+export function useLiveActivity(): LiveActivity | null {
+  const [live, setLive] = useState<LiveActivity | null>(null)
+  useEffect(() => {
+    let alive = true
+    window.api.getLiveActivity().then(l => { if (alive) setLive(l) })
+    const off = window.api.onLiveActivity(setLive)
+    return () => { alive = false; off() }
+  }, [])
+  return live
 }

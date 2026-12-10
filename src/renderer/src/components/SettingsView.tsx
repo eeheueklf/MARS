@@ -79,7 +79,7 @@ export function SettingsView() {
             <span className="settings-label">Claude Code로 한 일 제안</span>
           </label>
           <div className="settings-sub">
-            Claude Code로 작업한 시간을 일 보기에 블록으로 제안해요. 켜면 이 컴퓨터의 Claude Code 대화 기록에서
+            Claude Code로 작업한 시간을 일 보기에 블록으로 제안하고, 작업하는 동안에는 위쪽에 '작업 중'을 띄워요. 켜면 이 컴퓨터의 Claude Code 대화 기록에서
             내가 보낸 글을 읽고, 그 일부를 내 Claude Code로 보내 이름을 요약해요. 요약할 때 Claude 사용량이 조금 들어요.
           </div>
         </div>
