@@ -12,7 +12,8 @@
   --cal-line-strong: var(--c-line-strong);
   --cal-text: var(--c-text);
   --cal-muted: var(--c-muted);
-  --cal-today: var(--c-red);
+  --cal-today: var(--c-accent);           /* 오늘·지금 — 궤도 블루 */
+  --cal-today-tint: color-mix(in srgb, var(--c-accent) 6%, transparent);  /* 오늘 열의 옅은 바탕 */
   --cal-hover: var(--c-hover);
 }
 
@@ -112,6 +113,28 @@ body {
   background: var(--cal-hover);
 }
 
+.cal-today-btn {
+  border: none;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 600;
+  padding: 5px 12px;
+  margin-right: 2px;
+}
+
+.cal-btn.cal-today-btn:hover {
+  background: color-mix(in srgb, var(--c-accent) 88%, var(--c-text));
+}
+
+.cal-top .cal-title {
+  margin-left: 6px;
+}
+
+.cal-top button:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
 .cal-btn:disabled {
   color: var(--cal-muted);
   background: none;
@@ -160,7 +183,12 @@ body {
 }
 
 .cal-dayhead.sun .cal-dayhead-num {
-  color: var(--cal-today);
+  color: var(--c-red);
+}
+
+/* 오늘 — 날짜를 궤도 링(테두리만)으로 두르고, 머리 아래에 밑줄 */
+.cal-dayhead.today {
+  box-shadow: inset 0 -2px 0 var(--cal-today);
 }
 
 .cal-dayhead.today .cal-dayhead-dow {
@@ -173,8 +201,15 @@ body {
 }
 
 .cal-dayhead.today .cal-dayhead-num {
-  background: var(--cal-today);
-  color: #fff;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 2px var(--cal-today);
+  color: var(--cal-text);
+}
+
+/* 오늘 열 — 아주 옅은 궤도 블루 바탕 (종일 줄·시간표) */
+.cal-allday-cell.today,
+.cal-col.today {
+  background-color: var(--cal-today-tint);
 }
 
 .cal-allday {
@@ -218,27 +253,56 @@ body {
   pointer-events: none;
 }
 
-/* 종일 일정 — 색으로 채운 둥근 막대 하나. 띠나 점 같은 장식은 두지 않는다 */
+/* 일정 블록의 색 — 시간표 블록과 종일 막대가 같이 쓴다.
+   옅은 바탕(--ev-bg) + 같은 색 계열의 얇은 테두리(--ev-line) + 제목 앞의 또렷한 색 점(--ev-dot), 글자는 어둡게 */
+.cal-event,
+.cal-chip-event {
+  --ev-bg: oklch(from var(--ev) max(l, 0.8) min(c, 0.1) h / 0.42);
+  --ev-bg-strong: oklch(from var(--ev) max(l, 0.76) min(c, 0.12) h / 0.75);
+  --ev-line: oklch(from var(--ev) 0.74 min(calc(c + 0.03), 0.13) h / 0.75);
+  --ev-dot: oklch(from var(--ev) 0.66 calc(c + 0.05) h);
+  color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
+}
+
+/* 종일 일정 — 옅은 바탕에 얇은 테두리, 이름 앞에 색 점 (높이 20px — 테두리 1px 씩 + 줄 18px) */
 .cal-chip-event {
   flex-shrink: 0;
-  padding: 0 8px;
+  padding: 0 8px 0 6px;
   border-radius: 5px;
-  background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
-  color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
+  border: 1px solid var(--ev-line);
+  line-height: 18px;
+  background: var(--ev-bg);
   font-weight: 500;
+}
+
+.cal-chip-event::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ev-dot);
+  margin-right: 6px;
+  vertical-align: 1px;
 }
 
 /* 여러 날 일정 — 이어지는 쪽은 모서리를 펴고 칸 끝까지 붙여 한 줄 막대처럼. 이름은 줄의 첫 칸에만 */
 .cal-chip-event.join-prev {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
+  border-left-color: transparent;
   margin-left: -4px;
   color: transparent;
+}
+
+.cal-chip-event.join-prev::before {
+  visibility: hidden;
 }
 
 .cal-chip-event.join-next {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
+  border-right-color: transparent;
   margin-right: -4px;
 }
 
@@ -340,37 +404,16 @@ body {
   position: absolute;
   overflow: hidden;
   border-radius: 7px;
-  padding: 3px 6px 3px 12px;
-  /* 바탕은 고른 색(--ev)을 조금 비치게 — 파스텔은 그 색 그대로, 진한 색(주황·노랑)만 파스텔에 맞게 조금 연해진다.
-     왼쪽 띠(--ev-bar)는 같은 색을 또렷하게, 글자는 어둡게 */
-  --ev-bar: oklch(from var(--ev) 0.68 calc(c + 0.05) h);
-  background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
-  color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
+  /* 위아래 여백 + 테두리 = 7px (TimeGrid 의 줄 수 계산과 맞출 것) */
+  padding: 2px 6px 3px 7px;
+  border: 1px solid var(--ev-line);
+  background: var(--ev-bg);
   font-size: 12px;
   line-height: 15px;
   display: flex;
   flex-direction: column;
-  /* 맞닿은 블록 사이가 살짝 떨어져 보이게 아래 1px 을 비운다 */
-  border-bottom: 1px solid transparent;
-  background-clip: padding-box;
+  /* 맞닿은 블록 사이가 살짝 떨어져 보이게 바탕색 테두리를 한 겹 */
   box-shadow: 0 0 0 1px var(--c-bg);
-}
-
-/* 왼쪽 색 띠 — 블록 안쪽에 떠 있는 둥근 막대 */
-.cal-event::before {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 3px;
-  bottom: 3px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--ev-bar);
-}
-
-.cal-event.compact::before {
-  top: 2px;
-  bottom: 2px;
 }
 
 /* 블록 높이에 들어가는 줄 수(--lines, TimeGrid 가 계산)만큼 줄바꿈하고 넘치면 말줄임 */
@@ -393,7 +436,7 @@ body {
 .cal-event.compact {
   flex-direction: row;
   gap: 6px;
-  padding-top: 1px;
+  padding-top: 0;
   padding-bottom: 0;
 }
 
@@ -409,6 +452,7 @@ body {
 /* 15분짜리가 바로 다음 일정과 맞닿을 때 — 한 칸(12px)에 들어가게 글자를 줄인다 */
 .cal-event.tiny {
   padding-top: 0;
+  border-width: 0 1px;
   font-size: 10px;
   line-height: 12px;
 }
@@ -417,12 +461,13 @@ body {
   font-size: 10px;
 }
 
+/* 지금 시각 — 오른쪽으로 옅어지는 궤도 선과 속 빈 원(위성) */
 .cal-now {
   position: absolute;
   left: -1px;
   right: 0;
   height: 2px;
-  background: var(--cal-today);
+  background: linear-gradient(to right, var(--cal-today), color-mix(in srgb, var(--cal-today) 15%, transparent));
   z-index: 2;
   pointer-events: none;
 }
@@ -430,12 +475,13 @@ body {
 .cal-now::before {
   content: '';
   position: absolute;
-  left: -4px;
-  top: -3px;
-  width: 8px;
-  height: 8px;
+  left: -5px;
+  top: -4px;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--cal-today);
   border-radius: 50%;
-  background: var(--cal-today);
+  background: var(--c-bg);
 }
 
 /* ── 조작 ── */
@@ -443,14 +489,10 @@ body {
   cursor: pointer;
 }
 
-.cal-event.selected {
-  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
-  box-shadow: 0 0 0 1px var(--c-bg), 0 4px 12px var(--c-shadow);
-  z-index: 3;
-}
-
+.cal-event.selected,
 .cal-event.draft {
-  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
+  background: var(--ev-bg-strong);
+  border-color: var(--ev-dot);
   box-shadow: 0 0 0 1px var(--c-bg), 0 4px 12px var(--c-shadow);
   z-index: 3;
 }
@@ -483,7 +525,8 @@ body {
 }
 
 .cal-chip-event.selected {
-  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
+  background: var(--ev-bg-strong);
+  border-color: var(--ev-dot);
 }
 
 .cal-chip-task {
@@ -608,7 +651,7 @@ body {
 }
 
 .cal-switch input:checked + span {
-  background: var(--c-blue);
+  background: var(--c-accent);
 }
 
 .cal-switch input:checked + span::after {
@@ -814,8 +857,8 @@ body {
   color: var(--c-faint);
 }
 
+/* 오늘 — 궤도 링(테두리만) */
 .cal-mini-day.today {
-  color: #fff;
   font-weight: 600;
 }
 
@@ -827,7 +870,7 @@ body {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--cal-today);
+  box-shadow: inset 0 0 0 1.5px var(--cal-today);
   z-index: -1;
 }
 
@@ -952,7 +995,7 @@ body {
 }
 
 .cal-month-dow.sun {
-  color: var(--cal-today);
+  color: var(--c-red);
 }
 
 .cal-month-body {
@@ -1002,17 +1045,23 @@ body {
 }
 
 .cal-month-cell.sun .cal-month-num {
-  color: var(--cal-today);
+  color: var(--c-red);
 }
 
 .cal-month-cell.other .cal-month-num {
   color: var(--c-faint);
 }
 
+/* 오늘 — 날짜를 궤도 링으로, 칸 위에 밑줄, 칸 바탕은 아주 옅게 */
+.cal-month-cell.today {
+  background-color: var(--cal-today-tint);
+  box-shadow: inset 0 2px 0 var(--cal-today);
+}
+
 .cal-month-num.today,
 .cal-month-cell .cal-month-num.today {
-  background: var(--cal-today);
-  color: #fff;
+  box-shadow: inset 0 0 0 2px var(--cal-today);
+  color: var(--cal-text);
   font-weight: 600;
 }
 
@@ -1040,6 +1089,7 @@ body {
 /* 시간 일정은 월 보기에서 배경 없이 점 + 제목 */
 .cal-chip-event.timed {
   background: none;
+  border-color: transparent;
   color: var(--cal-text);
   font-weight: 400;
 }
@@ -1050,9 +1100,9 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ev);
-  /* 할 일의 동그라미(13px) 자리 한가운데에 — 3.5 + 6 + 3.5, 그 뒤 간격 5 */
-  margin: 0 8.5px 0 3.5px;
+  background: var(--ev-dot);
+  /* 할 일의 동그라미(13px) 자리 한가운데에 — 3.5 + 6 + 3.5, 그 뒤 간격 5 (테두리 1px 만큼 줄여서) */
+  margin: 0 8.5px 0 1.5px;
   vertical-align: 1px;
 }
 
@@ -1074,13 +1124,15 @@ body {
 .cal-allday-cell.drop-target,
 .cal-month-cell.drop-target,
 .cal-col.drop-target {
-  background-color: color-mix(in srgb, var(--c-blue) 10%, transparent);
+  background-color: color-mix(in srgb, var(--c-accent) 10%, transparent);
 }
 
 /* ── 시간표의 할 일 블록 (타임 블로킹) — 색을 고르지 않은 것은 회색 ── */
 .cal-event.task:not(.colored) {
-  --ev-bar: var(--c-faint);
-  background: var(--c-active);
+  --ev-bg: var(--c-active);
+  --ev-bg-strong: var(--c-hover-strong);
+  --ev-line: var(--c-line-strong);
+  --ev-dot: var(--c-muted);
   color: var(--cal-text);
 }
 
@@ -1088,26 +1140,13 @@ body {
   font-weight: 500;
 }
 
-/* 시간을 잡은 할 일은 일정처럼 — 체크 대신 점 */
-/* 할 일은 왼쪽 띠 대신 제목 앞의 점으로 표시한다 (띠는 일정) */
-.cal-event.task {
-  padding-left: 7px;
-}
-
-.cal-event.task::before {
-  display: none;
-}
-
-/* 색을 고른 할 일 — 점이 바탕에 묻히지 않게 또렷한 색으로 */
-.cal-event.colored .cal-event-dot {
-  background: var(--ev-bar);
-}
 
 /* 지난 일정 — 고르거나 끄는 동안은 또렷하게 */
 .cal-event.past:not(.selected) {
   opacity: 0.75;
 }
 
+/* 제목 앞의 색 점 — 일정·할 일 모두 (시간을 잡은 할 일은 일정처럼, 체크 대신 점) */
 .cal-event-dot {
   display: inline-block;
   margin-right: 5px;
@@ -1115,7 +1154,7 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ev);
+  background: var(--ev-dot);
 }
 
 /* 종일 칸·월 보기의 할 일 — 체크박스만 완료 토글, 나머지는 선택 */
@@ -1151,7 +1190,7 @@ body {
   color: var(--c-orange-text);
 }
 
-.cal-token-tag.very-high {
+.cal-token-tag.very-high {  /* 경고 — 빨강 그대로 */
   background: color-mix(in srgb, var(--c-red) 16%, transparent);
   color: var(--c-red);
   font-weight: 600;
@@ -1299,18 +1338,10 @@ body {
 .cal-event.proposal {
   background: color-mix(in srgb, var(--c-active) 55%, transparent);
   border: 1px dashed var(--c-faint);
-  border-left: 3px dashed var(--c-faint);
   color: var(--c-text-2);
   box-shadow: none;
 }
 
-.cal-event.proposal {
-  padding-left: 6px;
-}
-
-.cal-event.proposal::before {
-  display: none;
-}
 
 .cal-event.proposal .cal-event-title {
   font-weight: 500;
@@ -1390,8 +1421,8 @@ body {
 
 .cal-proposal-accept {
   border: none;
-  background: var(--c-blue);
-  color: #fff;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
 }
 
 .cal-proposal-dismiss {
@@ -1493,16 +1524,14 @@ body {
   display: contents;
 }
 
-/* ── 어두운 모드의 일정 블록 — 밝은 바탕에 쓰던 파스텔 대신, 같은 색을 어둡게 깔고 글자를 밝게 ── */
+/* ── 어두운 모드의 일정 블록 — 같은 색을 남색 바탕 위에 어둡게 비치게 깔고, 테두리·점은 밝게, 글자는 밝게 ── */
 @media (prefers-color-scheme: dark) {
   .cal-chip-event,
   .cal-event {
-    background: oklch(from var(--ev) min(l, 0.42) min(c, 0.09) h / 0.8);
-    color: oklch(from var(--ev) 0.92 min(c, 0.05) h);
-  }
-  .cal-event.selected,
-  .cal-event.draft,
-  .cal-chip-event.selected {
-    background: oklch(from var(--ev) calc(min(l, 0.42) + 0.08) min(c, 0.1) h);
+    --ev-bg: oklch(from var(--ev) 0.36 min(c, 0.08) h / 0.55);
+    --ev-bg-strong: oklch(from var(--ev) 0.44 min(c, 0.1) h / 0.85);
+    --ev-line: oklch(from var(--ev) 0.62 min(c, 0.1) h / 0.6);
+    --ev-dot: oklch(from var(--ev) 0.76 calc(c + 0.04) h);
+    color: oklch(from var(--ev) 0.93 min(c, 0.04) h);
   }
 }
