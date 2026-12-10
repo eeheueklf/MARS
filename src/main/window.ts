@@ -75,6 +75,10 @@ function attachWindowStatePersistence(win: BrowserWindow): void {
   })
 }
 
+function isHttps(url: string): boolean {
+  try { return new URL(url).protocol === 'https:' } catch { return false }
+}
+
 function loadRenderer(win: BrowserWindow): void {
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -108,9 +112,14 @@ export function createWindow(): void {
 
   win.once('ready-to-show', () => win.show())
 
+  // 새 창은 열지 않는다 — https 주소만 기본 브라우저로 넘긴다
   win.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (isHttps(details.url)) shell.openExternal(details.url)
     return { action: 'deny' }
+  })
+  // 이 창은 앱 화면만 보여 준다 — 다른 주소로 가는 것(끌어다 놓은 파일 등)을 막는다. 같은 주소(새로고침)는 둔다
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url !== win.webContents.getURL()) e.preventDefault()
   })
 
   loadRenderer(win)

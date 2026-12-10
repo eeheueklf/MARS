@@ -29,10 +29,11 @@ The app's interface is in Korean.
 - Journal: one entry per day, shown next to the day view; days with an entry are marked in the mini calendar.
 - Planner: record what you actually did in 10-minute cells (study, exercise, meal, coding, gaming) with hourly memos, and send the result to the calendar as completed time blocks.
 
-**Claude Code integration** (optional)
+**Coding activity** (optional — reads the Claude Code transcripts on the same PC)
 
-- Shows your Claude Code token usage per day on the calendar, read from the Claude Code transcripts on the same PC.
-- "Suggest work done with Claude Code" (off by default): proposes time blocks for the periods you worked with Claude Code, names them using your own Claude Code, and shows a "working now" indicator while a session is active. You confirm or dismiss each suggestion. See the [privacy policy](PRIVACY_POLICY.md) for exactly what is read and sent.
+- Token usage (on by default, can be turned off in Settings): shows the tokens used per day on the calendar, counted from the transcripts.
+- Coding work suggestions (off by default): proposes time blocks for the periods you worked, and shows a "working now" indicator while a session is active. Each block is named on your PC from the session title, a git commit subject from that time, or the first message you sent. When a block covers several sessions or projects, it lists a name for each. You can edit the name, then confirm or dismiss each suggestion.
+- MARS only reads the transcripts. It does not run Claude Code, and nothing it reads leaves your PC. See the [privacy policy](PRIVACY_POLICY.md) for exactly what is read and stored.
 
 **App**
 
@@ -79,3 +80,9 @@ MARS has no accounts and collects no personal information. See the [privacy poli
 MARS is released under the [MIT License](LICENSE).
 
 Third-party license notices are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+
+## Trademarks
+
+MARS is not affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.
+
+MARS는 Anthropic과 제휴하지 않았으며, Claude와 Claude Code는 Anthropic의 상표입니다.

@@ -7,7 +7,7 @@ import { ACTIVITIES } from '../types/planner'
 import { usePalette } from '../hooks/usePalette'
 import { updateSettings, useSettings } from '../hooks/useSettings'
 
-// Claude Code 제안 기간(일) — main/ipc.ts 가 1~30일만 받는다
+// 코딩 작업 제안 기간(일) — main/ipc.ts 가 1~30일만 받는다
 const ACTIVITY_DAY_CHOICES = [3, 7, 14, 30]
 
 /** 이름 옆 ⓘ — 누르면 자세한 설명을 말풍선으로 띄운다. 바깥을 누르거나 Esc 를 누르면 닫는다.
@@ -121,7 +121,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 
 export function SettingsView() {
   const [autoLaunch, setAutoLaunch] = useState(false)
-  const { theme, language, weekStart, activityEnabled: activityOn, activityDays } = useSettings()
+  const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays } = useSettings()
   const S = L.settings
   const themes: { id: ThemeSource; label: string }[] = [
     { id: 'system', label: S.system },
@@ -196,7 +196,13 @@ export function SettingsView() {
         />
       </Group>
 
-      <Group title="Claude Code">
+      <Group title={S.coding}>
+        <Row
+          title={S.usage}
+          info={S.usageInfo}
+          desc={S.usageDesc}
+          control={<Switch label={S.usageSwitch} checked={usageOn} onChange={usageEnabled => updateSettings({ usageEnabled })} />}
+        />
         <Row
           title={S.activity}
           info={S.activityInfo}
@@ -244,7 +250,10 @@ export function SettingsView() {
         </Group>
       )}
 
-      <div className="settings-footer">MARS {__APP_VERSION__}</div>
+      <div className="settings-footer">
+        <div>MARS {__APP_VERSION__}</div>
+        <div>{S.disclaimer}</div>
+      </div>
     </div>
   )
 }
