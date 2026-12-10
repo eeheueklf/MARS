@@ -253,13 +253,14 @@ body {
   pointer-events: none;
 }
 
-/* 일정 블록의 색 — 시간표 블록과 종일 막대가 같이 쓴다.
-   옅은 바탕(--ev-bg) + 같은 색 계열의 얇은 테두리(--ev-line) + 제목 앞의 또렷한 색 점(--ev-dot), 글자는 어둡게 */
+/* 일정 블록의 색 — 주·일 보기의 시간표 블록과 종일 막대가 같이 쓴다 (월 보기는 아래 '월 보기' 에서 따로).
+   옅은 바탕(--ev-bg) + 같은 색 계열의 얇은 테두리(--ev-line), 글자는 어둡게.
+   색 점(--ev-dot)은 할 일 블록과 종일 막대에만 — 시간 일정은 점 없이 바탕·테두리로 색을 보인다 */
 .cal-event,
 .cal-chip-event {
-  --ev-bg: oklch(from var(--ev) max(l, 0.8) min(c, 0.1) h / 0.42);
-  --ev-bg-strong: oklch(from var(--ev) max(l, 0.76) min(c, 0.12) h / 0.75);
-  --ev-line: oklch(from var(--ev) 0.74 min(calc(c + 0.03), 0.13) h / 0.75);
+  --ev-bg: oklch(from var(--ev) max(l, 0.8) min(c, 0.11) h / 0.6);
+  --ev-bg-strong: oklch(from var(--ev) max(l, 0.76) min(c, 0.12) h / 0.85);
+  --ev-line: oklch(from var(--ev) 0.72 min(calc(c + 0.04), 0.14) h / 0.9);
   --ev-dot: oklch(from var(--ev) 0.66 calc(c + 0.05) h);
   color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
 }
@@ -1086,23 +1087,57 @@ body {
   flex-shrink: 0;
 }
 
-/* 시간 일정은 월 보기에서 배경 없이 점 + 제목 */
-.cal-chip-event.timed {
+/* 월 보기의 종일 일정 — 이번 테마 전 방식 그대로: 색으로 채운 둥근 막대, 테두리·점 없음 */
+.cal-month .cal-chip-event {
+  border: none;
+  line-height: 20px;
+  padding: 0 8px;
+  background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
+  color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
+}
+
+.cal-month .cal-chip-event::before {
+  display: none;
+}
+
+/* 여러 날 일정의 이어지는 칸 — 이름은 줄의 첫 칸에만 (위의 글자색보다 앞서게) */
+.cal-month .cal-chip-event.join-prev {
+  color: transparent;
+}
+
+.cal-month .cal-chip-event.selected {
+  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
+}
+
+@media (prefers-color-scheme: dark) {
+  .cal-month .cal-chip-event {
+    background: oklch(from var(--ev) min(l, 0.42) min(c, 0.09) h / 0.8);
+    color: oklch(from var(--ev) 0.92 min(c, 0.05) h);
+  }
+  .cal-month .cal-chip-event.selected {
+    background: oklch(from var(--ev) calc(min(l, 0.42) + 0.08) min(c, 0.1) h);
+  }
+  .cal-month .cal-chip-event.join-prev {
+    color: transparent;
+  }
+}
+
+/* 시간 일정은 월 보기에서 배경 없이 점 + 제목 (점은 고른 색 그대로) */
+.cal-month .cal-chip-event.timed {
   background: none;
-  border-color: transparent;
   color: var(--cal-text);
   font-weight: 400;
 }
 
-.cal-chip-event.timed::before {
+.cal-month .cal-chip-event.timed::before {
   content: '';
   display: inline-block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ev-dot);
-  /* 할 일의 동그라미(13px) 자리 한가운데에 — 3.5 + 6 + 3.5, 그 뒤 간격 5 (테두리 1px 만큼 줄여서) */
-  margin: 0 8.5px 0 1.5px;
+  background: var(--ev);
+  /* 할 일의 동그라미(13px) 자리 한가운데에 — 3.5 + 6 + 3.5, 그 뒤 간격 5 */
+  margin: 0 8.5px 0 3.5px;
   vertical-align: 1px;
 }
 
@@ -1146,7 +1181,7 @@ body {
   opacity: 0.75;
 }
 
-/* 제목 앞의 색 점 — 일정·할 일 모두 (시간을 잡은 할 일은 일정처럼, 체크 대신 점) */
+/* 제목 앞의 색 점 — 시간을 잡은 할 일만 (체크 대신 점). 시간 일정은 점이 없어 할 일과 구분된다 */
 .cal-event-dot {
   display: inline-block;
   margin-right: 5px;
@@ -1524,13 +1559,13 @@ body {
   display: contents;
 }
 
-/* ── 어두운 모드의 일정 블록 — 같은 색을 남색 바탕 위에 어둡게 비치게 깔고, 테두리·점은 밝게, 글자는 밝게 ── */
+/* ── 어두운 모드의 일정 블록 — 같은 색을 어두운 바탕 위에 어둡게 비치게 깔고, 테두리·점은 밝게, 글자는 밝게 ── */
 @media (prefers-color-scheme: dark) {
   .cal-chip-event,
   .cal-event {
-    --ev-bg: oklch(from var(--ev) 0.36 min(c, 0.08) h / 0.55);
-    --ev-bg-strong: oklch(from var(--ev) 0.44 min(c, 0.1) h / 0.85);
-    --ev-line: oklch(from var(--ev) 0.62 min(c, 0.1) h / 0.6);
+    --ev-bg: oklch(from var(--ev) 0.38 min(c, 0.09) h / 0.7);
+    --ev-bg-strong: oklch(from var(--ev) 0.46 min(c, 0.1) h / 0.9);
+    --ev-line: oklch(from var(--ev) 0.64 min(c, 0.11) h / 0.8);
     --ev-dot: oklch(from var(--ev) 0.76 calc(c + 0.04) h);
     color: oklch(from var(--ev) 0.93 min(c, 0.04) h);
   }

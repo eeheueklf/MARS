@@ -351,7 +351,7 @@ export function TimeGrid({
                       ? <DraftInput onCommit={onCommitDraft} onCancel={() => onDraft(null)} />
                       : (
                         <span className="cal-event-title">
-                          {!isProposal && <span className="cal-event-dot" />}
+                          {isTask && <span className="cal-event-dot" />}
                           {ev.todo.text || (listHover ? L.cal.dropHere : L.common.newEvent)}
                         </span>
                       )}
