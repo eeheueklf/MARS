@@ -33,11 +33,19 @@ export type Segment = {
   end: string       // 'HH:MM'
   startMs: number
   endMs: number
-  prompts: string[] // 이 구간에 보낸 글 (이름 재료)
-  customTitle?: string  // 이 구간에 글을 보낸 세션의 제목 — 글을 먼저 보낸 세션부터 처음 나오는 것
-  aiTitle?: string
-  cwds: string[]        // 그 세션들의 작업 폴더 (커밋 제목을 찾을 곳)
+  parts: SegmentPart[]  // 이 구간에 글을 보낸 세션들 (먼저 보낸 순) — 세션마다 이름을 하나씩 낸다
 }
+
+// 구간 안의 세션 하나 — 이름 재료
+export type SegmentPart = SessionInfo & {
+  label: string      // 프로젝트 이름
+  prompts: string[]  // 이 세션에서 이 구간에 보낸 글
+  startMs: number    // 그 프로젝트 구간의 시작·끝 (커밋 제목을 찾을 시간)
+  endMs: number
+}
+
+// 제안에 보여 줄 이름 하나 — 무슨 일(name)을 어느 프로젝트(project)에서 했나
+export type NamedPart = { name: string; project: string }
 
 const LABEL_CHARS = 40  // 합친 구간의 프로젝트 이름 줄 길이
 
@@ -163,8 +171,9 @@ function localHMCeil(t: number): string {
 }
 
 type Event = { t: number; text?: string; session?: string }
-// 이어진 활동 한 덩어리 — 아직 진행 중인 것, 너무 짧은 것도 들어 있다. sessions: 글을 보낸 세션 (먼저 보낸 순)
-type Run = { start: number; end: number; prompts: string[]; sessions: string[] }
+// 이어진 활동 한 덩어리 — 아직 진행 중인 것, 너무 짧은 것도 들어 있다.
+// prompts: 세션(없으면 '')별로 보낸 글 — 글을 먼저 보낸 세션 순
+type Run = { start: number; end: number; prompts: Map<string, string[]> }
 
 // 프로젝트 하나의 글·응답을 시간순으로 훑어 이어진 덩어리로 묶는다.
 // - 덩어리는 사람이 보낸 글로만 시작한다.
@@ -190,12 +199,12 @@ function buildRuns(p: ProjectActivity): Run[] {
       cur!.end = Math.max(cur!.end, ev.t)
     } else {
       // 자정을 넘겨 이어진 활동은 응답이라도 다음 날 덩어리를 시작한다
-      cur = ev.text != null || continues ? { start: ev.t, end: ev.t, prompts: [], sessions: [] } : null
+      cur = ev.text != null || continues ? { start: ev.t, end: ev.t, prompts: new Map() } : null
       if (cur) out.push(cur)
     }
     if (cur && ev.text) {
-      cur.prompts.push(ev.text)
-      if (ev.session && !cur.sessions.includes(ev.session)) cur.sessions.push(ev.session)
+      const key = ev.session ?? ''
+      cur.prompts.set(key, [...(cur.prompts.get(key) ?? []), ev.text])
     }
   }
   return out
@@ -205,22 +214,18 @@ function buildRuns(p: ProjectActivity): Run[] {
 export function buildSegments(p: ProjectActivity, now: number): Segment[] {
   return buildRuns(p)
     .filter(r => r.end - r.start >= MIN_SEGMENT_MS && now - r.end >= GAP_MS)
-    .map(r => {
-      const infos = r.sessions.map(k => p.sessions?.[k]).filter((i): i is SessionInfo => !!i)
-      return {
-        id: `${p.folder}@${r.start}`,
-        label: p.label,
-        date: localDay(r.start),
-        start: localHM(r.start),
-        end: localHMCeil(r.end),
-        startMs: r.start,
-        endMs: r.end,
-        prompts: r.prompts,
-        customTitle: infos.find(i => i.customTitle)?.customTitle,
-        aiTitle: infos.find(i => i.aiTitle)?.aiTitle,
-        cwds: [...new Set(infos.map(i => i.cwd).filter((c): c is string => !!c))],
-      }
-    })
+    .map(r => ({
+      id: `${p.folder}@${r.start}`,
+      label: p.label,
+      date: localDay(r.start),
+      start: localHM(r.start),
+      end: localHMCeil(r.end),
+      startMs: r.start,
+      endMs: r.end,
+      parts: [...r.prompts].map(([session, prompts]) => ({
+        ...p.sessions?.[session], label: p.label, prompts, startMs: r.start, endMs: r.end,
+      })),
+    }))
 }
 
 // ── 제안 이름 ──
@@ -251,20 +256,33 @@ export function promptName(text: string): string | null {
   return cleanName(s)
 }
 
-// 구간의 이름 — 처음 나오는 것을 쓴다:
+// 세션 하나의 이름 — 처음 나오는 것을 쓴다:
 // /rename 으로 붙인 제목 → 자동으로 붙은 제목 → 그 시간에 만든 커밋 제목(commit, 부르는 쪽이 찾아 준다)
 // → 사람이 처음 친 글을 다듬은 것 → 프로젝트 이름
-export function segmentName(s: Segment, commit?: string | null): string {
-  for (const title of [s.customTitle, s.aiTitle, commit]) {
+export function partName(p: SegmentPart, commit?: string | null): string {
+  for (const title of [p.customTitle, p.aiTitle, commit]) {
     const name = title && cleanName(title)
     if (name) return name
   }
-  for (const p of s.prompts) {
-    const name = promptName(p)
+  for (const text of p.prompts) {
+    const name = promptName(text)
     if (name) return name
   }
-  return s.label
+  return p.label
 }
+
+// 구간의 이름들 — 세션마다 하나씩, 글을 먼저 보낸 순. 같은 이름은 한 번만 (이어 한 세션은 제목이 같다)
+export function segmentNames(s: Segment, commitOf?: (p: SegmentPart) => string | null | undefined): NamedPart[] {
+  const out: NamedPart[] = []
+  for (const p of s.parts) {
+    const name = partName(p, commitOf?.(p))
+    if (!out.some(n => n.name === name)) out.push({ name, project: p.label })
+  }
+  return out.length ? out : [{ name: s.label, project: s.label }]
+}
+
+// 제안의 제목 — 이름들을 모두 이어 붙인다
+export const joinNames = (names: NamedPart[]): string => names.map(n => n.name).join(' · ')
 
 // 여러 프로젝트 이름을 한 줄로
 function joinLabels(labels: string[]): string {
@@ -297,7 +315,7 @@ export function liveActivity(projects: ProjectActivity[], now: number): LiveActi
 }
 
 // 여러 프로젝트를 동시에 오가며 한 일은 한 제안으로 — 같은 날 시간이 겹치거나 맞닿는 구간을 합친다.
-// 시작은 가장 이른 시각, 끝은 가장 늦은 시각. 이름 재료는 먼저 시작한 프로젝트의 것부터 쓴다.
+// 시작은 가장 이른 시각, 끝은 가장 늦은 시각. 세션들(이름 재료)은 먼저 시작한 프로젝트의 것부터 모두 둔다.
 export function mergeSegments(segments: Segment[]): Segment[] {
   const sorted = [...segments].sort((a, b) => a.startMs - b.startMs)
   const groups: Segment[][] = []
@@ -323,10 +341,7 @@ export function mergeSegments(segments: Segment[]): Segment[] {
       end: latest.end,
       startMs: g[0].startMs,
       endMs: latest.endMs,
-      prompts: g.flatMap(s => s.prompts),
-      customTitle: g.find(s => s.customTitle)?.customTitle,
-      aiTitle: g.find(s => s.aiTitle)?.aiTitle,
-      cwds: [...new Set(g.flatMap(s => s.cwds))],
+      parts: g.flatMap(s => s.parts),
     }
   })
 }

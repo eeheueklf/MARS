@@ -3,7 +3,7 @@ import { storage, getSettings, setViewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { buildSegments, liveActivity, LiveActivity, localDay, mergeSegments, Segment, segmentName } from './claudeActivity'
+import { buildSegments, joinNames, liveActivity, LiveActivity, localDay, mergeSegments, NamedPart, Segment, segmentNames, SegmentPart } from './claudeActivity'
 import { commitSubject } from './gitSubject'
 import { setTrayTooltip } from './tray'
 
@@ -121,19 +121,23 @@ function scanTranscripts(): Promise<ScanResult> {
   return p
 }
 
-export type ActivityProposal = { id: string; date: string; start: string; end: string; name: string; project: string }
+// name: 이름들을 이어 붙인 제목, parts: 세션마다 하나씩의 이름과 그 프로젝트
+export type ActivityProposal = { id: string; date: string; start: string; end: string; name: string; project: string; parts: NamedPart[] }
 
-// 세션 제목이 없는 구간은 그 시간에 작업 폴더에서 만든 커밋 제목을 찾아 본다 — 한 번 찾은 것은 앱이 켜져 있는 동안 기억한다
+// 제목이 없는 세션은 그 시간에 작업 폴더에서 만든 커밋 제목을 찾아 본다 — 한 번 찾은 것은 앱이 켜져 있는 동안 기억한다
 const commitCache = new Map<string, string | null>()
-async function proposalName(s: Segment): Promise<string> {
-  if (s.customTitle || s.aiTitle) return segmentName(s)
-  if (!commitCache.has(s.id)) {
-    let subject: string | null = null
-    for (const cwd of s.cwds) if ((subject = await commitSubject(cwd, s.startMs, s.endMs))) break
-    if (commitCache.size > 1000) commitCache.clear()
-    commitCache.set(s.id, subject)
+async function proposalNames(s: Segment): Promise<NamedPart[]> {
+  const commits = new Map<SegmentPart, string | null>()
+  for (const p of s.parts) {
+    if (p.customTitle || p.aiTitle || !p.cwd) continue
+    const key = `${p.cwd}@${p.startMs}-${p.endMs}`
+    if (!commitCache.has(key)) {
+      if (commitCache.size > 1000) commitCache.clear()
+      commitCache.set(key, await commitSubject(p.cwd, p.startMs, p.endMs))
+    }
+    commits.set(p, commitCache.get(key) ?? null)
   }
-  return segmentName(s, commitCache.get(s.id))
+  return segmentNames(s, p => commits.get(p))
 }
 
 // 확정·무시하지 않은 최근 구간. 이름은 이 컴퓨터에서 정한다 (segmentName) — 밖으로 보내는 것이 없다
@@ -147,13 +151,16 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   // 프로젝트를 오가며 같은 시간에 한 일은 한 제안으로 합친다
   const segments = mergeSegments(activity.flatMap(p => buildSegments(p, now)))
     .filter(s => s.date >= fromDay && !isHandled(state.handled, s.id))
-  const names = new Map<string, string>()
-  for (const s of segments) names.set(s.id, await proposalName(s))
+  const names = new Map<string, NamedPart[]>()
+  for (const s of segments) names.set(s.id, await proposalNames(s))
   const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
   return segments
     .filter(s => !isHandled(latest.handled, s.id))
-    .map(s => ({ id: s.id, date: s.date, start: s.start, end: s.end, name: names.get(s.id)!, project: s.label }))
+    .map(s => {
+      const parts = names.get(s.id)!
+      return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(parts), project: s.label, parts }
+    })
 }
 
 // 지금 Claude Code 로 작업 중인 구간 — 제안 기능을 켰을 때만 본다 (같은 대화 기록 읽기를 쓴다)
