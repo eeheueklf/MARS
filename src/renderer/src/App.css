@@ -42,7 +42,7 @@
   border-radius: 6px;
   border: 1px solid var(--c-info);
   background: var(--c-info);
-  color: var(--c-bg);
+  color: var(--c-on-info);
   font-size: 11px;
   cursor: pointer;
   white-space: nowrap;
@@ -144,9 +144,10 @@
   background: var(--c-hover-strong);
 }
 
+/* 체크 — 캘린더 칩과 같은 회색 */
 .check-round input:checked+.check-round-box {
-  background: var(--c-text);
-  border-color: var(--c-text);
+  background: var(--c-muted);
+  border-color: var(--c-muted);
   animation: checkPop 0.22s ease-out;
 }
 
@@ -428,7 +429,7 @@
   align-items: center;
   gap: 7px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--c-hover-strong);
+  border-bottom: 1px solid var(--c-line-soft);
   flex-shrink: 0;
 }
 
@@ -443,7 +444,7 @@
 .journal-completed {
   padding: 8px 14px 10px;
   background: var(--c-hover-weak);
-  border-bottom: 1px solid var(--c-hover-strong);
+  border-bottom: 1px solid var(--c-line-soft);
   flex-shrink: 0;
   max-height: 30%;
   overflow-y: auto;
@@ -494,7 +495,7 @@
 }
 
 .journal-textarea::placeholder {
-  color: var(--c-line-strong);
+  color: var(--c-hint);
 }
 
 /* ============ Settings view ============ */
@@ -771,14 +772,6 @@
 }
 
 .todo-event-time {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--c-accent);
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.todo-event-time {
   border: none;
   background: none;
   padding: 4px 2px;
@@ -803,7 +796,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--c-accent);
+  background: var(--c-primary);
   flex-shrink: 0;
 }
 
@@ -812,11 +805,6 @@
   background: var(--c-hover);
 }
 
-/* 체크 — 캘린더 칩과 같은 회색 */
-.check-round input:checked+.check-round-box {
-  background: var(--c-muted);
-  border-color: var(--c-muted);
-}
 
 /* ============ 메모 (캘린더 스타일) ============ */
 .memo-view {
@@ -1282,7 +1270,7 @@
 }
 
 .side-add-btn:disabled {
-  color: var(--c-line-strong);
+  color: var(--c-disabled);
   cursor: default;
 }
 
@@ -1359,7 +1347,7 @@
 
 .planner-palette-btn.active {
   background: var(--act-color);
-  color: #fff;
+  color: var(--c-on-activity);
 }
 
 .planner-grid {
