@@ -17,11 +17,6 @@ function EventTimeButton({ ev, onOpen }: { ev: Todo; onOpen: (date: string) => v
 }
 
 
-// '2026-11-06' → '11/6'
-function shortDate(d: string): string {
-  return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`
-}
-
 type AddMode = 'today' | 'daily'
 
 interface AddOptions {
@@ -32,16 +27,13 @@ interface AddOptions {
 interface Props {
   todayTodos: Todo[]
   upcomingEvents: Todo[]
-  overdueTodos: Todo[]
   scheduledTodos: Todo[]
   onToggle: (id: string) => void
   onRemove: (id: string) => void
   onAdd: (text: string, options?: AddOptions) => void
-  onMoveToToday: (id: string) => void
   getChildren: (parentId: string) => Todo[]
   onMoveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => void
   onUpdate: (id: string, text: string) => void
-  onSkip: (id: string) => void
   onOpenDate: (date: string) => void
 }
 
@@ -49,9 +41,9 @@ type DropTarget = { id: string; position: 'before' | 'after' } | null
 
 export function TodoList({
   todayTodos, upcomingEvents,
-  overdueTodos, scheduledTodos,
-  onToggle, onRemove, onAdd, onMoveToToday,
-  getChildren, onMoveTodo, onUpdate, onSkip, onOpenDate,
+  scheduledTodos,
+  onToggle, onRemove, onAdd,
+  getChildren, onMoveTodo, onUpdate, onOpenDate,
 }: Props) {
   const [input, setInput] = useState('')
   const [mode, setMode] = useState<AddMode>('today')
@@ -184,11 +176,6 @@ export function TodoList({
 
   const rootToday = todayTodos.filter(t => !t.parentId)
 
-  // 지난 날짜의 안 끝낸 할 일 — 오늘 목록 맨 위에 원래 날짜를 붙여 보여 준다 (오래된 것부터)
-  const overdueRoots = overdueTodos
-    .filter(t => !t.parentId)
-    .sort((a, b) => a.date!.localeCompare(b.date!))
-
   // 다음에 — 오늘 다음으로 가장 가까운 날 하나만, 그날의 할 일·일정 전부
   const rootScheduled = scheduledTodos.filter(t => !t.parentId)
   const nextDate = [...rootScheduled, ...upcomingEvents]
@@ -209,6 +196,54 @@ export function TodoList({
 
   const canHaveChildren = (t: Todo) => t.repeat !== 'daily' && !t.parentId
 
+  // ── 줄마다 되풀이되는 조각 ──
+
+  // 끌어서 순서 바꾸기 — 고치는 중인 줄은 끌리지 않는다
+  const dragProps = (id: string) => ({
+    draggable: editingId !== id,
+    onDragStart: (e: React.DragEvent) => handleDragStart(e, id),
+    onDragOver: (e: React.DragEvent) => handleDragOver(e, id),
+    onDragLeave: handleDragLeave,
+    onDrop: (e: React.DragEvent) => handleDrop(e, id),
+    onDragEnd: handleDragEnd,
+  })
+  const rowState = (id: string) => `${dropClass(id)}${draggingClass(id)}`
+
+  // 제목 — 두 번 누르면 그 자리에서 고친다
+  const title = (t: Todo, className: string) => editingId === t.id ? (
+    <input
+      className={`${className} todo-inline-edit`}
+      value={editText}
+      onChange={e => setEditText(e.target.value)}
+      onKeyDown={handleEditKeyDown}
+      onBlur={commitEdit}
+      autoFocus
+      onClick={e => e.stopPropagation()}
+    />
+  ) : (
+    <span className={className} onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
+  )
+
+  const check = (t: Todo) => (
+    <label className="check-round" onClick={e => e.stopPropagation()}>
+      <input type="checkbox" checked={t.done} onChange={() => onToggle(t.id)} />
+      <span className="check-round-box">
+        <svg className="check-round-mark" viewBox="0 0 16 16" aria-hidden="true">
+          <polyline points="4,8.5 7,11.5 12,5" pathLength={100} />
+        </svg>
+      </span>
+    </label>
+  )
+
+  // 하위 할 일 접기·펴기
+  const collapse = (id: string) => (
+    <button className="todo-collapse-btn" onClick={e => { e.stopPropagation(); toggleCollapse(id) }}>
+      {collapsedIds.has(id) ? '▶' : '▼'}
+    </button>
+  )
+
+  const del = (id: string) => <button className="todo-del-btn" onClick={() => onRemove(id)}>×</button>
+
   return (
     <div className="todo-view">
       <div className="todo-today">
@@ -216,73 +251,14 @@ export function TodoList({
           <span>{L.todo.todayTodos}</span>
         </div>
         <ul className="todo-today-list">
-          {overdueRoots.map(t => (
-            <li key={t.id} className="todo-parent-block">
-              <div
-                className={`todo-item todo-item-overdue${draggingClass(t.id)}`}
-                draggable
-                onDragStart={e => handleDragStart(e, t.id)}
-                onDragEnd={handleDragEnd}
-              >
-                <label className="check-round" onClick={e => e.stopPropagation()}>
-                  <input type="checkbox" checked={false} onChange={() => onToggle(t.id)} />
-                  <span className="check-round-box">
-                    <svg className="check-round-mark" viewBox="0 0 16 16" aria-hidden="true">
-                      <polyline points="4,8.5 7,11.5 12,5" pathLength={100} />
-                    </svg>
-                  </span>
-                </label>
-                <span className="todo-item-text">{t.text}</span>
-                <span className="todo-overdue-tag" title={formatShortDate(t.date!)}>{shortDate(t.date!)}</span>
-                <button className="todo-move-btn" onClick={() => onMoveToToday(t.id)}>{L.todo.toToday}</button>
-                <button className="todo-skip-btn" onClick={() => onSkip(t.id)} title={L.todo.skipTitle}>{L.todo.skip}</button>
-                <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
-              </div>
-            </li>
-          ))}
           {rootToday.map(t => {
             const children = getChildren(t.id)
             return (
               <li key={t.id} className="todo-parent-block">
-                <div
-                  className={`todo-item${t.done ? ' done' : ''}${dropClass(t.id)}${draggingClass(t.id)}`}
-                  draggable={editingId !== t.id}
-                  onDragStart={e => handleDragStart(e, t.id)}
-                  onDragOver={e => handleDragOver(e, t.id)}
-                  onDragLeave={handleDragLeave}
-                  onDrop={e => handleDrop(e, t.id)}
-                  onDragEnd={handleDragEnd}
-                >
-                  {children.length > 0 ? (
-                    <button
-                      className="todo-collapse-btn"
-                      onClick={e => { e.stopPropagation(); toggleCollapse(t.id) }}
-                    >
-                      {collapsedIds.has(t.id) ? '▶' : '▼'}
-                    </button>
-                  ) : (
-                    <label className="check-round" onClick={e => e.stopPropagation()}>
-                      <input type="checkbox" checked={t.done} onChange={() => onToggle(t.id)} />
-                      <span className="check-round-box">
-                        <svg className="check-round-mark" viewBox="0 0 16 16" aria-hidden="true">
-                          <polyline points="4,8.5 7,11.5 12,5" pathLength={100} />
-                        </svg>
-                      </span>
-                    </label>
-                  )}
-                  {editingId === t.id ? (
-                    <input
-                      className="todo-item-text todo-inline-edit"
-                      value={editText}
-                      onChange={e => setEditText(e.target.value)}
-                      onKeyDown={handleEditKeyDown}
-                      onBlur={commitEdit}
-                      autoFocus
-                      onClick={e => e.stopPropagation()}
-                    />
-                  ) : (
-                    <span className="todo-item-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
-                  )}
+                <div className={`todo-item${t.done ? ' done' : ''}${rowState(t.id)}`} {...dragProps(t.id)}>
+                  {/* 하위 할 일이 있으면 체크 대신 접기 */}
+                  {children.length > 0 ? collapse(t.id) : check(t)}
+                  {title(t, 'todo-item-text')}
                   {t.repeat === 'daily' && <span className="todo-repeat-badge" title={L.todo.repeatsDaily}>↻</span>}
                   {canHaveChildren(t) && (
                     <button
@@ -294,42 +270,14 @@ export function TodoList({
                       title={L.todo.addChild}
                     >+</button>
                   )}
-                  <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
+                  {del(t.id)}
                 </div>
 
                 {!collapsedIds.has(t.id) && children.map(c => (
-                  <div
-                    key={c.id}
-                    className={`todo-item todo-child-row${c.done ? ' done' : ''}${dropClass(c.id)}${draggingClass(c.id)}`}
-                    draggable={editingId !== c.id}
-                    onDragStart={e => handleDragStart(e, c.id)}
-                    onDragOver={e => handleDragOver(e, c.id)}
-                    onDragLeave={handleDragLeave}
-                    onDrop={e => handleDrop(e, c.id)}
-                    onDragEnd={handleDragEnd}
-                  >
-                    <label className="check-round" onClick={e => e.stopPropagation()}>
-                      <input type="checkbox" checked={c.done} onChange={() => onToggle(c.id)} />
-                      <span className="check-round-box">
-                        <svg className="check-round-mark" viewBox="0 0 16 16" aria-hidden="true">
-                          <polyline points="4,8.5 7,11.5 12,5" pathLength={100} />
-                        </svg>
-                      </span>
-                    </label>
-                    {editingId === c.id ? (
-                      <input
-                        className="todo-item-text todo-inline-edit"
-                        value={editText}
-                        onChange={e => setEditText(e.target.value)}
-                        onKeyDown={handleEditKeyDown}
-                        onBlur={commitEdit}
-                        autoFocus
-                        onClick={e => e.stopPropagation()}
-                      />
-                    ) : (
-                      <span className="todo-item-text" onDoubleClick={() => startEdit(c.id, c.text)}>{c.text}</span>
-                    )}
-                    <button className="todo-del-btn" onClick={() => onRemove(c.id)}>×</button>
+                  <div key={c.id} className={`todo-item todo-child-row${c.done ? ' done' : ''}${rowState(c.id)}`} {...dragProps(c.id)}>
+                    {check(c)}
+                    {title(c, 'todo-item-text')}
+                    {del(c.id)}
                   </div>
                 ))}
 
@@ -349,117 +297,45 @@ export function TodoList({
               </li>
             )
           })}
-          {rootToday.length === 0 && overdueRoots.length === 0 && (
+          {rootToday.length === 0 && (
             <li className="todo-empty">{L.todo.empty}</li>
           )}
 
           {upcomingDateKeys.length > 0 && (
             <li className="todo-later">
               <div className="todo-later-header">{L.todo.later}</div>
-              {upcomingDateKeys.map(d => {
-                const items = upcomingByDate[d]
-                return (
-                  <div key={d} className="todo-later-date-group">
-                    <div className="todo-later-date-label">{formatShortDate(d)}</div>
-                    {items.map(t => {
-                      if (t.kind === 'event') {
-                        return (
-                          <div
-                            key={t.id}
-                            className={`todo-later-item${dropClass(t.id)}${draggingClass(t.id)}`}
-                            draggable={editingId !== t.id}
-                            onDragStart={e => handleDragStart(e, t.id)}
-                            onDragOver={e => handleDragOver(e, t.id)}
-                            onDragLeave={handleDragLeave}
-                            onDrop={e => handleDrop(e, t.id)}
-                            onDragEnd={handleDragEnd}
-                          >
-                            <EventTimeButton ev={t} onOpen={onOpenDate} />
-                            {editingId === t.id ? (
-                              <input
-                                className="todo-later-text todo-inline-edit"
-                                value={editText}
-                                onChange={e => setEditText(e.target.value)}
-                                onKeyDown={handleEditKeyDown}
-                                onBlur={commitEdit}
-                                autoFocus
-                                onClick={e => e.stopPropagation()}
-                              />
-                            ) : (
-                              <span className="todo-later-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
-                            )}
-                            <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
-                          </div>
-                        )
-                      }
-                      const children = getChildren(t.id)
+              {upcomingDateKeys.map(d => (
+                <div key={d} className="todo-later-date-group">
+                  <div className="todo-later-date-label">{formatShortDate(d)}</div>
+                  {upcomingByDate[d].map(t => {
+                    if (t.kind === 'event') {
                       return (
-                        <div key={t.id}>
-                          <div
-                            className={`todo-later-item${dropClass(t.id)}${draggingClass(t.id)}`}
-                            draggable={editingId !== t.id}
-                            onDragStart={e => handleDragStart(e, t.id)}
-                            onDragOver={e => handleDragOver(e, t.id)}
-                            onDragLeave={handleDragLeave}
-                            onDrop={e => handleDrop(e, t.id)}
-                            onDragEnd={handleDragEnd}
-                          >
-                            {children.length > 0 && (
-                              <button
-                                className="todo-collapse-btn"
-                                onClick={e => { e.stopPropagation(); toggleCollapse(t.id) }}
-                              >
-                                {collapsedIds.has(t.id) ? '▶' : '▼'}
-                              </button>
-                            )}
-                            {editingId === t.id ? (
-                              <input
-                                className="todo-later-text todo-inline-edit"
-                                value={editText}
-                                onChange={e => setEditText(e.target.value)}
-                                onKeyDown={handleEditKeyDown}
-                                onBlur={commitEdit}
-                                autoFocus
-                                onClick={e => e.stopPropagation()}
-                              />
-                            ) : (
-                              <span className="todo-later-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
-                            )}
-                            <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
-                          </div>
-                          {!collapsedIds.has(t.id) && children.map(c => (
-                            <div
-                              key={c.id}
-                              className={`todo-later-item todo-child-row${dropClass(c.id)}${draggingClass(c.id)}`}
-                              draggable={editingId !== c.id}
-                              onDragStart={e => handleDragStart(e, c.id)}
-                              onDragOver={e => handleDragOver(e, c.id)}
-                              onDragLeave={handleDragLeave}
-                              onDrop={e => handleDrop(e, c.id)}
-                              onDragEnd={handleDragEnd}
-                            >
-                              {editingId === c.id ? (
-                                <input
-                                  className="todo-later-text todo-inline-edit"
-                                  value={editText}
-                                  onChange={e => setEditText(e.target.value)}
-                                  onKeyDown={handleEditKeyDown}
-                                  onBlur={commitEdit}
-                                  autoFocus
-                                  onClick={e => e.stopPropagation()}
-                                />
-                              ) : (
-                                <span className="todo-later-text" onDoubleClick={() => startEdit(c.id, c.text)}>{c.text}</span>
-                              )}
-                              <button className="todo-del-btn" onClick={() => onRemove(c.id)}>×</button>
-                            </div>
-                          ))}
+                        <div key={t.id} className={`todo-later-item${rowState(t.id)}`} {...dragProps(t.id)}>
+                          <EventTimeButton ev={t} onOpen={onOpenDate} />
+                          {title(t, 'todo-later-text')}
+                          {del(t.id)}
                         </div>
                       )
-                    })}
-                  </div>
-                )
-              })}
+                    }
+                    const children = getChildren(t.id)
+                    return (
+                      <div key={t.id}>
+                        <div className={`todo-later-item${rowState(t.id)}`} {...dragProps(t.id)}>
+                          {children.length > 0 && collapse(t.id)}
+                          {title(t, 'todo-later-text')}
+                          {del(t.id)}
+                        </div>
+                        {!collapsedIds.has(t.id) && children.map(c => (
+                          <div key={c.id} className={`todo-later-item todo-child-row${rowState(c.id)}`} {...dragProps(c.id)}>
+                            {title(c, 'todo-later-text')}
+                            {del(c.id)}
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
             </li>
           )}
         </ul>

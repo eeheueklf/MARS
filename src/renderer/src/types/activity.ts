@@ -30,7 +30,7 @@ function nameScore(text: string, p: ActivityProposal): number {
 // 제안과 같은 일로 보이는, 그 날의 아직 안 끝낸 할 일. 확정하면 새 블록을 만드는 대신 이 할 일을 완료로 바꾼다.
 // - 시간을 잡아 둔 할 일: 제안 구간의 절반 넘게 겹치면 (많이 겹칠수록 먼저)
 // - 시간이 없는 할 일: 이름이 제안의 이름·프로젝트와 겹치면
-// 일정, 매일 반복, 건너뛴 것, 하위 할 일을 가진 것은 보지 않는다.
+// 일정, 매일 반복, 하위 할 일을 가진 것은 보지 않는다.
 export function matchTodo(p: ActivityProposal, todos: Todo[]): Todo | undefined {
   const s = minutes(p.start)
   const e = minutes(p.end)
@@ -38,7 +38,7 @@ export function matchTodo(p: ActivityProposal, todos: Todo[]): Todo | undefined 
   let best: Todo | undefined
   let bestScore = 0
   for (const t of todos) {
-    if (t.kind === 'event' || t.repeat || t.done || t.skipped || t.date !== p.date || parents.has(t.id)) continue
+    if (t.kind === 'event' || t.repeat || t.done || t.date !== p.date || parents.has(t.id)) continue
     let score = 0
     if (t.start && t.end) {
       const overlap = Math.min(e, minutes(t.end)) - Math.max(s, minutes(t.start))

@@ -12,7 +12,6 @@ export interface Todo {
   date?: string
   repeat?: 'daily'
   completedDates?: string[]
-  skipped?: boolean
   parentId?: string
   kind?: 'task' | 'event'
   // 시간 — 일정은 start 가 없으면 종일, 할 일은 start 가 있으면 시간표에 블록으로 (타임 블로킹)

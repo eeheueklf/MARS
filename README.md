@@ -19,9 +19,8 @@ The app's interface is in Korean.
 
 **Todos and time blocking**
 
-- Todos for today, upcoming and overdue, with sub-todos and daily repeating todos.
+- Todos for today and upcoming, with sub-todos and daily repeating todos.
 - Drag a todo from the list onto the calendar to give it a time — it becomes a time block.
-- Overdue todos can be moved to today or skipped.
 
 **Notes and records**
 

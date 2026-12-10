@@ -55,16 +55,13 @@ export function Sidebar({ todos, date, onOpenDate }: Props) {
           <TodoList
             todayTodos={todos.todayTodos}
             upcomingEvents={todos.upcomingEvents}
-            overdueTodos={todos.overdueTodos}
             scheduledTodos={todos.scheduledTodos}
             onToggle={todos.toggleTodo}
             onRemove={todos.removeTodo}
             onAdd={todos.addTodo}
-            onMoveToToday={todos.moveToToday}
             getChildren={todos.getChildren}
             onMoveTodo={todos.moveTodo}
             onUpdate={todos.updateTodo}
-            onSkip={todos.skipTodo}
             onOpenDate={onOpenDate}
           />
         )}
