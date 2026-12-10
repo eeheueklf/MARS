@@ -1,9 +1,9 @@
 // 제안과 같은 일인 할 일 찾기 시험 — `npm test`
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { matchTodo } from '../src/renderer/src/types/activity.ts'
+import { matchTodo, groupParts } from '../src/renderer/src/types/activity.ts'
 
-const proposal = { id: 'p', date: '2026-12-09', start: '14:00', end: '16:00', name: '플래너 색 설정 추가', project: 'mars' }
+const proposal = { id: 'p', date: '2026-12-09', start: '14:00', end: '16:00', name: '플래너 색 설정 추가', project: 'mars', parts: [{ name: '플래너 색 설정 추가', project: 'mars' }] }
 const todo = (id, text, extra = {}) => ({ id, text, done: false, date: '2026-12-09', ...extra })
 const match = todos => matchTodo(proposal, todos)?.id
 
@@ -14,6 +14,25 @@ test('시간이 없는 할 일은 이름이 겹치면 — 띄어쓰기·조사·
   assert.equal(match([todo('a', '영어 공부 설정')]), undefined)  // 한 쌍만 겹치면 우연
   assert.equal(match([todo('a', '설정')]), undefined)
   assert.equal(match([]), undefined)
+})
+
+test('제안의 이름들을 프로젝트별로 묶는다 — 처음 나온 순', () => {
+  const parts = [['a', 'mars'], ['히리로그', '히리로그'], ['b', 'mars'], ['c', 'blog']].map(([name, project]) => ({ name, project }))
+  assert.deepEqual(groupParts(parts), [
+    { project: 'mars', names: ['a', 'b'] }, { project: '히리로그', names: ['히리로그'] }, { project: 'blog', names: ['c'] },
+  ])
+  assert.deepEqual(groupParts([]), [])
+})
+
+test('이름이 여럿인 제안은 이름마다 따로 본다 — 여러 이름에 조금씩 걸친 할 일은 같은 일이 아니다', () => {
+  const names = [
+    'main 동일 브랜치 삭제', 'planner.ts 활동 이름 편집', 'ACTIVITY_DAYS 설정 옵션', 'Git commit and push', 'read-only-view-mode',
+    '어패류 판매 영수증 이미지 복사', '/about에 있는 내용을 이제 Bot: 이력서 작성', 'im not ai같은 경우 github레포지토리 공개 후 따로 서비스…',
+    '개발/프론트엔드/백엔드 관련 트렌드 살펴보고싶은데, 그걸 더 쉽게가져오…', 'detect-claude-format-changes', 'todos.json 손상 시 복구 동작',
+  ]
+  const many = { ...proposal, project: 'mars, blog', parts: names.map(name => ({ name, project: 'mars' })) }
+  assert.equal(matchTodo(many, [todo('a', '넥슨 ai engineer 이력서 제출')]), undefined)
+  assert.equal(matchTodo(many, [todo('a', '넥슨 ai engineer 이력서 제출'), todo('b', 'todos.json 복구')])?.id, 'b')
 })
 
 test('시간을 잡아 둔 할 일은 제안의 절반 넘게 겹치면 — 이름만 맞는 것보다 먼저', () => {

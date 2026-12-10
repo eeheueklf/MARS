@@ -218,6 +218,7 @@ const ko = {
     trayOpen: '열기',
     trayQuit: '종료',
     trayWorking: (project: string, start: string) => `MARS — 코딩 작업 중 · ${project} (${start}~)`,
+    proposalMore: (name: string, rest: number) => `${name} 외 ${rest}건`,
   },
 }
 
@@ -426,6 +427,7 @@ const en: Strings = {
     trayOpen: 'Open',
     trayQuit: 'Quit',
     trayWorking: (project, start) => `MARS — Coding · ${project} (${start}~)`,
+    proposalMore: (name, rest) => `${name} +${rest} more`,
   },
 }
 
