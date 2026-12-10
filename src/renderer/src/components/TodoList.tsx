@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
 import { formatShortDate } from '../utils/date'
 
@@ -8,7 +9,7 @@ function EventTimeButton({ ev, onOpen }: { ev: Todo; onOpen: (date: string) => v
     <button
       className="todo-event-time"
       onClick={() => ev.date && onOpen(ev.date)}
-      title="캘린더에서 보기"
+      title={L.todo.showInCalendar}
     >
       <span className="todo-event-marker" style={{ background: eventColor(ev) }} />
     </button>
@@ -204,7 +205,7 @@ export function TodoList({
 
   const upcomingDateKeys = Object.keys(upcomingByDate).sort((a, b) => a.localeCompare(b))
 
-  const placeholder = mode === 'daily' ? '매일 반복할 일 ⏎' : '새 할 일 ⏎'
+  const placeholder = mode === 'daily' ? L.todo.dailyPlaceholder : L.todo.placeholder
 
   const canHaveChildren = (t: Todo) => t.repeat !== 'daily' && !t.parentId
 
@@ -212,7 +213,7 @@ export function TodoList({
     <div className="todo-view">
       <div className="todo-today">
         <div className="todo-today-header">
-          <span>오늘 할 일</span>
+          <span>{L.todo.todayTodos}</span>
         </div>
         <ul className="todo-today-list">
           {overdueRoots.map(t => (
@@ -233,8 +234,8 @@ export function TodoList({
                 </label>
                 <span className="todo-item-text">{t.text}</span>
                 <span className="todo-overdue-tag" title={formatShortDate(t.date!)}>{shortDate(t.date!)}</span>
-                <button className="todo-move-btn" onClick={() => onMoveToToday(t.id)}>오늘로</button>
-                <button className="todo-skip-btn" onClick={() => onSkip(t.id)} title="안 한 상태로 넘기기">넘기기</button>
+                <button className="todo-move-btn" onClick={() => onMoveToToday(t.id)}>{L.todo.toToday}</button>
+                <button className="todo-skip-btn" onClick={() => onSkip(t.id)} title={L.todo.skipTitle}>{L.todo.skip}</button>
                 <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
               </div>
             </li>
@@ -282,7 +283,7 @@ export function TodoList({
                   ) : (
                     <span className="todo-item-text" onDoubleClick={() => startEdit(t.id, t.text)}>{t.text}</span>
                   )}
-                  {t.repeat === 'daily' && <span className="todo-repeat-badge" title="매일 반복">↻</span>}
+                  {t.repeat === 'daily' && <span className="todo-repeat-badge" title={L.todo.repeatsDaily}>↻</span>}
                   {canHaveChildren(t) && (
                     <button
                       className="todo-add-child-btn"
@@ -290,7 +291,7 @@ export function TodoList({
                         setAddingChildOf(t.id)
                         setChildInput('')
                       }}
-                      title="하위 항목 추가"
+                      title={L.todo.addChild}
                     >+</button>
                   )}
                   <button className="todo-del-btn" onClick={() => onRemove(t.id)}>×</button>
@@ -340,7 +341,7 @@ export function TodoList({
                       onChange={e => setChildInput(e.target.value)}
                       onKeyDown={e => handleChildKeyDown(e, t.id)}
                       onBlur={() => submitChild(t.id)}
-                      placeholder="하위 항목 (Enter 저장, Esc 취소)"
+                      placeholder={L.todo.childPlaceholder}
                       autoFocus
                     />
                   </div>
@@ -349,12 +350,12 @@ export function TodoList({
             )
           })}
           {rootToday.length === 0 && overdueRoots.length === 0 && (
-            <li className="todo-empty">오늘 할 일이 없어요</li>
+            <li className="todo-empty">{L.todo.empty}</li>
           )}
 
           {upcomingDateKeys.length > 0 && (
             <li className="todo-later">
-              <div className="todo-later-header">다음에</div>
+              <div className="todo-later-header">{L.todo.later}</div>
               {upcomingDateKeys.map(d => {
                 const items = upcomingByDate[d]
                 return (
@@ -468,9 +469,9 @@ export function TodoList({
         <button
           className={`side-add-toggle${mode === 'daily' ? ' active' : ''}`}
           onClick={() => setMode(m => m === 'daily' ? 'today' : 'daily')}
-          title="매일 반복 할 일로 저장"
+          title={L.todo.saveAsDaily}
         >
-          매일
+          {L.todo.daily}
         </button>
         <input
           className="side-add-input"
@@ -479,7 +480,7 @@ export function TodoList({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
         />
-        <button className="side-add-btn" onClick={handleAdd} disabled={!input.trim()} title="추가 (Enter)">+</button>
+        <button className="side-add-btn" onClick={handleAdd} disabled={!input.trim()} title={L.common.add}>+</button>
       </div>
     </div>
   )

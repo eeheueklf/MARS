@@ -1,4 +1,5 @@
 import { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE } from '../types/todo'
 import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
@@ -141,7 +142,7 @@ export function MonthView({
               ))}
               {overflow && (
                 <button className="cal-month-more" onClick={() => onOpenDay(d)}>
-                  +{items.length - shown.length}개
+                  {L.cal.more(items.length - shown.length)}
                 </button>
               )}
             </div>

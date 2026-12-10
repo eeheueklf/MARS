@@ -4,16 +4,15 @@ export type ActivityType = 'study' | 'exercise' | 'meal' | 'coding' | 'gaming'
 
 export interface Activity {
   id: ActivityType
-  label: string
   color: string
 }
 
 export const ACTIVITIES: Activity[] = [
-  { id: 'study',    label: '공부', color: '#BCADCD' },
-  { id: 'exercise', label: '운동', color: '#F7A3A7' },
-  { id: 'meal',     label: '식사', color: '#E7B5BF' },
-  { id: 'coding',   label: '코딩', color: '#BBC9E2' },
-  { id: 'gaming',   label: '게임', color: '#CAE0B8' },
+  { id: 'study',    color: '#BCADCD' },
+  { id: 'exercise', color: '#F7A3A7' },
+  { id: 'meal',     color: '#E7B5BF' },
+  { id: 'coding',   color: '#BBC9E2' },
+  { id: 'gaming',   color: '#CAE0B8' },
 ]
 
 
@@ -27,8 +26,8 @@ export type PlannerData = Record<string, DayBlocks>
 // 플래너 기록 → 달력의 완료한 시간 블록 ('Claude Code로 한 일'을 확정했을 때와 같은 모양).
 // 같은 활동이 이어진 10분 칸은 한 블록으로 묶고 그 활동의 색을 입힌다. 시간별 메모는 그 시간과 가장 많이 겹치는 블록
 // (같으면 더 긴 블록) 이름 뒤에 붙이고, 겹치는 블록이 없으면 메모만으로 1시간짜리 블록을 만든다.
-// id 는 날짜·시작 시각으로 정해서, 다시 옮겨도 같은 블록이 또 생기지 않는다.
-export function plannerToBlocks(data: PlannerData): Todo[] {
+// id 는 날짜·시작 시각으로 정해서, 다시 옮겨도 같은 블록이 또 생기지 않는다. 활동 이름(labels)은 지금 언어의 것 (shared/i18n.ts).
+export function plannerToBlocks(data: PlannerData, labels: Record<ActivityType, string>): Todo[] {
   const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   const out: Todo[] = []
 
@@ -59,7 +58,7 @@ export function plannerToBlocks(data: PlannerData): Todo[] {
 
     for (const b of day.sort((a, b) => a.start - b.start)) {
       const activity = ACTIVITIES.find(a => a.id === b.act)
-      const label = b.act && (activity?.label ?? b.act)
+      const label = b.act && (activity ? labels[activity.id] : b.act)
       out.push({
         id: `planner-${date}-${hhmm(b.start).replace(':', '')}${b.act ? '' : '-memo'}`,
         text: [label, ...b.notes].filter(Boolean).join(' · '),

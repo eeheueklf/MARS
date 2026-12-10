@@ -1,5 +1,6 @@
 import { app, Menu, Tray } from 'electron'
 import { join } from 'path'
+import { onSettingsChange, strings } from './settings'
 
 // GC 로 아이콘이 사라지지 않도록 모듈에 붙잡아 둔다
 let tray: Tray | null = null
@@ -16,10 +17,12 @@ export function createTray(showWindow: () => void): void {
   if (tray) return
   tray = new Tray(join(__dirname, '../../resources/icon.ico'))
   tray.setToolTip(tooltip)
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: '열기', click: showWindow },
+  const setMenu = () => tray?.setContextMenu(Menu.buildFromTemplate([
+    { label: strings().main.trayOpen, click: showWindow },
     { type: 'separator' },
-    { label: '종료', click: () => app.quit() },
+    { label: strings().main.trayQuit, click: () => app.quit() },
   ]))
+  setMenu()
+  onSettingsChange((next, prev) => { if (next.language !== prev.language) setMenu() })
   tray.on('click', showWindow)
 }

@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { L } from '../i18n'
 import { ActivityType, ACTIVITIES, plannerToBlocks } from '../types/planner'
 import { Todo, shownColor } from '../types/todo'
 import { usePlanner } from '../hooks/usePlanner'
@@ -61,7 +62,7 @@ export function PlannerView({ date, onDate, onExport }: Props) {
     <div className="planner" onMouseUp={stopDrag} onMouseLeave={stopDrag}>
       <div className="planner-date-nav">
         <button className="planner-date-btn" onClick={() => onDate(addDays(date, -1))}>‹</button>
-        <span className="planner-date-label">{date === todayStr() ? '오늘' : formatShortDate(date)}</span>
+        <span className="planner-date-label">{date === todayStr() ? L.common.today : formatShortDate(date)}</span>
         <button className="planner-date-btn" onClick={() => onDate(addDays(date, 1))}>›</button>
       </div>
 
@@ -73,7 +74,7 @@ export function PlannerView({ date, onDate, onExport }: Props) {
             style={{ '--act-color': shownColor(a.color) } as React.CSSProperties}
             onClick={() => setSelected(a.id)}
           >
-            {a.label}
+            {L.activities[a.id]}
           </button>
         ))}
       </div>
@@ -115,7 +116,7 @@ export function PlannerView({ date, onDate, onExport }: Props) {
           {stats.map(s => (
             <div key={s.id} className="planner-stat">
               <span className="planner-stat-dot" style={{ background: shownColor(s.color) }} />
-              <span className="planner-stat-name">{s.label}</span>
+              <span className="planner-stat-name">{L.activities[s.id]}</span>
               <span className="planner-stat-time">{fmtMins(s.mins)}</span>
             </div>
           ))}
@@ -126,14 +127,14 @@ export function PlannerView({ date, onDate, onExport }: Props) {
         <div className="planner-export">
           <button
             className="settings-btn"
-            onClick={() => setExported(onExport(plannerToBlocks(data)))}
-            title="칠해 둔 모든 날의 기록을 달력 시간표의 완료한 블록으로 넣어요. 플래너 기록은 그대로 남고, 이미 옮긴 것은 다시 넣지 않아요."
+            onClick={() => setExported(onExport(plannerToBlocks(data, L.activities)))}
+            title={L.planner.exportTitle}
           >
-            모든 기록을 달력으로 옮기기
+            {L.planner.exportAll}
           </button>
           {exported !== null && (
             <span className="planner-export-result">
-              {exported > 0 ? `${exported}개를 옮겼어요` : '새로 옮길 기록이 없어요'}
+              {exported > 0 ? L.planner.exported(exported) : L.planner.exportNone}
             </span>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { L } from '../i18n'
 import { Note } from '../types/note'
 import { useTodos } from '../hooks/useTodos'
 import { useNotes } from '../hooks/useNotes'
@@ -42,11 +43,11 @@ export function Sidebar({ todos, date, onOpenDate }: Props) {
   return (
     <div className="cal-side-panel">
       <div className="cal-side-tabs">
-        {tabButton('todo', '할 일')}
-        {tabButton('memo', '메모')}
-        {tabButton('note', '노트')}
-        {tabButton('planner', '플래너')}
-        {tabButton('settings', '⚙', '설정')}
+        {tabButton('todo', L.common.todo)}
+        {tabButton('memo', L.common.memo)}
+        {tabButton('note', L.common.notes)}
+        {tabButton('planner', L.tabs.planner)}
+        {tabButton('settings', '⚙', L.tabs.settings)}
       </div>
 
       <div className="cal-side-content">

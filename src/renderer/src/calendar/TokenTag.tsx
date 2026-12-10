@@ -1,4 +1,5 @@
 import { DayUsage, UsageByDay } from '../types/claudeUsage'
+import { L } from '../i18n'
 
 // 950 · 1.1k · 800k · 1.2m
 function formatTokens(n: number): string {
@@ -27,13 +28,12 @@ export function TokenTag({ usage, typical }: { usage?: DayUsage; typical: number
   const times = typical > 0 ? usage.output / typical : 0
   const level = times >= VERY_HIGH ? ' very-high' : times >= HIGH ? ' high' : ''
   const detail = [
-    `출력 ${formatTokens(usage.output)}`,
-    `입력 ${formatTokens(usage.input)}`,
-    `캐시 쓰기 ${formatTokens(usage.cacheWrite)}`,
-    `캐시 읽기 ${formatTokens(usage.cacheRead)}`,
-    `응답 ${usage.messages.toLocaleString()}회`,
+    `${L.tokens.output} ${formatTokens(usage.output)}`,
+    `${L.tokens.input} ${formatTokens(usage.input)}`,
+    `${L.tokens.cacheWrite} ${formatTokens(usage.cacheWrite)}`,
+    `${L.tokens.cacheRead} ${formatTokens(usage.cacheRead)}`,
+    L.tokens.responses(usage.messages.toLocaleString()),
   ].join(' · ')
-  const title = `Claude Code — ${detail}${level ? `
-평소의 ${times.toFixed(1)}배` : ''}`
+  const title = `Claude Code — ${detail}${level ? `\n${L.tokens.timesUsual(times.toFixed(1))}` : ''}`
   return <span className={`cal-token-tag${level}`} title={title}>{formatTokens(usage.output)}</span>
 }

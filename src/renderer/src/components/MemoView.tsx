@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { L } from '../i18n'
 import { Note } from '../types/note'
 import { formatDate } from '../utils/date'
 
@@ -41,8 +42,8 @@ export function MemoView({ notes, onAdd, onRemove, onTogglePin }: Props) {
       <div className="memo-row-meta">
         <span>{formatDate(note.createdAt)}</span>
         <span className="memo-row-actions">
-          <button onClick={() => onTogglePin(note.id)}>{note.pinned ? '고정 해제' : '고정'}</button>
-          <button className="memo-row-del" onClick={() => onRemove(note.id)} title="삭제">삭제</button>
+          <button onClick={() => onTogglePin(note.id)}>{note.pinned ? L.memo.unpin : L.memo.pin}</button>
+          <button className="memo-row-del" onClick={() => onRemove(note.id)} title={L.common.delete}>{L.common.delete}</button>
         </span>
       </div>
     </li>
@@ -51,16 +52,16 @@ export function MemoView({ notes, onAdd, onRemove, onTogglePin }: Props) {
   return (
     <div className="memo-view">
       <div className="memo-scroll">
-        {visible.length === 0 && <div className="memo-empty">메모가 없어요</div>}
+        {visible.length === 0 && <div className="memo-empty">{L.memo.empty}</div>}
         {pinned.length > 0 && (
           <>
-            <div className="memo-section">고정됨</div>
+            <div className="memo-section">{L.memo.pinned}</div>
             <ul className="memo-list">{pinned.map(row)}</ul>
           </>
         )}
         {rest.length > 0 && (
           <>
-            {pinned.length > 0 && <div className="memo-section">메모</div>}
+            {pinned.length > 0 && <div className="memo-section">{L.common.memo}</div>}
             <ul className="memo-list">{rest.map(row)}</ul>
           </>
         )}
@@ -73,10 +74,10 @@ export function MemoView({ notes, onAdd, onRemove, onTogglePin }: Props) {
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="새 메모 ⏎"
+          placeholder={L.memo.placeholder}
           rows={1}
         />
-        <button className="side-add-btn" onClick={handleSubmit} disabled={!input.trim()} title="추가 (Enter)">+</button>
+        <button className="side-add-btn" onClick={handleSubmit} disabled={!input.trim()} title={L.common.add}>+</button>
       </div>
     </div>
   )

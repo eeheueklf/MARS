@@ -1,23 +1,14 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { L } from '../i18n'
 import { EVENT_COLORS } from '../types/todo'
 import type { ThemeSource, WeekStartDay } from '../../../shared/settings'
+import type { LanguageSetting } from '../../../shared/i18n'
 import { ACTIVITIES } from '../types/planner'
 import { usePalette } from '../hooks/usePalette'
 import { updateSettings, useSettings } from '../hooks/useSettings'
 
-const THEMES: { id: ThemeSource; label: string }[] = [
-  { id: 'system', label: '시스템' },
-  { id: 'light', label: '밝게' },
-  { id: 'dark', label: '어둡게' },
-]
-
 // Claude Code 제안 기간(일) — main/ipc.ts 가 1~30일만 받는다
 const ACTIVITY_DAY_CHOICES = [3, 7, 14, 30]
-
-const WEEK_STARTS: { id: WeekStartDay; label: string }[] = [
-  { id: 0, label: '일요일' },
-  { id: 1, label: '월요일' },
-]
 
 /** 이름 옆 ⓘ — 누르면 자세한 설명을 말풍선으로 띄운다. 바깥을 누르거나 Esc 를 누르면 닫는다.
  *  핵심 한 줄은 늘 보이게 Row 의 desc 로 쓰고, 여기엔 그 밖의 설명만 둔다. */
@@ -47,7 +38,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
       <button
         type="button"
         className={`settings-info-btn${open ? ' open' : ''}`}
-        aria-label={`${label} 설명`}
+        aria-label={L.settings.about(label)}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(o => !o)}
@@ -130,7 +121,23 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 
 export function SettingsView() {
   const [autoLaunch, setAutoLaunch] = useState(false)
-  const { theme, weekStart, activityEnabled: activityOn, activityDays } = useSettings()
+  const { theme, language, weekStart, activityEnabled: activityOn, activityDays } = useSettings()
+  const S = L.settings
+  const themes: { id: ThemeSource; label: string }[] = [
+    { id: 'system', label: S.system },
+    { id: 'light', label: S.light },
+    { id: 'dark', label: S.dark },
+  ]
+  // 언어 이름은 그 언어로 적는다
+  const languages: { id: LanguageSetting; label: string }[] = [
+    { id: 'system', label: S.system },
+    { id: 'ko', label: '한국어' },
+    { id: 'en', label: 'English' },
+  ]
+  const weekStarts: { id: WeekStartDay; label: string }[] = [
+    { id: 0, label: S.sunday },
+    { id: 1, label: S.monday },
+  ]
   const palette = usePalette()
   const viewFolder = window.api.viewFolder
 
@@ -148,20 +155,24 @@ export function SettingsView() {
 
   return (
     <div className="settings-view">
-      <Group title="모양">
-        <Row title="테마" desc="'시스템'은 Windows의 밝은·어두운 모드를 따라가요.">
-          <Segmented label="테마" options={THEMES} value={theme} onChange={chooseTheme} fill />
+      <Group title={S.appearance}>
+        <Row title={S.theme} desc={S.themeDesc}>
+          <Segmented label={S.theme} options={themes} value={theme} onChange={chooseTheme} fill />
+        </Row>
+        <Row title={S.language} desc={S.languageDesc}>
+          <Segmented label={S.language} options={languages} value={language} onChange={language => updateSettings({ language })} fill />
         </Row>
         <Row
-          title="색"
-          desc="바꾸면 그 색으로 칠한 일정·블록이 모두 바뀌어요."
+          title={L.common.color}
+          desc={S.colorsDesc}
           control={palette.changed && (
-            <button type="button" className="settings-link" onClick={palette.reset}>기본으로</button>
+            <button type="button" className="settings-link" onClick={palette.reset}>{S.resetColors}</button>
           )}
         >
           <div className="settings-colors">
             {EVENT_COLORS.map(c => {
-              const name = ACTIVITIES.find(a => a.color === c)?.label
+              const act = ACTIVITIES.find(a => a.color === c)
+              const name = act && L.activities[act.id]
               return (
                 <input
                   key={c}
@@ -170,7 +181,7 @@ export function SettingsView() {
                   value={palette.colorOf(c)}
                   onChange={e => palette.setColor(c, e.target.value)}
                   title={name}
-                  aria-label={name ? `${name} 색` : '색'}
+                  aria-label={name ? S.colorOf(name) : L.common.color}
                 />
               )
             })}
@@ -178,27 +189,24 @@ export function SettingsView() {
         </Row>
       </Group>
 
-      <Group title="달력">
+      <Group title={S.calendar}>
         <Row
-          title="한 주 시작"
-          control={<Segmented label="한 주 시작 요일" options={WEEK_STARTS} value={weekStart} onChange={weekStart => updateSettings({ weekStart })} />}
+          title={S.weekStart}
+          control={<Segmented label={S.weekStartLabel} options={weekStarts} value={weekStart} onChange={weekStart => updateSettings({ weekStart })} />}
         />
       </Group>
 
       <Group title="Claude Code">
         <Row
-          title="한 일 제안"
-          info={<>
-            작업하는 동안에는 위쪽에 '작업 중'을 띄워요. 켜면 이 컴퓨터의 Claude Code 대화 기록에서 내가 보낸 글을 읽고,
-            그 일부를 내 Claude Code로 보내 이름을 요약해요. 기간을 길게 잡으면 처음 한 번 요약할 구간이 많아져요.
-          </>}
-          desc="작업한 시간을 블록으로 제안해요. 이름을 요약할 때 Claude 사용량이 조금 들어요."
-          control={<Switch label="Claude Code로 한 일 제안" checked={activityOn} onChange={toggleActivity} />}
+          title={S.activity}
+          info={S.activityInfo}
+          desc={S.activityDesc}
+          control={<Switch label={S.activitySwitch} checked={activityOn} onChange={toggleActivity} />}
         >
           {activityOn && (
             <Segmented
-              label="제안 기간"
-              options={ACTIVITY_DAY_CHOICES.map(d => ({ id: d, label: `${d}일` }))}
+              label={S.activityPeriod}
+              options={ACTIVITY_DAY_CHOICES.map(d => ({ id: d, label: L.date.days(d) }))}
               value={activityDays}
               onChange={chooseActivityDays}
               fill
@@ -207,31 +215,31 @@ export function SettingsView() {
         </Row>
       </Group>
 
-      <Group title="앱">
+      <Group title={S.app}>
         <Row
-          title="시작할 때 열기"
-          desc="컴퓨터를 켜면 MARS가 자동으로 열려요."
-          control={<Switch label="컴퓨터 시작 시 자동 실행" checked={autoLaunch} onChange={toggleAutoLaunch} />}
+          title={S.autoLaunch}
+          desc={S.autoLaunchDesc}
+          control={<Switch label={S.autoLaunchSwitch} checked={autoLaunch} onChange={toggleAutoLaunch} />}
         />
         <Row
-          title="다른 PC 기록 보기"
+          title={S.viewFolder}
           info={<>
-            폴더 동기화 도구로 받아 온 다른 PC의 MARS 기록 폴더를 골라요. 보는 동안은 고치거나 추가할 수 없고,
-            이 컴퓨터의 기록은 그대로 남아요. 켜고 끌 때 앱이 다시 시작돼요.
+            <p>{S.viewInfo}</p>
+            <p>{S.viewInfoSync[0]}<code>settings.json</code>{S.viewInfoSync[1]}</p>
           </>}
-          desc={viewFolder ? <span className="settings-path" title={viewFolder}>{viewFolder}</span> : '다른 PC의 기록을 읽기만 해요.'}
+          desc={viewFolder ? <span className="settings-path" title={viewFolder}>{viewFolder}</span> : S.viewDesc}
           control={viewFolder
-            ? <button type="button" className="settings-btn" onClick={() => window.api.clearViewFolder()}>끝내기</button>
-            : <button type="button" className="settings-btn" onClick={() => window.api.chooseViewFolder()}>폴더 선택</button>}
+            ? <button type="button" className="settings-btn" onClick={() => window.api.clearViewFolder()}>{S.viewStop}</button>
+            : <button type="button" className="settings-btn" onClick={() => window.api.chooseViewFolder()}>{S.viewChoose}</button>}
         />
       </Group>
 
       {!viewFolder && (
-        <Group title="기록">
+        <Group title={S.records}>
           <Row
-            title="모든 기록 지우기"
-            desc="일정·할 일·메모·노트·일기·플래너를 지워요. 설정은 남아요."
-            control={<button type="button" className="settings-danger-btn" onClick={handleClear}>지우기</button>}
+            title={S.clearAll}
+            desc={S.clearAllDesc}
+            control={<button type="button" className="settings-danger-btn" onClick={handleClear}>{S.clear}</button>}
           />
         </Group>
       )}

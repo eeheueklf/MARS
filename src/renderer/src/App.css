@@ -788,6 +788,24 @@
   animation: settings-info-in 0.12s ease-out;
 }
 
+/* 설명이 두 문단일 때 */
+.settings-info-pop p {
+  margin: 0;
+}
+
+.settings-info-pop p + p {
+  margin-top: 6px;
+}
+
+.settings-info-pop code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--c-hover);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
 @keyframes settings-info-in {
   from { opacity: 0; transform: translateY(-3px); }
 }

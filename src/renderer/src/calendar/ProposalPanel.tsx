@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { L } from '../i18n'
 import { ActivityProposal } from '../types/activity'
 import { Todo } from '../types/todo'
 import { formatShortDate, parseTime } from '../utils/date'
@@ -24,10 +25,10 @@ export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose
   return (
     <aside className="cal-panel" onPointerDown={e => e.stopPropagation()}>
       <div className="cal-panel-head">
-        <button className="cal-icon-btn" onClick={onClose} title="닫기 (Esc)">×</button>
+        <button className="cal-icon-btn" onClick={onClose} title={L.common.close}>×</button>
       </div>
 
-      <div className="cal-proposal-kicker">Claude Code로 한 일 · 제안</div>
+      <div className="cal-proposal-kicker">{L.proposal.kicker}</div>
       <input
         className="cal-panel-title"
         value={name}
@@ -38,34 +39,34 @@ export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose
       />
 
       <div className="cal-panel-row">
-        <span className="cal-panel-label">날짜</span>
+        <span className="cal-panel-label">{L.common.date}</span>
         <span className="cal-proposal-value">{formatShortDate(p.date)}</span>
       </div>
       <div className="cal-panel-row">
-        <span className="cal-panel-label">시간</span>
+        <span className="cal-panel-label">{L.common.time}</span>
         <span className="cal-proposal-value">{timeRange(parseTime(p.start), parseTime(p.end))}</span>
       </div>
       <div className="cal-panel-row">
-        <span className="cal-panel-label">작업</span>
+        <span className="cal-panel-label">{L.proposal.work}</span>
         <span className="cal-proposal-value">{p.project}</span>
       </div>
 
       {match && (
         <div className="cal-panel-row">
-          <span className="cal-panel-label">할 일</span>
+          <span className="cal-panel-label">{L.common.todo}</span>
           <span className="cal-proposal-value">{match.text}</span>
         </div>
       )}
 
       <div className="cal-proposal-actions">
-        <button className="cal-proposal-accept" onClick={accept}>{match ? '할 일 완료' : '확정'}</button>
-        {match && <button className="cal-proposal-dismiss" onClick={asNew}>새 블록으로</button>}
-        <button className="cal-proposal-dismiss" onClick={onDismiss}>무시</button>
+        <button className="cal-proposal-accept" onClick={accept}>{match ? L.proposal.completeTodo : L.proposal.confirm}</button>
+        {match && <button className="cal-proposal-dismiss" onClick={asNew}>{L.proposal.asNewBlock}</button>}
+        <button className="cal-proposal-dismiss" onClick={onDismiss}>{L.proposal.dismiss}</button>
       </div>
       <div className="cal-proposal-note">
         {match
-          ? `'${match.text}' 할 일과 같은 일로 보여요. '할 일 완료'는 그 할 일을 이 시간에 끝낸 것으로 바꾸고, '새 블록으로'는 위 이름으로 따로 남겨요.`
-          : '확정하면 완료한 할 일로 시간표에 남고, 무시하면 다시 뜨지 않아요.'}
+          ? L.proposal.matchNote(match.text)
+          : L.proposal.note}
       </div>
     </aside>
   )

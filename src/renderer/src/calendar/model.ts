@@ -1,4 +1,5 @@
 import { Todo } from '../types/todo'
+import { L } from '../i18n'
 import { parseTime, formatMinutes, addDays, weekStartStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
 import { layoutDay, Placed } from './layout'
@@ -7,11 +8,9 @@ export const DAY_MINUTES = 24 * 60
 export const DEFAULT_DURATION = 60
 export const DRAFT_ID = '__draft__'
 export const GAP_ID = '__gap__'  // 종일 칸의 빈 자리 — 여러 날 일정의 높이를 맞추려고 끼워 넣는 것 (그리지 않는다)
-export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
-
 // 요일 머리글 — 한 주 시작 요일부터 ({ dow: getDay() 값, label })
 export function weekdayHeads(start: WeekStartDay): { dow: number; label: string }[] {
-  return Array.from({ length: 7 }, (_, i) => (start + i) % 7).map(dow => ({ dow, label: WEEKDAYS[dow] }))
+  return Array.from({ length: 7 }, (_, i) => (start + i) % 7).map(dow => ({ dow, label: L.date.weekdays[dow] }))
 }
 
 // 제목을 입력받는 중인 새 일정 (start 가 없으면 종일)

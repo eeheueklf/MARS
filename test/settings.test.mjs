@@ -40,3 +40,9 @@ test('예전 파일에서 옮기기 — theme.json · colors.json · view.json �
   assert.deepEqual(settingsFromLegacy({ view: { folder: null }, activity: { enabled: false, names: {}, handled: {} } }), DEFAULT_SETTINGS)
   assert.deepEqual(settingsFromLegacy({}), DEFAULT_SETTINGS)
 })
+
+test('언어 설정 — 시스템·한국어·영어만 받는다', () => {
+  assert.equal(sanitizeSettings({ language: 'en' }).language, 'en')
+  assert.equal(sanitizeSettings({ language: 'fr' }).language, 'system')
+  assert.equal(patchSettings(DEFAULT_SETTINGS, { language: 'ko' }).language, 'ko')
+})

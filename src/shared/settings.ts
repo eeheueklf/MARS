@@ -2,12 +2,15 @@
 // main/storage.ts 가 읽고 쓰고, 화면은 켤 때 한 번 받아 쓴다 (preload 의 api.settings).
 // 항목을 더할 때: 타입·기본값·검사(valid) 세 곳에 적으면 된다. 화면이 바꿀 수 없는 것은 LOCKED 에도.
 
+import type { LanguageSetting } from './i18n'
+
 export type ThemeSource = 'system' | 'light' | 'dark'
 export type WeekStartDay = 0 | 1   // 0 일요일, 1 월요일
 
 export type Settings = {
   version: 1                       // 파일 모양이 바뀌면 올린다 (이 값이 없는 파일은 우리 것이 아니다)
   theme: ThemeSource               // 밝게·어둡게·시스템 따라
+  language: LanguageSetting        // 한국어·영어·시스템 따라
   colors: Record<string, string>   // 바꾼 색 — 팔레트의 원래 색 → 바꾼 색
   weekStart: WeekStartDay          // 한 주 시작 요일
   activityEnabled: boolean         // Claude Code 로 한 일 제안
@@ -20,6 +23,7 @@ export const MAX_ACTIVITY_DAYS = 30
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   theme: 'system',
+  language: 'system',
   colors: {},
   weekStart: 0,
   activityEnabled: false,
@@ -32,6 +36,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const valid: { [K in keyof Settings]: (v: unknown) => boolean } = {
   version: v => v === 1,
   theme: v => v === 'system' || v === 'light' || v === 'dark',
+  language: v => v === 'system' || v === 'ko' || v === 'en',
   colors: v => isRecord(v) && Object.values(v).every(c => typeof c === 'string'),
   weekStart: v => v === 0 || v === 1,
   activityEnabled: v => typeof v === 'boolean',

@@ -1,4 +1,5 @@
 import type { WeekStartDay } from '../../../shared/settings'
+import { L } from '../i18n'
 
 export function parseTime(str: string): number {
   const [h, m] = str.split(':').map(Number)
@@ -40,15 +41,13 @@ export function formatDate(isoString: string): string {
     return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
   }
   if (days < 7) {
-    return ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + '요일'
+    return L.date.weekdayLong(d.getDay())
   }
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`
+  return L.date.monthDay(d)
 }
 
 export function formatShortDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00')
-  const days = ['일', '월', '화', '수', '목', '금', '토']
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`
+  return L.date.shortDate(new Date(dateStr + 'T00:00:00'))
 }
 
 // 한 주 시작 요일 — 설정(hooks/useSettings.ts)이 켤 때와 바뀔 때 넣어 준다

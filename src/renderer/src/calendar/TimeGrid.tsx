@@ -1,4 +1,5 @@
 import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, DEFAULT_EVENT_COLOR, eventColor, taskColor, markColor, shownColor } from '../types/todo'
 import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { DraftInput } from './DraftInput'
@@ -7,7 +8,7 @@ import { TokenTag, typicalOutput } from './TokenTag'
 import { UsageByDay } from '../types/claudeUsage'
 import { ActivityProposal, PROPOSAL_ID_PREFIX } from '../types/activity'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, WEEKDAYS, Draft, DropTarget, TimedEvent, buildDays, chipJoin, timeRange, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, timeRange, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -24,10 +25,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const snap = (m: number) => clamp(Math.round(m / SNAP) * SNAP, 0, DAY_MINUTES)
 
 function hourLabel(h: number): string {
-  if (h === 0) return ''
-  if (h < 12) return `오전 ${h}시`
-  if (h === 12) return '오후 12시'
-  return `오후 ${h - 12}시`
+  return h === 0 ? '' : L.date.hour(h)
 }
 
 type Drag =
@@ -261,8 +259,8 @@ export function TimeGrid({
             const dow = date.getDay()
             return (
               <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}`}>
-                <span className="cal-dayhead-dow">{WEEKDAYS[dow]}</span>
-                <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title="이 날만 보기">{date.getDate()}</button>
+                <span className="cal-dayhead-dow">{L.date.weekdays[dow]}</span>
+                <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title={L.cal.openDay}>{date.getDate()}</button>
                 <TokenTag usage={usage[d]} typical={typical} />
               </div>
             )
@@ -270,7 +268,7 @@ export function TimeGrid({
         </div>
 
         <div className={`cal-allday${noAllDay ? ' empty' : ''}`} style={cols}>
-          <div className="cal-gutter-cell cal-allday-label">종일</div>
+          <div className="cal-gutter-cell cal-allday-label">{L.common.allDay}</div>
           {days.map((d, di) => (
             <div
               key={d}
@@ -344,7 +342,7 @@ export function TimeGrid({
                       '--ev': isProposal ? TASK_COLOR : isTask ? picked ?? TASK_COLOR : eventColor(ev.todo),
                       '--lines': lines,
                     } as CSSProperties}
-                    title={isDraft ? undefined : `${isProposal ? '제안 · ' : ''}${ev.todo.text}\n${timeRange(ev.start, ev.end)}`}
+                    title={isDraft ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}\n${timeRange(ev.start, ev.end)}`}
                     onPointerDown={e => onEventPointerDown(e, ev)}
                   >
                     {isDraft && draft && !listHover
@@ -352,7 +350,7 @@ export function TimeGrid({
                       : (
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
-                          {ev.todo.text || (listHover ? '여기에 놓기' : '새 일정')}
+                          {ev.todo.text || (listHover ? L.cal.dropHere : L.common.newEvent)}
                         </span>
                       )}
                     {showTime && <span className="cal-event-time">{timeRange(ev.start, ev.end)}</span>}
@@ -416,7 +414,7 @@ export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, on
         className="cal-chip-check"
         onPointerDown={e => e.stopPropagation()}
         onClick={onToggle}
-        title={t.done ? '완료 취소' : '완료'}
+        title={t.done ? L.cal.markUndone : L.cal.markDone}
       />
       <span className="cal-chip-text">{t.text}</span>
     </div>

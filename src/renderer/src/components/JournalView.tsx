@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { L } from '../i18n'
 import { Journal } from '../types/journal'
 import { Todo } from '../types/todo'
 import { todayStr } from '../utils/date'
@@ -63,15 +64,15 @@ export function JournalView({ date, journals, allTodos, onSave }: Props) {
   return (
     <div className="journal-view">
       <div className="journal-nav">
-        <span className="journal-pane-title">일기</span>
+        <span className="journal-pane-title">{L.journal.title}</span>
         {saveStatus && (
-          <span className="journal-save-status">{saveStatus === 'saved' ? '저장됨' : '…'}</span>
+          <span className="journal-save-status">{saveStatus === 'saved' ? L.common.saved : '…'}</span>
         )}
       </div>
 
       {completedTodos.length > 0 && (
         <div className="journal-completed">
-          <div className="journal-completed-header">{isToday ? '오늘 완료한 일' : '이 날 완료한 일'}</div>
+          <div className="journal-completed-header">{isToday ? L.journal.doneToday : L.journal.doneThatDay}</div>
           <ul className="journal-completed-list">
             {completedTodos.map(t => (
               <li key={t.id} className="journal-completed-item">
@@ -87,7 +88,7 @@ export function JournalView({ date, journals, allTodos, onSave }: Props) {
         className="journal-textarea"
         value={content}
         onChange={e => handleContentChange(e.target.value)}
-        placeholder={isToday ? '오늘 하루는 어땠나요?' : '이 날의 기록...'}
+        placeholder={isToday ? L.journal.placeholderToday : L.journal.placeholder}
       />
     </div>
   )
