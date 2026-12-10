@@ -1,15 +1,23 @@
 import { useSyncExternalStore } from 'react'
 import type { Settings, SettingsPatch, WeekStartDay } from '../../../shared/settings'
+import { resolveLang } from '../../../shared/i18n'
 import { setWeekStartDay } from '../utils/date'
+import { setLang } from '../i18n'
 
 // 설정 — main 프로세스가 data/settings.json 에 두고, 화면은 켤 때 받은 것(api.settings)을 들고 있다.
 // 바꾸면 화면에 바로 반영하고 main 에 알려 저장한다 (main 이 테마·Claude Code 제안에 적용한다).
 let current: Settings = window.api.settings
 const listeners = new Set<() => void>()
 
+// 화면 밖에서 쓰는 값들 — 날짜 계산(utils/date.ts)의 한 주 시작, 지금 언어의 글(i18n.ts)
+function sync(s: Settings): void {
+  setWeekStartDay(s.weekStart)
+  setLang(resolveLang(s.language, navigator.language))
+}
+
 function apply(next: Settings): void {
   current = next
-  setWeekStartDay(next.weekStart)  // 날짜 계산(utils/date.ts)이 쓰는 값
+  sync(next)
   listeners.forEach(fn => fn())
 }
 
@@ -19,7 +27,7 @@ export function updateSettings(patch: SettingsPatch): void {
   window.api.setSettings(patch)
 }
 
-setWeekStartDay(current.weekStart)
+sync(current)
 window.api.onSettingsChanged(apply)  // 다른 창에서 바꾼 것
 
 // 예전에는 한 주 시작을 화면 쪽 저장소(localStorage)에 두었다 — 한 번 옮기고 지운다

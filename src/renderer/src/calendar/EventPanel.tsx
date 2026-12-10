@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { L } from '../i18n'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR as DEFAULT_COLOR, colorKey, shownColor } from '../types/todo'
 import { parseTime, formatMinutes, addDays, daysBetween } from '../utils/date'
 
@@ -57,13 +58,13 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
   return (
     <aside className="cal-panel" onPointerDown={e => e.stopPropagation()}>
       <div className="cal-panel-head">
-        <button className="cal-icon-btn" onClick={onClose} title="닫기 (Esc)">×</button>
+        <button className="cal-icon-btn" onClick={onClose} title={L.common.close}>×</button>
       </div>
 
       <input
         className="cal-panel-title"
         value={title}
-        placeholder="제목"
+        placeholder={L.event.title}
         onChange={e => setTitle(e.target.value)}
         onBlur={commitTitle}
         onKeyDown={e => {
@@ -73,7 +74,7 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
       />
 
       <div className="cal-panel-row">
-        <span className="cal-panel-label">종일</span>
+        <span className="cal-panel-label">{L.common.allDay}</span>
         <label className="cal-switch">
           <input type="checkbox" checked={allDay} onChange={toggleAllDay} />
           <span />
@@ -81,14 +82,14 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
       </div>
 
       <div className="cal-panel-row">
-        <span className="cal-panel-label">{allDay && isEvent ? '시작' : '날짜'}</span>
+        <span className="cal-panel-label">{allDay && isEvent ? L.event.start : L.common.date}</span>
         <input type="date" className="cal-panel-input" value={date} onChange={e => changeDate(e.target.value)} />
       </div>
 
       {/* 여러 날로 늘리는 건 일정만 — 할 일은 하루짜리 */}
       {allDay ? isEvent && (
         <div className="cal-panel-row">
-          <span className="cal-panel-label">끝</span>
+          <span className="cal-panel-label">{L.event.end}</span>
           <input
             type="date"
             className="cal-panel-input"
@@ -102,7 +103,7 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
         </div>
       ) : (
         <div className="cal-panel-row">
-          <span className="cal-panel-label">시간</span>
+          <span className="cal-panel-label">{L.common.time}</span>
           <input type="time" step={900} className="cal-panel-input" value={timeInputValue(formatMinutes(start))} onChange={e => changeStart(e.target.value)} />
           <span className="cal-panel-dash">–</span>
           <input type="time" step={900} className="cal-panel-input" value={timeInputValue(formatMinutes(end))} onChange={e => changeEnd(e.target.value)} />
@@ -111,7 +112,7 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
 
       {/* 색 — 일정은 늘 하나(고르지 않으면 첫 색), 시간을 잡은 할 일은 고른 색을 다시 누르면 회색으로 */}
       {(isEvent || !allDay) && <div className="cal-panel-row">
-        <span className="cal-panel-label">색</span>
+        <span className="cal-panel-label">{L.common.color}</span>
         <div className="cal-swatches">
           {EVENT_COLORS.map(c => (
             <button
@@ -119,13 +120,13 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
               className={`cal-swatch${activeColor === c ? ' active' : ''}`}
               style={{ background: shownColor(c) }}
               onClick={() => onChange({ color: c === (isEvent ? DEFAULT_COLOR : activeColor) ? undefined : c })}
-              aria-label={`색 ${c}`}
+              aria-label={L.event.colorOf(c)}
             />
           ))}
         </div>
       </div>}
 
-      <button className="cal-panel-delete" onClick={onDelete}>{isEvent ? '일정 삭제' : '할 일 삭제'}</button>
+      <button className="cal-panel-delete" onClick={onDelete}>{isEvent ? L.event.deleteEvent : L.event.deleteTodo}</button>
     </aside>
   )
 }

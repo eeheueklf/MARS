@@ -1,7 +1,10 @@
 // 플래너 기록 → 달력 블록 변환 시험 — `npm test`
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { plannerToBlocks } from '../src/renderer/src/types/planner.ts'
+import { plannerToBlocks as toBlocks } from '../src/renderer/src/types/planner.ts'
+
+const labels = { study: '공부', exercise: '운동', meal: '식사', coding: '코딩', gaming: '게임' }
+const plannerToBlocks = data => toBlocks(data, labels)
 
 const brief = bs => bs.map(b => `${b.start}-${b.end} ${b.text}`)
 

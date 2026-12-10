@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { storage, getSettings, setViewFolder, watchViewFolder } from './storage'
-import { onSettingsChange } from './settings'
+import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
 import { buildSegments, liveActivity, LiveActivity, localDay, mergeSegments } from './claudeActivity'
@@ -41,14 +41,15 @@ export function registerAutoLaunchIpc(): void {
 export function registerDataIpc(): void {
   ipcMain.handle('data:clear-all', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender) ?? undefined
+    const L = strings().main
     const { response } = await dialog.showMessageBox(win!, {
       type: 'warning',
-      buttons: ['취소', '초기화'],
+      buttons: [L.clearCancel, L.clearConfirm],
       defaultId: 0,
       cancelId: 0,
-      title: '기록 초기화',
-      message: '모든 로컬 기록을 삭제할까요?',
-      detail: '일정·할 일, 메모, 노트, 일기, 플래너가 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.\n(창 위치와 설정은 유지됩니다.)',
+      title: L.clearTitle,
+      message: L.clearMessage,
+      detail: L.clearDetail,
     })
     if (response !== 1) return false
     storage.clearAllRecords()
@@ -62,7 +63,7 @@ export function registerViewIpc(): void {
   ipcMain.handle('view:choose', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)!
     const { filePaths } = await dialog.showOpenDialog(win, {
-      title: '다른 PC의 MARS 기록 폴더',
+      title: strings().main.chooseFolderTitle,
       properties: ['openDirectory'],
     })
     if (!filePaths[0]) return
@@ -169,7 +170,7 @@ export function registerClaudeUsageIpc(): void {
     const next = await loadLive().catch(() => null)
     if (next?.startMs === live?.startMs && next?.project === live?.project) return
     live = next
-    setTrayTooltip(live ? `MARS — Claude 작업 중 · ${live.project} (${live.start}~)` : 'MARS')
+    setTrayTooltip(live ? strings().main.trayWorking(live.project, live.start) : 'MARS')
     broadcast('activity:live', live)
   }
   ipcMain.handle('activity:live', () => live)

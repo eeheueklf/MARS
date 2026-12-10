@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { L } from '../i18n'
 import { WikiNode } from '../types/wiki'
 import { useWiki } from '../hooks/useWiki'
 
@@ -103,8 +104,8 @@ export function WikiView() {
 
   const handleRemove = (node: WikiNode) => {
     const msg = node.type === 'folder'
-      ? `'${node.title}' 폴더와 그 안의 모든 문서를 삭제할까요?`
-      : `'${node.title}' 문서를 삭제할까요?`
+      ? L.wiki.confirmDeleteFolder(node.title)
+      : L.wiki.confirmDeleteDoc(node.title)
     if (window.confirm(msg)) removeNode(node.id)
   }
 
@@ -114,7 +115,7 @@ export function WikiView() {
       <DocEditor
         key={openDoc.id}
         node={openDoc}
-        parentTitle={byId(openDoc.parentId)?.title ?? '노트'}
+        parentTitle={byId(openDoc.parentId)?.title ?? L.common.notes}
         onBack={() => setOpenDocId(null)}
         onSave={content => updateContent(openDoc.id, content)}
       />
@@ -132,7 +133,7 @@ export function WikiView() {
           autoFocus
           className="wiki-create-input"
           value={newTitle}
-          placeholder={creating.type === 'folder' ? '폴더 이름' : '문서 제목'}
+          placeholder={creating.type === 'folder' ? L.wiki.folderNamePlaceholder : L.wiki.docTitlePlaceholder}
           onChange={e => setNewTitle(e.target.value)}
           onKeyDown={e => {
             if (e.key === 'Enter') submitCreate()
@@ -178,18 +179,18 @@ export function WikiView() {
           <span className="wiki-row-actions">
             {isFolder && (
               <>
-                <button className="wiki-row-btn" title="이 폴더에 새 글" onClick={() => startCreate(node.id, 'doc')}>+</button>
-                <button className="wiki-row-btn" title="이 폴더에 새 폴더" onClick={() => startCreate(node.id, 'folder')}>
+                <button className="wiki-row-btn" title={L.wiki.newDocHere} onClick={() => startCreate(node.id, 'doc')}>+</button>
+                <button className="wiki-row-btn" title={L.wiki.newFolderHere} onClick={() => startCreate(node.id, 'folder')}>
                   <NodeIcon type="folder" />
                 </button>
               </>
             )}
             <button
               className="wiki-row-btn"
-              title="이름 바꾸기"
+              title={L.wiki.rename}
               onClick={() => { renameLock.current = false; setRenamingId(node.id); setRenameTitle(node.title) }}
             >✎</button>
-            <button className="wiki-row-btn wiki-row-del" title="삭제" onClick={() => handleRemove(node)}>×</button>
+            <button className="wiki-row-btn wiki-row-del" title={L.common.delete} onClick={() => handleRemove(node)}>×</button>
           </span>
         </li>
       )
@@ -200,7 +201,7 @@ export function WikiView() {
         row,
         ...inner,
         createRow(node.id, depth + 1),
-        empty && <li key={node.id + ':empty'} className="wiki-row-empty" style={indent(depth + 1)}>비어 있음</li>,
+        empty && <li key={node.id + ':empty'} className="wiki-row-empty" style={indent(depth + 1)}>{L.wiki.emptyFolder}</li>,
       ].filter(Boolean)
     })
 
@@ -210,10 +211,10 @@ export function WikiView() {
   return (
     <div className="wiki-view">
       <div className="wiki-bar">
-        <span className="wiki-bar-title">노트</span>
+        <span className="wiki-bar-title">{L.common.notes}</span>
         <div className="wiki-bar-actions">
-          <button className="wiki-add-btn" onClick={() => startCreate(null, 'folder')} title="새 폴더">+ 폴더</button>
-          <button className="wiki-add-btn" onClick={() => startCreate(null, 'doc')} title="새 글">+ 글</button>
+          <button className="wiki-add-btn" onClick={() => startCreate(null, 'folder')} title={L.wiki.newFolder}>{L.wiki.addFolder}</button>
+          <button className="wiki-add-btn" onClick={() => startCreate(null, 'doc')} title={L.wiki.newDoc}>{L.wiki.addDoc}</button>
         </div>
       </div>
 
@@ -221,7 +222,7 @@ export function WikiView() {
         {tree}
         {createRow(null, 0)}
         {tree.length === 0 && !creating && (
-          <li className="wiki-empty">비어 있어요</li>
+          <li className="wiki-empty">{L.wiki.empty}</li>
         )}
       </ul>
     </div>
@@ -269,7 +270,7 @@ function DocEditor({ node, parentTitle, onBack, onSave }: EditorProps) {
       <div className="wiki-editor-bar">
         <button className="wiki-back" onClick={onBack}>‹ {parentTitle}</button>
         {saveStatus && (
-          <span className="wiki-save-status">{saveStatus === 'saved' ? '저장됨' : '…'}</span>
+          <span className="wiki-save-status">{saveStatus === 'saved' ? L.common.saved : '…'}</span>
         )}
       </div>
       <div className="wiki-editor-title">{node.title}</div>
@@ -279,7 +280,7 @@ function DocEditor({ node, parentTitle, onBack, onSave }: EditorProps) {
         className="wiki-textarea"
         value={content}
         onChange={e => handleChange(e.target.value)}
-        placeholder="문서 내용을 입력하세요"
+        placeholder={L.wiki.docPlaceholder}
       />
     </div>
   )

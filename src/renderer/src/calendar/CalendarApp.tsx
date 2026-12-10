@@ -1,8 +1,9 @@
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
+import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
-import { useWeekStart } from '../hooks/useSettings'
+import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
@@ -30,13 +31,7 @@ function loadView(): View {
 }
 
 function rangeLabel(days: string[]): string {
-  const s = new Date(days[0] + 'T00:00:00')
-  const e = new Date(days[days.length - 1] + 'T00:00:00')
-  if (s.getFullYear() !== e.getFullYear()) {
-    return `${s.getFullYear()}년 ${s.getMonth() + 1}월 – ${e.getFullYear()}년 ${e.getMonth() + 1}월`
-  }
-  if (s.getMonth() !== e.getMonth()) return `${s.getFullYear()}년 ${s.getMonth() + 1}월 – ${e.getMonth() + 1}월`
-  return `${s.getFullYear()}년 ${s.getMonth() + 1}월`
+  return L.date.rangeTitle(new Date(days[0] + 'T00:00:00'), new Date(days[days.length - 1] + 'T00:00:00'))
 }
 
 // 이미 완료한 시간 블록(시간을 잡은 할 일)이 제안 구간의 절반 넘게 덮으면 같은 일로 보고 제안을 띄우지 않는다.
@@ -49,13 +44,6 @@ function coveredByBlock(p: ActivityProposal, todos: Todo[]): boolean {
     const overlap = Math.min(e, parseTime(t.end)) - Math.max(s, parseTime(t.start))
     return overlap >= (e - s) / 2
   })
-}
-
-// 45 → '45분', 80 → '1시간 20분'
-function formatDuration(mins: number): string {
-  const h = Math.floor(mins / 60)
-  const m = mins % 60
-  return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`
 }
 
 function useNowMinutes(): number {
@@ -198,7 +186,7 @@ export function CalendarApp() {
   const agenda = useMemo(() => {
     const { allDay, timed } = buildDays(todos, [anchor])[anchor]
     return [
-      ...allDay.filter(t => t.kind === 'event').map(t => ({ todo: t, time: '종일' })),
+      ...allDay.filter(t => t.kind === 'event').map(t => ({ todo: t, time: null as string | null })),
       ...timed.map(ev => ({ todo: ev.todo, time: shortTime(ev.start) })),
     ]
   }, [todos, anchor])
@@ -212,7 +200,7 @@ export function CalendarApp() {
 
   const viewName = view.kind === 'month' ? 'month' : view.count === 7 ? 'week' : view.count === 1 ? 'day' : 'custom'
   const title = view.kind === 'month'
-    ? `${anchor.slice(0, 4)}년 ${Number(anchor.slice(5, 7))}월`
+    ? L.date.monthTitle(Number(anchor.slice(0, 4)), Number(anchor.slice(5, 7)))
     : rangeLabel(days)
   // 끌어서 다른 날로 — 일정은 여러 날 길이를 유지, 할 일은 하위 항목과 함께
   const moveDays = (t: Todo, delta: number) => {
@@ -268,18 +256,18 @@ export function CalendarApp() {
         />
         {updateState !== 'idle' && (
           <div className="update-banner">
-            {updateState === 'available' && <span>업데이트 다운로드 중...</span>}
+            {updateState === 'available' && <span>{L.cal.updateDownloading}</span>}
             {updateState === 'downloaded' && (
               <>
-                <span>업데이트 준비 완료</span>
-                <button onClick={() => window.api.installUpdate()}>지금 설치</button>
+                <span>{L.cal.updateReady}</span>
+                <button onClick={() => window.api.installUpdate()}>{L.cal.installNow}</button>
               </>
             )}
           </div>
         )}
         <div className="cal-agenda">
-          <div className="cal-agenda-title">{anchor === today ? '오늘' : formatShortDate(anchor)}</div>
-          {agenda.length === 0 && <div className="cal-agenda-empty">일정 없음</div>}
+          <div className="cal-agenda-title">{anchor === today ? L.common.today : formatShortDate(anchor)}</div>
+          {agenda.length === 0 && <div className="cal-agenda-empty">{L.cal.noEvents}</div>}
           {agenda.map(({ todo, time }) => (
             <button
               key={todo.id}
@@ -289,7 +277,7 @@ export function CalendarApp() {
             >
               <span className="cal-agenda-bar" />
               <span className="cal-agenda-text">{todo.text}</span>
-              <span className="cal-agenda-time">{time}</span>
+              <span className="cal-agenda-time">{time ?? L.common.allDay}</span>
             </button>
           ))}
         </div>
@@ -299,42 +287,42 @@ export function CalendarApp() {
           onOpenDate={setAnchor}
         />
         <div className="cal-shortcuts">
-          <kbd>C</kbd> 새 일정 · <kbd>T</kbd> 오늘 · <kbd>D</kbd>/<kbd>W</kbd>/<kbd>M</kbd> 보기 · <kbd>1</kbd>–<kbd>7</kbd> 일수
+          <kbd>C</kbd> {L.common.newEvent} · <kbd>T</kbd> {L.common.today} · <kbd>D</kbd>/<kbd>W</kbd>/<kbd>M</kbd> {L.cal.shortcutView} · <kbd>1</kbd>–<kbd>7</kbd> {L.cal.shortcutDays}
         </div>
       </aside>
 
       <div className="cal-main">
         <header className="cal-top">
           <h1 className="cal-title">{title}</h1>
-          {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>보기 전용</span>}
+          {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}
           {live && (
-            <span className="cal-live-chip" title={`Claude Code로 지금 작업 중 — ${live.start}부터\n작업이 끝나면 제안으로 떠요. 이 표시는 기록으로 남지 않아요.`}>
+            <span className="cal-live-chip" title={L.cal.liveTitle(live.start)}>
               <span className="cal-live-dot" />
               <span className="cal-live-text">
-                작업 중 · {live.project} · {formatDuration(Math.max(0, Math.round((Date.now() - live.startMs) / 60_000)))}
+                {L.cal.working} · {live.project} · {L.date.duration(Math.max(0, Math.round((Date.now() - live.startMs) / 60_000)))}
               </span>
             </span>
           )}
           <div className="cal-nav">
             <div className="cal-seg" role="tablist">
-              <button className={viewName === 'day' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 1 })} title="D">일</button>
-              <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })} title="W">주</button>
-              <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} title="M">월</button>
-              {viewName === 'custom' && view.kind === 'days' && <button className="active">{view.count}일</button>}
+              <button className={viewName === 'day' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 1 })} title="D">{L.cal.viewDay}</button>
+              <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })} title="W">{L.cal.viewWeek}</button>
+              <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} title="M">{L.cal.viewMonth}</button>
+              {viewName === 'custom' && view.kind === 'days' && <button className="active">{L.date.days(view.count)}</button>}
             </div>
             {activity.enabled && !window.api.viewFolder && (
               <button
                 className="cal-btn"
                 onClick={activity.refresh}
                 disabled={activity.loading}
-                title="Claude Code로 한 일 제안을 지금 다시 받아요 (최근 7일). 숫자는 아직 확정·무시하지 않은 제안 수"
+                title={L.cal.refreshTitle(getSettings().activityDays)}
               >
-                {activity.loading ? '제안 받는 중…' : `↻ 제안${proposals.length ? ` ${proposals.length}` : ''}`}
+                {activity.loading ? L.cal.proposalsLoading : `↻ ${L.cal.proposals}${proposals.length ? ` ${proposals.length}` : ''}`}
               </button>
             )}
-            <button className="cal-btn" onClick={() => setAnchor(today)} title="오늘 (T)">오늘</button>
-            <button className="cal-icon-btn" onClick={() => shift(-1)} title="이전 (←)">‹</button>
-            <button className="cal-icon-btn" onClick={() => shift(1)} title="다음 (→)">›</button>
+            <button className="cal-btn" onClick={() => setAnchor(today)} title={L.cal.todayKey}>{L.common.today}</button>
+            <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
+            <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
           </div>
         </header>
 

@@ -1,6 +1,10 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import { getSettings, saveSettings } from './storage'
 import { patchSettings, Settings } from '../shared/settings'
+import { resolveLang, STRINGS, Strings } from '../shared/i18n'
+
+// 메인 프로세스가 띄우는 글(확인 창·트레이) — 지금 설정한 언어로
+export const strings = (): Strings => STRINGS[resolveLang(getSettings().language, app.getLocale())]
 
 // 설정이 바뀌면 그 설정을 쓰는 곳(테마·Claude Code 제안)이 따라 움직이게 알린다
 type Listener = (next: Settings, prev: Settings) => void
