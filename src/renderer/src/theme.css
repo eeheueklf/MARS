@@ -54,7 +54,7 @@
     --c-line: #2a2a2a;
     --c-line-strong: #383838;
     --c-active: #2e2e2e;
-    --c-sidebar: #202020;
+    --c-sidebar: #222222;       /* Radix gray-3 (MIT) */
     --c-hover-weak: rgba(255, 255, 255, 0.035);
     --c-hover: rgba(255, 255, 255, 0.06);
     --c-hover-strong: rgba(255, 255, 255, 0.1);
