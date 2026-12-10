@@ -75,4 +75,8 @@ npm ci
 
 MARS has no accounts and collects no personal information. See the [privacy policy](PRIVACY_POLICY.md).
 
+## License
+
+MARS is released under the [MIT License](LICENSE).
+
 Third-party license notices are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
