@@ -4,6 +4,17 @@ import type { ActivityProposal } from '../../../shared/claude'
 // 시간표에 같이 그릴 때 쓰는 임시 할 일 id 의 머리
 export const PROPOSAL_ID_PREFIX = '__proposal__:'
 
+// 제안의 이름들을 프로젝트별로 묶는다 — 프로젝트는 처음 나온 순, 이름은 나온 순
+export function groupParts(parts: ActivityProposal['parts']): { project: string; names: string[] }[] {
+  const out: { project: string; names: string[] }[] = []
+  for (const { name, project } of parts) {
+    const g = out.find(x => x.project === project)
+    if (g) g.names.push(name)
+    else out.push({ project, names: [name] })
+  }
+  return out
+}
+
 // ── 제안과 같은 일인 할 일 찾기 ──
 
 const NAME_MATCH = 0.5  // 짧은 쪽 글자 쌍의 이만큼이 겹치면 같은 이름으로 본다
@@ -18,13 +29,18 @@ function pairs(text: string): Set<string> {
   return out
 }
 
-// 할 일 이름이 제안의 이름·프로젝트와 얼마나 겹치나 (0–1). 두 쌍도 안 겹치면 우연으로 보고 0
+// 할 일 이름이 제안의 이름 하나(제목에 줄여 적은 것 말고 세션마다의 이름) 또는 프로젝트와 얼마나 겹치나 (0–1) — 가장 많이 겹치는 것.
+// 이름마다 따로 본다: 여러 이름을 한데 모아 보면 이름이 많은 제안은 아무 할 일과도 겹친다. 두 쌍도 안 겹치면 우연으로 보고 0
 function nameScore(text: string, p: ActivityProposal): number {
   const a = pairs(text)
-  const b = new Set([...pairs(p.name), ...pairs(p.project)])
-  let shared = 0
-  for (const g of a) if (b.has(g)) shared++
-  return shared < 2 ? 0 : shared / Math.min(a.size, b.size)
+  let best = 0
+  for (const name of [...p.parts.map(n => n.name), p.project]) {
+    const b = pairs(name)
+    let shared = 0
+    for (const g of a) if (b.has(g)) shared++
+    if (shared >= 2) best = Math.max(best, shared / Math.min(a.size, b.size))
+  }
+  return best
 }
 
 // 제안과 같은 일로 보이는, 그 날의 아직 안 끝낸 할 일. 확정하면 새 블록을 만드는 대신 이 할 일을 완료로 바꾼다.

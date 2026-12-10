@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { L } from '../i18n'
 import type { ActivityProposal } from '../../../shared/claude'
 import { Todo } from '../types/todo'
+import { groupParts } from '../types/activity'
 import { formatShortDate, parseTime } from '../utils/date'
 import { timeRange } from './model'
 
@@ -48,14 +49,14 @@ export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose
         <span className="cal-panel-label">{L.common.time}</span>
         <span className="cal-proposal-value">{timeRange(parseTime(p.start), parseTime(p.end))}</span>
       </div>
-      {/* 이 시간에 한 일들 — 세션마다 이름 하나, 어느 프로젝트에서 했는지는 옆에 작게 */}
+      {/* 이 시간에 한 일들 — 프로젝트별로 묶어, 프로젝트 이름을 위에 작게. 이름이 프로젝트 이름뿐이면 (봇과 나눈 대화 등) 한 줄만 */}
       <div className="cal-panel-row cal-proposal-parts-row">
         <span className="cal-panel-label">{L.proposal.work}</span>
         <ul className="cal-proposal-parts">
-          {p.parts.map(part => (
-            <li key={part.name}>
-              <span className="cal-proposal-value">{part.name}</span>
-              {part.project !== part.name && <span className="cal-proposal-project">{part.project}</span>}
+          {groupParts(p.parts).map(g => (
+            <li key={g.project}>
+              {!(g.names.length === 1 && g.names[0] === g.project) && <span className="cal-proposal-project">{g.project}</span>}
+              {g.names.map(name => <span key={name} className="cal-proposal-value">{name}</span>)}
             </li>
           ))}
         </ul>
