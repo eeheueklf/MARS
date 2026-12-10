@@ -33,16 +33,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --c-bg: #191919;
-    --c-raised: #3a3a3a;
+    --c-bg: #191919;            /* Radix gray-2 (MIT) */
+    --c-raised: #3a3a3a;        /* Radix gray-6 (MIT) */
     --c-text: #e6e6e6;
-    --c-text-2: #b4b4b4;
+    --c-text-2: #b4b4b4;        /* Radix gray-11 (MIT) */
     --c-muted: #8c8c8c;
     --c-faint: #5c5c5c;
-    --c-line: #2a2a2a;
+    --c-line: #2a2a2a;          /* Radix gray-4 (MIT) */
     --c-line-strong: #383838;
     --c-active: #2e2e2e;
-    --c-sidebar: #202020;
+    --c-sidebar: #222222;       /* Radix gray-3 (MIT) */
     --c-hover-weak: rgba(255, 255, 255, 0.035);
     --c-hover: rgba(255, 255, 255, 0.06);
     --c-hover-strong: rgba(255, 255, 255, 0.1);
