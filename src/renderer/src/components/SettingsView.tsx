@@ -6,6 +6,7 @@ import type { LanguageSetting } from '../../../shared/i18n'
 import { ACTIVITIES } from '../types/planner'
 import { usePalette } from '../hooks/usePalette'
 import { updateSettings, useSettings } from '../hooks/useSettings'
+import type { ClaudeHealth } from '../../../shared/claude'
 
 // 코딩 작업 제안 기간(일) — main/ipc.ts 가 1~30일만 받는다
 const ACTIVITY_DAY_CHOICES = [3, 7, 14, 30]
@@ -65,15 +66,16 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** 설정 한 줄 — 왼쪽에 이름(+ⓘ), 오른쪽에 짧은 조작. 설명은 이름 아래, 넓은 조작(children)은 그 아래 줄 너비로. */
-function Row({ title, info, desc, control, children }: {
+function Row({ title, info, desc, control, children, warn }: {
   title: string
   info?: ReactNode
   desc?: ReactNode
   control?: ReactNode
   children?: ReactNode
+  warn?: boolean  // 경고 줄 — 이름을 빨갛게
 }) {
   return (
-    <div className="settings-row">
+    <div className={`settings-row${warn ? ' warn' : ''}`} role={warn ? 'alert' : undefined}>
       <div className="settings-row-head">
         <span className="settings-row-title">{title}</span>
         {info && <Info label={title}>{info}</Info>}
@@ -145,6 +147,14 @@ export function SettingsView() {
     window.api.getAutoLaunch().then(setAutoLaunch)
   }, [])
 
+  // Claude Code 기록을 제대로 읽고 있나 — 열 때 한 번
+  const [claudeHealth, setClaudeHealth] = useState<ClaudeHealth | null>(null)
+  useEffect(() => {
+    let alive = true
+    window.api.loadClaudeHealth().then(h => { if (alive) setClaudeHealth(h) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+
   const toggleActivity = (activityEnabled: boolean) => updateSettings({ activityEnabled })
   const chooseActivityDays = (activityDays: number) => updateSettings({ activityDays })
   const chooseTheme = (theme: ThemeSource) => updateSettings({ theme })
@@ -197,6 +207,16 @@ export function SettingsView() {
       </Group>
 
       <Group title={S.coding}>
+        {claudeHealth && claudeHealth.status !== 'ok' && (
+          <Row
+            warn
+            title={S.claudeHealthTitle}
+            info={S.claudeHealthInfo}
+            desc={claudeHealth.status === 'missing'
+              ? <>{S.claudeMissingDesc}<span className="settings-path" title={claudeHealth.dir}>{claudeHealth.dir}</span></>
+              : S.claudeUnreadableDesc}
+          />
+        )}
         <Row
           title={S.usage}
           info={S.usageInfo}

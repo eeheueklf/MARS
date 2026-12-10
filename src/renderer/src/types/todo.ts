@@ -2,7 +2,7 @@ import type { Note } from './note'
 import type { Journal } from './journal'
 import type { WikiNode } from './wiki'
 import type { PlannerData } from './planner'
-import type { ActivityProposal, LiveActivity, UsageByDay } from '../../../shared/claude'
+import type { ActivityProposal, ClaudeHealth, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
 
 export interface Todo {
@@ -84,6 +84,7 @@ declare global {
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
       loadClaudeUsage: () => Promise<UsageByDay>
+      loadClaudeHealth: () => Promise<ClaudeHealth>
       loadActivityProposals: () => Promise<ActivityProposal[]>
       resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
       getLiveActivity: () => Promise<LiveActivity | null>

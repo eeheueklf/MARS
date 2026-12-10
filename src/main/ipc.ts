@@ -191,6 +191,8 @@ function pruneActivity<T>(rec: Record<string, T>): Record<string, T> {
 export function registerClaudeUsageIpc(): void {
   storage.loadClaudeActivity()  // 예전 버전이 남긴 요약 이름을 지운다
   ipcMain.handle('claudeUsage:load', async () => (usageOn() ? (await scanTranscripts()).usage : {}))
+  // 대화 기록을 제대로 읽고 있나 — 설정 화면이 열릴 때 묻는다
+  ipcMain.handle('claudeUsage:health', async () => (await scanTranscripts()).health)
 
   let proposing: Promise<ActivityProposal[]> | null = null
   ipcMain.handle('activity:load', () => {
