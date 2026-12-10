@@ -608,7 +608,7 @@ body {
 }
 
 .cal-switch input:checked + span {
-  background: var(--c-blue);
+  background: var(--c-accent);
 }
 
 .cal-switch input:checked + span::after {
@@ -1074,7 +1074,7 @@ body {
 .cal-allday-cell.drop-target,
 .cal-month-cell.drop-target,
 .cal-col.drop-target {
-  background-color: color-mix(in srgb, var(--c-blue) 10%, transparent);
+  background-color: color-mix(in srgb, var(--c-accent) 10%, transparent);
 }
 
 /* ── 시간표의 할 일 블록 (타임 블로킹) — 색을 고르지 않은 것은 회색 ── */
@@ -1390,7 +1390,7 @@ body {
 
 .cal-proposal-accept {
   border: none;
-  background: var(--c-blue);
+  background: var(--c-accent);
   color: #fff;
 }
 

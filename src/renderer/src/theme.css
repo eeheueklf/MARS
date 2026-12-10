@@ -20,8 +20,8 @@
   --c-scroll-hover: rgba(0, 0, 0, 0.3);
   --c-shadow: rgba(0, 0, 0, 0.12);        /* 떠 있는 것의 그림자 */
   --c-red: #e5484d;           /* 일요일·지난 날짜·삭제 */
-  --c-today: #3565dc;         /* 오늘·지금 시각 — 궤도 블루 */
-  --c-blue: #3e7bfa;          /* 켜짐(스위치) */
+  --c-accent: #3565dc;        /* 강조 색 — 궤도 블루. 켜짐(스위치)·포커스·놓을 자리·확정 버튼 */
+  --c-today: var(--c-accent); /* 오늘·지금 시각 — 강조 색과 같다 */
   --c-info: #1a6fa8;          /* 업데이트 알림 */
   --c-warn: #b8532e;          /* '나중에'로 미루기 */
   --c-warn-strong: #8a3a1e;
@@ -47,8 +47,7 @@
     --c-scroll-hover: rgba(255, 255, 255, 0.32);
     --c-shadow: rgba(0, 0, 0, 0.5);
     --c-red: #ff6369;
-    --c-today: #5b8cff;
-    --c-blue: #5b8ff9;
+    --c-accent: #5b8cff;
     --c-info: #6cb4ee;
     --c-warn: #e5906a;
     --c-warn-strong: #f2b090;
