@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('api', {
   resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => ipcRenderer.invoke('activity:resolve', id, action),
   getActivityEnabled: (): Promise<boolean> => ipcRenderer.invoke('activity:get-enabled'),
   setActivityEnabled: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('activity:set-enabled', enabled),
+  getActivityDays: (): Promise<number> => ipcRenderer.invoke('activity:get-days'),
+  setActivityDays: (days: number): Promise<number> => ipcRenderer.invoke('activity:set-days', days),
   getLiveActivity: () => ipcRenderer.invoke('activity:live'),
   onLiveActivity: (cb: (live: unknown) => void) => {
     const handler = (_: unknown, live: unknown) => cb(live)
@@ -36,6 +38,8 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('data:changed', handler)
     return () => ipcRenderer.removeListener('data:changed', handler)
   },
+  getTheme: (): Promise<'system' | 'light' | 'dark'> => ipcRenderer.invoke('theme:get'),
+  setTheme: (source: 'system' | 'light' | 'dark'): Promise<'system' | 'light' | 'dark'> => ipcRenderer.invoke('theme:set', source),
   getAutoLaunch: (): Promise<boolean> => ipcRenderer.invoke('app:get-auto-launch'),
   setAutoLaunch: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('app:set-auto-launch', enabled),
 })

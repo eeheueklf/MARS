@@ -28,6 +28,7 @@ const paths = {
   wiki:        join(recordDir, 'wiki.json'),
   windowState: join(dataDir, 'window-state.json'),
   colors:      join(dataDir, 'colors.json'),
+  theme:       join(dataDir, 'theme.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
   claudeActivity: join(dataDir, 'claude-activity.json'),
 }
@@ -35,6 +36,7 @@ const paths = {
 // 'Claude Code로 한 일 제안' — 이 기기에만 둔다
 export type ClaudeActivityState = {
   enabled: boolean                                  // 설정. 기본은 꺼짐
+  days?: number                                     // 설정. 며칠 전까지 제안하나 (없으면 ipc.ts 의 기본값)
   names: Record<string, string>                     // 구간 id → 요약한 이름 (다시 요약하지 않게)
   handled: Record<string, 'accepted' | 'dismissed'> // 확정하거나 무시한 구간 — 다시 띄우지 않는다
 }
@@ -132,6 +134,8 @@ const wikiStore     = defineRecordStore(paths.wiki)
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null)
 // 설정에서 바꾼 색 (팔레트의 원래 색 → 바꾼 색) — 기록이 아니라 설정이라 초기화해도 남는다
 const colorsStore   = defineJsonStore<Record<string, string>>(paths.colors, {})
+// 밝게·어둡게·시스템 따라 — 이 기기에만 두는 설정 (theme.ts 가 값을 확인한다)
+const themeStore    = defineJsonStore<unknown>(paths.theme, 'system')
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {})
 const claudeActivityStore = defineJsonStore<ClaudeActivityState>(paths.claudeActivity, { enabled: false, names: {}, handled: {} })
 
@@ -168,6 +172,8 @@ export const storage = {
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
   loadColors:   () => colorsStore.load(),
   saveColors:   (data: Record<string, string>) => colorsStore.save(data),
+  loadTheme:    () => themeStore.load(),
+  saveTheme:    (data: string) => themeStore.save(data),
   loadWindowState: () => windowStore.load(),
   saveWindowState: (data: WindowState) => windowStore.save(data),
   loadClaudeUsage: () => claudeUsageStore.load(),

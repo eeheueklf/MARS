@@ -77,9 +77,15 @@ export function registerViewIpc(): void {
   watchViewFolder(() => broadcast('data:changed', 'records'))
 }
 
-const ACTIVITY_DAYS = 7        // 오늘 포함 며칠 전까지의 구간을 제안하나
-const ACTIVITY_KEEP_DAYS = 30  // 이름·확정/무시 기록을 얼마나 두나
-const LIVE_POLL_MS = 60_000    // 지금 작업 중인지 다시 보는 간격
+const DEFAULT_ACTIVITY_DAYS = 7 // 오늘 포함 며칠 전까지의 구간을 제안하나 (설정에서 바꿀 수 있다)
+const ACTIVITY_KEEP_DAYS = 30   // 이름·확정/무시 기록을 얼마나 두나 — 제안 기간은 이보다 길 수 없다 (무시한 것이 다시 뜨므로)
+const LIVE_POLL_MS = 60_000     // 지금 작업 중인지 다시 보는 간격
+
+const validDays = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= ACTIVITY_KEEP_DAYS
+function activityDays(): number {
+  const { days } = storage.loadClaudeActivity()
+  return validDays(days) ? days : DEFAULT_ACTIVITY_DAYS
+}
 
 function daysAgoStart(n: number): number {
   const d = new Date()
@@ -89,15 +95,15 @@ function daysAgoStart(n: number): number {
 }
 
 // 대화 기록 읽기 — 토큰 사용량을 쌓아 둔 기록에 합치고, 제안 기능을 켰으면 같은 읽기에서 활동도 모은다.
-// 읽는 중에 또 부르면 같은 결과를 기다린다. 활동이 필요한데 지금 읽기에 없으면 끝난 뒤 한 번 더 읽는다.
-let scanning: { withActivity: boolean; p: Promise<ScanResult> } | null = null
+// 읽는 중에 또 부르면 같은 결과를 기다린다. 필요한 활동 구간이 지금 읽기에 없으면 끝난 뒤 한 번 더 읽는다.
+let scanning: { since: number | undefined; p: Promise<ScanResult> } | null = null
 function scanTranscripts(): Promise<ScanResult> {
-  const withActivity = storage.loadClaudeActivity().enabled
-  if (scanning && (scanning.withActivity || !withActivity)) return scanning.p
+  const since = storage.loadClaudeActivity().enabled ? daysAgoStart(activityDays()) : undefined
+  if (scanning && (since === undefined || (scanning.since !== undefined && scanning.since <= since))) return scanning.p
   const p: Promise<ScanResult> = (scanning?.p.catch(() => null) ?? Promise.resolve())
     .then(() => {
       const stored = storage.loadClaudeUsage()
-      return scanClaudeUsage(stored, withActivity ? daysAgoStart(ACTIVITY_DAYS) : undefined)
+      return scanClaudeUsage(stored, since)
         .then(fresh => {
           const usage = mergeUsage(stored, fresh.usage)
           storage.saveClaudeUsage(usage)
@@ -105,7 +111,7 @@ function scanTranscripts(): Promise<ScanResult> {
         })
     })
     .finally(() => { if (scanning?.p === p) scanning = null })
-  scanning = { withActivity, p }
+  scanning = { since, p }
   return p
 }
 
@@ -116,7 +122,7 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   if (!storage.loadClaudeActivity().enabled) return []
   const { activity } = await scanTranscripts()
   if (!activity) return []
-  const fromDay = localDay(daysAgoStart(ACTIVITY_DAYS))
+  const fromDay = localDay(daysAgoStart(activityDays()))
   const now = Date.now()
   const state = storage.loadClaudeActivity()
   // 프로젝트를 오가며 같은 시간에 한 일은 한 제안으로 합친다
@@ -182,6 +188,14 @@ export function registerClaudeUsageIpc(): void {
     broadcast('data:changed', 'activity')
     refreshLive()
     return !!enabled
+  })
+  ipcMain.handle('activity:get-days', () => activityDays())
+  ipcMain.handle('activity:set-days', (_, days: unknown) => {
+    if (validDays(days)) {
+      storage.saveClaudeActivity({ ...storage.loadClaudeActivity(), days })
+      broadcast('data:changed', 'activity')
+    }
+    return activityDays()
   })
   // 확정(할 일로 추가한 뒤)·무시 — 다시 띄우지 않는다
   ipcMain.handle('activity:resolve', (_, id: string, action: 'accepted' | 'dismissed') => {

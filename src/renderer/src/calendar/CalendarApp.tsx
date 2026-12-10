@@ -2,6 +2,7 @@ import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
+import { useWeekStart } from '../hooks/useWeekStart'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
@@ -95,12 +96,13 @@ export function CalendarApp() {
     window.api.onUpdateDownloaded(() => setUpdateState('downloaded'))
   }, [])
 
-  // 보이는 날짜들 — 7일이면 일요일부터, 그 외엔 기준일부터
+  // 보이는 날짜들 — 7일이면 그 주 첫날부터, 그 외엔 기준일부터 (시작 요일은 설정에 따라)
+  const weekStart = useWeekStart()
   const days = useMemo(() => {
     if (view.kind === 'month') return monthCells(anchor)
     const start = view.count === 7 ? weekStartStr(anchor) : anchor
     return Array.from({ length: view.count }, (_, i) => addDays(start, i))
-  }, [anchor, view])
+  }, [anchor, view, weekStart])
 
   const shift = (dir: 1 | -1) => {
     setAnchor(a => view.kind === 'month' ? shiftMonth(a, dir) : addDays(a, dir * view.count))

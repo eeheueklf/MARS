@@ -4,7 +4,8 @@ import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
 import { UsageByDay } from '../types/claudeUsage'
-import { DRAFT_ID, Draft, DropTarget, WEEKDAYS, buildDays, chipJoin, timeRange, withDraft } from './model'
+import { useWeekStart } from '../hooks/useWeekStart'
+import { DRAFT_ID, Draft, DropTarget, weekdayHeads, buildDays, chipJoin, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
 const CELL_HEAD_H = 30  // 날짜 숫자 줄
@@ -33,6 +34,7 @@ export function MonthView({
   // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다).
   // 오늘 칸은 받지 않는다 — 목록의 할 일은 이미 오늘 것이라 놓아도 달라지는 게 없다.
   const [listOver, setListOver] = useState<string | null>(null)
+  const weekStart = useWeekStart()
   useEffect(() => {
     const clear = () => setListOver(null)
     window.addEventListener('dragend', clear)
@@ -88,7 +90,7 @@ export function MonthView({
   return (
     <div className="cal-month">
       <div className="cal-month-head">
-        {WEEKDAYS.map((w, i) => <div key={w} className={`cal-month-dow${i === 0 ? ' sun' : ''}`}>{w}</div>)}
+        {weekdayHeads(weekStart).map(w => <div key={w.dow} className={`cal-month-dow${w.dow === 0 ? ' sun' : ''}`}>{w.label}</div>)}
       </div>
       <div className="cal-month-body" ref={bodyRef} style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
         {days.map((d, di) => {

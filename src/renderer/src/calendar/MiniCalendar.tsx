@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { WEEKDAYS, monthCells, shiftMonth } from './model'
+import { useEffect, useMemo, useState } from 'react'
+import { useWeekStart } from '../hooks/useWeekStart'
+import { weekdayHeads, monthCells, shiftMonth } from './model'
 
 interface Props {
   anchor: string
@@ -13,7 +14,8 @@ export function MiniCalendar({ anchor, today, markedDates, onPick }: Props) {
   // 본문에서 다른 달로 넘어가면 미니 달력도 따라간다
   useEffect(() => setMonth(anchor.slice(0, 7) + '-01'), [anchor.slice(0, 7)])
 
-  const cells = monthCells(month)
+  const weekStart = useWeekStart()
+  const cells = useMemo(() => monthCells(month), [month, weekStart])
   const [y, m] = month.split('-').map(Number)
 
   return (
@@ -24,7 +26,7 @@ export function MiniCalendar({ anchor, today, markedDates, onPick }: Props) {
         <button className="cal-mini-nav" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="다음 달">›</button>
       </div>
       <div className="cal-mini-grid">
-        {WEEKDAYS.map(w => <span key={w} className="cal-mini-dow">{w}</span>)}
+        {weekdayHeads(weekStart).map(w => <span key={w.dow} className="cal-mini-dow">{w.label}</span>)}
         {cells.map(d => {
           const cls = [
             'cal-mini-day',
