@@ -4,7 +4,7 @@ import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
 import { UsageByDay } from '../types/claudeUsage'
-import { useWeekStart } from '../hooks/useWeekStart'
+import { useWeekStart } from '../hooks/useSettings'
 import { DRAFT_ID, Draft, DropTarget, weekdayHeads, buildDays, chipJoin, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)

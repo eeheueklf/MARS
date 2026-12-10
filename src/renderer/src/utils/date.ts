@@ -1,3 +1,5 @@
+import type { WeekStartDay } from '../../../shared/settings'
+
 export function parseTime(str: string): number {
   const [h, m] = str.split(':').map(Number)
   return h * 60 + (m || 0)
@@ -49,23 +51,10 @@ export function formatShortDate(dateStr: string): string {
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`
 }
 
-// 한 주 시작 요일 — 0 일요일, 1 월요일. 이 기기에만 두는 설정 (설정 화면에서 바꾼다)
-export type WeekStartDay = 0 | 1
-const WEEK_START_KEY = 'mars.weekStart'
-let weekStartDay: WeekStartDay = (() => {
-  try { return localStorage.getItem(WEEK_START_KEY) === '1' ? 1 : 0 } catch { return 0 }
-})()
-const weekStartListeners = new Set<() => void>()
-
-export const getWeekStartDay = (): WeekStartDay => weekStartDay
+// 한 주 시작 요일 — 설정(hooks/useSettings.ts)이 켤 때와 바뀔 때 넣어 준다
+let weekStartDay: WeekStartDay = 0
 export function setWeekStartDay(day: WeekStartDay): void {
   weekStartDay = day
-  try { localStorage.setItem(WEEK_START_KEY, String(day)) } catch { /* 저장 못 해도 이번 실행엔 적용 */ }
-  weekStartListeners.forEach(fn => fn())
-}
-export function subscribeWeekStart(fn: () => void): () => void {
-  weekStartListeners.add(fn)
-  return () => { weekStartListeners.delete(fn) }
 }
 
 // 그 주의 첫날 'YYYY-MM-DD' — 주 보기·월 보기가 모두 여기서 시작 요일을 정한다

@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { ActivityProposal, LiveActivity } from '../types/activity'
+import { useSettings } from './useSettings'
 
 // Claude Code로 한 일 제안 — 켤 때와 날짜가 바뀔 때(today), 설정을 바꿨을 때, 그리고 refresh 를 부를 때 다시 받는다.
 // 대화 기록 읽기와 요약은 main 프로세스가 하므로 화면은 기다리지 않는다. 설정이 꺼져 있으면 빈 목록.
 export function useActivityProposals(today: string) {
   const [proposals, setProposals] = useState<ActivityProposal[]>([])
   const [reload, setReload] = useState(0)
-  const [enabled, setEnabled] = useState(false)  // 설정에서 켰나 (새로 받기 버튼을 보일지)
+  const enabled = useSettings().activityEnabled  // 설정에서 켰나 (새로 받기 버튼을 보일지)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (window.api.viewFolder) return  // 보기 전용 — 확정해도 저장되지 않으므로 제안하지 않는다
     let alive = true
-    window.api.getActivityEnabled().then(on => { if (alive) setEnabled(on) })
     setLoading(true)
     window.api.loadActivityProposals()
       .then(p => { if (alive) setProposals(p) })

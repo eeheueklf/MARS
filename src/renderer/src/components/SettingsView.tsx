@@ -1,9 +1,9 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { EVENT_COLORS, ThemeSource } from '../types/todo'
+import { EVENT_COLORS } from '../types/todo'
+import type { ThemeSource, WeekStartDay } from '../../../shared/settings'
 import { ACTIVITIES } from '../types/planner'
 import { usePalette } from '../hooks/usePalette'
-import { useWeekStart } from '../hooks/useWeekStart'
-import { setWeekStartDay, WeekStartDay } from '../utils/date'
+import { updateSettings, useSettings } from '../hooks/useSettings'
 
 const THEMES: { id: ThemeSource; label: string }[] = [
   { id: 'system', label: '시스템' },
@@ -130,23 +130,17 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 
 export function SettingsView() {
   const [autoLaunch, setAutoLaunch] = useState(false)
-  const [activityOn, setActivityOn] = useState(false)
-  const [activityDays, setActivityDays] = useState(7)
-  const [theme, setTheme] = useState<ThemeSource>('system')
+  const { theme, weekStart, activityEnabled: activityOn, activityDays } = useSettings()
   const palette = usePalette()
-  const weekStart = useWeekStart()
   const viewFolder = window.api.viewFolder
 
   useEffect(() => {
     window.api.getAutoLaunch().then(setAutoLaunch)
-    window.api.getActivityEnabled().then(setActivityOn)
-    window.api.getActivityDays().then(setActivityDays)
-    window.api.getTheme().then(setTheme)
   }, [])
 
-  const toggleActivity = async (enabled: boolean) => setActivityOn(await window.api.setActivityEnabled(enabled))
-  const chooseActivityDays = async (days: number) => setActivityDays(await window.api.setActivityDays(days))
-  const chooseTheme = async (source: ThemeSource) => setTheme(await window.api.setTheme(source))
+  const toggleActivity = (activityEnabled: boolean) => updateSettings({ activityEnabled })
+  const chooseActivityDays = (activityDays: number) => updateSettings({ activityDays })
+  const chooseTheme = (theme: ThemeSource) => updateSettings({ theme })
   const toggleAutoLaunch = async (enabled: boolean) => setAutoLaunch(await window.api.setAutoLaunch(enabled))
   const handleClear = async () => {
     if (await window.api.clearAllData()) window.location.reload()
@@ -187,7 +181,7 @@ export function SettingsView() {
       <Group title="달력">
         <Row
           title="한 주 시작"
-          control={<Segmented label="한 주 시작 요일" options={WEEK_STARTS} value={weekStart} onChange={setWeekStartDay} />}
+          control={<Segmented label="한 주 시작 요일" options={WEEK_STARTS} value={weekStart} onChange={weekStart => updateSettings({ weekStart })} />}
         />
       </Group>
 

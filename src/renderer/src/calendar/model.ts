@@ -1,5 +1,6 @@
 import { Todo } from '../types/todo'
-import { parseTime, formatMinutes, addDays, weekStartStr, WeekStartDay } from '../utils/date'
+import { parseTime, formatMinutes, addDays, weekStartStr } from '../utils/date'
+import type { WeekStartDay } from '../../../shared/settings'
 import { layoutDay, Placed } from './layout'
 
 export const DAY_MINUTES = 24 * 60

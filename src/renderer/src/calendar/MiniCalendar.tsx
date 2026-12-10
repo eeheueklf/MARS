@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useWeekStart } from '../hooks/useWeekStart'
+import { useWeekStart } from '../hooks/useSettings'
 import { weekdayHeads, monthCells, shiftMonth } from './model'
 
 interface Props {

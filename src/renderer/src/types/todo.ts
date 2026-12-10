@@ -4,6 +4,7 @@ import { WikiNode } from './wiki'
 import { PlannerData } from './planner'
 import { UsageByDay } from './claudeUsage'
 import { ActivityProposal, LiveActivity } from './activity'
+import type { Settings, SettingsPatch } from '../../../shared/settings'
 
 export interface Todo {
   id: string
@@ -64,9 +65,6 @@ export const markColor = (t: Todo) => t.kind === 'event' ? eventColor(t) : taskC
 // 할 일 목록 → 캘린더로 끌 때 쓰는 dataTransfer 형식 (값은 할 일 id)
 export const TODO_DRAG_TYPE = 'application/x-mars-todo'
 
-// 화면 테마 — 시스템 따라 / 밝게 / 어둡게 (main/theme.ts)
-export type ThemeSource = 'system' | 'light' | 'dark'
-
 declare global {
   interface Window {
     api: {
@@ -80,8 +78,9 @@ declare global {
       savePlanner: (data: PlannerData) => Promise<void>
       loadWiki: () => Promise<WikiNode[]>
       saveWiki: (nodes: WikiNode[]) => Promise<void>
-      loadColors: () => Promise<Record<string, string>>
-      saveColors: (colors: Record<string, string>) => Promise<void>
+      settings: Settings  // 켤 때의 설정 — 화면에서는 hooks/useSettings.ts 를 거쳐 쓴다
+      setSettings: (patch: SettingsPatch) => Promise<void>
+      onSettingsChanged: (cb: (next: Settings) => void) => () => void
       onUpdateAvailable: (cb: () => void) => void
       onUpdateDownloaded: (cb: () => void) => void
       installUpdate: () => Promise<void>
@@ -89,18 +88,12 @@ declare global {
       loadClaudeUsage: () => Promise<UsageByDay>
       loadActivityProposals: () => Promise<ActivityProposal[]>
       resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
-      getActivityEnabled: () => Promise<boolean>
-      setActivityEnabled: (enabled: boolean) => Promise<boolean>
-      getActivityDays: () => Promise<number>
-      setActivityDays: (days: number) => Promise<number>
       getLiveActivity: () => Promise<LiveActivity | null>
       onLiveActivity: (cb: (live: LiveActivity | null) => void) => () => void
       viewFolder: string | null  // 보기 전용으로 읽는 다른 PC 의 기록 폴더 (아니면 null)
       chooseViewFolder: () => Promise<void>
       clearViewFolder: () => Promise<void>
       onDataChanged: (cb: (key: 'activity' | 'records') => void) => () => void
-      getTheme: () => Promise<ThemeSource>
-      setTheme: (source: ThemeSource) => Promise<ThemeSource>
       getAutoLaunch: () => Promise<boolean>
       setAutoLaunch: (enabled: boolean) => Promise<boolean>
     }
