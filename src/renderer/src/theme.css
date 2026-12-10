@@ -2,36 +2,34 @@
    테마를 바꾸려면 이 파일의 값만 고치면 된다. 어두운 모드는 아래 미디어 쿼리 한 곳이 같은 이름의 값을 바꿔 끼운다
    (설정의 '화면' → main/theme.ts 의 nativeTheme). 다른 CSS 파일에는 어두운 모드 분기를 두지 않는다.
 
-   색은 성운 사진(허블의 Keyhole 성운)에서 뽑았다. 사진·그라데이션·유리 효과는 쓰지 않고 단색만 쓴다.
-   표면은 단색 세 단계 — 바탕(--c-bg), 표면(--c-sidebar), 올라온 표면(--c-raised) — 과 얇은 단색 선으로만 나눈다.
-   어두운 모드가 기본 모습 — 성운의 어두운 구름에서 뽑은 따뜻한 검정. 밝은 모드는 성운의 밝은 구름에서 뽑은 따뜻한 흰색.
-   주요 테마 색(--c-primary)은 성운의 호박·구리색 — 오늘·지금 시각·Today 버튼처럼 앱의 얼굴이 되는 곳.
-   강조 색(--c-accent)은 성운 둘레 하늘의 청록 — 조작에 답하는 곳: 포커스·켜짐·놓을 자리·확정 버튼.
-   빨강(--c-red)은 삭제·경고처럼 뜻이 빨강인 곳에만, 일요일(--c-sunday)은 따뜻한 산호색.
+   밝은 모드는 중성 회색 — 사이드바는 옅은 회색, 선택은 한 톤 진한 회색, 글자는 거의 검정. 어두운 모드는 중성 짙은 회색.
+   주요 테마 색(--c-primary)은 앱 아이콘의 파랑에서 뽑은 궤도 블루 — 오늘·지금 시각·Today 버튼처럼 앱의 얼굴이 되는 곳.
+   강조 색(--c-accent)은 조작에 답하는 곳 — 포커스·켜짐·놓을 자리·확정 버튼.
+   빨강(--c-red)은 삭제·경고처럼 뜻이 빨강인 곳에만, 일요일은 --c-sunday.
    글자 대비는 WCAG AA(4.5:1) — --c-primary·--c-accent 는 바탕 위 글자로, --c-on-* 는 그 색을 채운 곳의 글자로 맞춘 값 */
 :root {
   color-scheme: light dark;   /* 입력칸·스크롤 등 기본 부품도 테마를 따른다 */
 
   /* ── 바탕·표면 ── */
-  --c-bg: #faf7f2;            /* 바탕 (창 바탕 — main/theme.ts 의 windowColors 와 맞출 것) */
+  --c-bg: #ffffff;            /* 바탕 (창 바탕 — main/theme.ts 의 windowColors 와 맞출 것) */
   --c-raised: #ffffff;        /* 회색 판 위에 올라온 것 (선택된 탭·키 표시) */
-  --c-sidebar: #f2eee7;       /* 사이드바 배경 */
-  --c-active: #e7e1d8;        /* 선택된 탭·버튼 배경 */
+  --c-sidebar: #f5f5f5;       /* 사이드바 배경 */
+  --c-active: #e8e8e8;        /* 선택된 탭·버튼 배경 */
   --c-other-month: var(--c-sidebar);  /* 월 보기의 다른 달 칸 */
   --c-live-chip: var(--c-sidebar);    /* '작업 중' 칩 배경 */
   --c-shadow: rgba(0, 0, 0, 0.12);    /* 떠 있는 것의 그림자 */
 
   /* ── 글자 ── */
-  --c-text: #1f1b17;          /* 본문 (창 버튼 기호 — main/theme.ts 와 맞출 것) */
-  --c-text-2: #57514a;        /* 보조 글자 */
-  --c-muted: #6f685f;         /* 흐린 글자·아이콘 */
-  --c-faint: #b9b2a8;         /* 아주 흐린 글자·빈 상태 */
+  --c-text: #1c1c1c;          /* 본문 (창 버튼 기호 — main/theme.ts 와 맞출 것) */
+  --c-text-2: #5c5c5c;        /* 보조 글자 */
+  --c-muted: #8a8a8a;         /* 흐린 글자·아이콘 */
+  --c-faint: #c4c4c4;         /* 아주 흐린 글자·빈 상태 */
   --c-hint: var(--c-line-strong);      /* 일기 입력칸의 안내 글자 */
   --c-disabled: var(--c-line-strong);  /* 꺼진 버튼의 글자 */
 
   /* ── 선 ── */
-  --c-line: #ece7df;          /* 구분선 */
-  --c-line-strong: #ddd6cb;   /* 진한 구분선·테두리 */
+  --c-line: #ececec;          /* 구분선 */
+  --c-line-strong: #e0e0e0;   /* 진한 구분선·테두리 */
   --c-line-soft: var(--c-hover-strong);  /* 일기 영역의 구분선 */
 
   /* ── 호버·스크롤바 ── */
@@ -43,16 +41,16 @@
   --c-scroll-cal: var(--c-line-strong);   /* 스크롤바 (캘린더 시간표) */
 
   /* ── 주요 테마 색·강조 색 ── */
-  --c-primary: #a3552c;       /* 구리색 — 바탕 위 5.0:1. 오늘·지금 시각·Today 버튼 */
-  --c-on-primary: #ffffff;    /* 주요 테마 색을 채운 버튼의 글자 — 5.4:1 */
-  --c-accent: #236c7a;        /* 청록 — 바탕 위 5.6:1. 포커스·스위치 켜짐·놓을 자리·확정 버튼 */
+  --c-primary: #3565dc;       /* 궤도 블루 — 흰 바탕 위 5.2:1. 오늘·지금 시각·Today 버튼 */
+  --c-on-primary: #ffffff;    /* 주요 테마 색을 채운 버튼의 글자 — 5.2:1 */
+  --c-accent: #3565dc;        /* 포커스·스위치 켜짐·놓을 자리·확정 버튼 */
   --c-on-accent: #ffffff;     /* 강조 색을 채운 버튼의 글자 */
   --primary-hover: 88%;       /* Today 버튼 호버 — 주요 테마 색을 이만큼, 나머지는 본문색 */
   --drop-tint: 10%;           /* 끌어 놓을 자리의 강조 색 세기 */
 
   /* ── 오늘·지금 ── */
   --c-today: var(--c-primary);  /* 오늘 링·밑줄·요일, 지금 시각 선, 작업 중 표시 */
-  --c-sunday: #c4432f;        /* 산호색 — 일요일 날짜·요일 */
+  --c-sunday: #e5484d;        /* 일요일 날짜·요일 */
   --today-ring: 2px;          /* 오늘 날짜를 두르는 링 두께 (주·일 머리, 월 보기) */
   --today-ring-small: 1.5px;  /* 작은 달력의 오늘 링 두께 */
   --today-bar: 2px;           /* 오늘 머리의 밑줄, 월 보기 오늘 칸의 윗줄 두께 */
@@ -61,13 +59,13 @@
   --live-tint: 45%;           /* 작업 중 구간 — 오늘 색의 세기 */
 
   /* ── 상태 색 ── */
-  --c-red: #c23232;           /* 삭제·경고 */
+  --c-red: #e5484d;           /* 삭제·경고 */
   --c-info: #1a6fa8;          /* 업데이트 알림 */
   --c-on-info: var(--c-bg);   /* 업데이트 알림 버튼의 글자 */
   --c-warn: #b8532e;          /* '나중에'로 미루기 */
   --c-warn-strong: #8a3a1e;
   --c-orange: #f0883e;        /* 평소보다 많이 쓴 날 — 태그 바탕에 옅게 깐다 */
-  --c-orange-text: #a8520f;   /* 평소보다 많이 쓴 날 — 글자 */
+  --c-orange-text: #b85c12;   /* 평소보다 많이 쓴 날 — 글자 */
 
   /* ── 색을 채운 곳 위의 흰색 ── */
   --c-check-mark: #ffffff;    /* 완료한 할 일 칩의 체크 표시 */
@@ -107,19 +105,19 @@
    일정 블록은 같은 색을 어두운 바탕 위에 어둡게 비치게 깔고, 테두리·점·글자는 밝게 */
 @media (prefers-color-scheme: dark) {
   :root {
-    --c-bg: #14110f;
-    --c-raised: #3a332c;
-    --c-sidebar: #1c1815;
-    --c-active: #2a2520;
+    --c-bg: #191919;            /* Radix gray-2 (MIT) */
+    --c-raised: #3a3a3a;        /* Radix gray-6 (MIT) */
+    --c-sidebar: #222222;       /* Radix gray-3 (MIT) */
+    --c-active: #2e2e2e;
     --c-shadow: rgba(0, 0, 0, 0.5);
 
-    --c-text: #f2eee8;
-    --c-text-2: #c9c2b8;
-    --c-muted: #a39b90;
-    --c-faint: #6e675e;
+    --c-text: #e6e6e6;
+    --c-text-2: #b4b4b4;        /* Radix gray-11 (MIT) */
+    --c-muted: #8c8c8c;
+    --c-faint: #5c5c5c;
 
-    --c-line: #28231f;
-    --c-line-strong: #3d362f;
+    --c-line: #2a2a2a;          /* Radix gray-4 (MIT) */
+    --c-line-strong: #383838;
 
     --c-hover-weak: rgba(255, 255, 255, 0.035);
     --c-hover: rgba(255, 255, 255, 0.06);
@@ -127,14 +125,14 @@
     --c-scroll: rgba(255, 255, 255, 0.18);
     --c-scroll-hover: rgba(255, 255, 255, 0.32);
 
-    --c-primary: #d4935f;       /* 호박색 — 어두운 바탕 위 7.3:1 */
-    --c-on-primary: #1f1209;    /* 호박색 위 7.1:1 */
-    --c-accent: #7fbac8;
-    --c-on-accent: #0b1c21;
+    --c-primary: #5b8cff;       /* 어두운 바탕 위 5.6:1 */
+    --c-on-primary: #0b1020;    /* 궤도 블루 위 6.0:1 */
+    --c-accent: #5b8cff;
+    --c-on-accent: #0b1020;
 
-    --c-sunday: #f2907c;
+    --c-sunday: #ff6369;
 
-    --c-red: #ff6b6b;
+    --c-red: #ff6369;
     --c-info: #6cb4ee;
     --c-warn: #e5906a;
     --c-warn-strong: #f2b090;

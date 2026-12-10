@@ -9,8 +9,8 @@ import { getMainWin } from './window'
 // 창 바탕과 제목 표시줄의 창 버튼 색 — theme.css 의 --c-bg·--c-text 와 같아야 한다 (test/theme.test.mjs 가 확인)
 export function windowColors(): { bg: string; symbol: string } {
   return nativeTheme.shouldUseDarkColors
-    ? { bg: '#14110f', symbol: '#f2eee8' }
-    : { bg: '#faf7f2', symbol: '#1f1b17' }
+    ? { bg: '#191919', symbol: '#e6e6e6' }
+    : { bg: '#ffffff', symbol: '#1c1c1c' }
 }
 
 // 창을 만들기 전에 부른다 (첫 창부터 저장한 테마의 색으로 열리게)
