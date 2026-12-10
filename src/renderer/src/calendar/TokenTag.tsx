@@ -1,4 +1,4 @@
-import { DayUsage } from '../types/claudeUsage'
+import { DayUsage, UsageByDay } from '../types/claudeUsage'
 
 // 950 · 1.1k · 800k · 1.2m
 function formatTokens(n: number): string {
@@ -8,10 +8,24 @@ function formatTokens(n: number): string {
   return String(n)
 }
 
+// 평소 하루 사용량 — 쓴 날들의 출력 토큰 중앙값. 기록이 일주일치도 안 되면 0 (아직 평소를 모른다)
+export function typicalOutput(all: UsageByDay): number {
+  const outs = Object.values(all).map(u => u.output).filter(n => n > 0).sort((a, b) => a - b)
+  if (outs.length < 7) return 0
+  const mid = outs.length >> 1
+  return outs.length % 2 ? outs[mid] : (outs[mid - 1] + outs[mid]) / 2
+}
+
+// 평소의 몇 배부터 색으로 강조하나 — 많음(주황), 아주 많음(빨강)
+const HIGH = 2
+const VERY_HIGH = 5
+
 // 날짜 옆 작은 태그 — 그 날 Claude Code 출력 토큰 (합계는 캐시 읽기가 대부분이라 일한 양이 안 보인다).
-// 마우스를 올리면 나머지 내역.
-export function TokenTag({ usage }: { usage?: DayUsage }) {
+// 평소(typical)보다 많이 쓴 날은 색으로 강조한다. 마우스를 올리면 나머지 내역.
+export function TokenTag({ usage, typical }: { usage?: DayUsage; typical: number }) {
   if (!usage || usage.output === 0) return null
+  const times = typical > 0 ? usage.output / typical : 0
+  const level = times >= VERY_HIGH ? ' very-high' : times >= HIGH ? ' high' : ''
   const detail = [
     `출력 ${formatTokens(usage.output)}`,
     `입력 ${formatTokens(usage.input)}`,
@@ -19,5 +33,7 @@ export function TokenTag({ usage }: { usage?: DayUsage }) {
     `캐시 읽기 ${formatTokens(usage.cacheRead)}`,
     `응답 ${usage.messages.toLocaleString()}회`,
   ].join(' · ')
-  return <span className="cal-token-tag" title={`Claude Code — ${detail}`}>{formatTokens(usage.output)}</span>
+  const title = `Claude Code — ${detail}${level ? `
+평소의 ${times.toFixed(1)}배` : ''}`
+  return <span className={`cal-token-tag${level}`} title={title}>{formatTokens(usage.output)}</span>
 }

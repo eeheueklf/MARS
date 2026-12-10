@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR as DEFAULT_COLOR, eventColor } from '../types/todo'
+import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR as DEFAULT_COLOR, colorKey, shownColor } from '../types/todo'
 import { parseTime, formatMinutes, addDays, daysBetween } from '../utils/date'
 
 
@@ -26,6 +26,7 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
   const date = todo.date!
   const allDay = !todo.start
   const isEvent = todo.kind === 'event'
+  const activeColor = colorKey(todo)
   const start = todo.start ? parseTime(todo.start) : 9 * 60
   const end = todo.end ? parseTime(todo.end) : start + 60
 
@@ -108,16 +109,16 @@ export function EventPanel({ todo, onChange, onDelete, onClose }: Props) {
         </div>
       )}
 
-      {/* 색은 일정 전용 — 시간을 잡은 할 일에는 없다 */}
-      {isEvent && <div className="cal-panel-row">
+      {/* 색 — 일정은 늘 하나(고르지 않으면 첫 색), 시간을 잡은 할 일은 고른 색을 다시 누르면 회색으로 */}
+      {(isEvent || !allDay) && <div className="cal-panel-row">
         <span className="cal-panel-label">색</span>
         <div className="cal-swatches">
           {EVENT_COLORS.map(c => (
             <button
               key={c}
-              className={`cal-swatch${eventColor(todo) === c ? ' active' : ''}`}
-              style={{ background: c }}
-              onClick={() => onChange({ color: c === DEFAULT_COLOR ? undefined : c })}
+              className={`cal-swatch${activeColor === c ? ' active' : ''}`}
+              style={{ background: shownColor(c) }}
+              onClick={() => onChange({ color: c === (isEvent ? DEFAULT_COLOR : activeColor) ? undefined : c })}
               aria-label={`색 ${c}`}
             />
           ))}

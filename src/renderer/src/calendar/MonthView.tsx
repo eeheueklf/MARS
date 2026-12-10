@@ -2,9 +2,9 @@ import { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffe
 import { Todo, TODO_DRAG_TYPE } from '../types/todo'
 import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
-import { TokenTag } from './TokenTag'
+import { TokenTag, typicalOutput } from './TokenTag'
 import { UsageByDay } from '../types/claudeUsage'
-import { DRAFT_ID, Draft, DropTarget, WEEKDAYS, buildDays, timeRange, withDraft } from './model'
+import { DRAFT_ID, Draft, DropTarget, WEEKDAYS, buildDays, chipJoin, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
 const CELL_HEAD_H = 30  // 날짜 숫자 줄
@@ -74,6 +74,7 @@ export function MonthView({
   const fit = Math.max(1, Math.floor((bodyH / rows - CELL_HEAD_H) / ROW_ITEM_H))
 
   const dayData = useMemo(() => buildDays(withDraft(todos, draft), days), [todos, draft, days])
+  const typical = useMemo(() => typicalOutput(usage), [usage])  // 평소 토큰 사용량 — 많이 쓴 날 강조의 기준
 
   const somethingOpen = !!selectedId || !!draft
   const onCellPointerDown = (e: ReactPointerEvent, day: string) => {
@@ -90,7 +91,7 @@ export function MonthView({
         {WEEKDAYS.map((w, i) => <div key={w} className={`cal-month-dow${i === 0 ? ' sun' : ''}`}>{w}</div>)}
       </div>
       <div className="cal-month-body" ref={bodyRef} style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
-        {days.map(d => {
+        {days.map((d, di) => {
           const { allDay, timed } = dayData[d]
           // 종일 일정 → 시간 일정 → 할 일 → 시간표에 올려 둔 할 일
           const isEvent = (t: Todo) => t.kind === 'event'
@@ -117,7 +118,7 @@ export function MonthView({
               onPointerDown={e => onCellPointerDown(e, d)}
             >
               <div className="cal-month-cellhead">
-                <TokenTag usage={usage[d]} />
+                <TokenTag usage={usage[d]} typical={typical} />
                 <button className={`cal-month-num${d === today ? ' today' : ''}`} onClick={() => onOpenDay(d)}>
                   {Number(d.slice(8))}
                 </button>
@@ -127,6 +128,7 @@ export function MonthView({
                   key={todo.id}
                   todo={todo}
                   time={time}
+                  join={chipJoin(todo, d, di % 7 === 0, di % 7 === 6)}
                   selected={todo.id === selectedId}
                   dragging={chipDrag.draggingId === todo.id}
                   onGrab={e => chipDrag.start(e, todo, d)}

@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
+import { EVENT_COLORS } from '../types/todo'
+import { ACTIVITIES } from '../types/planner'
+import { usePalette } from '../hooks/usePalette'
 
 export function SettingsView() {
   const [autoLaunch, setAutoLaunch] = useState(false)
   const [activityOn, setActivityOn] = useState(false)
+  const palette = usePalette()
 
   useEffect(() => {
     window.api.getAutoLaunch().then(setAutoLaunch)
@@ -27,6 +31,29 @@ export function SettingsView() {
       <div className="settings-section">
         <div className="settings-title">my space</div>
         <div className="settings-sub">개인 기록 앱</div>
+      </div>
+
+      {/* 색 */}
+      <div className="settings-group">
+        <div className="settings-group-title">색</div>
+        <div className="settings-section">
+          <div className="settings-colors">
+            {EVENT_COLORS.map(c => (
+              <input
+                key={c}
+                type="color"
+                className="settings-color"
+                value={palette.colorOf(c)}
+                onChange={e => palette.setColor(c, e.target.value)}
+                title={ACTIVITIES.find(a => a.color === c)?.label}
+              />
+            ))}
+          </div>
+          <div className="settings-sub">
+            일정·시간 블록·플래너에 쓰는 색이에요. 눌러서 바꾸면 그 색으로 칠해 둔 것이 모두 같이 바뀌어요.
+          </div>
+          {palette.changed && <button className="settings-btn" onClick={palette.reset}>기본 색으로</button>}
+        </div>
       </div>
 
       {/* 앱 */}

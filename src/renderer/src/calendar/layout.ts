@@ -11,17 +11,23 @@ export interface TimedItem {
 export interface Placed extends TimedItem {
   col: number
   cols: number
+  visualEnd: number // 그릴 때의 끝 시각 — 짧은 일정은 실제 끝보다 늦다
 }
 
-// 아주 짧은 일정도 글자가 보일 만큼은 자리를 차지하므로, 겹침 판정에도 그 높이를 쓴다
+// 아주 짧은 일정도 글자가 보일 만큼은 자리를 차지한다.
+// 뒤가 비어 있으면 MIN_VISUAL_MINUTES 까지 넉넉히 그리고, 바로 이어지는 일정이 있으면
+// 시간표 한 칸(MIN_SLOT_MINUTES)만 차지해 그 일정과 겹친 것으로 치지 않는다.
 export const MIN_VISUAL_MINUTES = 20
+const MIN_SLOT_MINUTES = 15
+
+const slotEnd = (it: TimedItem) => Math.max(it.end, it.start + MIN_SLOT_MINUTES)
 
 export function layoutDay(items: TimedItem[]): Placed[] {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end)
   const result: Placed[] = []
 
   let cluster: Placed[] = []
-  let colEnds: number[] = []   // 열마다 마지막 일정이 (보이는 기준으로) 끝나는 시각
+  let colEnds: number[] = []   // 열마다 마지막 일정이 (자리 기준으로) 끝나는 시각
   let clusterEnd = -1
 
   const flush = () => {
@@ -31,19 +37,22 @@ export function layoutDay(items: TimedItem[]): Placed[] {
     colEnds = []
   }
 
-  for (const it of sorted) {
-    const visualEnd = Math.max(it.end, it.start + MIN_VISUAL_MINUTES)
+  sorted.forEach((it, i) => {
+    const end = slotEnd(it)
     if (it.start >= clusterEnd) flush()
     let col = colEnds.findIndex(e => e <= it.start)
     if (col < 0) {
       col = colEnds.length
-      colEnds.push(visualEnd)
+      colEnds.push(end)
     } else {
-      colEnds[col] = visualEnd
+      colEnds[col] = end
     }
-    cluster.push({ ...it, col, cols: 0 })
-    clusterEnd = Math.max(clusterEnd, visualEnd)
-  }
+    // 겹치지 않는 다음 일정이 시작하기 전까지만 늘려 그린다
+    const next = sorted.slice(i + 1).find(n => n.start >= end)
+    const visualEnd = Math.max(end, Math.min(it.start + MIN_VISUAL_MINUTES, next?.start ?? Infinity))
+    cluster.push({ ...it, col, cols: 0, visualEnd })
+    clusterEnd = Math.max(clusterEnd, end)
+  })
   flush()
   return result
 }

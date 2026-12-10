@@ -127,6 +127,13 @@ export function useTodos() {
       save([...allTodos, { ...fields, id, done: true }])
       return id
     },
+    // 플래너에서 옮겨 온 블록들 — 이미 있는 것(같은 id)은 건너뛰고, 새로 넣은 개수를 돌려준다
+    addBlocks: (blocks: Todo[]): number => {
+      const have = new Set(allTodos.map(t => t.id))
+      const fresh = blocks.filter(b => !have.has(b.id))
+      if (fresh.length) save([...allTodos, ...fresh])
+      return fresh.length
+    },
     moveToToday: (id: string) => {
       const childIds = allTodos.filter(t => t.parentId === id).map(t => t.id)
       const ids = new Set([id, ...childIds])

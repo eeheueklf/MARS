@@ -5,17 +5,19 @@ import { useNotes } from '../hooks/useNotes'
 import { TodoList } from '../components/TodoList'
 import { MemoView } from '../components/MemoView'
 import { WikiView } from '../components/WikiView'
+import { PlannerView } from '../components/PlannerView'
 import { SettingsView } from '../components/SettingsView'
 
-type SideTab = 'todo' | 'memo' | 'note' | 'settings'
+type SideTab = 'todo' | 'memo' | 'note' | 'planner' | 'settings'
 
 interface Props {
   todos: ReturnType<typeof useTodos>
+  date: string                        // 캘린더 기준일 — 플래너가 이 날을 보여 준다
   onOpenDate: (date: string) => void  // 캘린더 기준일 바꾸기
 }
 
-// 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트 / 설정). 일기는 일 보기 시간표 옆에 있다.
-export function Sidebar({ todos, onOpenDate }: Props) {
+// 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트 / 플래너 / 설정). 일기는 일 보기 시간표 옆에 있다.
+export function Sidebar({ todos, date, onOpenDate }: Props) {
   const { notes, addNote, removeNote, togglePin } = useNotes()
   const [tab, setTab] = useState<SideTab>('todo')
 
@@ -43,6 +45,7 @@ export function Sidebar({ todos, onOpenDate }: Props) {
         {tabButton('todo', '할 일')}
         {tabButton('memo', '메모')}
         {tabButton('note', '노트')}
+        {tabButton('planner', '플래너')}
         {tabButton('settings', '⚙', '설정')}
       </div>
 
@@ -73,6 +76,7 @@ export function Sidebar({ todos, onOpenDate }: Props) {
           />
         )}
         {tab === 'note' && <WikiView />}
+        {tab === 'planner' && <PlannerView date={date} onDate={onOpenDate} onExport={todos.addBlocks} />}
         {tab === 'settings' && <SettingsView />}
       </div>
     </div>
