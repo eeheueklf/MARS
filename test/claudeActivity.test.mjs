@@ -1,7 +1,7 @@
 // 대화 기록 걸러내기·구간 묶기 시험 — `npm test` (Node 22.18+ 는 .ts 를 바로 읽는다)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { humanText, collectActivity, buildSegments, mergeSegments, projectLabel } from '../src/main/claudeActivity.ts'
+import { humanText, collectActivity, buildSegments, mergeSegments, projectLabel, liveActivity } from '../src/main/claudeActivity.ts'
 
 const at = (h, m, day = 9) => new Date(2026, 11, day, h, m).getTime()
 const iso = (t) => new Date(t).toISOString()
@@ -118,4 +118,22 @@ test('날짜가 다르면 합치지 않고, 긴 프로젝트 이름 줄은 줄�
   const many = mergeSegments(['alpha-project', 'beta-project', 'gamma-project', 'delta-project'].map((l, i) => seg(l, l, [10, i], [11, 0])))
   assert.equal(many.length, 1)
   assert.ok(many[0].label.length <= 40 && many[0].label.endsWith('…'))
+})
+
+test('지금 작업 중 — 마지막 활동이 10분 안이면, 시작은 그 덩어리의 처음', () => {
+  const p = proj([[at(10, 0), 'a'], [at(10, 30), 'b']], [at(10, 5), at(10, 40)])
+  assert.deepEqual(liveActivity([p], at(10, 45)), { project: 'mars', date: '2026-12-09', start: '10:00', startMs: at(10, 0) })
+  assert.equal(liveActivity([p], at(10, 51)), null)  // 11분 지남
+  // 막 시작해 5분이 안 됐어도 뜬다. 진행 중인 구간은 제안으로는 아직 안 나온다
+  const fresh = proj([[at(10, 0), 'a']], [])
+  assert.equal(liveActivity([fresh], at(10, 1)).start, '10:00')
+  assert.equal(buildSegments(p, at(10, 45)).length, 0)
+})
+
+test('지금 작업 중 — 앞서 끝난 덩어리는 빼고, 여러 프로젝트면 가장 이른 시작과 이름들', () => {
+  const a = proj([[at(8, 0), '아침'], [at(10, 0), '다시']], [at(8, 20), at(10, 20)])
+  const b = { ...proj([[at(10, 10), 'x']], [at(10, 18)]), folder: 'C--code-orca', label: 'orca' }
+  const idle = { ...proj([[at(7, 0), 'y']], [at(7, 30)]), folder: 'C--code-old', label: 'old' }
+  assert.deepEqual(liveActivity([b, a, idle], at(10, 25)), { project: 'mars, orca', date: '2026-12-09', start: '10:00', startMs: at(10, 0) })
+  assert.equal(liveActivity([], at(10, 0)), null)
 })

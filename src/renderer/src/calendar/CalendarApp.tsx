@@ -4,8 +4,8 @@ import { Todo, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
-import { useActivityProposals } from '../hooks/useActivityProposals'
-import { ActivityProposal, PROPOSAL_ID_PREFIX } from '../types/activity'
+import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
+import { ActivityProposal, PROPOSAL_ID_PREFIX, matchTodo } from '../types/activity'
 import { Sidebar } from './Sidebar'
 import { EventPanel } from './EventPanel'
 import { TimeGrid } from './TimeGrid'
@@ -38,15 +38,23 @@ function rangeLabel(days: string[]): string {
   return `${s.getFullYear()}년 ${s.getMonth() + 1}월`
 }
 
-// 이미 있는 시간 블록(시간을 잡은 할 일)이 제안 구간의 절반 넘게 덮으면 같은 일로 보고 제안을 띄우지 않는다
+// 이미 완료한 시간 블록(시간을 잡은 할 일)이 제안 구간의 절반 넘게 덮으면 같은 일로 보고 제안을 띄우지 않는다.
+// 아직 안 끝낸 블록이 덮으면 제안을 띄우고, 확정할 때 그 블록을 완료로 바꾼다 (matchTodo)
 function coveredByBlock(p: ActivityProposal, todos: Todo[]): boolean {
   const s = parseTime(p.start)
   const e = parseTime(p.end)
   return todos.some(t => {
-    if (t.kind === 'event' || t.date !== p.date || !t.start || !t.end) return false
+    if (t.kind === 'event' || !t.done || t.date !== p.date || !t.start || !t.end) return false
     const overlap = Math.min(e, parseTime(t.end)) - Math.max(s, parseTime(t.start))
     return overlap >= (e - s) / 2
   })
+}
+
+// 45 → '45분', 80 → '1시간 20분'
+function formatDuration(mins: number): string {
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`
 }
 
 function useNowMinutes(): number {
@@ -74,7 +82,7 @@ export function CalendarApp() {
     () => activity.proposals.filter(p => !coveredByBlock(p, todos)),
     [activity.proposals, todos]
   )
-
+  const live = useLiveActivity()
 
   const setView = (v: View) => {
     setViewState(v)
@@ -109,9 +117,18 @@ export function CalendarApp() {
     ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId)
     : undefined
 
-  // 제안 확정 — 완료한 시간 블록으로 추가하고 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게)
-  const acceptProposal = (p: ActivityProposal, name: string) => {
-    const id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end })
+  // 선택한 제안과 같은 일로 보이는 할 일 — 있으면 확정할 때 새 블록 대신 그 할 일을 완료로 바꾼다
+  const proposalMatch = useMemo(
+    () => selectedProposal && matchTodo(selectedProposal, todos),
+    [selectedProposal, todos]
+  )
+
+  // 제안 확정 — 완료한 시간 블록으로 남기고 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게).
+  // into 를 주면 새로 만들지 않고 그 할 일을 이 시간에 완료한 것으로 바꾼다 (이름은 할 일 것 그대로)
+  const acceptProposal = (p: ActivityProposal, name: string, into?: Todo) => {
+    let id = into?.id
+    if (id) updateTodo(id, { done: true, start: p.start, end: p.end })
+    else id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end })
     activity.resolve(p.id, 'accepted')
     setSelectedId(id)
   }
@@ -228,8 +245,11 @@ export function CalendarApp() {
     updateTodo(id, patch)
   }
 
+  // 지금 작업 중 — 오늘 시작한 것이면 시간표의 오늘 칸에 시작부터 지금까지를 띠로 그린다
+  const liveStart = live?.date === today ? parseTime(live.start) : undefined
+
   const viewProps = {
-    days, todos, today, selectedId, draft, usage,
+    days, todos, today, selectedId, draft, usage, liveStart,
     onSelect: setSelectedId, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateTodo, onOpenDay: openDay,
     onMoveDays: moveDays,
     onDropTodo: dropTodo,
@@ -285,6 +305,14 @@ export function CalendarApp() {
         <header className="cal-top">
           <h1 className="cal-title">{title}</h1>
           {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>보기 전용</span>}
+          {live && (
+            <span className="cal-live-chip" title={`Claude Code로 지금 작업 중 — ${live.start}부터\n작업이 끝나면 제안으로 떠요. 이 표시는 기록으로 남지 않아요.`}>
+              <span className="cal-live-dot" />
+              <span className="cal-live-text">
+                작업 중 · {live.project} · {formatDuration(Math.max(0, Math.round((Date.now() - live.startMs) / 60_000)))}
+              </span>
+            </span>
+          )}
           <div className="cal-nav">
             <div className="cal-seg" role="tablist">
               <button className={viewName === 'day' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 1 })} title="D">일</button>
@@ -326,7 +354,8 @@ export function CalendarApp() {
       {selectedProposal && (
         <ProposalPanel
           proposal={selectedProposal}
-          onAccept={name => acceptProposal(selectedProposal, name)}
+          match={proposalMatch}
+          onAccept={(name, into) => acceptProposal(selectedProposal, name, into)}
           onDismiss={() => dismissProposal(selectedProposal)}
           onClose={() => setSelectedId(null)}
         />

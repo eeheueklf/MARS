@@ -1,12 +1,13 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { storage, viewFolder, setViewFolder, watchViewFolder } from './storage'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { buildSegments, localDay, mergeSegments } from './claudeActivity'
+import { buildSegments, liveActivity, LiveActivity, localDay, mergeSegments } from './claudeActivity'
 import { summarizeSegments } from './claudeSummary'
+import { setTrayTooltip } from './tray'
 
-// 설정을 바꾸면 열려 있는 화면이 다시 받아 가게 알린다
-function broadcast(channel: string, key: string): void {
-  for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, key)
+// 설정·상태가 바뀌면 열려 있는 화면에 알린다
+function broadcast(channel: string, payload: unknown): void {
+  for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, payload)
 }
 
 export function registerStorageIpc(): void {
@@ -78,6 +79,7 @@ export function registerViewIpc(): void {
 
 const ACTIVITY_DAYS = 7        // 오늘 포함 며칠 전까지의 구간을 제안하나
 const ACTIVITY_KEEP_DAYS = 30  // 이름·확정/무시 기록을 얼마나 두나
+const LIVE_POLL_MS = 60_000    // 지금 작업 중인지 다시 보는 간격
 
 function daysAgoStart(n: number): number {
   const d = new Date()
@@ -133,6 +135,13 @@ async function loadProposals(): Promise<ActivityProposal[]> {
     .map(s => ({ id: s.id, date: s.date, start: s.start, end: s.end, name: latest.names[s.id] ?? s.label, project: s.label }))
 }
 
+// 지금 Claude Code 로 작업 중인 구간 — 제안 기능을 켰을 때만 본다 (같은 대화 기록 읽기를 쓴다)
+async function loadLive(): Promise<LiveActivity | null> {
+  if (!storage.loadClaudeActivity().enabled) return null
+  const { activity } = await scanTranscripts()
+  return activity ? liveActivity(activity, Date.now()) : null
+}
+
 // 합친 제안의 id 는 프로젝트 구간 id 들을 '+' 로 이은 것 — 확정·무시는 구간마다 적어 두고, 모든 구간이 처리된 제안만 감춘다.
 // (나중에 새 구간이 겹쳐 붙어 id 가 바뀌어도 이미 무시한 것만 다시 뜨지 않는다)
 const memberIds = (id: string) => id.split('+')
@@ -152,12 +161,26 @@ export function registerClaudeUsageIpc(): void {
     proposing ??= loadProposals().finally(() => { proposing = null })
     return proposing
   })
+  // 지금 작업 중 — 1분마다 다시 보고, 바뀌면 열린 화면과 트레이에 알린다. 보여 주기만 하고 기록으로 남기지 않는다
+  let live: LiveActivity | null = null
+  const refreshLive = async () => {
+    const next = await loadLive().catch(() => null)
+    if (next?.startMs === live?.startMs && next?.project === live?.project) return
+    live = next
+    setTrayTooltip(live ? `MARS — Claude 작업 중 · ${live.project} (${live.start}~)` : 'MARS')
+    broadcast('activity:live', live)
+  }
+  ipcMain.handle('activity:live', () => live)
+  refreshLive()
+  setInterval(refreshLive, LIVE_POLL_MS)
+
   ipcMain.handle('activity:get-enabled', () => storage.loadClaudeActivity().enabled)
   ipcMain.handle('activity:set-enabled', (_, enabled: boolean) => {
     const st = storage.loadClaudeActivity()
     // 끄면 요약해 둔 이름도 지운다 (사용자가 보낸 글에서 나온 것이므로). 확정·무시한 기록은 남긴다
     storage.saveClaudeActivity({ ...st, enabled: !!enabled, names: enabled ? st.names : {} })
     broadcast('data:changed', 'activity')
+    refreshLive()
     return !!enabled
   })
   // 확정(할 일로 추가한 뒤)·무시 — 다시 띄우지 않는다

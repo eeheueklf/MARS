@@ -1371,6 +1371,53 @@ body {
   line-height: 1.5;
 }
 
+/* ── 지금 Claude Code 로 작업 중 (보여 주기만) ── */
+.cal-live-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--c-sidebar);
+  color: var(--c-text-2);
+  font-size: 11px;
+}
+
+.cal-live-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-live-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cal-today);
+  animation: cal-live-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes cal-live-pulse {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-live-dot { animation: none; }
+}
+
+/* 시간표 오늘 칸 — 작업을 시작한 시각부터 지금까지 */
+.cal-live {
+  position: absolute;
+  left: -1px;
+  width: 3px;
+  background: color-mix(in srgb, var(--cal-today) 45%, transparent);
+  z-index: 2;
+  pointer-events: none;
+}
+
 /* 보기 전용 표시 — 다른 PC 의 기록을 읽기만 하는 중 */
 .cal-view-only {
   margin-left: 8px;
