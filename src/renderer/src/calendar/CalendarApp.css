@@ -1356,14 +1356,13 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 
 .cal-proposal-parts li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 6px;
+  flex-direction: column;
+  gap: 2px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }

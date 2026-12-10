@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   humanText, collectActivity, buildSegments, mergeSegments, projectLabel, liveActivity,
-  sessionInfo, sharedTitles, promptName, partName, segmentNames, joinNames, cleanName,
+  sessionInfo, sharedTitles, promptName, partName, segmentNames, joinNames, cleanName, orcaBotFile, orcaBotName,
 } from '../src/main/claudeActivity.ts'
 
 const at = (h, m, day = 9) => new Date(2026, 11, day, h, m).getTime()
@@ -193,6 +193,10 @@ test('사람이 친 글을 이름으로 — 말끝을 떼고, 짧거나 뜻 없�
   assert.equal(promptName('[Image #1] 이 화면처럼 바꿔줘'), '이 화면처럼 바꿔')
   assert.equal(promptName('Please fix the login bug. Then run the tests.'), 'fix the login bug')
   assert.equal(promptName('Can you add dark mode, please?'), 'add dark mode')
+  // 마크다운 링크는 글자만, 큰따옴표는 뗀다 (주소가 잘려 닫는 괄호가 없어도)
+  assert.equal(promptName('/about 내용을 [Bot: 이력서 작성](bot:f36a1) 에게 넘겨줘'), '/about 내용을 Bot: 이력서 작성 에게 넘겨')
+  assert.equal(promptName('[이력서 봇](bot:f36'), '이력서 봇')
+  assert.equal(promptName('"한 일 제안"을 켜면 어떻게 돼?'), '한 일 제안을 켜면 어떻게 돼')
   for (const t of ['ㅇㅇ', '응', '네', 'ok', 'OK!', '계속', '계속해줘', 'go on', 'yes', '?', '', '해줘', 'ㄱㄱ', '좋아 좋아']) {
     assert.equal(promptName(t), null, t)
   }
@@ -217,6 +221,26 @@ test('세션 하나의 이름 고르는 순서 — /rename 제목 → 자동 제
   assert.equal(partName(part({ aiTitle: 'x'.repeat(60) })).length, 40)
 })
 
+test('Orca 봇과 나눈 대화는 처음 친 글 대신 봇 이름으로 부른다', () => {
+  const bot = extra => part({ label: '히리로그', bot: true, prompts: ['수정안 보여줘', '이거 저장해줘'], ...extra })
+  assert.equal(partName(bot()), '히리로그')
+  // 붙은 제목이 있으면 그것을 쓴다 (예약 실행 등)
+  assert.equal(partName(bot({ customTitle: '웹배너 교체 run 3' })), '웹배너 교체 run 3')
+  assert.equal(partName(bot({ aiTitle: '블로그 글 정리' })), '블로그 글 정리')
+  // 같은 봇의 세션 여럿은 한 이름으로 — 글 수는 더한다
+  const seg = { label: '히리로그', parts: [bot(), bot({ prompts: ['다음'] }), part({ aiTitle: '달력 고치기' })] }
+  assert.deepEqual(segmentNames(seg), [{ name: '히리로그', project: '히리로그', prompts: 3 }, { name: '달력 고치기', project: 'mars', prompts: 0 }])
+
+  // 봇의 작업 폴더만 — 그 아래 폴더나 다른 곳은 아니다
+  assert.equal(orcaBotFile('C:\\Users\\me\\.orca\\bots\\bot-20'), 'C:\\Users\\me\\.orca\\bots\\bot-20/bot.json')
+  assert.equal(orcaBotFile('/home/me/.orca/bots/bot-3/'), '/home/me/.orca/bots/bot-3/bot.json')
+  assert.equal(orcaBotFile('/home/me/.orca/bots/bot-3/drafts'), null)
+  assert.equal(orcaBotFile('/home/me/code/bots/bot-3'), null)
+  assert.equal(orcaBotFile(undefined), null)
+  assert.equal(orcaBotName('{ "id": "x", "name": " 히리로그 " }'), '히리로그')
+  for (const bad of ['{ "name": "" }', '{ "name": 3 }', '{}', 'null', '깨진 파일']) assert.equal(orcaBotName(bad), null, bad)
+})
+
 test('한 구간에 세션이 여럿이면 세션마다 이름을 낸다 — 글을 먼저 보낸 세션부터', () => {
   const p = {
     folder: 'C--code-mars', label: 'mars',
@@ -239,16 +263,20 @@ test('한 구간에 세션이 여럿이면 세션마다 이름을 낸다 — 글
     ['첫 세션 제목', '/code/mars', ['시작', '이어서'], at(10, 0), at(10, 20)],
     [undefined, '/code/mars-wt', ['플래너 옮기기 계획 세워줘'], at(10, 0), at(10, 20)],
   ])
-  assert.deepEqual(segmentNames(morning), [{ name: '첫 세션 제목', project: 'mars' }, { name: '플래너 옮기기 계획 세워', project: 'mars' }])
+  assert.deepEqual(segmentNames(morning), [
+    { name: '첫 세션 제목', project: 'mars', prompts: 2 }, { name: '플래너 옮기기 계획 세워', project: 'mars', prompts: 1 },
+  ])
   // 커밋 제목은 제목이 없는 세션에만 쓰인다
   assert.deepEqual(segmentNames(morning, () => '커밋 제목').map(n => n.name), ['첫 세션 제목', '커밋 제목'])
-  assert.deepEqual(segmentNames(afternoon), [{ name: '오후 작업 정리', project: 'mars' }])
+  assert.deepEqual(segmentNames(afternoon), [{ name: '오후 작업 정리', project: 'mars', prompts: 1 }])
   // 세션 정보가 없는 예전 모양도 그대로 돈다
   const plain = buildSegments(proj([[at(10, 0), '달력 고쳐줘']], [at(10, 30)]), LATER)[0]
-  assert.deepEqual(segmentNames(plain), [{ name: '달력 고쳐', project: 'mars' }])
+  assert.deepEqual(segmentNames(plain), [{ name: '달력 고쳐', project: 'mars', prompts: 1 }])
 })
 
-test('여러 프로젝트를 합친 제안은 모든 세션의 이름을 보여 준다 — 같은 이름은 한 번만', () => {
+const more = (name, rest) => `${name} 외 ${rest}건`
+
+test('여러 프로젝트를 합친 제안은 모든 세션의 이름을 낸다 — 같은 이름은 한 번만, 제목은 대표 이름과 나머지 수', () => {
   const one = (folder, label, from, to, session, info, text = 'ㅇㅇ') => buildSegments({
     folder, label,
     prompts: [{ key: folder, t: at(...from), text, session }],
@@ -266,11 +294,16 @@ test('여러 프로젝트를 합친 제안은 모든 세션의 이름을 보여 
   assert.deepEqual([merged[0].start, merged[0].end], ['12:00', '14:40'])
   const names = segmentNames(merged[0])
   assert.deepEqual(names, [
-    { name: 'planner-to-calendar-migration', project: 'mars' },
-    { name: '배포 점검', project: 'bot-20' },
-    { name: 'PR 81 merge 했어', project: 'bot-22' },
-    { name: 'ddingTown', project: 'ddingTown' },
+    { name: 'planner-to-calendar-migration', project: 'mars', prompts: 2 },  // 이어 한 세션의 글까지
+    { name: '배포 점검', project: 'bot-20', prompts: 1 },
+    { name: 'PR 81 merge 했어', project: 'bot-22', prompts: 1 },
+    { name: 'ddingTown', project: 'ddingTown', prompts: 1 },
   ])
-  assert.equal(joinNames(names), 'planner-to-calendar-migration · 배포 점검 · PR 81 merge 했어 · ddingTown')
+  // 이름이 셋 이상이면 글을 가장 많이 보낸 일 하나와 나머지 수 (같으면 먼저 나온 것)
+  assert.equal(joinNames(names, more), 'planner-to-calendar-migration 외 3건')
+  assert.equal(joinNames([names[1], { ...names[2], prompts: 5 }, names[3]], more), 'PR 81 merge 했어 외 2건')
+  // 둘까지는 그대로 이어 붙인다
+  assert.equal(joinNames(names.slice(0, 2), more), 'planner-to-calendar-migration · 배포 점검')
+  assert.equal(joinNames(names.slice(0, 1), more), 'planner-to-calendar-migration')
   assert.equal(merged[0].label, 'mars, bot-20, bot-22, ddingTown, bot-23')
 })

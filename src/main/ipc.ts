@@ -162,11 +162,13 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   for (const s of segments) names.set(s.id, await proposalNames(s))
   const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
+  const more = strings().main.proposalMore
   return segments
     .filter(s => !isHandled(latest.handled, s.id))
     .map(s => {
-      const parts = names.get(s.id)!
-      return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(parts), project: s.label, parts }
+      const named = names.get(s.id)!
+      const parts = named.map(({ name, project }) => ({ name, project }))
+      return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(named, more), project: s.label, parts }
     })
 }
 
