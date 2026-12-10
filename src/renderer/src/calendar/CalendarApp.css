@@ -626,7 +626,7 @@ body {
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 0 0 1px var(--c-hover-strong);
 }
 
 .cal-swatch.active {
@@ -673,7 +673,7 @@ body {
   background: var(--c-raised);
   color: var(--cal-text);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px var(--c-shadow);
 }
 
 /* ── 왼쪽 사이드바 ── */
@@ -1074,7 +1074,7 @@ body {
 .cal-allday-cell.drop-target,
 .cal-month-cell.drop-target,
 .cal-col.drop-target {
-  background-color: rgba(35, 131, 226, 0.08);
+  background-color: color-mix(in srgb, var(--c-blue) 10%, transparent);
 }
 
 /* ── 시간표의 할 일 블록 (타임 블로킹) — 색을 고르지 않은 것은 회색 ── */
