@@ -1,7 +1,7 @@
 // 제안과 같은 일인 할 일 찾기 시험 — `npm test`
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { matchTodo, groupParts } from '../src/renderer/src/types/activity.ts'
+import { matchTodo, groupParts, sortProposals, stepProposal } from '../src/renderer/src/types/activity.ts'
 
 const proposal = { id: 'p', date: '2026-12-09', start: '14:00', end: '16:00', name: '플래너 색 설정 추가', project: 'mars', parts: [{ name: '플래너 색 설정 추가', project: 'mars' }] }
 const todo = (id, text, extra = {}) => ({ id, text, done: false, date: '2026-12-09', ...extra })
@@ -52,4 +52,17 @@ test('다른 날, 끝낸 것, 일정, 매일 반복, 하위 할 일을 가진 �
   assert.equal(match([{ id: 'a', text: '색 설정', done: false, repeat: 'daily' }]), undefined)
   // 하위 할 일은 그 자체로 맞춘다
   assert.equal(match([todo('a', '색 설정'), todo('c', '색 설정 화면', { parentId: 'a' })]), 'c')
+})
+
+test('이전·다음 제안 — 시간순으로, 끝에서는 없고, 보는 제안이 없으면 이전은 가장 최근 것', () => {
+  const p = (id, date, start) => ({ ...proposal, id, date, start })
+  const sorted = sortProposals([p('c', '2026-12-10', '09:00'), p('a', '2026-12-09', '10:00'), p('b', '2026-12-09', '14:00')])
+  assert.deepEqual(sorted.map(x => x.id), ['a', 'b', 'c'])
+  assert.equal(stepProposal(sorted, 'b', -1)?.id, 'a')
+  assert.equal(stepProposal(sorted, 'b', 1)?.id, 'c')
+  assert.equal(stepProposal(sorted, 'a', -1), undefined)
+  assert.equal(stepProposal(sorted, 'c', 1), undefined)
+  assert.equal(stepProposal(sorted, undefined, -1)?.id, 'c')
+  assert.equal(stepProposal(sorted, undefined, 1)?.id, 'a')
+  assert.equal(stepProposal([], undefined, -1), undefined)
 })

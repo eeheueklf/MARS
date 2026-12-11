@@ -8,6 +8,9 @@ import { timeRange } from './model'
 
 interface Props {
   proposal: ActivityProposal
+  index: number  // 시간순으로 몇 번째 제안인지 (0부터)
+  count: number  // 아직 확정·무시하지 않은 제안 수
+  onStep: (dir: 1 | -1) => void  // 이전·다음 제안으로
   match?: Todo  // 같은 일로 보이는 아직 안 끝낸 할 일 — 있으면 확정이 이 할 일을 완료로 바꾼다
   onAccept: (name: string, into?: Todo) => void  // into 가 없으면 새 블록으로
   onDismiss: () => void
@@ -16,7 +19,7 @@ interface Props {
 
 // 코딩 작업 제안의 상세 — 이름을 고쳐 확정하면 완료된 시간 블록이 되고, 무시하면 다시 뜨지 않는다.
 // 같은 일로 보이는 할 일이 있으면 확정이 그 할 일을 완료로 바꾸고, 새 블록으로 남기는 건 따로 고른다
-export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose }: Props) {
+export function ProposalPanel({ proposal: p, index, count, onStep, match, onAccept, onDismiss, onClose }: Props) {
   const [name, setName] = useState(p.name)
   useEffect(() => setName(p.name), [p.id, p.name])
 
@@ -27,6 +30,14 @@ export function ProposalPanel({ proposal: p, match, onAccept, onDismiss, onClose
     <aside className="cal-panel" onPointerDown={e => e.stopPropagation()}>
       <div className="cal-panel-head">
         <button className="cal-icon-btn" onClick={onClose} title={L.common.close}>×</button>
+        {/* 다른 날·화면 밖에 있어 안 보이는 제안으로 건너간다 */}
+        {count > 1 && (
+          <div className="cal-proposal-step">
+            <button className="cal-icon-btn" onClick={() => onStep(-1)} disabled={index <= 0} title={L.proposal.prev}>‹</button>
+            <span>{index + 1} / {count}</span>
+            <button className="cal-icon-btn" onClick={() => onStep(1)} disabled={index >= count - 1} title={L.proposal.next}>›</button>
+          </div>
+        )}
       </div>
 
       <div className="cal-proposal-kicker">{L.proposal.kicker}</div>

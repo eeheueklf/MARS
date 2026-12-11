@@ -8,7 +8,7 @@ import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
-import { PROPOSAL_ID_PREFIX, matchTodo } from '../types/activity'
+import { PROPOSAL_ID_PREFIX, matchTodo, sortProposals, stepProposal } from '../types/activity'
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { EventPanel } from './EventPanel'
@@ -72,7 +72,7 @@ export function CalendarApp() {
   const usage = useClaudeUsage()
   const activity = useActivityProposals(today)
   const proposals = useMemo(
-    () => activity.proposals.filter(p => !coveredByBlock(p, todos)),
+    () => sortProposals(activity.proposals.filter(p => !coveredByBlock(p, todos))),
     [activity.proposals, todos]
   )
   const live = useLiveActivity()
@@ -118,6 +118,22 @@ export function CalendarApp() {
     () => selectedProposal && matchTodo(selectedProposal, todos),
     [selectedProposal, todos]
   )
+
+  // 이전·다음 제안으로 — 다른 날이나 화면 밖에 있어 안 보이는 제안을 찾아간다.
+  // 그 날의 일 보기로 옮겨 제안을 선택하고, 그려진 뒤 블록이 보이게 스크롤한다
+  const [proposalJump, setProposalJump] = useState(0)
+  const goProposal = (dir: 1 | -1) => {
+    const p = stepProposal(proposals, selectedProposal?.id, dir)
+    if (!p) return
+    setAnchor(p.date)
+    setView({ kind: 'days', count: 1 })
+    setSelectedId(PROPOSAL_ID_PREFIX + p.id)
+    setProposalJump(n => n + 1)
+  }
+  useEffect(() => {
+    if (proposalJump) document.querySelector('.cal-event.proposal.selected')?.scrollIntoView({ block: 'center' })
+  }, [proposalJump])
+  const proposalIndex = selectedProposal ? proposals.indexOf(selectedProposal) : -1
 
   // 제안 확정 — 완료한 시간 블록으로 남기고 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게).
   // into 를 주면 새로 만들지 않고 그 할 일을 이 시간에 완료한 것으로 바꾼다 (이름은 할 일 것 그대로)
@@ -320,6 +336,9 @@ export function CalendarApp() {
               <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} title="M">{L.cal.viewMonth}</button>
               {viewName === 'custom' && view.kind === 'days' && <button className="active">{L.date.days(view.count)}</button>}
             </div>
+            {proposals.length > 0 && !selectedProposal && (
+              <button className="cal-icon-btn" onClick={() => goProposal(-1)} title={L.proposal.openLatest}>‹</button>
+            )}
             {activity.enabled && !window.api.viewFolder && (
               <button
                 className="cal-btn"
@@ -353,6 +372,9 @@ export function CalendarApp() {
         <ProposalPanel
           proposal={selectedProposal}
           match={proposalMatch}
+          index={proposalIndex}
+          count={proposals.length}
+          onStep={goProposal}
           onAccept={(name, into) => acceptProposal(selectedProposal, name, into)}
           onDismiss={() => dismissProposal(selectedProposal)}
           onClose={() => setSelectedId(null)}

@@ -15,6 +15,19 @@ export function groupParts(parts: ActivityProposal['parts']): { project: string;
   return out
 }
 
+// 시간순으로 늘어놓은 제안 (날짜, 시작 시각 순)
+export function sortProposals(ps: ActivityProposal[]): ActivityProposal[] {
+  return [...ps].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+}
+
+// 시간순 목록에서 지금 보는 제안의 앞(-1)·뒤(1) 제안. 끝이면 없다.
+// 보는 제안이 없으면 '이전'은 가장 최근 것, '다음'은 가장 오래된 것부터
+export function stepProposal(sorted: ActivityProposal[], currentId: string | undefined, dir: 1 | -1): ActivityProposal | undefined {
+  const i = sorted.findIndex(p => p.id === currentId)
+  if (i < 0) return dir < 0 ? sorted[sorted.length - 1] : sorted[0]
+  return sorted[i + dir]
+}
+
 // ── 제안과 같은 일인 할 일 찾기 ──
 
 const NAME_MATCH = 0.5  // 짧은 쪽 글자 쌍의 이만큼이 겹치면 같은 이름으로 본다

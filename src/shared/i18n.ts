@@ -93,6 +93,9 @@ const ko = {
   },
   proposal: {
     kicker: '코딩 작업 · 제안',
+    prev: '이전 제안',
+    next: '다음 제안',
+    openLatest: '가장 최근 제안 보기',
     work: '작업',
     completeTodo: '할 일 완료',
     confirm: '확정',
@@ -304,6 +307,9 @@ const en: Strings = {
   },
   proposal: {
     kicker: 'Coding work · Suggestion',
+    prev: 'Previous suggestion',
+    next: 'Next suggestion',
+    openLatest: 'Show the latest suggestion',
     work: 'Work',
     completeTodo: 'Complete to-do',
     confirm: 'Confirm',
