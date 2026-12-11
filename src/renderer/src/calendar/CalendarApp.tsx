@@ -8,7 +8,7 @@ import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
-import { PROPOSAL_ID_PREFIX, matchTodo, sortProposals, stepProposal } from '../types/activity'
+import { PROPOSAL_ID_PREFIX, nextAfter, sortProposals, stepProposal } from '../types/activity'
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
@@ -36,18 +36,6 @@ function loadView(): View {
 
 function rangeLabel(days: string[]): string {
   return L.date.rangeTitle(new Date(days[0] + 'T00:00:00'), new Date(days[days.length - 1] + 'T00:00:00'))
-}
-
-// 이미 완료한 시간 블록(시간을 잡은 할 일)이 제안 구간의 절반 넘게 덮으면 같은 일로 보고 제안을 띄우지 않는다.
-// 아직 안 끝낸 블록이 덮으면 제안을 띄우고, 확정할 때 그 블록을 완료로 바꾼다 (matchTodo)
-function coveredByBlock(p: ActivityProposal, todos: Todo[]): boolean {
-  const s = parseTime(p.start)
-  const e = parseTime(p.end)
-  return todos.some(t => {
-    if (t.kind === 'event' || !t.done || t.date !== p.date || !t.start || !t.end) return false
-    const overlap = Math.min(e, parseTime(t.end)) - Math.max(s, parseTime(t.start))
-    return overlap >= (e - s) / 2
-  })
 }
 
 function useNowMinutes(): number {
@@ -79,8 +67,8 @@ export function CalendarApp() {
   const usage = useClaudeUsage()
   const activity = useActivityProposals(today)
   const proposals = useMemo(
-    () => sortProposals(activity.proposals.filter(p => !coveredByBlock(p, todos))),
-    [activity.proposals, todos]
+    () => sortProposals(activity.proposals),
+    [activity.proposals]
   )
   const live = useLiveActivity()
   const loadFailed = useLoadFailed()  // 기록 파일을 못 읽는 중 — 다시 읽힐 때까지 저장되지 않는다
@@ -117,44 +105,58 @@ export function CalendarApp() {
 
   // 선택한 항목 (Delete 로 지우기) — 도구 막대에서 고친다 (일정·할 일 모두)
   const panelItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
-  const selectedProposal = selectedId?.startsWith(PROPOSAL_ID_PREFIX)
+  // 제안 상세는 일 보기에서만 (↻ 제안 버튼은 어느 보기든 있다)
+  const isDayView = view.kind === 'days' && view.count === 1
+  const selectedProposal = isDayView && selectedId?.startsWith(PROPOSAL_ID_PREFIX)
     ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId)
     : undefined
 
-  // 선택한 제안과 같은 일로 보이는 할 일 — 있으면 확정할 때 새 블록 대신 그 할 일을 완료로 바꾼다
-  const proposalMatch = useMemo(
-    () => selectedProposal && matchTodo(selectedProposal, todos),
-    [selectedProposal, todos]
-  )
+  // 일 보기를 떠나면 제안 선택을 푼다 — 돌아왔을 때 다시 뜨지 않게
+  useEffect(() => {
+    if (!isDayView) setSelectedId(id => id?.startsWith(PROPOSAL_ID_PREFIX) ? null : id)
+  }, [isDayView])
 
-  // 이전·다음 제안으로 — 다른 날이나 화면 밖에 있어 안 보이는 제안을 찾아간다.
+  // 제안 열기 — 다른 날이나 화면 밖에 있어 안 보이는 제안도 찾아간다.
   // 그 날의 일 보기로 옮겨 제안을 선택하고, 그려진 뒤 블록이 보이게 스크롤한다
   const [proposalJump, setProposalJump] = useState(0)
-  const goProposal = (dir: 1 | -1) => {
-    const p = stepProposal(proposals, selectedProposal?.id, dir)
-    if (!p) return
+  const openProposal = (p: ActivityProposal) => {
     setAnchor(p.date)
     setView({ kind: 'days', count: 1 })
     setSelectedId(PROPOSAL_ID_PREFIX + p.id)
     setProposalJump(n => n + 1)
+  }
+  const goProposal = (dir: 1 | -1) => {
+    const p = stepProposal(proposals, selectedProposal?.id, dir)
+    if (p) openProposal(p)
   }
   useEffect(() => {
     if (proposalJump) document.querySelector('.cal-event.proposal.selected')?.scrollIntoView({ block: 'center' })
   }, [proposalJump])
   const proposalIndex = selectedProposal ? proposals.indexOf(selectedProposal) : -1
 
-  // 제안 확정 — 완료한 시간 블록으로 남기고 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게).
-  // into 를 주면 새로 만들지 않고 그 할 일을 이 시간에 완료한 것으로 바꾼다 (이름은 할 일 것 그대로)
-  const acceptProposal = (p: ActivityProposal, name: string, into?: Todo) => {
-    let id = into?.id
-    if (id) updateTodo(id, { done: true, start: p.start, end: p.end })
-    else id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end })
-    activity.resolve(p.id, 'accepted')
-    setSelectedId(id)
+  // 확정·무시한 뒤에는 바로 다음 제안을 연다 (이름 보고 Enter 를 이어 가며 차례로 처리하게). 남은 게 없으면 false
+  const advance = (ids: string[]) => {
+    const next = nextAfter(proposals, ids)
+    if (next) openProposal(next)
+    return !!next
   }
-  const dismissProposal = (p: ActivityProposal) => {
+
+  // 제안 확정 — 완료한 시간 블록으로 남긴다. 마지막 제안이었으면 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게)
+  const acceptProposal = (p: ActivityProposal, name: string) => {
+    const id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end })
+    activity.resolve(p.id, 'accepted')
+    if (!advance([p.id])) setSelectedId(id)
+  }
+  // 키보드(Delete)로 무시할 때는 다음 제안으로 가지 않는다 — 길게 누르면 줄줄이 무시되므로 (무시는 되돌릴 수 없다)
+  const dismissProposal = (p: ActivityProposal, next = true) => {
     activity.resolve(p.id, 'dismissed')
-    setSelectedId(null)
+    if (!next || !advance([p.id])) setSelectedId(null)
+  }
+  // 그 날의 제안 모두 무시
+  const dismissDay = (date: string) => {
+    const ids = proposals.filter(p => p.date === date).map(p => p.id)
+    ids.forEach(id => activity.resolve(id, 'dismissed'))
+    if (!advance(ids)) setSelectedId(null)
   }
 
   const commitDraft = (text: string) => {
@@ -181,7 +183,7 @@ export function CalendarApp() {
       removeTodo(panelItem.id)
       setSelectedId(null)
     } else if ((k === 'delete' || k === 'backspace') && selectedProposal) {
-      dismissProposal(selectedProposal)
+      dismissProposal(selectedProposal, false)
     } else return
     e.preventDefault()
   }
@@ -253,7 +255,7 @@ export function CalendarApp() {
   }
 
   return (
-    <div className={`cal${selectedProposal ? ' has-panel' : ''}${VIEW_ONLY ? ' view-only' : ''}`}>
+    <div className={`cal${VIEW_ONLY ? ' view-only' : ''}`}>
       <aside className="cal-side">
         <MiniCalendar
           anchor={anchor}
@@ -316,9 +318,6 @@ ${L.cal.liveTitle(live!.start)}`}>
               <button className={viewName === 'year' ? 'active' : ''} onClick={() => setView({ kind: 'year' })}>{L.cal.viewYear}</button>
               {viewName === 'custom' && view.kind === 'days' && <button className="active">{L.date.days(view.count)}</button>}
             </div>
-            {proposals.length > 0 && !selectedProposal && (
-              <button className="cal-icon-btn" onClick={() => goProposal(-1)} title={L.proposal.openLatest}>‹</button>
-            )}
             {activity.enabled && !window.api.viewFolder && (
               <button
                 className="cal-btn"
@@ -356,21 +355,24 @@ ${L.cal.liveTitle(live!.start)}`}>
           : view.kind === 'month'
           ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
           : view.count === 1
-            ? <DayStream {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal} />
+            ? <DayStream
+                {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal}
+                aside={selectedProposal && (
+                  <ProposalPanel
+                    proposal={selectedProposal}
+                    index={proposalIndex}
+                    count={proposals.length}
+                    onStep={goProposal}
+                    onAccept={name => acceptProposal(selectedProposal, name)}
+                    onDismiss={() => dismissProposal(selectedProposal)}
+                    dayCount={proposals.filter(p => p.date === selectedProposal.date).length}
+                    onDismissDay={() => dismissDay(selectedProposal.date)}
+                    onClose={() => setSelectedId(null)}
+                  />
+                )}
+              />
             : <TimeGrid {...viewProps} nowMin={nowMin} />}
       </div>
-      {selectedProposal && (
-        <ProposalPanel
-          proposal={selectedProposal}
-          match={proposalMatch}
-          index={proposalIndex}
-          count={proposals.length}
-          onStep={goProposal}
-          onAccept={(name, into) => acceptProposal(selectedProposal, name, into)}
-          onDismiss={() => dismissProposal(selectedProposal)}
-          onClose={() => setSelectedId(null)}
-        />
-      )}
     </div>
   )
 }
