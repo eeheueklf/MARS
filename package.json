@@ -1,7 +1,7 @@
 {
   "name": "mars",
   "productName": "MARS",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "description": "Local-first desktop calendar for Windows with todos, time blocking, notes and a journal",
   "main": "out/main/index.js",
   "scripts": {
