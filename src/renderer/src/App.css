@@ -10,7 +10,7 @@
 
 ::-webkit-scrollbar-thumb {
   background: var(--c-scroll);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -25,7 +25,7 @@
   padding: 6px 12px;
   background: color-mix(in srgb, var(--c-info) 10%, var(--c-bg));
   border-bottom: 1px solid color-mix(in srgb, var(--c-info) 30%, var(--c-bg));
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--c-info);
   gap: 8px;
 }
@@ -39,11 +39,11 @@
 
 .update-banner button {
   padding: 2px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-md);
   border: 1px solid var(--c-info);
   background: var(--c-info);
   color: var(--c-bg);
-  font-size: 11px;
+  font-size: var(--fs-sm);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -71,8 +71,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--c-muted);
   letter-spacing: 0;
   text-transform: none;
@@ -94,7 +94,7 @@
   gap: 8px;
   margin: 0 6px;
   padding: 4px 8px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   transition: background 0.1s;
 }
 
@@ -129,7 +129,7 @@
 .check-round-box {
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   border: 1.5px solid var(--c-faint);
   background: var(--c-bg);
   box-sizing: border-box;
@@ -188,7 +188,7 @@
 .todo-item-text {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--c-text);
   line-height: 1.45;
   overflow: hidden;
@@ -203,7 +203,7 @@
 
 .todo-inline-edit {
   flex: 1;
-  font-size: 13px;
+  font-size: var(--fs-base);
   font-family: inherit;
   color: var(--c-text);
   line-height: 1.4;
@@ -219,7 +219,7 @@
   border: none;
   background: none;
   color: var(--c-faint);
-  font-size: 16px;
+  font-size: var(--fs-lg);
   cursor: pointer;
   padding: 0 3px;
   line-height: 1;
@@ -237,13 +237,13 @@
 
 .todo-empty {
   padding: 40px 16px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--c-faint);
   text-align: center;
 }
 
 .todo-repeat-badge {
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   padding: 0 4px;
   flex-shrink: 0;
@@ -265,8 +265,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--c-muted);
   letter-spacing: 0;
   text-transform: none;
@@ -278,7 +278,7 @@
 }
 
 .todo-later-date-label {
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   margin: 6px 0 2px;
   padding-left: 2px;
@@ -294,7 +294,7 @@
 .todo-later-text {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--c-text-2);
   line-height: 1.4;
   overflow: hidden;
@@ -315,7 +315,7 @@
   border: none;
   background: none;
   color: var(--c-muted);
-  font-size: 9px;
+  font-size: var(--fs-xs);
   cursor: pointer;
   padding: 0;
   width: 16px;
@@ -335,7 +335,7 @@
   border: none;
   background: none;
   color: var(--c-faint);
-  font-size: 16px;
+  font-size: var(--fs-lg);
   cursor: pointer;
   padding: 0 3px;
   line-height: 1;
@@ -367,9 +367,9 @@
   flex: 1;
   min-width: 0;
   border: 1px dashed var(--c-faint);
-  border-radius: 6px;
+  border-radius: var(--r-md);
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: var(--fs-md);
   outline: none;
   background: var(--c-hover-weak);
   font-family: inherit;
@@ -433,9 +433,9 @@
 }
 
 .journal-save-status {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--c-faint);
-  font-weight: 600;
+  font-weight: var(--fw-bold);
   min-width: 32px;
   text-align: right;
 }
@@ -450,8 +450,8 @@
 }
 
 .journal-completed-header {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
   color: var(--c-muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -469,14 +469,14 @@
   align-items: baseline;
   gap: 8px;
   padding: 2px 0;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--c-text-2);
   line-height: 1.4;
 }
 
 .journal-check {
   color: var(--c-text);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   flex-shrink: 0;
 }
 
@@ -485,7 +485,7 @@
   border: none;
   outline: none;
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--c-text);
   background: transparent;
   resize: none;
@@ -517,8 +517,8 @@
 .settings-group-title {
   margin: 0;
   padding: 0 4px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
   color: var(--c-muted);
 }
 
@@ -526,7 +526,7 @@
 .settings-card {
   background: color-mix(in srgb, var(--c-bg) 60%, var(--c-raised));
   border: 1px solid var(--c-line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
 }
 
 .settings-row {
@@ -550,8 +550,8 @@
 }
 
 .settings-row-title {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
   color: var(--c-text);
 }
 
@@ -564,7 +564,7 @@
 
 .settings-row-desc {
   margin-top: -5px;
-  font-size: 12px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--c-muted);
 }
@@ -606,11 +606,11 @@
   align-self: flex-start;
   margin-top: 6px;
   padding: 7px 14px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid var(--c-line-strong);
   background: transparent;
   color: var(--c-text);
-  font-size: 12px;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 
@@ -620,12 +620,12 @@
 
 .settings-danger-btn {
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-md);
   border: 1px solid color-mix(in srgb, var(--c-red) 35%, var(--c-bg));
   background: transparent;
   color: var(--c-red);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -638,16 +638,16 @@
 .settings-row-control .settings-btn {
   margin-top: 0;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-md);
 }
 
 .settings-link {
   padding: 2px 4px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--c-muted);
   cursor: pointer;
 }
@@ -658,19 +658,58 @@
 }
 
 /* 색 바꾸기 — 동그란 색 칸 */
+/* 색 카드 — 색 사각형, 이름, 쓰인 개수 */
 .settings-colors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.settings-color-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.settings-color-card:hover {
+  background: var(--c-hover);
+}
+
+.settings-color-card:focus-within {
+  border-color: var(--c-accent);
 }
 
 .settings-color {
-  width: 22px;
-  height: 22px;
+  grid-row: 1 / 3;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   background: none;
   cursor: pointer;
+}
+
+.settings-color-name,
+.settings-color-used {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-color-name {
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+}
+
+.settings-color-used {
+  font-size: var(--fs-xs);
+  color: var(--c-muted);
 }
 
 .settings-color::-webkit-color-swatch-wrapper {
@@ -679,7 +718,7 @@
 
 .settings-color::-webkit-color-swatch {
   border: 1px solid var(--c-line-strong);
-  border-radius: 50%;
+  border-radius: var(--r-sm);
 }
 
 /* 이름 옆 ⓘ */
@@ -691,7 +730,7 @@
   height: 20px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--c-faint);
   cursor: pointer;
@@ -726,11 +765,11 @@
   z-index: 20;
   padding: 10px 12px;
   border: 1px solid var(--c-line-strong);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   background: var(--c-raised);
   box-shadow: 0 4px 16px var(--c-shadow);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-regular);
   line-height: 1.55;
   color: var(--c-text-2);
   animation: settings-info-in 0.12s ease-out;
@@ -747,10 +786,10 @@
 
 .settings-info-pop code {
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--c-hover);
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
 
@@ -765,15 +804,15 @@
 .settings-footer {
   margin-top: -4px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--c-faint);
   font-variant-numeric: tabular-nums;
 }
 
 .todo-event-time {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--c-accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--c-red);
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -783,12 +822,12 @@
   background: none;
   padding: 4px 2px;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
   color: var(--c-muted);
   cursor: pointer;
   flex-shrink: 0;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -803,7 +842,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--c-accent);
+  background: var(--c-red);
   flex-shrink: 0;
 }
 
@@ -835,8 +874,8 @@
 
 .memo-section {
   padding: 10px 14px 4px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--c-muted);
 }
 
@@ -849,7 +888,7 @@
 .memo-row {
   margin: 0 6px;
   padding: 6px 8px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
 }
 
 .memo-row:hover {
@@ -877,7 +916,7 @@
 }
 
 .memo-row-text {
-  font-size: 13px;
+  font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--c-text);
   white-space: pre-wrap;
@@ -893,7 +932,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   min-height: 20px;
 }
@@ -912,10 +951,10 @@
   border: none;
   background: none;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   cursor: pointer;
 }
 
@@ -930,7 +969,7 @@
 
 .memo-empty {
   padding: 40px 16px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--c-faint);
   text-align: center;
 }
@@ -961,10 +1000,10 @@
   border: none;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--c-muted);
   padding: 3px 8px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   cursor: pointer;
 }
 
@@ -995,10 +1034,10 @@
   flex: 1;
   min-width: 0;
   border: 1px solid var(--c-line-strong);
-  border-radius: 5px;
+  border-radius: var(--r-md);
   padding: 3px 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--c-text);
   background: var(--c-bg);
   outline: none;
@@ -1006,7 +1045,7 @@
 
 .wiki-empty {
   padding: 40px 16px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--c-faint);
   text-align: center;
 }
@@ -1030,10 +1069,10 @@
   border: none;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--c-muted);
   padding: 3px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   cursor: pointer;
   max-width: 70%;
   overflow: hidden;
@@ -1048,14 +1087,14 @@
 
 .wiki-save-status {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--c-faint);
 }
 
 .wiki-editor-title {
   padding: 4px 16px 8px;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
   color: var(--c-text);
   word-break: break-word;
   flex-shrink: 0;
@@ -1069,7 +1108,7 @@
   resize: none;
   padding: 0 16px 16px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   line-height: 1.65;
   color: var(--c-text);
   background: transparent;
@@ -1082,8 +1121,8 @@
 /* 노트 트리 — 폴더를 목록 안에서 펼치고 접는다 */
 .wiki-bar-title {
   flex: 1;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--c-muted);
 }
 
@@ -1098,7 +1137,7 @@
   margin: 0 6px;
   padding-right: 4px;
   min-height: 28px;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   list-style: none;
 }
 
@@ -1131,10 +1170,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--fs-base);
   line-height: 1;
   color: var(--c-muted);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   transition: transform 0.12s;
 }
 
@@ -1144,7 +1183,7 @@
 
 .wiki-row-title {
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--c-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1171,8 +1210,8 @@
   border: none;
   background: none;
   color: var(--c-muted);
-  font-size: 14px;
-  border-radius: 4px;
+  font-size: var(--fs-base);
+  border-radius: var(--r-sm);
   cursor: pointer;
 }
 
@@ -1199,7 +1238,7 @@
   list-style: none;
   margin: 0 6px;
   padding: 3px 0 3px 24px;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--c-faint);
 }
 
@@ -1217,10 +1256,10 @@
   flex: 1;
   min-width: 0;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   padding: 5px 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--c-text);
   background: transparent;
@@ -1249,7 +1288,7 @@
   height: 26px;
   margin-bottom: 2px;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--r-md);
   background: none;
   font: inherit;
   color: var(--c-muted);
@@ -1259,14 +1298,14 @@
 
 .side-add-btn {
   width: 26px;
-  font-size: 18px;
+  font-size: var(--fs-xl);
   line-height: 1;
 }
 
 .side-add-toggle {
   padding: 0 8px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
 }
 
 .side-add-btn:hover:not(:disabled),
@@ -1278,7 +1317,7 @@
 .side-add-toggle.active {
   background: var(--c-active);
   color: var(--c-text);
-  font-weight: 600;
+  font-weight: var(--fw-bold);
 }
 
 .side-add-btn:disabled {
@@ -1312,10 +1351,10 @@
   background: none;
   color: var(--c-muted);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-lg);
   line-height: 1;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1328,8 +1367,8 @@
 }
 
 .planner-date-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--c-text-2);
   min-width: 100px;
   text-align: center;
@@ -1347,12 +1386,12 @@
   flex: 1;
   padding: 6px 2px;
   border: 1.5px solid var(--act-color);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: none;
   color: var(--act-color);
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   cursor: pointer;
   transition: background 0.12s, color 0.12s;
 }
@@ -1385,8 +1424,8 @@
 
 .planner-hour-label {
   width: 24px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--c-muted);
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
@@ -1436,7 +1475,7 @@
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--c-text-2);
   padding: 0 2px;
   outline: none;
@@ -1469,16 +1508,16 @@
 }
 
 .planner-stat-name {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--c-text-2);
   width: 32px;
   flex-shrink: 0;
 }
 
 .planner-stat-time {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--c-text);
   font-variant-numeric: tabular-nums;
 }
@@ -1493,6 +1532,6 @@
 }
 
 .planner-export-result {
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--c-muted);
 }

@@ -118,7 +118,7 @@ export function MonthView({
             <div
               key={d}
               data-day={d}
-              className={`cal-month-cell${d.startsWith(month) ? '' : ' other'}${dow === 0 ? ' sun' : ''}${d === today ? ' today' : ''}${chipDrag.overDay === d || listOver === d ? ' drop-target' : ''}`}
+              className={`cal-month-cell${d.startsWith(month) ? '' : ' other'}${dow === 0 ? ' sun' : ''}${chipDrag.overDay === d || listOver === d ? ' drop-target' : ''}`}
               onDragOver={e => onCellDragOver(e, d)}
               onDrop={e => onCellDrop(e, d)}
               onPointerDown={e => onCellPointerDown(e, d)}

@@ -160,3 +160,49 @@ export function shiftMonth(anchor: string, n: number): string {
   const d = new Date(anchor + 'T00:00:00')
   return localDateStr(new Date(d.getFullYear(), d.getMonth() + n, 1))
 }
+
+// 연 보기의 날짜별 기록량 — 그날 잡힌 일정·할 일 수 (끝냈든 아니든). 여러 날 일정은 걸친 날마다 하나씩.
+// 달력에 그리는 것만 센다 — 매일 반복(모든 날에 똑같이 더해질 뿐)과 하위 할 일은 빼고.
+export function countByDate(todos: Todo[]): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const t of todos) {
+    if (!t.date || t.repeat || t.parentId) continue
+    const last = t.kind === 'event' && t.endDate && t.endDate > t.date ? t.endDate : t.date
+    for (let d = t.date; d <= last; d = addDays(d, 1)) out.set(d, (out.get(d) ?? 0) + 1)
+  }
+  return out
+}
+
+// 기록량 → 색 농도 단계 (0: 없음, 1~4) — 한 해에서 가장 많은 날을 4로 잡고 나눈다
+export function heatLevel(n: number, max: number): number {
+  return n <= 0 || max <= 0 ? 0 : Math.max(1, Math.ceil((n / max) * 4))
+}
+
+// 한 해 요약 — 일정·할 일 합계, 가장 바쁜 달('YYYY-MM')·날 (없으면 null)
+export function yearSummary(counts: Map<string, number>, year: number): { total: number; busiestMonth: string | null; busiestDay: string | null } {
+  const prefix = `${year}-`
+  const byMonth = new Map<string, number>()
+  let total = 0
+  let busiestDay: string | null = null
+  for (const [d, n] of counts) {
+    if (!d.startsWith(prefix)) continue
+    total += n
+    byMonth.set(d.slice(0, 7), (byMonth.get(d.slice(0, 7)) ?? 0) + n)
+    if (!busiestDay || n > counts.get(busiestDay)! || (n === counts.get(busiestDay) && d < busiestDay)) busiestDay = d
+  }
+  let busiestMonth: string | null = null
+  for (const [m, n] of byMonth) {
+    if (!busiestMonth || n > byMonth.get(busiestMonth)! || (n === byMonth.get(busiestMonth) && m < busiestMonth)) busiestMonth = m
+  }
+  return { total, busiestMonth, busiestDay }
+}
+
+// 하루의 목록 — 종일(일정 → 할 일) 다음 시간 순. time 은 'H:MM' 또는 종일이면 null.
+// eventsAndBlocks: 시간 없는 할 일은 빼고 일정·시간 블록만 (사이드바 일정 목록)
+export function dayItems(todos: Todo[], day: string, eventsAndBlocks = false): { todo: Todo; time: string | null }[] {
+  const { allDay, timed } = buildDays(todos, [day])[day]
+  return [
+    ...allDay.filter(t => !eventsAndBlocks || t.kind === 'event').map(t => ({ todo: t, time: null })),
+    ...timed.map(ev => ({ todo: ev.todo, time: shortTime(ev.start) })),
+  ]
+}

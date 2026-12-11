@@ -118,3 +118,35 @@ test('막대에 적는 날짜·시간', () => {
   assert.equal(whenLabel(t({})), '12/11')
   assert.equal(whenLabel(t({ kind: 'event', endDate: '2027-01-02' })), '12/11–1/2')
 })
+
+test('연 보기 기록량 — 날짜마다 일정·할 일 수, 여러 날 일정은 걸친 날마다, 매일 반복·날짜 없는 것은 빼고', async () => {
+  const { countByDate, heatLevel } = await import('../src/renderer/src/calendar/model.ts')
+  const c = countByDate([
+    { id: 'a', text: '', done: false, date: '2026-03-01' },
+    { id: 'b', text: '', done: true, date: '2026-03-01' },
+    { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-01', endDate: '2026-03-03' },
+    { id: 'r', text: '', done: false, date: '2026-03-02', repeat: 'daily' },
+    { id: 'n', text: '', done: false },
+  ])
+  assert.deepEqual(Object.fromEntries(c), { '2026-03-01': 3, '2026-03-02': 1, '2026-03-03': 1 })
+  assert.deepEqual([0, 1, 2, 3, 4, 8].map(n => heatLevel(n, 8)), [0, 1, 1, 2, 2, 4])
+})
+
+test('연 요약 — 그해만 합치고, 가장 바쁜 달·날은 같으면 앞의 것', async () => {
+  const { yearSummary } = await import('../src/renderer/src/calendar/model.ts')
+  const c = new Map([['2026-03-01', 2], ['2026-03-05', 3], ['2026-05-02', 3], ['2025-12-31', 9]])
+  assert.deepEqual(yearSummary(c, 2026), { total: 8, busiestMonth: '2026-03', busiestDay: '2026-03-05' })
+  assert.deepEqual(yearSummary(new Map(), 2026), { total: 0, busiestMonth: null, busiestDay: null })
+})
+
+test('하루 목록 — 종일 다음 시간 순, eventsAndBlocks 면 시간 없는 할 일은 뺀다', async () => {
+  const { dayItems } = await import('../src/renderer/src/calendar/model.ts')
+  const todos = [
+    { id: 't', text: '', done: false, date: '2026-03-01' },
+    { id: 'b', text: '', done: false, date: '2026-03-01', start: '09:00', end: '10:00' },
+    { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-01' },
+    { id: 'sub', text: '', done: false, date: '2026-03-01', parentId: 't' },
+  ]
+  assert.deepEqual(dayItems(todos, '2026-03-01').map(x => [x.todo.id, x.time]), [['e', null], ['t', null], ['b', '9:00']])
+  assert.deepEqual(dayItems(todos, '2026-03-01', true).map(x => x.todo.id), ['e', 'b'])
+})

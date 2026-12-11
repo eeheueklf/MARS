@@ -115,7 +115,7 @@ export function TimeGrid({
     if (el && !embedded) el.scrollTop = Math.max(0, minToPx(getCurrentMinutes()) - el.clientHeight / 3)
   }, [])
 
-  // 단축키(C)로 만든 새 일정이 화면 밖이면 보이게 스크롤
+  // 새 일정 입력 칸이 화면 밖이면 보이게 스크롤
   useEffect(() => {
     const el = scrollRef.current
     if (!el || draft?.start == null) return
@@ -309,7 +309,7 @@ export function TimeGrid({
             <div
               key={d}
               data-day={d}
-              className={`cal-allday-cell${d === today ? ' today' : ''}${chipDrag.overDay === d || (listHover?.day === d && listHover.start === null) ? ' drop-target' : ''}`}
+              className={`cal-allday-cell${chipDrag.overDay === d || (listHover?.day === d && listHover.start === null) ? ' drop-target' : ''}`}
               onPointerDown={e => onAllDayPointerDown(e, d)}
               onDragOver={e => hoverList(e, d, null)}
               onDrop={dropList}

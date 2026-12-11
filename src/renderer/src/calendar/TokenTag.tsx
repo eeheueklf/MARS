@@ -2,7 +2,7 @@ import type { DayUsage, UsageByDay } from '../../../shared/claude'
 import { L } from '../i18n'
 
 // 950 · 1.1k · 800k · 1.2m
-function formatTokens(n: number): string {
+export function formatTokens(n: number): string {
   if (n >= 1e9) return (n / 1e9).toFixed(1) + 'b'
   if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e8 ? 0 : 1) + 'm'
   if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'k'

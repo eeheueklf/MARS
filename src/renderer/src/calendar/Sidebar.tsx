@@ -77,7 +77,7 @@ export function Sidebar({ todos, planner, date, onOpenDate }: Props) {
         )}
         {tab === 'note' && <WikiView />}
         {tab === 'planner' && <PlannerView planner={planner} date={date} onDate={onOpenDate} onExport={todos.addBlocks} />}
-        {tab === 'settings' && <SettingsView />}
+        {tab === 'settings' && <SettingsView todos={todos.allTodos} />}
       </div>
     </div>
   )

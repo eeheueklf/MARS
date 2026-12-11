@@ -1,6 +1,6 @@
-import { ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { EVENT_COLORS } from '../types/todo'
+import { EVENT_COLORS, Todo, colorKey } from '../types/todo'
 import type { ThemeSource, WeekStartDay } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
 import { ACTIVITIES } from '../types/planner'
@@ -119,7 +119,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
   )
 }
 
-export function SettingsView() {
+export function SettingsView({ todos }: { todos: Todo[] }) {
   const [autoLaunch, setAutoLaunch] = useState(false)
   const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays } = useSettings()
   const S = L.settings
@@ -139,6 +139,15 @@ export function SettingsView() {
     { id: 1, label: S.monday },
   ]
   const palette = usePalette()
+  // 색마다 쓰인 일정·블록 수
+  const colorUses = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const t of todos) {
+      const c = colorKey(t)
+      if (c) m.set(c, (m.get(c) ?? 0) + 1)
+    }
+    return m
+  }, [todos])
   const viewFolder = window.api.viewFolder
 
   useEffect(() => {
@@ -172,17 +181,19 @@ export function SettingsView() {
           <div className="settings-colors">
             {EVENT_COLORS.map(c => {
               const act = ACTIVITIES.find(a => a.color === c)
-              const name = act && L.activities[act.id]
+              const name = act ? L.activities[act.id] : S.colorNames[c]
               return (
-                <input
-                  key={c}
-                  type="color"
-                  className="settings-color"
-                  value={palette.colorOf(c)}
-                  onChange={e => palette.setColor(c, e.target.value)}
-                  title={name}
-                  aria-label={name ? S.colorOf(name) : L.common.color}
-                />
+                <label key={c} className="settings-color-card">
+                  <input
+                    type="color"
+                    className="settings-color"
+                    value={palette.colorOf(c)}
+                    onChange={e => palette.setColor(c, e.target.value)}
+                    aria-label={S.colorOf(name)}
+                  />
+                  <span className="settings-color-name">{name}</span>
+                  <span className="settings-color-used">{S.colorUsed(colorUses.get(c) ?? 0)}</span>
+                </label>
               )
             })}
           </div>

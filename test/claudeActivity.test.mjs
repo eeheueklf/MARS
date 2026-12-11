@@ -133,11 +133,15 @@ test('지금 작업 중 — 마지막 활동이 10분 안이면, 시작은 그 �
   assert.equal(buildSegments(p, at(10, 45)).length, 0)
 })
 
-test('지금 작업 중 — 앞서 끝난 덩어리는 빼고, 여러 프로젝트면 가장 이른 시작과 이름들', () => {
+test('지금 작업 중 — 앞서 끝난 덩어리는 빼고, 여러 프로젝트면 가장 이른 시작과 글을 가장 많이 보낸 이름 하나', () => {
   const a = proj([[at(8, 0), '아침'], [at(10, 0), '다시']], [at(8, 20), at(10, 20)])
   const b = { ...proj([[at(10, 10), 'x']], [at(10, 18)]), folder: 'C--code-orca', label: 'orca' }
   const idle = { ...proj([[at(7, 0), 'y']], [at(7, 30)]), folder: 'C--code-old', label: 'old' }
-  assert.deepEqual(liveActivity([b, a, idle], at(10, 25)), { project: 'mars, orca', date: '2026-12-09', start: '10:00', startMs: at(10, 0) })
+  // 글 수가 같으면 먼저 시작한 mars
+  assert.deepEqual(liveActivity([b, a, idle], at(10, 25)), { project: 'mars', date: '2026-12-09', start: '10:00', startMs: at(10, 0) })
+  // orca 에서 글을 더 많이 보내면 orca — 시작은 여전히 가장 이른 10:00
+  const busy = { ...proj([[at(10, 10), 'x'], [at(10, 12), 'y']], [at(10, 18)]), folder: 'C--code-orca', label: 'orca' }
+  assert.deepEqual(liveActivity([busy, a], at(10, 25)), { project: 'orca', date: '2026-12-09', start: '10:00', startMs: at(10, 0) })
   assert.equal(liveActivity([], at(10, 0)), null)
 })
 
