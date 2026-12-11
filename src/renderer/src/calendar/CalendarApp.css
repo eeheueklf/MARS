@@ -39,6 +39,7 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  container-type: inline-size;  /* 상단 바가 본문 폭에 따라 줄어든다 (아래 @container) */
 }
 
 .cal-timegrid {
@@ -71,6 +72,12 @@ body {
 }
 
 .cal-title {
+  /* 좁으면 작업 중 칩 다음으로 줄어들고, 한 줄을 넘으면 말줄임 */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-xl);
   font-weight: var(--fw-bold);
   letter-spacing: -0.01em;
@@ -78,6 +85,7 @@ body {
 
 .cal-nav {
   margin-left: auto;
+  flex-shrink: 0;  /* 버튼 묶음은 줄이지 않는다 — 앞의 제목·칩이 먼저 양보 */
   display: flex;
   align-items: center;
   gap: 2px;
@@ -97,6 +105,7 @@ body {
   padding: 4px 10px;
   border: 1px solid var(--cal-line-strong);
   margin-right: 6px;
+  white-space: nowrap;
 }
 
 .cal-icon-btn {
@@ -667,6 +676,7 @@ body {
   padding: 3px 12px;
   border-radius: var(--r-md);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .cal-seg button.active {
@@ -694,7 +704,6 @@ body {
 
 .cal-side > .cal-mini,
 .cal-side > .cal-agenda,
-.cal-side > .cal-shortcuts,
 .cal-side > .update-banner {
   flex-shrink: 0;
 }
@@ -911,22 +920,6 @@ body {
   color: var(--cal-muted);
   font-size: var(--fs-sm);
   flex-shrink: 0;
-}
-
-.cal-shortcuts {
-  font-size: var(--fs-xs);
-  line-height: 1.9;
-  color: var(--cal-muted);
-  padding: 0 4px;
-}
-
-.cal-shortcuts kbd {
-  font-family: inherit;
-  font-size: var(--fs-xs);
-  padding: 0 4px;
-  border: 1px solid var(--cal-line-strong);
-  border-radius: var(--r-sm);
-  background: var(--c-raised);
 }
 
 /* ── 월 보기 ── */
@@ -1414,6 +1407,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 0 1000 auto;  /* 좁아지면 가장 먼저 줄어든다 (점만 남을 때까지) */
   min-width: 0;
   margin-left: 8px;
   padding: 2px 9px;
@@ -1458,6 +1452,7 @@ body {
 
 /* 보기 전용 표시 — 다른 PC 의 기록을 읽기만 하는 중 */
 .cal-view-only {
+  flex-shrink: 0;
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: var(--r-pill);
@@ -1504,4 +1499,172 @@ body {
   .cal-chip-event.selected {
     background: oklch(from var(--ev) calc(min(l, 0.42) + 0.08) min(c, 0.1) h);
   }
+}
+
+/* ── 연 보기 — 왼쪽 12개월(날짜마다 일정·할 일 수를 색 농도로), 오른쪽 그해 요약 + 고른 날 (일 보기와 같은 두 칸) ── */
+.cal-yearsplit {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border-top: 1px solid var(--cal-line-strong);
+}
+
+.cal-year {
+  flex: 0 1 760px;
+  min-width: 320px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  align-content: start;
+  gap: 20px 28px;
+  padding: 16px 20px 24px;
+}
+
+.cal-year-side {
+  flex: 1;
+  min-width: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 20px 24px;
+  border-left: 1px solid var(--cal-line-strong);
+}
+
+/* 머리줄 — 일 보기 일기 칸과 같은 높이 */
+.cal-year-side-head {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: var(--fs-md);
+  color: var(--cal-muted);
+}
+
+.cal-year-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.cal-year-stat {
+  padding: 8px 10px;
+  border: 1px solid var(--cal-line);
+  border-radius: var(--r-md);
+}
+
+.cal-year-stat dt {
+  font-size: var(--fs-xs);
+  color: var(--cal-muted);
+}
+
+.cal-year-stat dd {
+  margin: 2px 0 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--cal-text);
+}
+
+.cal-year-day-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 고른 날의 일기 앞부분 — 누르면 일 보기로 */
+.cal-year-journal {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--cal-line-strong);
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--cal-text);
+  text-align: left;
+  white-space: pre-wrap;
+  cursor: pointer;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.cal-year-journal:hover {
+  background: var(--cal-hover);
+}
+
+.cal-year-title {
+  margin: 0 0 6px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--cal-text);
+}
+
+.cal-year-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-year-dow {
+  font-size: var(--fs-xs);
+  color: var(--cal-muted);
+  text-align: center;
+  padding-bottom: 2px;
+}
+
+.cal-year-day {
+  border: none;
+  font: inherit;
+  font-size: var(--fs-xs);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: var(--r-sm);
+  color: var(--cal-text);
+  background: var(--cal-hover);
+  cursor: pointer;
+}
+
+.cal-year-day.heat-0 { background: none; color: var(--cal-muted); }
+.cal-year-day.heat-1 { background: color-mix(in srgb, var(--cal-today) 22%, transparent); }
+.cal-year-day.heat-2 { background: color-mix(in srgb, var(--cal-today) 45%, transparent); }
+.cal-year-day.heat-3 { background: color-mix(in srgb, var(--cal-today) 70%, transparent); color: #fff; }
+.cal-year-day.heat-4 { background: var(--cal-today); color: #fff; }
+
+.cal-year-day:hover {
+  outline: 1px solid var(--cal-muted);
+}
+
+.cal-year-day.today {
+  outline: 2px solid var(--cal-text);
+  outline-offset: -1px;
+  font-weight: var(--fw-bold);
+}
+
+.cal-year-day.selected {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+/* ── 상단 바 — 본문이 좁을 때 단계적으로 줄이기 (창 최소 폭이면 본문은 580px, 상세 패널이 열리면 300px) ── */
+@container (max-width: 640px) {
+  .cal-top .cal-btn-label { display: none; }  /* 제안 버튼은 ↻ 와 숫자만 */
+  .cal-seg { margin-right: 6px; }
+  .cal-seg button { padding: 3px 8px; }
+  .cal-btn { padding: 4px 8px; margin-right: 4px; }
+}
+
+@container (max-width: 460px) {
+  .cal-top { gap: 8px; }
+  .cal-title { font-size: var(--fs-lg); }
+  .cal-live-chip { display: none; }
+}
+
+/* 상세 패널이 열려 본문이 아주 좁을 때 — 왼쪽 시각 줄 맞춤을 버리고, 제목은 감춘다 (버튼이 먼저) */
+@container (max-width: 360px) {
+  .cal-top { padding-left: 12px; }
+  .cal-title { display: none; }
+  .cal-seg button { padding: 3px 6px; }
 }

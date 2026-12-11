@@ -658,19 +658,58 @@
 }
 
 /* 색 바꾸기 — 동그란 색 칸 */
+/* 색 카드 — 색 사각형, 이름, 쓰인 개수 */
 .settings-colors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.settings-color-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.settings-color-card:hover {
+  background: var(--c-hover);
+}
+
+.settings-color-card:focus-within {
+  border-color: var(--c-accent);
 }
 
 .settings-color {
-  width: 22px;
-  height: 22px;
+  grid-row: 1 / 3;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   background: none;
   cursor: pointer;
+}
+
+.settings-color-name,
+.settings-color-used {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-color-name {
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+}
+
+.settings-color-used {
+  font-size: var(--fs-xs);
+  color: var(--c-muted);
 }
 
 .settings-color::-webkit-color-swatch-wrapper {
@@ -679,7 +718,7 @@
 
 .settings-color::-webkit-color-swatch {
   border: 1px solid var(--c-line-strong);
-  border-radius: 50%;
+  border-radius: var(--r-sm);
 }
 
 /* 이름 옆 ⓘ */
