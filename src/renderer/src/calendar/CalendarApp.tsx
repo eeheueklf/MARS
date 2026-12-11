@@ -2,8 +2,6 @@ import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor } from '../types/todo'
-import type { ActivityType } from '../types/planner'
-import { usePlanner } from '../hooks/usePlanner'
 import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
@@ -14,7 +12,7 @@ import { PROPOSAL_ID_PREFIX, matchTodo, sortProposals, stepProposal } from '../t
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
-import { TimeGrid, Tool } from './TimeGrid'
+import { TimeGrid } from './TimeGrid'
 import { DayStream } from './DayStream'
 import { MonthView } from './MonthView'
 import { YearView } from './YearView'
@@ -70,14 +68,9 @@ export function CalendarApp() {
   const [view, setViewState] = useState<View>(loadView)
   const [draft, setDraftState] = useState<Draft | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  // 아래쪽 막대 — 도구, 다음에 그릴 일정의 색, 칠할 활동
-  const [tool, setToolState] = useState<Tool>('draw')
+  // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
   const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
-  const [paintActivity, setPaintActivity] = useState<ActivityType>('study')
-  const planner = usePlanner()
-  // 칠하는 동안에는 블록을 누를 수 없으므로 선택을 풀어 둔다
-  const setTool = (t: Tool) => { setToolState(t); if (t === 'paint') setSelectedId(null) }
-  // 보기 전용이면 새 일정을 열지 않는다 (C 키, 빈 칸 클릭 모두 여기를 거친다). 새 일정은 막대에서 골라 둔 색으로
+  // 보기 전용이면 새 일정을 열지 않는다 (빈 칸 클릭·끌기 모두 여기를 거친다). 새 일정은 막대에서 골라 둔 색으로
   const setDraft = (d: Draft | null) => {
     if (VIEW_ONLY && d !== null) return
     setDraftState(d && { ...d, color: drawColor === DEFAULT_EVENT_COLOR ? undefined : drawColor })
@@ -122,7 +115,7 @@ export function CalendarApp() {
     setView({ kind: 'days', count: 1 })
   }
 
-  // 선택한 항목 (Delete 로 지우기) — 아래쪽 막대에서 고친다 (일정·할 일 모두)
+  // 선택한 항목 (Delete 로 지우기) — 도구 막대에서 고친다 (일정·할 일 모두)
   const panelItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
   const selectedProposal = selectedId?.startsWith(PROPOSAL_ID_PREFIX)
     ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId)
@@ -254,7 +247,6 @@ export function CalendarApp() {
 
   const viewProps = {
     days, todos, today, selectedId, draft, usage, liveStart,
-    tool, planner: planner.data, paintActivity, onPaint: planner.setBlocks,
     onSelect: setSelectedId, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateTodo, onOpenDay: openDay,
     onMoveDays: moveDays,
     onDropTodo: dropTodo,
@@ -299,7 +291,6 @@ export function CalendarApp() {
         </div>
         <Sidebar
           todos={todoState}
-          planner={planner}
           date={anchor}
           onOpenDate={setAnchor}
         />
@@ -346,6 +337,17 @@ ${L.cal.liveTitle(live!.start)}`}>
           </div>
         </header>
 
+        {/* 보기 전용이면 고칠 것이 없으니 막대를 두지 않는다 */}
+        {!VIEW_ONLY && (
+          <CalendarToolbar
+            item={panelItem}
+            drawColor={drawColor}
+            onDrawColor={setDrawColor}
+            onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
+            onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
+          />
+        )}
+
         {view.kind === 'year'
           ? <YearView
               anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
@@ -356,21 +358,6 @@ ${L.cal.liveTitle(live!.start)}`}>
           : view.count === 1
             ? <DayStream {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal} />
             : <TimeGrid {...viewProps} nowMin={nowMin} />}
-
-        {/* 보기 전용이면 고칠 것이 없으니 막대를 두지 않는다 */}
-        {!VIEW_ONLY && (
-          <CalendarToolbar
-            tool={tool}
-            onTool={setTool}
-            item={panelItem}
-            drawColor={drawColor}
-            onDrawColor={setDrawColor}
-            activity={paintActivity}
-            onActivity={setPaintActivity}
-            onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
-            onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
-          />
-        )}
       </div>
       {selectedProposal && (
         <ProposalPanel

@@ -1,6 +1,6 @@
 import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, shownColor } from '../types/todo'
+import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor } from '../types/todo'
 import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
@@ -8,23 +8,18 @@ import { VIEW_ONLY } from '../hooks/useRecords'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
-import { ACTIVITIES, ActivityType, PlannerData, activityRuns, cellKey } from '../types/planner'
 import {
   DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, timeRange, withDraft,
 } from './model'
 
 const HOUR_H = 48
 const SNAP = 15
-const CELL = 10  // 플래너의 한 칸 (분)
 const DRAG_THRESHOLD = 4
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const TASK_COLOR = 'var(--c-muted)'
 
 // 할 일 목록에서 끌어온 것인지 (다른 글자 끌기와 구분)
 export const isTodoDrag = (e: ReactDragEvent) => e.dataTransfer.types.includes(TODO_DRAG_TYPE)
-
-// 막대에서 고른 도구 — 빈 곳을 눌렀을 때 하는 일: 선택(닫기만), 일정 그리기, 플래너 칠하기
-export type Tool = 'select' | 'draw' | 'paint'
 
 export const minToPx = (m: number) => (m / 60) * HOUR_H
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -38,8 +33,6 @@ type Drag =
   | { kind: 'create'; day: string; anchor: number; cur: number; dismissOnly: boolean }
   | { kind: 'move'; id: string; grab: number; dur: number; day: string; start: number; x0: number; y0: number; moved: boolean }
   | { kind: 'resize'; id: string; day: string; start: number; end: number }
-  // 플래너 칠하기 — last: 마지막으로 칠한 칸(분), fill: 칠할 활동 (null 이면 지우는 중)
-  | { kind: 'paint'; day: string; last: number; fill: ActivityType | null }
 
 interface Props {
   days: string[]
@@ -53,10 +46,6 @@ interface Props {
   liveStart?: number              // 지금 Claude Code 로 작업 중이면 오늘 시작한 시각(분) — 오늘 칸에 띠로 그린다
   // 일 보기(DayStream)가 나눠 그릴 때 — 'top': 위에 고정된 날짜·종일 줄만, 'body': 자체 스크롤 없이 펼친 시간표만
   part?: 'top' | 'body'
-  tool: Tool
-  planner: PlannerData            // 플래너에 칠한 활동 — 칸 왼쪽에 띠로 그리고, 칠하는 도구일 때는 칸 가득
-  paintActivity: ActivityType     // 칠하는 도구로 칠할 활동
-  onPaint: (day: string, times: string[], activity: ActivityType | null) => void
   onSelect: (id: string | null) => void
   onDraft: (draft: Draft | null) => void
   onCommitDraft: (text: string) => void
@@ -68,7 +57,7 @@ interface Props {
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
-  onDropTodo, usage, part, proposals, liveStart, tool, planner, paintActivity, onPaint,
+  onDropTodo, usage, part, proposals, liveStart,
 }: Props) {
   const embedded = !!part
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록
@@ -134,8 +123,6 @@ export function TimeGrid({
     return ((clientY - top) / HOUR_H) * 60
   }
 
-  const cellAt = (clientY: number) => clamp(Math.floor(minutesAt(clientY) / CELL) * CELL, 0, DAY_MINUTES - CELL)
-
   const dayAt = (clientX: number): string => {
     const cols = colRefs.current
     for (let i = 0; i < days.length; i++) {
@@ -149,15 +136,7 @@ export function TimeGrid({
   const handlers = useRef({ move: (_: PointerEvent) => {}, up: () => {} })
   handlers.current.move = (e: PointerEvent) => {
     if (!drag) return
-    if (drag.kind === 'paint') {
-      // 빨리 끌면 칸을 건너뛰므로 마지막 칸부터 지금 칸까지 모두 칠한다
-      const cur = cellAt(e.clientY)
-      if (cur === drag.last) return
-      const times: string[] = []
-      for (let m = Math.min(cur, drag.last); m <= Math.max(cur, drag.last); m += CELL) times.push(cellKey(m))
-      onPaint(drag.day, times, drag.fill)
-      setDrag({ ...drag, last: cur })
-    } else if (drag.kind === 'create') {
+    if (drag.kind === 'create') {
       if (drag.dismissOnly) return
       setDrag({ ...drag, cur: snap(minutesAt(e.clientY)) })
     } else if (drag.kind === 'move') {
@@ -171,7 +150,6 @@ export function TimeGrid({
   handlers.current.up = () => {
     if (!drag) return
     setDrag(null)
-    if (drag.kind === 'paint') return  // 칠하는 대로 이미 저장했다
     if (drag.kind === 'create') {
       if (drag.dismissOnly) return
       let s = Math.min(drag.anchor, drag.cur)
@@ -210,18 +188,8 @@ export function TimeGrid({
     if (e.button !== 0) return
     if (somethingOpen) onSelect(null)
     if (VIEW_ONLY) return  // 새 일정을 만들지 않는다
-    if (tool === 'paint') {
-      // 같은 활동이 칠해진 칸에서 시작하면 지우고, 아니면 칠한다 (사이드바의 플래너와 같다)
-      const cell = cellAt(e.clientY)
-      const key = cellKey(cell)
-      const fill = planner[day]?.actual[key] === paintActivity ? null : paintActivity
-      onPaint(day, [key], fill)
-      setDrag({ kind: 'paint', day, last: cell, fill })
-      return
-    }
     const m = clamp(Math.floor(minutesAt(e.clientY) / SNAP) * SNAP, 0, DAY_MINUTES - SNAP)
-    // 그리는 도구일 때만 새 일정을 만든다 — 그 밖에는 빈 곳을 누르면 닫기만
-    setDrag({ kind: 'create', day, anchor: m, cur: m, dismissOnly: somethingOpen || tool !== 'draw' })
+    setDrag({ kind: 'create', day, anchor: m, cur: m, dismissOnly: somethingOpen })
   }
 
   const onEventPointerDown = (e: ReactPointerEvent, ev: TimedEvent) => {
@@ -244,7 +212,6 @@ export function TimeGrid({
   const onAllDayPointerDown = (e: ReactPointerEvent, day: string) => {
     if (e.button !== 0 || e.target !== e.currentTarget) return
     if (somethingOpen) { onSelect(null); return }
-    if (VIEW_ONLY || tool !== 'draw') return
     // 뒤이은 mousedown 이 방금 뜬 제목 입력칸의 포커스를 빼앗아 바로 취소되지 않게
     e.preventDefault()
     onDraft({ date: day })
@@ -282,11 +249,11 @@ export function TimeGrid({
   }
 
   const cols = { gridTemplateColumns: `var(--cal-gutter) repeat(${days.length}, minmax(0, 1fr))` }
-  const dragging = drag && drag.kind !== 'paint' && (drag.kind !== 'move' || drag.moved) && !(drag.kind === 'create' && drag.dismissOnly)
+  const dragging = drag && (drag.kind !== 'move' || drag.moved) && !(drag.kind === 'create' && drag.dismissOnly)
   const noAllDay = days.every(d => dayData[d].allDay.length === 0)
 
   return (
-    <div className={`cal-timegrid cal-tool-${tool}${embedded ? ' embedded' : ''}${dragging ? ` cal-dragging-${drag!.kind}` : ''}`} onDragLeave={leaveList}>
+    <div className={`cal-timegrid${embedded ? ' embedded' : ''}${dragging ? ` cal-dragging-${drag!.kind}` : ''}`} onDragLeave={leaveList}>
       {part !== 'body' && <div className="cal-daytop">
         <div className="cal-head" style={cols}>
           <div className="cal-gutter-cell" />
@@ -350,13 +317,6 @@ export function TimeGrid({
               onDragOver={e => hoverList(e, d, clamp(Math.floor(minutesAt(e.clientY) / SNAP) * SNAP, 0, DAY_MINUTES - SNAP))}
               onDrop={dropList}
             >
-              {activityRuns(planner[d]?.actual ?? {}).map(r => (
-                <div
-                  key={r.start}
-                  className="cal-plan"
-                  style={{ top: minToPx(r.start), height: minToPx(r.end - r.start), background: shownColor(ACTIVITIES.find(a => a.id === r.act)?.color ?? TASK_COLOR) }}
-                />
-              ))}
               {dayData[d].timed.map(ev => {
                 const visual = ev.visualEnd - ev.start
                 const height = minToPx(visual)
@@ -393,7 +353,7 @@ export function TimeGrid({
                     {isDraft && draft && !listHover
                       ? <DraftInput onCommit={onCommitDraft} onCancel={() => onDraft(null)} />
                       : editingId === ev.id
-                        ? <DraftInput initial={ev.todo.text} onCommit={text => { onUpdate(ev.id, { text }); setEditingId(null) }} onCancel={() => setEditingId(null)} />
+                        ? <DraftInput multiline initial={ev.todo.text} onCommit={text => { onUpdate(ev.id, { text }); setEditingId(null) }} onCancel={() => setEditingId(null)} />
                       : (
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
