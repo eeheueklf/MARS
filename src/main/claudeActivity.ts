@@ -326,7 +326,8 @@ function joinLabels(labels: string[]): string {
 
 export const LIVE_MS = 10 * 60_000  // 마지막 글·응답이 이 안이면 지금 작업 중으로 본다
 
-// 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 방금까지 이어졌으면 그 덩어리. 여럿이면 가장 이른 시작
+// 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 방금까지 이어졌으면 그 덩어리.
+// 여럿이면 시작은 가장 이른 것, 이름은 그 덩어리에서 글을 가장 많이 보낸 프로젝트 하나 (같으면 먼저 시작한 것)
 export function liveActivity(projects: ProjectActivity[], now: number): LiveActivity | null {
   const live: Array<Run & { label: string }> = []
   for (const p of projects) {
@@ -336,7 +337,9 @@ export function liveActivity(projects: ProjectActivity[], now: number): LiveActi
   if (!live.length) return null
   live.sort((a, b) => a.start - b.start)
   const startMs = live[0].start
-  return { project: joinLabels(live.map(r => r.label)), date: localDay(startMs), start: localHM(startMs), startMs }
+  const count = (r: Run) => [...r.prompts.values()].reduce((n, texts) => n + texts.length, 0)
+  const lead = live.reduce((a, b) => (count(b) > count(a) ? b : a))
+  return { project: lead.label, date: localDay(startMs), start: localHM(startMs), startMs }
 }
 
 // 여러 프로젝트를 동시에 오가며 한 일은 한 제안으로 — 같은 날 시간이 겹치거나 맞닿는 구간을 합친다.

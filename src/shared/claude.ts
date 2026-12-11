@@ -26,7 +26,7 @@ export type ActivityProposal = {
 
 // 지금 Claude Code 로 작업 중인 구간 — 보여 주기만 한다
 export type LiveActivity = {
-  project: string  // 프로젝트 이름 (여럿이면 쉼표로)
+  project: string  // 프로젝트 이름 (여럿이면 글을 가장 많이 보낸 것 하나)
   date: string     // 시작한 날 'YYYY-MM-DD'
   start: string    // 'HH:MM'
   startMs: number
