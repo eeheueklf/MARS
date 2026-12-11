@@ -3,7 +3,7 @@
 
 import type { LiveActivity } from '../shared/claude'
 
-export const GAP_MS = 45 * 60_000        // 이 안에 이어지면 한 구간
+export const GAP_MS = 20 * 60_000        // 이 안에 이어지면 한 구간
 export const MIN_SEGMENT_MS = 5 * 60_000 // 이보다 짧은 구간은 버린다
 const PROMPT_CHARS = 300                 // 사용자 글 하나에서 남겨 두는 길이 (이름을 짓는 데 쓰는 만큼만)
 export const NAME_CHARS = 40             // 제안 이름 길이
@@ -324,15 +324,14 @@ function joinLabels(labels: string[]): string {
 
 // ── 지금 작업 중 ──
 
-export const LIVE_MS = 10 * 60_000  // 마지막 글·응답이 이 안이면 지금 작업 중으로 본다
-
-// 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 방금까지 이어졌으면 그 덩어리.
+// 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 아직 끝나지 않았으면(마지막 활동에서 GAP 이 안 지남) 그 덩어리.
+// 끝난 구간만 제안하므로 (buildSegments), 덩어리는 지금 작업 중이거나 제안 대상이거나 둘 중 하나다.
 // 여럿이면 시작은 가장 이른 것, 이름은 그 덩어리에서 글을 가장 많이 보낸 프로젝트 하나 (같으면 먼저 시작한 것)
 export function liveActivity(projects: ProjectActivity[], now: number): LiveActivity | null {
   const live: Array<Run & { label: string }> = []
   for (const p of projects) {
     const last = buildRuns(p).pop()
-    if (last && now - last.end <= LIVE_MS) live.push({ ...last, label: p.label })
+    if (last && now - last.end < GAP_MS) live.push({ ...last, label: p.label })
   }
   if (!live.length) return null
   live.sort((a, b) => a.start - b.start)
@@ -372,4 +371,10 @@ export function mergeSegments(segments: Segment[]): Segment[] {
       parts: g.flatMap(s => s.parts),
     }
   })
+}
+
+// 확정·무시하지 않은 끝난 구간들 — 처리한 구간(handled 의 키)은 합치기 전에 뺀다.
+// 합친 뒤에 거르면 처리한 구간이 나중에 끝난 다른 프로젝트 구간과 다시 합쳐져 되살아난다
+export function openSegments(projects: ProjectActivity[], now: number, handled: Record<string, unknown>): Segment[] {
+  return mergeSegments(projects.flatMap(p => buildSegments(p, now)).filter(s => !handled[s.id]))
 }

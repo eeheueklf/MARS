@@ -4,7 +4,7 @@ import { storage, getSettings, onCorruptRecord, setViewFolder, watchViewFolder }
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { buildSegments, joinNames, liveActivity, localDay, mergeSegments, NamedPart, Segment, segmentNames, SegmentPart } from './claudeActivity'
+import { joinNames, liveActivity, localDay, NamedPart, openSegments, ProjectActivity, Segment, segmentNames, SegmentPart } from './claudeActivity'
 import type { ActivityProposal, LiveActivity } from '../shared/claude'
 import { commitSubject } from './gitSubject'
 import { setTrayTooltip } from './tray'
@@ -87,9 +87,9 @@ export function registerViewIpc(): void {
 
 // 확정/무시 기록을 얼마나 두나 — 제안 기간(설정의 activityDays)은 이보다 길 수 없다 (무시한 것이 다시 뜨므로)
 const ACTIVITY_KEEP_DAYS = MAX_ACTIVITY_DAYS
-// 지금 작업 중인지 저절로 다시 보는 간격 — 볼 때마다 대화 기록 폴더 전체를 훑으므로 드물게 본다.
-// 그 사이에는 제안을 새로 받을 때(↻ 버튼, 화면을 켤 때) 같이 본다
-const LIVE_POLL_MS = 60 * 60_000
+// 대화 기록을 저절로 다시 보는 간격 — 지금 작업 중을 고치고, 작업이 끝나 제안할 구간이 생겼으면 화면이 제안을 다시 받게 한다.
+// 볼 때마다 기록 폴더의 파일 목록을 훑지만, 다시 읽는 것은 그 사이 바뀐 파일뿐이다
+const POLL_MS = 5 * 60_000
 
 const activityOn = (): boolean => getSettings().activityEnabled
 const usageOn = (): boolean => getSettings().usageEnabled
@@ -147,22 +147,33 @@ async function proposalNames(s: Segment): Promise<NamedPart[]> {
   return segmentNames(s, p => commits.get(p))
 }
 
+// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것.
+// 프로젝트를 오가며 같은 시간에 한 일은 한 제안으로 합친다 — 확정·무시한 구간은 합치기 전에 빠진다
+function pendingSegments(activity: ProjectActivity[]): Segment[] {
+  const fromDay = localDay(daysAgoStart(activityDays()))
+  return openSegments(activity, Date.now(), storage.loadClaudeActivity().handled).filter(s => s.date >= fromDay)
+}
+// 제안을 이루는 프로젝트 구간 id 들 — 합친 묶음이 아니라 구간으로 견준다
+const memberSet = (segments: { id: string }[]) => new Set(segments.flatMap(s => memberIds(s.id)))
+const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every(x => b.has(x))
+// 화면에 넘긴 제안의 구간들 — 저절로 다시 볼 때 제안할 구간이 달라졌는지 견준다.
+// 확정·무시한 구간은 여기서도 빼 둔다: 처리만 하고 새 구간이 없으면 다시 받게 하지 않는다
+// (다시 받으면 남은 구간이 다르게 묶여 id 가 바뀌고, 보던 제안이 사라질 수 있다).
+// null 이면 화면이 아직 제안을 받은 적이 없다 (보기 전용 등) — 다시 받으라고 알리지 않는다
+let proposed: Set<string> | null = null
+
 // 확정·무시하지 않은 최근 구간. 이름은 이 컴퓨터에서 정한다 (segmentName) — 밖으로 보내는 것이 없다
 async function loadProposals(): Promise<ActivityProposal[]> {
   if (!activityOn()) return []
   const { activity } = await scanTranscripts()
-  if (!activity) return []
-  const fromDay = localDay(daysAgoStart(activityDays()))
-  const now = Date.now()
-  const state = storage.loadClaudeActivity()
-  // 프로젝트를 오가며 같은 시간에 한 일은 한 제안으로 합친다
-  const segments = mergeSegments(activity.flatMap(p => buildSegments(p, now)))
-    .filter(s => s.date >= fromDay && !isHandled(state.handled, s.id))
+  if (!activity) { proposed = new Set(); return [] }  // 기록을 못 읽었음 — 나중에 읽히면 다시 받게
+  const segments = pendingSegments(activity)
   const names = new Map<string, NamedPart[]>()
   for (const s of segments) names.set(s.id, await proposalNames(s))
   const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
   const more = strings().main.proposalMore
+  proposed = memberSet(segments)
   return segments
     .filter(s => !isHandled(latest.handled, s.id))
     .map(s => {
@@ -179,8 +190,9 @@ async function loadLive(): Promise<LiveActivity | null> {
   return activity ? liveActivity(activity, Date.now()) : null
 }
 
-// 합친 제안의 id 는 프로젝트 구간 id 들을 '+' 로 이은 것 — 확정·무시는 구간마다 적어 두고, 모든 구간이 처리된 제안만 감춘다.
-// (나중에 새 구간이 겹쳐 붙어 id 가 바뀌어도 이미 무시한 것만 다시 뜨지 않는다)
+// 합친 제안의 id 는 프로젝트 구간 id 들을 '+' 로 이은 것 — 확정·무시는 구간마다 적어 둔다.
+// 처리한 구간은 합치기 전에 빠지므로 (openSegments) 나중에 끝난 구간과 다시 합쳐져 되살아나지 않는다.
+// 여기서는 이름을 찾는 사이 확정·무시한 제안을 거른다
 const memberIds = (id: string) => id.split('+')
 const isHandled = (handled: Record<string, unknown>, id: string) => memberIds(id).every(m => handled[m])
 
@@ -204,18 +216,28 @@ export function registerClaudeUsageIpc(): void {
     }
     return proposing
   })
-  // 지금 작업 중 — 한 시간마다, 그리고 제안을 새로 받을 때 다시 보고, 바뀌면 열린 화면과 트레이에 알린다. 보여 주기만 하고 기록으로 남기지 않는다
+  // 지금 작업 중 — 저절로 다시 볼 때와 제안을 새로 받을 때 보고, 바뀌면 열린 화면과 트레이에 알린다. 보여 주기만 하고 기록으로 남기지 않는다
   let live: LiveActivity | null = null
-  const refreshLive = async () => {
-    const next = await loadLive().catch(() => null)
+  const setLive = (next: LiveActivity | null) => {
     if (next?.startMs === live?.startMs && next?.project === live?.project) return
     live = next
     setTrayTooltip(live ? strings().main.trayWorking(live.project, live.start) : 'MARS')
     broadcast('activity:live', live)
   }
+  const refreshLive = async () => setLive(await loadLive().catch(() => null))
   ipcMain.handle('activity:live', () => live)
+
+  // 저절로 다시 보기 — 한 번 읽어 지금 작업 중을 고치고, 제안할 구간이 화면에 넘긴 것과 달라졌으면
+  // (작업이 끝나 새 구간이 생김 등) 화면이 제안을 다시 받게 알린다
+  const poll = async () => {
+    if (!activityOn()) return setLive(null)
+    const activity = (await scanTranscripts().catch(() => null))?.activity
+    if (!activity || !activityOn()) return
+    setLive(liveActivity(activity, Date.now()))
+    if (!proposing && proposed && !sameSet(memberSet(pendingSegments(activity)), proposed)) broadcast('data:changed', 'activity')
+  }
   refreshLive()
-  setInterval(refreshLive, LIVE_POLL_MS)
+  setInterval(poll, POLL_MS)
 
   // 설정에서 켜고 끄거나 기간을 바꾸면 — 제안을 다시 받게 알린다
   onSettingsChange((next, prev) => {
@@ -229,6 +251,7 @@ export function registerClaudeUsageIpc(): void {
   // 확정(할 일로 추가한 뒤)·무시 — 다시 띄우지 않는다
   ipcMain.handle('activity:resolve', (_, id: string, action: 'accepted' | 'dismissed') => {
     if (typeof id !== 'string' || (action !== 'accepted' && action !== 'dismissed')) return
+    memberIds(id).forEach(m => proposed?.delete(m))
     const st = storage.loadClaudeActivity()
     storage.saveClaudeActivity({
       handled: pruneActivity({ ...st.handled, ...Object.fromEntries(memberIds(id).map(m => [m, action])) }),

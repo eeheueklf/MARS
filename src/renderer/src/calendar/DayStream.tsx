@@ -1,4 +1,4 @@
-import { ComponentProps, useLayoutEffect, useRef } from 'react'
+import { ComponentProps, ReactNode, useLayoutEffect, useRef } from 'react'
 import { addDays, getCurrentMinutes } from '../utils/date'
 import { TimeGrid, minToPx } from './TimeGrid'
 import { JournalView } from '../components/JournalView'
@@ -11,13 +11,14 @@ type Props = Omit<ComponentProps<typeof TimeGrid>, 'days' | 'part'> & {
   onAnchor: (day: string) => void
   journals: Journal[]
   onSaveJournal: (journal: Journal) => void
+  aside?: ReactNode  // 일기 위에 얹는 것 — 선택한 코딩 작업 제안의 상세
 }
 
 // 일 보기 — 하루짜리 시간표를 날짜순으로 세로로 이어 붙여 끝없이 스크롤한다.
 // 화면 맨 위에 걸린 날이 기준일이 되고, 기준일이 바뀌면 그려 둔 날들도 하루씩 밀린다.
 // 날짜와 종일 줄은 스크롤 밖 위쪽에 고정해 두고 기준일 것을 보여 준다.
-// 하루짜리 시간표는 폭을 제한하고, 남는 오른쪽에는 기준일의 일기를 둔다.
-export function DayStream({ anchor, onAnchor, journals, onSaveJournal, ...grid }: Props) {
+// 하루짜리 시간표는 폭을 제한하고, 남는 오른쪽에는 기준일의 일기를 둔다 (제안을 고르면 그 상세가 일기 위에).
+export function DayStream({ anchor, onAnchor, journals, onSaveJournal, aside, ...grid }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   // 스크롤로 기준일을 바꿀 때 — 새 기준일 구역 꼭대기에서 얼마나 내려와 있었는지
   const keep = useRef<{ day: string; offset: number } | null>(null)
@@ -70,6 +71,7 @@ export function DayStream({ anchor, onAnchor, journals, onSaveJournal, ...grid }
         </div>
       </div>
       <div className="cal-daystream-journal">
+        {aside}
         <JournalView date={anchor} journals={journals} allTodos={grid.todos} onSave={onSaveJournal} />
       </div>
     </div>
