@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   UPDATE_FEED, readPackage, report,
-  checkGit, checkVersion, checkConfig, checkArtifacts, checkDraft, checkPublished,
+  checkGit, checkVersion, checkNotes, checkConfig, checkArtifacts, checkDraft, checkPublished,
+  readChangelog, releaseNotes,
 } from './verify-release.mjs'
 
 // 배포용 토큰은 파일에 적어 두지 않고 GitHub CLI 로그인(gh auth login)에서 꺼내 쓴다.
@@ -35,8 +36,10 @@ function mustPass(title, results, hint) {
   process.exit(1)
 }
 
-// 1. 빌드 전: main 의 깨끗한 커밋인지, 버전을 올렸는지, 배포 설정이 맞는지
-mustPass('배포 전 확인', [...checkGit(), ...(await checkVersion(pkg)), ...checkConfig(pkg, lock)])
+// 1. 빌드 전: main 의 깨끗한 커밋인지, 버전을 올렸는지, 릴리스 설명을 적었는지, 배포 설정이 맞는지
+const changelog = readChangelog()
+mustPass('배포 전 확인', [...checkGit(), ...(await checkVersion(pkg)), ...checkNotes(pkg, changelog), ...checkConfig(pkg, lock)])
+const notes = releaseNotes(pkg.version, changelog)
 
 // 2. 빌드하고 초안 릴리스로 올린다 (releaseType: draft — 아직 설치된 앱에는 안 보인다)
 execSync('electron-vite build && electron-builder --publish always', {
@@ -49,8 +52,8 @@ const draftHint = `초안은 공개되지 않았습니다. 지우려면: gh rele
 mustPass('빌드 산출물', await checkArtifacts(pkg, dist), draftHint)
 mustPass('올라간 초안', checkDraft(pkg, dist), draftHint)
 
-// 4. 공개 — 이때부터 설치된 앱이 받는다
-execFileSync('gh', ['release', 'edit', tag, '-R', repo, '--draft=false', '--latest'], { stdio: 'inherit' })
+// 4. 제목·설명을 붙여 공개 — 이때부터 설치된 앱이 받는다
+execFileSync('gh', ['release', 'edit', tag, '-R', repo, '--title', notes.title, '--notes', notes.body, '--draft=false', '--latest'], { stdio: 'inherit' })
 
 // 5. 설치된 앱이 보는 주소로 확인 (GitHub 쪽 반영이 늦을 수 있어 잠시 재시도)
 let results = []
