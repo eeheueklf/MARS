@@ -1,0 +1,69 @@
+import { L } from '../i18n'
+import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, colorKey, shownColor } from '../types/todo'
+
+interface Props {
+  item?: Todo                       // 선택한 일정·할 일 — 없으면 종일·삭제는 흐리게
+  drawColor: string                 // 다음에 그릴 일정의 색
+  onDrawColor: (color: string) => void
+  onChange: (patch: Partial<Todo>) => void
+  onDelete: () => void
+}
+
+const TRASH = (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M6.8 7v3.5M9.2 7v3.5" />
+  </svg>
+)
+
+// 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 종일·삭제를 여기서 한다.
+// 제목은 블록을 두 번 눌러 그 자리에서 고친다. 보기 전용이면 CalendarApp 이 그리지 않는다.
+export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDelete }: Props) {
+  const isEvent = item?.kind === 'event'
+  const allDay = !!item && !item.start
+  // 색은 일정, 그리고 시간을 잡은 할 일에만 있다
+  const colorable = !item || isEvent || !allDay
+  const activeColor = item ? colorKey(item) : drawColor
+
+  // 색 — 일정은 늘 하나(첫 색을 고르면 '고르지 않음'), 시간을 잡은 할 일은 고른 색을 다시 누르면 회색으로
+  const pickColor = (c: string) => {
+    if (!item) onDrawColor(c)
+    else onChange({ color: c === (isEvent ? DEFAULT_EVENT_COLOR : activeColor) ? undefined : c })
+  }
+
+  const toggleAllDay = () => {
+    if (!item) return
+    if (allDay) onChange({ start: '09:00', end: '10:00', endDate: undefined })
+    else onChange({ start: undefined, end: undefined })
+  }
+
+  return (
+    <div className="cal-bar" onPointerDown={e => e.stopPropagation()}>
+      <div className="cal-swatches" title={item ? L.toolbar.itemColor : L.toolbar.drawColor}>
+        {EVENT_COLORS.map(c => (
+          <button
+            key={c}
+            className={`cal-swatch${activeColor === c ? ' active' : ''}`}
+            style={{ background: shownColor(c) }}
+            disabled={!colorable}
+            onClick={() => pickColor(c)}
+            aria-label={L.event.colorOf(c)}
+          />
+        ))}
+      </div>
+      <span className="cal-bar-sep" />
+
+      <button
+        className={`cal-bar-btn cal-bar-text${allDay ? ' active' : ''}`}
+        disabled={!item}
+        onClick={toggleAllDay}
+        aria-pressed={allDay}
+      >
+        {L.common.allDay}
+      </button>
+
+      <button className="cal-bar-btn cal-bar-delete" disabled={!item} onClick={onDelete} title={!item ? L.common.delete : isEvent ? L.event.deleteEvent : L.event.deleteTodo}>
+        {TRASH}
+      </button>
+    </div>
+  )
+}

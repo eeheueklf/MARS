@@ -18,6 +18,7 @@ export interface Draft {
   date: string
   start?: number
   end?: number
+  color?: string  // 막대에서 골라 둔 색 (없으면 첫 색)
 }
 
 export interface TimedEvent extends Placed {
@@ -48,6 +49,7 @@ export function withDraft(todos: Todo[], draft: Draft | null): Todo[] {
   if (!draft) return todos
   const ghost: Todo = {
     id: DRAFT_ID, text: '', done: false, kind: 'event', date: draft.date,
+    ...(draft.color ? { color: draft.color } : {}),
     ...(draft.start != null ? { start: formatMinutes(draft.start), end: formatMinutes(draft.end!) } : {}),
   }
   return [...todos, ghost]

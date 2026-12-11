@@ -1,6 +1,6 @@
 import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { Todo, TODO_DRAG_TYPE, DEFAULT_EVENT_COLOR, eventColor, taskColor, markColor, shownColor } from '../types/todo'
+import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor } from '../types/todo'
 import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
@@ -60,6 +60,7 @@ export function TimeGrid({
   onDropTodo, usage, part, proposals, liveStart,
 }: Props) {
   const embedded = !!part
+  const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록
   const [drag, setDrag] = useState<Drag | null>(null)
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
   const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
@@ -289,6 +290,7 @@ export function TimeGrid({
                   dragging={chipDrag.draggingId === t.id}
                   onGrab={e => chipDrag.start(e, t, d)}
                   onToggle={() => onUpdate(t.id, { done: !t.done })}
+                  onRename={text => onUpdate(t.id, { text })}
                   onCommitDraft={onCommitDraft}
                   onCancelDraft={() => onDraft(null)}
                 />
@@ -346,9 +348,12 @@ export function TimeGrid({
                     } as CSSProperties}
                     title={isDraft ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}\n${timeRange(ev.start, ev.end)}`}
                     onPointerDown={e => onEventPointerDown(e, ev)}
+                    onDoubleClick={() => { if (!VIEW_ONLY && !isDraft && !isProposal) setEditingId(ev.id) }}
                   >
                     {isDraft && draft && !listHover
                       ? <DraftInput onCommit={onCommitDraft} onCancel={() => onDraft(null)} />
+                      : editingId === ev.id
+                        ? <DraftInput multiline initial={ev.todo.text} onCommit={text => { onUpdate(ev.id, { text }); setEditingId(null) }} onCancel={() => setEditingId(null)} />
                       : (
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
@@ -382,20 +387,24 @@ interface ChipProps {
   join?: { prev: boolean; next: boolean }  // 여러 날 일정 — 앞날·뒷날 칩과 이어 그린다
   onGrab: (e: ReactPointerEvent) => void  // 끌기 시작 — 그냥 떼면 선택 (상세 패널)
   onToggle: () => void                    // 할 일 체크
+  onRename: (text: string) => void        // 두 번 눌러 그 자리에서 고친 제목
   onCommitDraft: (text: string) => void
   onCancelDraft: () => void
 }
 
 // 종일 칸·월 보기에서 같이 쓰는 한 줄짜리 항목 (일정 / 할 일 / 새 일정 입력)
-export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, onToggle, onCommitDraft, onCancelDraft }: ChipProps) {
+export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
+  const [editing, setEditing] = useState(false)
   if (t.id === DRAFT_ID) {
     return (
-      <div className="cal-chip cal-chip-event cal-chip-draft" style={{ '--ev': shownColor(DEFAULT_EVENT_COLOR) } as CSSProperties}>
+      <div className="cal-chip cal-chip-event cal-chip-draft" style={{ '--ev': eventColor(t) } as CSSProperties}>
         <DraftInput onCommit={onCommitDraft} onCancel={onCancelDraft} />
       </div>
     )
   }
   if (t.id.startsWith(GAP_ID)) return <div className="cal-chip cal-chip-gap" />
+  const startEdit = () => { if (!VIEW_ONLY) setEditing(true) }
+  const editor = <DraftInput initial={t.text} onCommit={text => { onRename(text); setEditing(false) }} onCancel={() => setEditing(false)} />
   const drag = dragging ? ' dragging' : ''
   // 일정, 그리고 시간을 잡은 할 일(일정처럼 본다 — 체크 없이 점)
   if (t.kind === 'event' || time) {
@@ -405,20 +414,21 @@ export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, on
         style={{ '--ev': markColor(t) } as CSSProperties}
         title={time ? `${t.text}\n${time}` : t.text}
         onPointerDown={onGrab}
+        onDoubleClick={startEdit}
       >
-        {t.text}
+        {editing ? editor : t.text}
       </div>
     )
   }
   return (
-    <div className={`cal-chip cal-chip-task${t.done ? ' done' : ''}${selected ? ' selected' : ''}${drag}`} title={t.text} onPointerDown={onGrab}>
+    <div className={`cal-chip cal-chip-task${t.done ? ' done' : ''}${selected ? ' selected' : ''}${drag}`} title={t.text} onPointerDown={onGrab} onDoubleClick={startEdit}>
       <span
         className="cal-chip-check"
         onPointerDown={e => e.stopPropagation()}
         onClick={onToggle}
         title={t.done ? L.cal.markUndone : L.cal.markDone}
       />
-      <span className="cal-chip-text">{t.text}</span>
+      {editing ? editor : <span className="cal-chip-text">{t.text}</span>}
     </div>
   )
 }

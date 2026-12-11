@@ -1,7 +1,7 @@
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
-import { Todo, markColor } from '../types/todo'
+import { Todo, DEFAULT_EVENT_COLOR, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
@@ -11,7 +11,7 @@ import { useActivityProposals, useLiveActivity } from '../hooks/useActivityPropo
 import { PROPOSAL_ID_PREFIX, matchTodo, sortProposals, stepProposal } from '../types/activity'
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
-import { EventPanel } from './EventPanel'
+import { CalendarToolbar } from './CalendarToolbar'
 import { TimeGrid } from './TimeGrid'
 import { DayStream } from './DayStream'
 import { MonthView } from './MonthView'
@@ -67,9 +67,14 @@ export function CalendarApp() {
   const [anchor, setAnchor] = useState(todayStr)
   const [view, setViewState] = useState<View>(loadView)
   const [draft, setDraftState] = useState<Draft | null>(null)
-  // 보기 전용이면 새 일정을 열지 않는다 (빈 칸 클릭·끌기 모두 여기를 거친다)
-  const setDraft = (d: Draft | null) => { if (!VIEW_ONLY || d === null) setDraftState(d) }
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
+  const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
+  // 보기 전용이면 새 일정을 열지 않는다 (빈 칸 클릭·끌기 모두 여기를 거친다). 새 일정은 막대에서 골라 둔 색으로
+  const setDraft = (d: Draft | null) => {
+    if (VIEW_ONLY && d !== null) return
+    setDraftState(d && { ...d, color: drawColor === DEFAULT_EVENT_COLOR ? undefined : drawColor })
+  }
   const { journals, saveJournal } = useJournal()
   const usage = useClaudeUsage()
   const activity = useActivityProposals(today)
@@ -110,7 +115,7 @@ export function CalendarApp() {
     setView({ kind: 'days', count: 1 })
   }
 
-  // 선택한 항목 (Delete 로 지우기) — 오른쪽 상세 패널에서 고친다 (일정·할 일 모두)
+  // 선택한 항목 (Delete 로 지우기) — 도구 막대에서 고친다 (일정·할 일 모두)
   const panelItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
   const selectedProposal = selectedId?.startsWith(PROPOSAL_ID_PREFIX)
     ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId)
@@ -158,6 +163,7 @@ export function CalendarApp() {
       text,
       date: draft.date,
       ...(draft.start != null ? { start: formatMinutes(draft.start), end: formatMinutes(draft.end!) } : {}),
+      ...(draft.color ? { color: draft.color } : {}),
     })
     setDraft(null)
     setSelectedId(id)
@@ -247,7 +253,7 @@ export function CalendarApp() {
   }
 
   return (
-    <div className={`cal${panelItem || selectedProposal ? ' has-panel' : ''}${VIEW_ONLY ? ' view-only' : ''}`}>
+    <div className={`cal${selectedProposal ? ' has-panel' : ''}${VIEW_ONLY ? ' view-only' : ''}`}>
       <aside className="cal-side">
         <MiniCalendar
           anchor={anchor}
@@ -331,6 +337,17 @@ ${L.cal.liveTitle(live!.start)}`}>
           </div>
         </header>
 
+        {/* 보기 전용이면 고칠 것이 없으니 막대를 두지 않는다 */}
+        {!VIEW_ONLY && (
+          <CalendarToolbar
+            item={panelItem}
+            drawColor={drawColor}
+            onDrawColor={setDrawColor}
+            onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
+            onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
+          />
+        )}
+
         {view.kind === 'year'
           ? <YearView
               anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
@@ -342,16 +359,6 @@ ${L.cal.liveTitle(live!.start)}`}>
             ? <DayStream {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal} />
             : <TimeGrid {...viewProps} nowMin={nowMin} />}
       </div>
-
-      {panelItem && (
-        <EventPanel
-          key={panelItem.id}
-          todo={panelItem}
-          onChange={patch => updateTodo(panelItem.id, patch)}
-          onDelete={() => { removeTodo(panelItem.id); setSelectedId(null) }}
-          onClose={() => setSelectedId(null)}
-        />
-      )}
       {selectedProposal && (
         <ProposalPanel
           proposal={selectedProposal}

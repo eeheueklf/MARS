@@ -100,6 +100,11 @@ const ko = {
     deleteEvent: '일정 삭제',
     deleteTodo: '할 일 삭제',
   },
+  // 달력 아래쪽에 띄운 막대
+  toolbar: {
+    drawColor: '다음에 그릴 일정의 색',
+    itemColor: '선택한 항목의 색',
+  },
   proposal: {
     kicker: '코딩 작업 · 제안',
     prev: '이전 제안',
@@ -325,6 +330,10 @@ const en: Strings = {
     colorOf: c => `Color ${c}`,
     deleteEvent: 'Delete event',
     deleteTodo: 'Delete to-do',
+  },
+  toolbar: {
+    drawColor: 'Color for the next event',
+    itemColor: 'Color of the selected item',
   },
   proposal: {
     kicker: 'Coding work · Suggestion',

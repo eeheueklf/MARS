@@ -35,6 +35,7 @@ body {
 }
 
 .cal-main {
+  position: relative;  /* 아래쪽 막대의 기준 */
   flex: 1;
   min-width: 0;
   display: flex;
@@ -513,6 +514,16 @@ body {
   color: inherit;
 }
 
+/* 시간표 블록의 제목을 고칠 때 — 블록 가득, 제목과 같은 줄바꿈으로 */
+textarea.cal-draft-input {
+  display: block;
+  height: 100%;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: var(--fw-bold);
+}
+
 .cal-draft-input::placeholder {
   color: inherit;
   opacity: 0.55;
@@ -564,21 +575,6 @@ body {
   width: 44px;
   flex-shrink: 0;
   font-size: var(--fs-md);
-  color: var(--cal-muted);
-}
-
-.cal-panel-input {
-  border: 1px solid var(--cal-line-strong);
-  border-radius: var(--r-md);
-  padding: 4px 6px;
-  font: inherit;
-  font-size: var(--fs-md);
-  color: var(--cal-text);
-  background: var(--c-bg);
-  min-width: 0;
-}
-
-.cal-panel-dash {
   color: var(--cal-muted);
 }
 
@@ -640,22 +636,6 @@ body {
 
 .cal-swatch.active {
   box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 3.5px var(--cal-text);
-}
-
-.cal-panel-delete {
-  margin-top: 4px;
-  align-self: flex-start;
-  border: none;
-  background: none;
-  color: var(--c-red);
-  font: inherit;
-  font-size: var(--fs-md);
-  cursor: pointer;
-  padding: 4px 0;
-}
-
-.cal-panel-delete:hover {
-  text-decoration: underline;
 }
 
 /* ── 보기 전환 ── */
@@ -1486,7 +1466,6 @@ body {
 .view-only .wiki-row-actions,
 .view-only .wiki-bar-actions,
 .view-only .planner-palette,
-.view-only .cal-panel-delete,
 .view-only .cal-event-resize {
   display: none;
 }
@@ -1498,9 +1477,78 @@ body {
 .view-only [draggable="true"] {
   -webkit-user-drag: none;
 }
-/* 상세 패널의 내용 묶음 — 보기 전용이면 한꺼번에 막는다 (배치에는 끼어들지 않는다) */
-.cal-panel-fields {
-  display: contents;
+
+/* ── 아래쪽 막대 — 달력 아래쪽 가운데에 띄운다. 다음에 그릴 일정의 색, 선택한 일정의 색·종일·삭제.
+   달력 위에 겹쳐 띄운다 — 그 아래를 가려도 되므로 자리를 따로 비워 두지 않는다 ── */
+.cal-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  white-space: nowrap;
+}
+
+.cal-bar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--cal-text);
+  font: inherit;
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+.cal-bar-btn:hover:not(:disabled) {
+  background: var(--cal-hover);
+}
+
+.cal-bar-btn.active {
+  background: var(--c-active);
+}
+
+.cal-bar-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cal-bar-text {
+  padding: 0 9px;
+}
+
+.cal-bar-delete:hover:not(:disabled) {
+  color: var(--c-red);
+}
+
+.cal-bar .cal-swatches {
+  padding: 0 7px 0 5px;
+}
+
+.cal-bar .cal-swatch:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cal-bar-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--cal-line-strong);
 }
 
 /* ── 어두운 모드의 일정 블록 — 밝은 바탕에 쓰던 파스텔 대신, 같은 색을 어둡게 깔고 글자를 밝게 ── */
