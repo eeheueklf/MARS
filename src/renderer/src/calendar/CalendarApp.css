@@ -1389,6 +1389,22 @@ body {
   box-shadow: 0 4px 12px var(--c-shadow);
 }
 
+.cal-proposal-step {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--cal-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-proposal-step button:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: none;
+}
+
 .cal-proposal-kicker {
   font-size: 11px;
   color: var(--cal-muted);
