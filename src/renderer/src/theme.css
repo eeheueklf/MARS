@@ -3,6 +3,21 @@
    어두운 모드는 아래 @media 가 같은 이름의 색을 바꿔 끼운다 (설정의 '화면' → main/theme.ts 의 nativeTheme) */
 :root {
   color-scheme: light dark;   /* 입력칸·스크롤 등 기본 부품도 테마를 따른다 */
+  /* 모서리 둥글기 — 네 단계에서만 고른다 (진짜 원은 50%) */
+  --r-sm: 4px;                /* 체크박스·작은 버튼·띠 */
+  --r-md: 6px;                /* 버튼·입력칸·일정 블록·목록 줄 */
+  --r-lg: 10px;               /* 카드·풍선 */
+  --r-pill: 999px;            /* 스위치·날짜 숫자·태그·칩 */
+  /* 글자 크기 여섯 단계, 굵기 세 단계 */
+  --fs-xs: 10px;              /* 아주 작은 표시 (요일 머리글자·태그) */
+  --fs-sm: 11px;              /* 라벨·시각 */
+  --fs-md: 12px;              /* 버튼·일정 이름·보조 본문 */
+  --fs-base: 13px;            /* 본문 */
+  --fs-lg: 16px;              /* 날짜 숫자 */
+  --fs-xl: 18px;              /* 제목 */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 600;
   --c-bg: #ffffff;            /* 바탕 (창 바탕 — main/theme.ts 의 windowColors 와 맞출 것) */
   --c-raised: #ffffff;        /* 회색 판 위에 올라온 것 (선택된 탭·키 표시) */
   --c-text: #1c1c1c;          /* 본문 */
@@ -19,8 +34,9 @@
   --c-scroll: rgba(0, 0, 0, 0.15);        /* 스크롤바 */
   --c-scroll-hover: rgba(0, 0, 0, 0.3);
   --c-shadow: rgba(0, 0, 0, 0.12);        /* 떠 있는 것의 그림자 */
-  --c-red: #e5484d;           /* 오늘·지난 날짜·삭제 */
-  --c-blue: #3e7bfa;          /* 켜짐(스위치) */
+  --c-red: #e5484d;           /* 일요일·지난 날짜·삭제 */
+  --c-accent: #3565dc;        /* 강조 색 — 궤도 블루. 켜짐(스위치)·포커스·놓을 자리·확정 버튼 */
+  --c-today: var(--c-accent); /* 오늘·지금 시각 — 강조 색과 같다 */
   --c-info: #1a6fa8;          /* 업데이트 알림 */
   --c-warn: #b8532e;          /* '나중에'로 미루기 */
   --c-warn-strong: #8a3a1e;
@@ -38,7 +54,7 @@
     --c-line: #2a2a2a;
     --c-line-strong: #383838;
     --c-active: #2e2e2e;
-    --c-sidebar: #202020;
+    --c-sidebar: #222222;       /* Radix gray-3 (MIT) */
     --c-hover-weak: rgba(255, 255, 255, 0.035);
     --c-hover: rgba(255, 255, 255, 0.06);
     --c-hover-strong: rgba(255, 255, 255, 0.1);
@@ -46,7 +62,7 @@
     --c-scroll-hover: rgba(255, 255, 255, 0.32);
     --c-shadow: rgba(0, 0, 0, 0.5);
     --c-red: #ff6369;
-    --c-blue: #5b8ff9;
+    --c-accent: #5b8cff;
     --c-info: #6cb4ee;
     --c-warn: #e5906a;
     --c-warn-strong: #f2b090;

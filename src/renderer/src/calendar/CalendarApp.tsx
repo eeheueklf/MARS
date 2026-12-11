@@ -8,18 +8,19 @@ import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
-import { PROPOSAL_ID_PREFIX, matchTodo } from '../types/activity'
+import { PROPOSAL_ID_PREFIX, matchTodo, sortProposals, stepProposal } from '../types/activity'
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { EventPanel } from './EventPanel'
 import { TimeGrid } from './TimeGrid'
 import { DayStream } from './DayStream'
 import { MonthView } from './MonthView'
+import { YearView } from './YearView'
 import { MiniCalendar } from './MiniCalendar'
 import { ProposalPanel } from './ProposalPanel'
-import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, buildDays, monthCells, shiftMonth, shortTime } from './model'
+import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, monthCells, shiftMonth } from './model'
 
-type View = { kind: 'days'; count: number } | { kind: 'month' }
+type View = { kind: 'days'; count: number } | { kind: 'month' } | { kind: 'year' }
 
 const VIEW_KEY = 'cal-view'
 
@@ -27,6 +28,7 @@ function loadView(): View {
   try {
     const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null')
     if (v?.kind === 'month') return { kind: 'month' }
+    if (v?.kind === 'year') return { kind: 'year' }
     if (v?.kind === 'days' && Number.isInteger(v.count) && v.count >= 1 && v.count <= 7) return v
   } catch { /* 저장된 값이 없거나 깨졌으면 기본값 */ }
   return { kind: 'days', count: 7 }
@@ -65,14 +67,14 @@ export function CalendarApp() {
   const [anchor, setAnchor] = useState(todayStr)
   const [view, setViewState] = useState<View>(loadView)
   const [draft, setDraftState] = useState<Draft | null>(null)
-  // 보기 전용이면 새 일정을 열지 않는다 (C 키, 빈 칸 클릭 모두 여기를 거친다)
+  // 보기 전용이면 새 일정을 열지 않는다 (빈 칸 클릭·끌기 모두 여기를 거친다)
   const setDraft = (d: Draft | null) => { if (!VIEW_ONLY || d === null) setDraftState(d) }
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { journals, saveJournal } = useJournal()
   const usage = useClaudeUsage()
   const activity = useActivityProposals(today)
   const proposals = useMemo(
-    () => activity.proposals.filter(p => !coveredByBlock(p, todos)),
+    () => sortProposals(activity.proposals.filter(p => !coveredByBlock(p, todos))),
     [activity.proposals, todos]
   )
   const live = useLiveActivity()
@@ -93,13 +95,14 @@ export function CalendarApp() {
   // 보이는 날짜들 — 7일이면 그 주 첫날부터, 그 외엔 기준일부터 (시작 요일은 설정에 따라)
   const weekStart = useWeekStart()
   const days = useMemo(() => {
+    if (view.kind === 'year') return []  // 연 보기는 YearView 가 달마다 직접 그린다
     if (view.kind === 'month') return monthCells(anchor)
     const start = view.count === 7 ? weekStartStr(anchor) : anchor
     return Array.from({ length: view.count }, (_, i) => addDays(start, i))
   }, [anchor, view, weekStart])
 
   const shift = (dir: 1 | -1) => {
-    setAnchor(a => view.kind === 'month' ? shiftMonth(a, dir) : addDays(a, dir * view.count))
+    setAnchor(a => view.kind === 'year' ? shiftMonth(a, dir * 12) : view.kind === 'month' ? shiftMonth(a, dir) : addDays(a, dir * view.count))
   }
 
   const openDay = (date: string) => {
@@ -118,6 +121,22 @@ export function CalendarApp() {
     () => selectedProposal && matchTodo(selectedProposal, todos),
     [selectedProposal, todos]
   )
+
+  // 이전·다음 제안으로 — 다른 날이나 화면 밖에 있어 안 보이는 제안을 찾아간다.
+  // 그 날의 일 보기로 옮겨 제안을 선택하고, 그려진 뒤 블록이 보이게 스크롤한다
+  const [proposalJump, setProposalJump] = useState(0)
+  const goProposal = (dir: 1 | -1) => {
+    const p = stepProposal(proposals, selectedProposal?.id, dir)
+    if (!p) return
+    setAnchor(p.date)
+    setView({ kind: 'days', count: 1 })
+    setSelectedId(PROPOSAL_ID_PREFIX + p.id)
+    setProposalJump(n => n + 1)
+  }
+  useEffect(() => {
+    if (proposalJump) document.querySelector('.cal-event.proposal.selected')?.scrollIntoView({ block: 'center' })
+  }, [proposalJump])
+  const proposalIndex = selectedProposal ? proposals.indexOf(selectedProposal) : -1
 
   // 제안 확정 — 완료한 시간 블록으로 남기고 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게).
   // into 를 주면 새로 만들지 않고 그 할 일을 이 시간에 완료한 것으로 바꾼다 (이름은 할 일 것 그대로)
@@ -144,36 +163,14 @@ export function CalendarApp() {
     setSelectedId(id)
   }
 
-  // C: 새 일정 — 오늘이 보이면 다음 30분 정각부터, 아니면 보이는 첫날 오전 9시
-  const newEvent = () => {
-    setSelectedId(null)
-    if (view.kind === 'month') {
-      setDraft({ date: anchor.slice(0, 7) === today.slice(0, 7) ? today : anchor.slice(0, 8) + '01' })
-      return
-    }
-    const date = days.includes(today) ? today : days[0]
-    const start = date === today
-      ? Math.min(Math.ceil((nowMin + 1) / 30) * 30, DAY_MINUTES - DEFAULT_DURATION)
-      : 9 * 60
-    setDraft({ date, start, end: start + DEFAULT_DURATION })
-  }
-
-  // ── 키보드 ──
+  // ── 키보드 — Esc 로 선택 풀기, Delete 로 선택한 것 지우기 ──
   const keyRef = useRef((_: KeyboardEvent) => {})
   keyRef.current = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const target = e.target as HTMLElement
     if (target.closest('input, textarea, [contenteditable="true"]')) return
     const k = e.key.toLowerCase()
-    if (k === 't') setAnchor(todayStr())
-    else if (k === 'arrowleft' || k === 'k') shift(-1)
-    else if (k === 'arrowright' || k === 'j') shift(1)
-    else if (k === 'd') setView({ kind: 'days', count: 1 })
-    else if (k === 'w') setView({ kind: 'days', count: 7 })
-    else if (k === 'm') setView({ kind: 'month' })
-    else if (/^[1-7]$/.test(k)) setView({ kind: 'days', count: Number(k) })
-    else if (k === 'c') newEvent()
-    else if (k === 'escape') setSelectedId(null)
+    if (k === 'escape') setSelectedId(null)
     else if ((k === 'delete' || k === 'backspace') && panelItem && !VIEW_ONLY) {
       removeTodo(panelItem.id)
       setSelectedId(null)
@@ -189,13 +186,7 @@ export function CalendarApp() {
   }, [])
 
   // 사이드바: 기준일의 일정
-  const agenda = useMemo(() => {
-    const { allDay, timed } = buildDays(todos, [anchor])[anchor]
-    return [
-      ...allDay.filter(t => t.kind === 'event').map(t => ({ todo: t, time: null as string | null })),
-      ...timed.map(ev => ({ todo: ev.todo, time: shortTime(ev.start) })),
-    ]
-  }, [todos, anchor])
+  const agenda = useMemo(() => dayItems(todos, anchor, true), [todos, anchor])
 
   // 미니 달력의 점 — 일기를 쓴 날
   const markedDates = useMemo(
@@ -204,8 +195,12 @@ export function CalendarApp() {
   )
 
 
-  const viewName = view.kind === 'month' ? 'month' : view.count === 7 ? 'week' : view.count === 1 ? 'day' : 'custom'
-  const title = view.kind === 'month'
+  const liveText = live && `${L.cal.working} · ${live.project} · ${L.date.duration(Math.max(0, Math.round((Date.now() - live.startMs) / 60_000)))}`
+
+  const viewName = view.kind !== 'days' ? view.kind : view.count === 7 ? 'week' : view.count === 1 ? 'day' : 'custom'
+  const title = view.kind === 'year'
+    ? L.date.yearTitle(Number(anchor.slice(0, 4)))
+    : view.kind === 'month'
     ? L.date.monthTitle(Number(anchor.slice(0, 4)), Number(anchor.slice(5, 7)))
     : rangeLabel(days)
   // 끌어서 다른 날로 — 일정은 여러 날 길이를 유지, 할 일은 하위 항목과 함께
@@ -293,30 +288,31 @@ export function CalendarApp() {
           date={anchor}
           onOpenDate={setAnchor}
         />
-        <div className="cal-shortcuts">
-          <kbd>C</kbd> {L.common.newEvent} · <kbd>T</kbd> {L.common.today} · <kbd>D</kbd>/<kbd>W</kbd>/<kbd>M</kbd> {L.cal.shortcutView} · <kbd>1</kbd>–<kbd>7</kbd> {L.cal.shortcutDays}
-        </div>
       </aside>
 
       <div className="cal-main">
         <header className="cal-top">
           <h1 className="cal-title">{title}</h1>
           {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}
-          {live && (
-            <span className="cal-live-chip" title={L.cal.liveTitle(live.start)}>
+          {liveText && (
+            // 좁으면 글이 줄어 점만 남는다 — 마우스를 올리면 전체 문구
+            <span className="cal-live-chip" title={`${liveText}
+${L.cal.liveTitle(live!.start)}`}>
               <span className="cal-live-dot" />
-              <span className="cal-live-text">
-                {L.cal.working} · {live.project} · {L.date.duration(Math.max(0, Math.round((Date.now() - live.startMs) / 60_000)))}
-              </span>
+              <span className="cal-live-text">{liveText}</span>
             </span>
           )}
           <div className="cal-nav">
             <div className="cal-seg" role="tablist">
-              <button className={viewName === 'day' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 1 })} title="D">{L.cal.viewDay}</button>
-              <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })} title="W">{L.cal.viewWeek}</button>
-              <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} title="M">{L.cal.viewMonth}</button>
+              <button className={viewName === 'day' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 1 })}>{L.cal.viewDay}</button>
+              <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })}>{L.cal.viewWeek}</button>
+              <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })}>{L.cal.viewMonth}</button>
+              <button className={viewName === 'year' ? 'active' : ''} onClick={() => setView({ kind: 'year' })}>{L.cal.viewYear}</button>
               {viewName === 'custom' && view.kind === 'days' && <button className="active">{L.date.days(view.count)}</button>}
             </div>
+            {proposals.length > 0 && !selectedProposal && (
+              <button className="cal-icon-btn" onClick={() => goProposal(-1)} title={L.proposal.openLatest}>‹</button>
+            )}
             {activity.enabled && !window.api.viewFolder && (
               <button
                 className="cal-btn"
@@ -324,16 +320,23 @@ export function CalendarApp() {
                 disabled={activity.loading}
                 title={L.cal.refreshTitle(getSettings().activityDays)}
               >
-                {activity.loading ? L.cal.proposalsLoading : `↻ ${L.cal.proposals}${proposals.length ? ` ${proposals.length}` : ''}`}
+                {/* 좁은 창에서는 글자를 숨기고 ↻ 와 숫자만 (전체 설명은 title) */}
+                ↻ <span className="cal-btn-label">{activity.loading ? L.cal.proposalsLoading : L.cal.proposals}</span>
+                {!activity.loading && proposals.length > 0 && ` ${proposals.length}`}
               </button>
             )}
-            <button className="cal-btn" onClick={() => setAnchor(today)} title={L.cal.todayKey}>{L.common.today}</button>
+            <button className="cal-btn" onClick={() => setAnchor(today)}>{L.common.today}</button>
             <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
             <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
           </div>
         </header>
 
-        {view.kind === 'month'
+        {view.kind === 'year'
+          ? <YearView
+              anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
+              onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
+            />
+          : view.kind === 'month'
           ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
           : view.count === 1
             ? <DayStream {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal} />
@@ -353,6 +356,9 @@ export function CalendarApp() {
         <ProposalPanel
           proposal={selectedProposal}
           match={proposalMatch}
+          index={proposalIndex}
+          count={proposals.length}
+          onStep={goProposal}
           onAccept={(name, into) => acceptProposal(selectedProposal, name, into)}
           onDismiss={() => dismissProposal(selectedProposal)}
           onClose={() => setSelectedId(null)}

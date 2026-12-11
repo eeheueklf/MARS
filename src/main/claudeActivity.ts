@@ -25,6 +25,7 @@ export type ProjectActivity = {
   prompts: Prompt[]
   replies: number[]
   sessions?: Record<string, SessionInfo>
+  bot?: boolean  // Orca 봇과 나눈 대화 — label 이 봇 이름이다
 }
 
 export type Segment = {
@@ -40,14 +41,15 @@ export type Segment = {
 
 // 구간 안의 세션 하나 — 이름 재료
 export type SegmentPart = SessionInfo & {
-  label: string      // 프로젝트 이름
+  label: string      // 프로젝트 이름 (봇과 나눈 대화면 봇 이름)
+  bot?: boolean      // Orca 봇과 나눈 대화
   prompts: string[]  // 이 세션에서 이 구간에 보낸 글
   startMs: number    // 그 프로젝트 구간의 시작·끝 (커밋 제목을 찾을 시간)
   endMs: number
 }
 
-// 제안에 보여 줄 이름 하나 — 무슨 일(name)을 어느 프로젝트(project)에서 했나
-export type NamedPart = { name: string; project: string }
+// 제안에 보여 줄 이름 하나 — 무슨 일(name)을 어느 프로젝트(project)에서 했나. prompts: 그 일에 보낸 글 수 (대표 이름을 고를 때 쓴다)
+export type NamedPart = { name: string; project: string; prompts: number }
 
 const LABEL_CHARS = 40  // 합친 구간의 프로젝트 이름 줄 길이
 
@@ -155,6 +157,21 @@ export function projectLabel(folder: string, cwd?: string): string {
   return folder.split('-').filter(Boolean).pop() ?? folder
 }
 
+// Orca 봇의 작업 폴더(~/.orca/bots/<봇>)면 봇 이름이 적힌 파일의 경로, 아니면 null
+export function orcaBotFile(cwd?: string): string | null {
+  return cwd && /[\\/]\.orca[\\/]bots[\\/][^\\/]+[\\/]?$/.test(cwd) ? cwd.replace(/[\\/]+$/, '') + '/bot.json' : null
+}
+
+// 그 파일(bot.json)에 적힌 봇 이름 — 못 읽는 모양이면 null
+export function orcaBotName(json: string): string | null {
+  try {
+    const name = JSON.parse(json)?.name
+    return (typeof name === 'string' && cleanName(name)) || null
+  } catch {
+    return null
+  }
+}
+
 // ── 구간 묶기 ──
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -225,7 +242,7 @@ export function buildSegments(p: ProjectActivity, now: number): Segment[] {
       startMs: r.start,
       endMs: r.end,
       parts: [...r.prompts].map(([session, prompts]) => ({
-        ...p.sessions?.[session], label: p.label, prompts, startMs: r.start, endMs: r.end,
+        ...p.sessions?.[session], label: p.label, bot: p.bot, prompts, startMs: r.start, endMs: r.end,
       })),
     }))
 }
@@ -244,7 +261,10 @@ const MIN_NAME_LETTERS = 4
 
 // 사람이 친 글 하나를 이름으로 다듬는다 — 첫 문장만, 부탁하는 말머리·말끝은 뗀다. 쓸 만하지 않으면 null
 export function promptName(text: string): string | null {
-  let s = text.replace(/\[Image #\d+\]/g, ' ').replace(/\s+/g, ' ').trim()
+  let s = text.replace(/\[Image #\d+\]/g, ' ')
+  // 마크다운 링크는 글자만 남긴다 ('[이력서](bot:f36…' → '이력서'). 큰따옴표는 뗀다
+  s = s.replace(/\[([^\]]*)\]\([^)\s]*\)?/g, '$1').replace(/["“”]/g, '')
+  s = s.replace(/\s+/g, ' ').trim()
   s = s.split(/(?<=[.!?。])\s/)[0]
   s = s.replace(/[\s.!?~。…,]+$/, '')
   s = s.replace(/^(please|pls|can you|could you|would you)\s+/i, '').replace(/[\s,]+(please|pls)$/i, '')
@@ -260,31 +280,41 @@ export function promptName(text: string): string | null {
 
 // 세션 하나의 이름 — 처음 나오는 것을 쓴다:
 // /rename 으로 붙인 제목 → 자동으로 붙은 제목 → 그 시간에 만든 커밋 제목(commit, 부르는 쪽이 찾아 준다)
-// → 사람이 처음 친 글을 다듬은 것 → 프로젝트 이름
+// → 사람이 처음 친 글을 다듬은 것 → 프로젝트 이름.
+// 봇과 나눈 대화는 처음 친 글을 쓰지 않고 봇 이름으로 부른다 — 길게 이어지는 채팅이라 첫 글이 한 일을 말해 주지 않는다
 export function partName(p: SegmentPart, commit?: string | null): string {
   for (const title of [p.customTitle, p.aiTitle, commit]) {
     const name = title && cleanName(title)
     if (name) return name
   }
-  for (const text of p.prompts) {
+  for (const text of p.bot ? [] : p.prompts) {
     const name = promptName(text)
     if (name) return name
   }
   return p.label
 }
 
-// 구간의 이름들 — 세션마다 하나씩, 글을 먼저 보낸 순. 같은 이름은 한 번만 (이어 한 세션은 제목이 같다)
+// 구간의 이름들 — 세션마다 하나씩, 글을 먼저 보낸 순. 같은 이름은 한 번만 (이어 한 세션은 제목이 같다 — 글 수는 더한다)
 export function segmentNames(s: Segment, commitOf?: (p: SegmentPart) => string | null | undefined): NamedPart[] {
   const out: NamedPart[] = []
   for (const p of s.parts) {
     const name = partName(p, commitOf?.(p))
-    if (!out.some(n => n.name === name)) out.push({ name, project: p.label })
+    const same = out.find(n => n.name === name)
+    if (same) same.prompts += p.prompts.length
+    else out.push({ name, project: p.label, prompts: p.prompts.length })
   }
-  return out.length ? out : [{ name: s.label, project: s.label }]
+  return out.length ? out : [{ name: s.label, project: s.label, prompts: 0 }]
 }
 
-// 제안의 제목 — 이름들을 모두 이어 붙인다
-export const joinNames = (names: NamedPart[]): string => names.map(n => n.name).join(' · ')
+const TITLE_NAMES = 2  // 제목에 그대로 이어 붙이는 이름 수
+
+// 제안의 제목 — 이름이 둘까지면 이어 붙이고, 더 많으면 글을 가장 많이 보낸 일 하나와 나머지 수만 적는다
+// (more: '이름 외 N건' 글. 모든 이름은 제안 패널의 목록에 따로 나온다)
+export function joinNames(names: NamedPart[], more: (name: string, rest: number) => string): string {
+  if (names.length <= TITLE_NAMES) return names.map(n => n.name).join(' · ')
+  const lead = names.reduce((a, b) => (b.prompts > a.prompts ? b : a))
+  return more(lead.name, names.length - 1)
+}
 
 // 여러 프로젝트 이름을 한 줄로
 function joinLabels(labels: string[]): string {
@@ -296,7 +326,8 @@ function joinLabels(labels: string[]): string {
 
 export const LIVE_MS = 10 * 60_000  // 마지막 글·응답이 이 안이면 지금 작업 중으로 본다
 
-// 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 방금까지 이어졌으면 그 덩어리. 여럿이면 가장 이른 시작
+// 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 방금까지 이어졌으면 그 덩어리.
+// 여럿이면 시작은 가장 이른 것, 이름은 그 덩어리에서 글을 가장 많이 보낸 프로젝트 하나 (같으면 먼저 시작한 것)
 export function liveActivity(projects: ProjectActivity[], now: number): LiveActivity | null {
   const live: Array<Run & { label: string }> = []
   for (const p of projects) {
@@ -306,7 +337,9 @@ export function liveActivity(projects: ProjectActivity[], now: number): LiveActi
   if (!live.length) return null
   live.sort((a, b) => a.start - b.start)
   const startMs = live[0].start
-  return { project: joinLabels(live.map(r => r.label)), date: localDay(startMs), start: localHM(startMs), startMs }
+  const count = (r: Run) => [...r.prompts.values()].reduce((n, texts) => n + texts.length, 0)
+  const lead = live.reduce((a, b) => (count(b) > count(a) ? b : a))
+  return { project: lead.label, date: localDay(startMs), start: localHM(startMs), startMs }
 }
 
 // 여러 프로젝트를 동시에 오가며 한 일은 한 제안으로 — 같은 날 시간이 겹치거나 맞닿는 구간을 합친다.

@@ -2,7 +2,7 @@ import fs from 'fs'
 import { homedir } from 'os'
 import { join, relative, sep } from 'path'
 import readline from 'readline'
-import { collectActivity, FileActivity, localDay, projectLabel, ProjectActivity, sessionInfo, sharedTitles } from './claudeActivity'
+import { collectActivity, FileActivity, localDay, orcaBotFile, orcaBotName, projectLabel, ProjectActivity, sessionInfo, sharedTitles } from './claudeActivity'
 import type { ClaudeHealth, DayUsage, UsageByDay } from '../shared/claude'
 import { HealthCounts, judgeHealth } from './claudeHealth'
 
@@ -194,7 +194,21 @@ function groupActivity(root: string, since: number): ProjectActivity[] {
     p.replies.push(...activity.replies.filter(t => t >= since))
     byFolder.set(folder, p)
   }
-  return [...byFolder.values()].map(({ cwd, ...p }) => ({ ...p, label: projectLabel(p.folder, cwd) }))
+  return [...byFolder.values()].map(({ cwd, ...p }) => {
+    const bot = botName(cwd)
+    return bot ? { ...p, label: bot, bot: true } : { ...p, label: projectLabel(p.folder, cwd) }
+  })
+}
+
+// 작업 폴더가 Orca 봇의 것이면 그 봇의 이름 (폴더 이름은 'bot-20' 같은 번호라 뜻이 없다). 읽을 때마다 다시 본다 — 이름을 바꿨을 수 있다
+function botName(cwd?: string): string | null {
+  const file = orcaBotFile(cwd)
+  if (!file) return null
+  try {
+    return orcaBotName(fs.readFileSync(file, 'utf8'))
+  } catch {
+    return null
+  }
 }
 
 // 쌓아 둔 기록에 새로 읽은 결과를 합친다. 하루 사용량은 줄어들 일이 없으므로 더 큰 쪽이 맞다 —
