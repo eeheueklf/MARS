@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, monthCells, shiftMonth, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, monthCells, shiftMonth, withDraft, whenLabel, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -109,4 +109,12 @@ test('월 보기 칸 — 한 주 시작 요일부터 꽉 찬 주로', () => {
 test('달 넘기기 — 그 달 1일로', () => {
   assert.equal(shiftMonth('2026-12-31', 1), '2027-01-01')
   assert.equal(shiftMonth('2026-01-15', -1), '2025-12-01')
+})
+
+test('막대에 적는 날짜·시간', () => {
+  const t = extra => ({ id: 'a', text: 'x', done: false, date: '2026-12-11', ...extra })
+  assert.equal(whenLabel(t({ start: '14:00', end: '15:30' })), '12/11 14:00–15:30')
+  assert.equal(whenLabel(t({ start: '09:05' })), '12/11 9:05–10:05')
+  assert.equal(whenLabel(t({})), '12/11')
+  assert.equal(whenLabel(t({ kind: 'event', endDate: '2027-01-02' })), '12/11–1/2')
 })

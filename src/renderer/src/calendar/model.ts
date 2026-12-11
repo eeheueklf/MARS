@@ -18,6 +18,7 @@ export interface Draft {
   date: string
   start?: number
   end?: number
+  color?: string  // 막대에서 골라 둔 색 (없으면 첫 색)
 }
 
 export interface TimedEvent extends Placed {
@@ -39,6 +40,16 @@ export function timeRange(start: number, end: number): string {
   return `${shortTime(start)} – ${shortTime(end)}`
 }
 
+// 막대에 적는 날짜·시간 — '12/11 14:00–15:30', 종일이면 '12/11', 여러 날이면 '12/11–12/13'
+export function whenLabel(t: Todo): string {
+  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`
+  if (t.start) {
+    const s = parseTime(t.start)
+    return `${md(t.date!)} ${shortTime(s)}–${shortTime(t.end ? parseTime(t.end) : s + DEFAULT_DURATION)}`
+  }
+  return t.endDate && t.endDate > t.date! ? `${md(t.date!)}–${md(t.endDate)}` : md(t.date!)
+}
+
 export function shortTime(m: number): string {
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
 }
@@ -48,6 +59,7 @@ export function withDraft(todos: Todo[], draft: Draft | null): Todo[] {
   if (!draft) return todos
   const ghost: Todo = {
     id: DRAFT_ID, text: '', done: false, kind: 'event', date: draft.date,
+    ...(draft.color ? { color: draft.color } : {}),
     ...(draft.start != null ? { start: formatMinutes(draft.start), end: formatMinutes(draft.end!) } : {}),
   }
   return [...todos, ghost]

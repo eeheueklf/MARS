@@ -36,6 +36,7 @@ body {
 }
 
 .cal-main {
+  position: relative;  /* 아래쪽 막대의 기준 */
   flex: 1;
   min-width: 0;
   display: flex;
@@ -675,22 +676,6 @@ body {
 
 .cal-swatch.active {
   box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 3.5px var(--cal-text);
-}
-
-.cal-panel-delete {
-  margin-top: 4px;
-  align-self: flex-start;
-  border: none;
-  background: none;
-  color: var(--c-red);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  padding: 4px 0;
-}
-
-.cal-panel-delete:hover {
-  text-decoration: underline;
 }
 
 /* ── 보기 전환 ── */
@@ -1557,7 +1542,6 @@ body {
 .view-only .wiki-row-actions,
 .view-only .wiki-bar-actions,
 .view-only .planner-palette,
-.view-only .cal-panel-delete,
 .view-only .cal-event-resize {
   display: none;
 }
@@ -1569,9 +1553,170 @@ body {
 .view-only [draggable="true"] {
   -webkit-user-drag: none;
 }
-/* 상세 패널의 내용 묶음 — 보기 전용이면 한꺼번에 막는다 (배치에는 끼어들지 않는다) */
-.cal-panel-fields {
-  display: contents;
+
+/* ── 아래쪽 막대 — 도구와 선택한 일정의 색·종일·날짜와 시간·삭제 ── */
+.cal-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: 12px;
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  white-space: nowrap;
+}
+
+.cal-bar-tools {
+  display: flex;
+  gap: 2px;
+}
+
+.cal-bar-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--cal-line-strong);
+}
+
+.cal-bar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--cal-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cal-bar-btn:hover:not(:disabled) {
+  background: var(--cal-hover);
+}
+
+.cal-bar-btn.active {
+  background: var(--c-active);
+}
+
+.cal-bar-tools .cal-bar-btn.active {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.cal-bar-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cal-bar-text {
+  padding: 0 9px;
+}
+
+.cal-bar-when {
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-bar-delete:hover:not(:disabled) {
+  color: var(--c-red);
+}
+
+.cal-bar-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--c-hover-strong);
+}
+
+/* 칠하는 도구일 때의 색 칸 — 활동 이름을 같이 적고 점을 네모로 그려, 일정 색이 아니라 플래너의 활동임을 보인다 */
+.cal-bar-color.paint .cal-bar-dot {
+  border-radius: 4px;
+}
+
+.cal-bar-anchor {
+  position: relative;
+}
+
+/* 막대 위로 펼치는 것 (색 고르기, 날짜·시간 입력) */
+.cal-bar-pop {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%);
+  padding: 10px;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: 10px;
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+}
+
+.cal-bar-activities {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+}
+
+.cal-bar-activities .cal-bar-btn {
+  justify-content: flex-start;
+}
+
+.cal-bar-when-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cal-bar-when-fields label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 막대가 늦은 시간대·마지막 주를 덮지 않게 격자 아래에 막대 높이만큼 비워 둔다 (막대가 없는 보기 전용은 그대로).
+   일 보기는 다음 날로 이어 스크롤되므로 비울 것이 없다 */
+.cal:not(.view-only) .cal-timegrid:not(.embedded) .cal-scroll {
+  padding-bottom: 64px;
+}
+.cal:not(.view-only) .cal-month-body {
+  margin-bottom: 64px;
+  border-bottom: 1px solid var(--cal-line);
+}
+
+/* ── 플래너에 칠한 활동 — 칸 왼쪽 가장자리에 가는 띠로, 칠하는 도구일 때는 칸 가득 깔고 일정은 비쳐 보이게 물린다 ── */
+.cal-plan {
+  position: absolute;
+  left: 0;
+  width: 4px;
+  pointer-events: none;
+}
+
+.cal-tool-paint .cal-plan {
+  width: 100%;
+  opacity: 0.75;
+}
+
+.cal-tool-paint .cal-col {
+  cursor: crosshair;
+}
+
+.cal-tool-paint .cal-event {
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.cal-tool-draw .cal-col {
+  cursor: cell;
 }
 
 /* ── 어두운 모드의 일정 블록 — 같은 색을 어두운 바탕 위에 어둡게 비치게 깔고, 테두리·점은 밝게, 글자는 밝게 ── */

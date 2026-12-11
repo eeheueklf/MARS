@@ -1,7 +1,7 @@
 // 플래너 기록 → 달력 블록 변환 시험 — `npm test`
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { plannerToBlocks as toBlocks } from '../src/renderer/src/types/planner.ts'
+import { plannerToBlocks as toBlocks, activityRuns, cellKey } from '../src/renderer/src/types/planner.ts'
 
 const labels = { study: '공부', exercise: '운동', meal: '식사', coding: '코딩', gaming: '게임' }
 const plannerToBlocks = data => toBlocks(data, labels)
@@ -26,4 +26,13 @@ test('메모는 그 시간과 가장 많이 겹치는 블록에, 같으면 더 �
 test('겹치는 블록이 없는 메모는 1시간짜리 블록이 된다 (빈 메모는 버린다)', () => {
   const blocks = plannerToBlocks({ '2026-08-20': { actual: {}, memos: { '13': '뒹굴', '14': '  ' } }, '2026-08-21': { actual: {} } })
   assert.deepEqual(blocks, [{ id: 'planner-2026-08-20-1300-memo', text: '뒹굴', date: '2026-08-20', start: '13:00', end: '14:00', done: true }])
+})
+
+test('칠한 칸을 같은 활동이 이어진 구간으로 묶는다', () => {
+  const actual = { '09:10': 'coding', '09:00': 'coding', '09:20': 'study', '10:00': 'study', [cellKey(1430)]: 'meal' }
+  assert.deepEqual(activityRuns(actual), [
+    { act: 'coding', start: 540, end: 560 }, { act: 'study', start: 560, end: 570 },
+    { act: 'study', start: 600, end: 610 }, { act: 'meal', start: 1430, end: 1440 },
+  ])
+  assert.deepEqual(activityRuns({}), [])
 })

@@ -1,7 +1,8 @@
 import { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE } from '../types/todo'
-import { AllDayChip, isTodoDrag } from './TimeGrid'
+import { AllDayChip, Tool, isTodoDrag } from './TimeGrid'
+import { VIEW_ONLY } from '../hooks/useRecords'
 import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { UsageByDay } from '../../../shared/claude'
@@ -19,6 +20,7 @@ interface Props {
   selectedId: string | null
   draft: Draft | null
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
+  tool: Tool          // 막대에서 고른 도구 — 그리는 도구일 때만 빈 칸을 눌러 새 일정을 만든다
   onSelect: (id: string | null) => void
   onDraft: (draft: Draft | null) => void
   onCommitDraft: (text: string) => void
@@ -30,7 +32,7 @@ interface Props {
 
 export function MonthView({
   days, month, todos, today, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
-  onDropTodo, usage,
+  onDropTodo, usage, tool,
 }: Props) {
   // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다).
   // 오늘 칸은 받지 않는다 — 목록의 할 일은 이미 오늘 것이라 놓아도 달라지는 게 없다.
@@ -83,6 +85,7 @@ export function MonthView({
   const onCellPointerDown = (e: ReactPointerEvent, day: string) => {
     if (e.button !== 0 || e.target !== e.currentTarget) return
     if (somethingOpen) { onSelect(null); return }
+    if (VIEW_ONLY || tool !== 'draw') return
     // 뒤이은 mousedown 이 방금 뜬 제목 입력칸의 포커스를 빼앗아 바로 취소되지 않게
     e.preventDefault()
     onDraft({ date: day })
@@ -136,6 +139,7 @@ export function MonthView({
                   dragging={chipDrag.draggingId === todo.id}
                   onGrab={e => chipDrag.start(e, todo, d)}
                   onToggle={() => onUpdate(todo.id, { done: !todo.done })}
+                  onRename={text => onUpdate(todo.id, { text })}
                   onCommitDraft={onCommitDraft}
                   onCancelDraft={() => onDraft(null)}
                 />

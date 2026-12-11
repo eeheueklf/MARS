@@ -91,6 +91,16 @@ const ko = {
     deleteEvent: '일정 삭제',
     deleteTodo: '할 일 삭제',
   },
+  // 달력 아래쪽 막대
+  toolbar: {
+    select: '선택',
+    draw: '일정 그리기',
+    paint: '플래너 칠하기',
+    drawColor: '다음에 그릴 일정의 색',
+    itemColor: '선택한 항목의 색',
+    paintColor: '칠할 활동 (플래너)',
+    when: '날짜·시간 고치기',
+  },
   proposal: {
     kicker: '코딩 작업 · 제안',
     prev: '이전 제안',
@@ -304,6 +314,15 @@ const en: Strings = {
     colorOf: c => `Color ${c}`,
     deleteEvent: 'Delete event',
     deleteTodo: 'Delete to-do',
+  },
+  toolbar: {
+    select: 'Select',
+    draw: 'Draw event',
+    paint: 'Paint planner',
+    drawColor: 'Color for the next event',
+    itemColor: 'Color of the selected item',
+    paintColor: 'Activity to paint (planner)',
+    when: 'Edit date and time',
   },
   proposal: {
     kicker: 'Coding work · Suggestion',

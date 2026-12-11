@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { L } from '../i18n'
 import { ActivityType, ACTIVITIES, plannerToBlocks } from '../types/planner'
 import { Todo, shownColor } from '../types/todo'
-import { usePlanner } from '../hooks/usePlanner'
+import type { Planner } from '../hooks/usePlanner'
 import { todayStr, formatShortDate, addDays } from '../utils/date'
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 7) // 7~22
@@ -21,14 +21,18 @@ function fmtMins(mins: number) {
 }
 
 interface Props {
+  planner: Planner                 // 플래너 기록 — 시간표의 '플래너 칠하기'와 같이 쓴다
   date: string                     // 캘린더 기준일
   onDate: (date: string) => void   // 캘린더 기준일 바꾸기
   onExport: (blocks: Todo[]) => number  // 달력에 블록 넣기 — 새로 들어간 개수
 }
 
 // 날짜는 캘린더를 따른다 — 여기서 넘기면 캘린더도 같이 넘어간다
-export function PlannerView({ date, onDate, onExport }: Props) {
-  const { data, dayBlocks, setBlock, setMemo } = usePlanner(date)
+export function PlannerView({ planner, date, onDate, onExport }: Props) {
+  const { data } = planner
+  const dayBlocks = data[date] ?? { actual: {}, memos: {} }
+  const setBlock = (time: string, activity: ActivityType | null) => planner.setBlocks(date, [time], activity)
+  const setMemo = (hour: number, text: string) => planner.setMemo(date, hour, text)
   const [exported, setExported] = useState<number | null>(null)  // 방금 달력으로 옮긴 개수
   const [selected, setSelected] = useState<ActivityType>('study')
   const isDragging = useRef(false)
