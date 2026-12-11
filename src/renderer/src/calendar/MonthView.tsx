@@ -136,6 +136,7 @@ export function MonthView({
                   dragging={chipDrag.draggingId === todo.id}
                   onGrab={e => chipDrag.start(e, todo, d)}
                   onToggle={() => onUpdate(todo.id, { done: !todo.done })}
+                  onRename={text => onUpdate(todo.id, { text })}
                   onCommitDraft={onCommitDraft}
                   onCancelDraft={() => onDraft(null)}
                 />

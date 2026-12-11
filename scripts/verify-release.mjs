@@ -1,6 +1,6 @@
 // 배포 전후 검증 — `npm run verify-release`
 //
-//   (옵션 없음)   배포 전 전체: git 상태·버전 + dist/ 산출물
+//   (옵션 없음)   배포 전 전체: git 상태·버전·릴리스 설명 + dist/ 산출물
 //   --artifacts   dist/ 산출물만 (CI 에서 씀)
 //   --published   배포된 릴리스를 설치된 앱이 보는 그대로 확인
 //
@@ -121,6 +121,34 @@ export async function checkVersion(pkg, fetchFn = fetch) {
   } catch (e) {
     return [fail('이전 릴리스보다 높은 버전', e.message)]
   }
+}
+
+// ── 릴리스 설명 ────────────────────────────────────────────
+
+export function readChangelog(root = '.') {
+  const file = join(root, 'CHANGELOG.md')
+  return existsSync(file) ? readFileSync(file, 'utf8') : null
+}
+
+// CHANGELOG.md 의 "## v1.2.3 한 줄 요약" 이 GitHub 릴리스 제목이, 요약과 그 아래 줄들이 본문이 된다
+export function releaseNotes(version, changelog) {
+  const lines = (changelog ?? '').split(/\r?\n/)
+  const head = `## v${version}`
+  const start = lines.findIndex((l) => l === head || l.startsWith(`${head} `))
+  if (start < 0) return null
+  const summary = lines[start].slice(head.length).trim()
+  if (!summary) return null
+  const rest = lines.slice(start + 1)
+  const end = rest.findIndex((l) => l.startsWith('## '))
+  const details = (end < 0 ? rest : rest.slice(0, end)).join('\n').trim()
+  return { title: `v${version} ${summary}`, body: details ? `${summary}\n\n${details}` : summary }
+}
+
+export function checkNotes(pkg, changelog) {
+  const notes = releaseNotes(pkg.version, changelog)
+  return [notes
+    ? pass('릴리스 설명 한 줄', notes.title)
+    : fail('릴리스 설명 한 줄', `CHANGELOG.md 에 "## v${pkg.version} 한 줄 요약" 이 없음 — 릴리스에 버전 숫자만 보이게 됨`)]
 }
 
 // ── dist/ 산출물 ───────────────────────────────────────────
@@ -299,7 +327,7 @@ async function main() {
   } else {
     if (!args.has('--artifacts')) {
       ok = report('git', checkGit()) && ok
-      ok = report('버전', await checkVersion(pkg)) && ok
+      ok = report('버전', [...(await checkVersion(pkg)), ...checkNotes(pkg, readChangelog())]) && ok
     }
     ok = report('설정', checkConfig(pkg, lock)) && ok
     ok = report('dist/ 산출물', await checkArtifacts(pkg, dist)) && ok

@@ -1,0 +1,44 @@
+import type { ActivityProposal } from '../../../shared/claude'
+import { addDays } from '../utils/date'
+
+// 개발 모드(npm run dev)에서만 쓰는 예시 제안 — Claude Code 기록이 없어도 제안 화면을 볼 수 있게.
+// 확정·무시는 파일에 기록하지 않고 앱을 켜 둔 동안만 기억한다 — 다시 켜면 다시 뜬다.
+// (확정하면 만들어지는 완료 블록은 진짜 데이터에 남는다)
+export const SAMPLE_ID_PREFIX = 'sample:'
+
+const handled = new Set<string>()
+export const markSampleHandled = (id: string) => { handled.add(id) }
+
+export function sampleProposals(today: string): ActivityProposal[] {
+  const yesterday = addDays(today, -1)
+  return ([
+    // 이름 하나짜리 기본 모양
+    {
+      id: `${SAMPLE_ID_PREFIX}1`, date: today, start: '09:30', end: '10:40',
+      name: '제안 패널을 일기 칸 위로', project: 'mars',
+      parts: [{ name: '제안 패널을 일기 칸 위로', project: 'mars' }],
+    },
+    // 여러 프로젝트에 걸친 긴 제안 — 이름이 셋 이상이면 대표 이름 하나와 '외 N건'
+    {
+      id: `${SAMPLE_ID_PREFIX}2`, date: today, start: '13:00', end: '15:20',
+      name: '달력 아래 막대 정리 외 2건', project: 'mars, blog',
+      parts: [
+        { name: '달력 아래 막대 정리', project: 'mars' },
+        { name: '릴리스 규칙 문서 고치기', project: 'mars' },
+        { name: '블로그 글 초안', project: 'blog' },
+      ],
+    },
+    // 짧은 제안
+    {
+      id: `${SAMPLE_ID_PREFIX}3`, date: today, start: '16:00', end: '16:50',
+      name: '제안 패널 다듬기', project: 'mars',
+      parts: [{ name: '제안 패널 다듬기', project: 'mars' }],
+    },
+    // 이름이 프로젝트 이름뿐인 것 (봇과 나눈 대화 등), 다른 날 — 이전·다음 제안으로 건너가기
+    {
+      id: `${SAMPLE_ID_PREFIX}4`, date: yesterday, start: '21:00', end: '22:10',
+      name: 'mars', project: 'mars',
+      parts: [{ name: 'mars', project: 'mars' }],
+    },
+  ] satisfies ActivityProposal[]).filter(p => !handled.has(p.id))
+}

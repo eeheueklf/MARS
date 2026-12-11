@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   compareVersions, installerNames, checkVersionAgainst, checkConfig,
-  checkLatestYml, checkAppUpdateYml, checkAsarEntries,
+  checkLatestYml, checkAppUpdateYml, checkAsarEntries, releaseNotes, checkNotes,
 } from '../scripts/verify-release.mjs'
 
 const pkg = (version, publish = {}) => ({
@@ -58,6 +58,19 @@ test('이전 공개 릴리스보다 버전이 올라가야 한다', () => {
   assert.equal(failed(checkVersionAgainst('1.13.0', 'v1.13.0')).length, 1) // 같은 버전 다시 배포
   assert.equal(failed(checkVersionAgainst('1.9.0', 'v1.18.0')).length, 1) // c1e2977 의 1.18.0 같은 오타 뒤
   assert.equal(failed(checkVersionAgainst('1.13', 'v1.12.0')).length, 1)
+})
+
+test('릴리스 설명: CHANGELOG 의 버전 제목 한 줄이 있어야 한다', () => {
+  const log = '# 바뀐 내용\r\n\r\n## v1.19.0 연 보기, 화면 정리\r\n\r\n- 연 보기 추가\r\n- 단축키 제거\r\n\r\n## v1.18.0 영어 지원\r\n\r\n## v1.17.0\r\n- 요약 없음\r\n'
+  assert.deepEqual(releaseNotes('1.19.0', log), {
+    title: 'v1.19.0 연 보기, 화면 정리',
+    body: '연 보기, 화면 정리\n\n- 연 보기 추가\n- 단축키 제거',
+  })
+  assert.deepEqual(releaseNotes('1.18.0', log), { title: 'v1.18.0 영어 지원', body: '영어 지원' })
+  assert.deepEqual(failed(checkNotes(pkg('1.19.0'), log)), [])
+  assert.equal(failed(checkNotes(pkg('1.17.0'), log)).length, 1) // 제목에 요약이 없음
+  assert.equal(failed(checkNotes(pkg('1.1.0'), log)).length, 1) // 1.19.0·1.18.0 을 1.1.0 으로 잘못 읽지 않는다
+  assert.equal(failed(checkNotes(pkg('1.20.0'), null)).length, 1) // CHANGELOG.md 없음
 })
 
 test('배포 대상은 설치된 앱이 보는 저장소, 초안으로', () => {

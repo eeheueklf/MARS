@@ -31,3 +31,6 @@ export type LiveActivity = {
   start: string    // 'HH:MM'
   startMs: number
 }
+
+// 대화 기록을 제대로 읽고 있나 — missing: 기록 폴더가 없어짐, unreadable: 형식이 바뀜 (dir: 읽는 폴더)
+export type ClaudeHealth = { status: 'ok' | 'missing' | 'unreadable'; dir: string }

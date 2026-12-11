@@ -69,7 +69,7 @@ npm ci
 | `npm test` | Run the tests |
 | `npm run package -- --win --publish never` | Build a Windows installer into `dist/` without publishing it (run `npm run build` first) |
 
-`npm run release` and `npm run verify-release` publish and verify official releases and are for maintainers only.
+`npm run release` and `npm run verify-release` publish and verify official releases and are for maintainers only; see [RELEASING.md](RELEASING.md) for when and how releases are cut.
 
 ## Privacy
 

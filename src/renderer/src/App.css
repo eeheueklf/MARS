@@ -540,6 +540,10 @@
   border-top: 1px solid var(--c-line);
 }
 
+.settings-row.warn .settings-row-title {
+  color: var(--c-red);
+}
+
 /* 말풍선(.settings-info-pop)은 이 줄 아래에 줄 너비만큼 뜬다 */
 .settings-row-head {
   position: relative;
