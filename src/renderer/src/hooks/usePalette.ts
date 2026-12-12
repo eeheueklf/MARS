@@ -60,10 +60,5 @@ export function usePalette() {
       applyPalette(next)
       updateSettings({ colors: next, colorNames: without(names, c) })
     },
-    reset: () => {
-      applyPalette({})
-      updateSettings({ colors: {}, colorNames: {} })
-    },
-    changed: EVENT_COLORS.some(changedOne),
   }
 }
