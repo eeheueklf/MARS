@@ -644,50 +644,77 @@
   border-radius: var(--r-md);
 }
 
-/* 색 카드 — 색 사각형, 이름, (바꾼 색이면) 처음대로 돌리는 버튼 */
+/* 색 목록 — 둥근 색 칸(달력 막대의 것과 같은 모양)과 이름을 한 줄씩, 두 칸으로 늘어놓는다.
+   테두리 없이 두고, 올리면 옅은 바탕, 이름을 고치는 동안은 입력칸처럼 테두리가 선다 */
 .settings-colors {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 2px 8px;
+  margin: 0 -6px;
 }
 
 .settings-color-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 8px;
+  display: flex;
   align-items: center;
-  padding: 6px 8px;
-  border: 1px solid var(--c-line);
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 6px;
   border-radius: var(--r-md);
+  transition: background 0.12s, box-shadow 0.12s;
 }
 
-.settings-color-card:focus-within {
-  border-color: var(--c-accent);
+.settings-color-card:hover {
+  background: var(--c-hover-weak);
+}
+
+.settings-color-card:has(.settings-color-name:focus) {
+  background: var(--c-bg);
+  box-shadow: inset 0 0 0 1px var(--c-accent);
 }
 
 .settings-color {
-  width: 24px;
-  height: 24px;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: none;
+  border-radius: 50%;
   background: none;
   cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.settings-color:hover {
+  transform: scale(1.15);
+}
+
+.settings-color:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.settings-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.settings-color::-webkit-color-swatch {
+  border: 1px solid var(--c-hover-strong);
+  border-radius: 50%;
 }
 
 /* 이름 — 눌러서 붙인다. 비워 두면 처음 이름이, 그것도 없으면 흐린 안내가 보인다 (placeholder) */
 .settings-color-name {
-  grid-column: 2;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 0;
   border: none;
-  border-bottom: 1px solid transparent;
   outline: none;
   background: none;
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--c-text);
 }
 
@@ -699,17 +726,9 @@
   color: var(--c-text);
 }
 
-.settings-color-name:hover {
-  border-bottom-color: var(--c-line-strong);
-}
-
-.settings-color-name:focus {
-  border-bottom-color: var(--c-accent);
-}
-
-/* 이 색만 처음대로 — 바꾼 색의 카드 오른쪽에 */
+/* 이 색만 처음대로 — 바꾼 색의 줄에, 올리거나 그 줄을 고치는 동안만 보인다 */
 .settings-color-reset {
-  grid-column: 3;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 20px;
@@ -720,6 +739,13 @@
   background: none;
   color: var(--c-muted);
   cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.settings-color-card:hover .settings-color-reset,
+.settings-color-card:focus-within .settings-color-reset {
+  opacity: 1;
 }
 
 .settings-color-reset:hover {
@@ -740,15 +766,6 @@
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.settings-color::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.settings-color::-webkit-color-swatch {
-  border: 1px solid var(--c-line-strong);
-  border-radius: var(--r-sm);
 }
 
 /* 이름 옆 ⓘ */
