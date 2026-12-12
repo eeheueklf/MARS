@@ -27,7 +27,6 @@ The app's interface is in Korean.
 - Memos: quick notes you can pin.
 - Notes: documents organized in folders.
 - Journal: one entry per day, shown next to the day view; days with an entry are marked in the mini calendar.
-- Planner: record what you actually did in 10-minute cells (study, exercise, meal, coding, gaming) with hourly memos, and send the result to the calendar as completed time blocks.
 
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC)
 
@@ -39,7 +38,7 @@ The app's interface is in Korean.
 
 - All data is stored as JSON files in the app data folder on your PC.
 - View another PC's records read-only by pointing the app at a folder that a folder-sync tool brought over.
-- Customizable color palette.
+- Customizable color palette, with your own name for each color.
 - Closing the window hides it to the system tray; quit from the tray menu.
 - Optional launch at system startup.
 - Automatic updates from GitHub Releases.

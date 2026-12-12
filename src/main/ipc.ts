@@ -1,6 +1,6 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { basename } from 'path'
-import { storage, getSettings, onCorruptRecord, setViewFolder, watchViewFolder } from './storage'
+import { storage, dataDir, getSettings, onCorruptRecord, setViewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
@@ -22,8 +22,6 @@ export function registerStorageIpc(): void {
     ['notes:save',    (data) => storage.saveNotes(data)],
     ['journals:load', () => storage.loadJournals()],
     ['journals:save', (data) => storage.saveJournals(data)],
-    ['planner:load',  () => storage.loadPlanner()],
-    ['planner:save',  (data) => storage.savePlanner(data)],
     ['wiki:load',     () => storage.loadWiki()],
     ['wiki:save',     (data) => storage.saveWiki(data)],
   ]
@@ -46,6 +44,9 @@ export function registerAutoLaunchIpc(): void {
 }
 
 export function registerDataIpc(): void {
+  // 기록이 저장된 폴더를 탐색기로 연다
+  ipcMain.handle('data:open-folder', async () => { await shell.openPath(dataDir) })
+
   ipcMain.handle('data:clear-all', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender) ?? undefined
     const L = strings().main
@@ -87,7 +88,7 @@ export function registerViewIpc(): void {
 
 // 확정/무시 기록을 얼마나 두나 — 제안 기간(설정의 activityDays)은 이보다 길 수 없다 (무시한 것이 다시 뜨므로)
 const ACTIVITY_KEEP_DAYS = MAX_ACTIVITY_DAYS
-// 대화 기록을 저절로 다시 보는 간격 — 지금 작업 중을 고치고, 작업이 끝나 제안할 구간이 생겼으면 화면이 제안을 다시 받게 한다.
+// 창이 떠 있는 동안 대화 기록을 저절로 다시 보는 간격 — 지금 작업 중을 고치고, 작업이 끝나 제안할 구간이 생겼으면 화면이 제안을 다시 받게 한다.
 // 볼 때마다 기록 폴더의 파일 목록을 훑지만, 다시 읽는 것은 그 사이 바뀐 파일뿐이다
 const POLL_MS = 5 * 60_000
 
@@ -228,8 +229,11 @@ export function registerClaudeUsageIpc(): void {
   ipcMain.handle('activity:live', () => live)
 
   // 저절로 다시 보기 — 한 번 읽어 지금 작업 중을 고치고, 제안할 구간이 화면에 넘긴 것과 달라졌으면
-  // (작업이 끝나 새 구간이 생김 등) 화면이 제안을 다시 받게 알린다
+  // (작업이 끝나 새 구간이 생김 등) 화면이 제안을 다시 받게 알린다.
+  // 트레이에 숨어 있는 동안은 보지 않고 (기록 폴더를 훑지 않는다), 창을 다시 열 때 바로 한 번 본다
+  const shown = () => BrowserWindow.getAllWindows().some(w => w.isVisible())
   const poll = async () => {
+    if (!shown()) return
     if (!activityOn()) return setLive(null)
     const activity = (await scanTranscripts().catch(() => null))?.activity
     if (!activity || !activityOn()) return
@@ -238,6 +242,10 @@ export function registerClaudeUsageIpc(): void {
   }
   refreshLive()
   setInterval(poll, POLL_MS)
+  app.on('browser-window-created', (_, win) => {
+    win.on('show', poll)
+    win.on('hide', () => setLive(null))  // 숨어 있는 동안은 알 수 없다 — 트레이에 지난 '작업 중'을 남기지 않는다
+  })
 
   // 설정에서 켜고 끄거나 기간을 바꾸면 — 제안을 다시 받게 알린다
   onSettingsChange((next, prev) => {

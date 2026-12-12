@@ -75,12 +75,6 @@ test('다른 날로 옮기기 — 하위 할 일과 함께', () => {
   assert.deepEqual(next.map(t => t.date), [TOMORROW, TOMORROW, TODAY])
 })
 
-test('블록 넣기 — 이미 있는 id 는 건너뛰고, 넣을 게 없으면 목록 그대로', () => {
-  const all = [todo('a')]
-  assert.deepEqual(ids(ops.addBlocks(all, [todo('a'), todo('b')])), ['a', 'b'])
-  assert.equal(ops.addBlocks(all, [todo('a')]), all)
-})
-
 test('순서 바꾸기 — 부모는 하위 할 일과 한 덩어리로, 뒤에 놓으면 놓는 곳의 하위 할 일 다음에', () => {
   const all = [todo('a'), todo('a1', { parentId: 'a' }), todo('b'), todo('b1', { parentId: 'b' }), todo('c')]
   assert.deepEqual(ids(ops.moveTodo(all, 'a', 'b', 'after')), ['b', 'b1', 'a', 'a1', 'c'])

@@ -1,9 +1,8 @@
-import { ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { EVENT_COLORS, Todo, colorKey } from '../types/todo'
+import { EVENT_COLORS } from '../types/todo'
 import type { ThemeSource, WeekStartDay } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
-import { ACTIVITIES } from '../types/planner'
 import { usePalette } from '../hooks/usePalette'
 import { updateSettings, useSettings } from '../hooks/useSettings'
 import type { ClaudeHealth } from '../../../shared/claude'
@@ -121,7 +120,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
   )
 }
 
-export function SettingsView({ todos }: { todos: Todo[] }) {
+export function SettingsView() {
   const [autoLaunch, setAutoLaunch] = useState(false)
   const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays } = useSettings()
   const S = L.settings
@@ -141,15 +140,6 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
     { id: 1, label: S.monday },
   ]
   const palette = usePalette()
-  // 색마다 쓰인 일정·블록 수
-  const colorUses = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const t of todos) {
-      const c = colorKey(t)
-      if (c) m.set(c, (m.get(c) ?? 0) + 1)
-    }
-    return m
-  }, [todos])
   const viewFolder = window.api.viewFolder
 
   useEffect(() => {
@@ -184,28 +174,42 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
         <Row
           title={L.common.color}
           desc={S.colorsDesc}
-          control={palette.changed && (
-            <button type="button" className="settings-link" onClick={palette.reset}>{S.resetColors}</button>
-          )}
         >
           <div className="settings-colors">
-            {EVENT_COLORS.map(c => {
-              const act = ACTIVITIES.find(a => a.color === c)
-              const name = act ? L.activities[act.id] : S.colorNames[c]
-              return (
-                <label key={c} className="settings-color-card">
-                  <input
-                    type="color"
-                    className="settings-color"
-                    value={palette.colorOf(c)}
-                    onChange={e => palette.setColor(c, e.target.value)}
-                    aria-label={S.colorOf(name)}
-                  />
-                  <span className="settings-color-name">{name}</span>
-                  <span className="settings-color-used">{S.colorUsed(colorUses.get(c) ?? 0)}</span>
-                </label>
-              )
-            })}
+            {EVENT_COLORS.map(c => (
+              <div key={c} className="settings-color-card">
+                <input
+                  type="color"
+                  className="settings-color"
+                  value={palette.colorOf(c)}
+                  onChange={e => palette.setColor(c, e.target.value)}
+                  aria-label={S.colorOf(palette.labelOf(c))}
+                />
+                <input
+                  type="text"
+                  className={`settings-color-name${S.colorDefaultNames[c] ? ' named' : ''}`}
+                  value={palette.customName(c)}
+                  placeholder={S.colorDefaultNames[c] ?? S.colorNamePlaceholder}
+                  maxLength={20}
+                  onChange={e => palette.setName(c, e.target.value)}
+                  aria-label={S.colorNameOf(S.colorNames[c])}
+                />
+                {/* 이 색만 처음대로 — 바꾼 색에만 보인다 */}
+                {palette.changedOne(c) && (
+                  <button
+                    type="button"
+                    className="settings-color-reset"
+                    onClick={() => palette.resetOne(c)}
+                    title={S.resetColor}
+                    aria-label={S.resetColorOf(palette.labelOf(c))}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.2 2.8v2.4h2.4" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
         </Row>
       </Group>
@@ -273,6 +277,11 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
 
       {!viewFolder && (
         <Group title={S.records}>
+          <Row
+            title={S.dataFolder}
+            desc={S.dataFolderDesc}
+            control={<button type="button" className="settings-btn" onClick={() => window.api.openDataFolder()}>{S.dataFolderOpen}</button>}
+          />
           <Row
             title={S.clearAll}
             desc={S.clearAllDesc}
