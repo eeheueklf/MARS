@@ -144,6 +144,16 @@ test('색별 시간 — 그해에 시간을 잡은 것만 색마다 더해 많�
   assert.deepEqual(minutesByColor(todos, 2026, ['#BBC9E2', '#B', '#F2C4A0', '#D9D9D9']), [['#B', 150], ['#BBC9E2', 60], ['#D9D9D9', 60], ['#F2C4A0', 30]])
 })
 
+test('끝 날짜 늘리기 — 시작일 뒤로는 그 날까지, 시작일이나 그 앞이면 하루짜리로', async () => {
+  const { stretchTo, lastDayOf } = await import('../src/renderer/src/calendar/model.ts')
+  const e = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-02' }
+  assert.equal(stretchTo(e, '2026-03-04').endDate, '2026-03-04')
+  assert.equal(lastDayOf(stretchTo(e, '2026-03-04')), '2026-03-04')
+  assert.deepEqual(stretchTo({ ...e, endDate: '2026-03-04' }, '2026-03-02'), e)
+  assert.deepEqual(stretchTo({ ...e, endDate: '2026-03-04' }, '2026-03-01'), e)
+  assert.equal(lastDayOf(e), '2026-03-02')
+})
+
 test('하루 목록 — 종일 다음 시간 순, eventsAndBlocks 면 시간 없는 할 일은 뺀다', async () => {
   const { dayItems } = await import('../src/renderer/src/calendar/model.ts')
   const todos = [

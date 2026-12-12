@@ -11,12 +11,18 @@ interface Drag {
   x0: number
   y0: number
   moved: boolean
+  stretch?: boolean  // 옮기기가 아니라 끝 날짜 늘리기·줄이기 (칩의 오른쪽 끝을 잡았다)
 }
 
 // 날짜 칸 사이로 칩(종일 일정·할 일·월 보기 일정)을 끌어 옮긴다.
 // 놓을 곳은 data-day 속성이 있는 가장 가까운 요소로 찾는다.
 // 거의 움직이지 않고 떼면 클릭으로 보고 onTap.
-export function useDayDrag(onTap: (t: Todo) => void, onDrop: (t: Todo, deltaDays: number) => void) {
+// 종일 일정은 칩의 오른쪽 끝을 끌어 끝 날짜를 바꾼다 (startStretch) — 끄는 동안은 stretchId·stretchEnd 로 미리 보여 주고, 떼면 onStretch.
+export function useDayDrag(
+  onTap: (t: Todo) => void,
+  onDrop: (t: Todo, deltaDays: number) => void,
+  onStretch: (t: Todo, end: string) => void,
+) {
   const [drag, setDrag] = useState<Drag | null>(null)
   const [overDay, setOverDay] = useState<string | null>(null)
 
@@ -37,6 +43,7 @@ export function useDayDrag(onTap: (t: Todo) => void, onDrop: (t: Todo, deltaDays
     setOverDay(null)
     if (!drag.moved) { onTap(drag.todo); return }
     if (!overDay) return
+    if (drag.stretch) { onStretch(drag.todo, overDay); return }
     const delta = daysBetween(drag.day, overDay)
     if (delta !== 0) onDrop(drag.todo, delta)
   }
@@ -59,10 +66,18 @@ export function useDayDrag(onTap: (t: Todo) => void, onDrop: (t: Todo, deltaDays
     e.stopPropagation()  // 칸의 '새 일정 만들기'로 이어지지 않게
     setDrag({ todo, day, x0: e.clientX, y0: e.clientY, moved: false })
   }
+  const startStretch = (e: ReactPointerEvent, todo: Todo) => {
+    if (e.button !== 0) return
+    e.stopPropagation()  // 칩 옮기기·칸의 '새 일정 만들기'로 이어지지 않게
+    setDrag({ todo, day: todo.date!, x0: e.clientX, y0: e.clientY, moved: false, stretch: true })
+  }
 
   return {
-    draggingId: drag?.moved ? drag.todo.id : null,
-    overDay: drag?.moved ? overDay : null,
+    draggingId: drag?.moved && !drag.stretch ? drag.todo.id : null,
+    overDay: drag?.moved && !drag.stretch ? overDay : null,
+    stretchId: drag?.moved && drag.stretch && overDay ? drag.todo.id : null,
+    stretchEnd: drag?.moved && drag.stretch ? overDay : null,
     start,
+    startStretch,
   }
 }

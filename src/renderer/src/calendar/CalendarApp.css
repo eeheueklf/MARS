@@ -220,6 +220,24 @@ body {
   text-overflow: ellipsis;
 }
 
+/* 종일 일정 칩의 오른쪽 끝 — 끌어서 끝 날짜를 늘리거나 줄인다 */
+.cal-chip-event {
+  position: relative;
+}
+
+.cal-chip-stretch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.cal-chip-event:hover .cal-chip-stretch {
+  background: color-mix(in srgb, var(--c-text) 18%, transparent);
+}
+
 /* 여러 날 일정의 높이를 맞추는 빈 자리 — 눌러도 칸을 누른 것으로 */
 .cal-chip-gap {
   flex-shrink: 0;

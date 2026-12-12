@@ -220,6 +220,9 @@ export function CalendarApp() {
     }
   }
 
+  // 종일 일정 칩의 오른쪽 끝을 끌어 끝 날짜를 바꾼다 — 시작일까지 줄이면 하루짜리
+  const stretchEvent = (t: Todo, end: string) => updateTodo(t.id, { endDate: end > t.date! ? end : undefined })
+
   // 할 일 목록에서 끌어다 놓기 — 시간표면 그 시각(길이는 원래대로, 없으면 1시간), 종일 줄이면 시간 빼기,
   // 월 칸이면 날짜만 (그날의 할 일이 된다 — 오늘 칸은 MonthView 가 받지 않는다).
   const dropTodo = (id: string, target: DropTarget) => {
@@ -251,6 +254,7 @@ export function CalendarApp() {
     days, todos, today, selectedId, draft, usage, liveStart,
     onSelect: setSelectedId, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateTodo, onOpenDay: openDay,
     onMoveDays: moveDays,
+    onStretch: stretchEvent,
     onDropTodo: dropTodo,
   }
 

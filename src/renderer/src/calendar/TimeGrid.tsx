@@ -9,7 +9,7 @@ import { TokenTag, typicalOutput } from './TokenTag'
 import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, timeRange, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, lastDayOf, stretchTo, timeRange, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -51,11 +51,12 @@ interface Props {
   onUpdate: (id: string, patch: Partial<Todo>) => void
   onOpenDay: (date: string) => void
   onMoveDays: (t: Todo, deltaDays: number) => void
+  onStretch: (t: Todo, end: string) => void
   onDropTodo: (id: string, target: DropTarget) => void
 }
 
 export function TimeGrid({
-  days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
+  days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
   onDropTodo, usage, part, proposals, liveStart,
 }: Props) {
   const embedded = !!part
@@ -63,7 +64,7 @@ export function TimeGrid({
   const [drag, setDrag] = useState<Drag | null>(null)
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
   const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
-  const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays)
+  const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays, onStretch)
   const scrollRef = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const colRefs = useRef<Array<HTMLDivElement | null>>([])
@@ -71,6 +72,8 @@ export function TimeGrid({
   // 드래그 중인 일정·새 일정을 실제 데이터에 겹쳐서 그린다 (저장은 손을 뗄 때 한 번)
   const viewTodos = useMemo(() => {
     let list = todos
+    // 끝 날짜를 끌어 바꾸는 중인 종일 일정
+    if (chipDrag.stretchId) list = list.map(t => t.id === chipDrag.stretchId ? stretchTo(t, chipDrag.stretchEnd!) : t)
     // 제안은 실제 블록과 나란히 자리를 나눠 갖도록 같은 목록에 임시 항목으로 넣는다 (id 머리로 구분)
     if (proposals?.length) {
       list = [...list, ...proposals.map((p): Todo => ({
@@ -92,7 +95,7 @@ export function TimeGrid({
       return withDraft(list, { date: drag.day, start: s, end: Math.max(drag.anchor, drag.cur, s + SNAP) })
     }
     return withDraft(list, draft)
-  }, [todos, drag, draft, listHover, proposals])
+  }, [todos, drag, draft, listHover, proposals, chipDrag.stretchId, chipDrag.stretchEnd])
 
   const dayData = useMemo(() => buildDays(viewTodos, days), [viewTodos, days])
   const typical = useMemo(() => typicalOutput(usage), [usage])  // 평소 토큰 사용량 — 많이 쓴 날 강조의 기준
@@ -288,6 +291,7 @@ export function TimeGrid({
                   selected={t.id === selectedId}
                   dragging={chipDrag.draggingId === t.id}
                   onGrab={e => chipDrag.start(e, t, d)}
+                  onStretch={lastDayOf(t) === d ? e => chipDrag.startStretch(e, t) : undefined}
                   onToggle={() => onUpdate(t.id, { done: !t.done })}
                   onRename={text => onUpdate(t.id, { text })}
                   onCommitDraft={onCommitDraft}
@@ -384,6 +388,7 @@ interface ChipProps {
   time?: string   // 시간을 잡은 항목 (월 보기) — 점으로 표시하고 시간은 툴팁에만
   join?: { prev: boolean; next: boolean }  // 여러 날 일정 — 앞날·뒷날 칩과 이어 그린다
   onGrab: (e: ReactPointerEvent) => void  // 끌기 시작 — 그냥 떼면 선택 (상세 패널)
+  onStretch?: (e: ReactPointerEvent) => void  // 종일 일정의 마지막 날 칩 — 오른쪽 끝을 끌어 끝 날짜를 바꾼다
   onToggle: () => void                    // 할 일 체크
   onRename: (text: string) => void        // 두 번 눌러 그 자리에서 고친 제목
   onCommitDraft: (text: string) => void
@@ -391,7 +396,7 @@ interface ChipProps {
 }
 
 // 종일 칸·월 보기에서 같이 쓰는 한 줄짜리 항목 (일정 / 할 일 / 새 일정 입력)
-export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
+export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
   const [editing, setEditing] = useState(false)
   if (t.id === DRAFT_ID) {
     return (
@@ -415,6 +420,7 @@ export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, on
         onDoubleClick={startEdit}
       >
         {editing ? editor : t.text}
+        {t.kind === 'event' && !time && onStretch && !editing && !VIEW_ONLY && <span className="cal-chip-stretch" onPointerDown={onStretch} />}
       </div>
     )
   }

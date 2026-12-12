@@ -6,7 +6,7 @@ import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { UsageByDay } from '../../../shared/claude'
 import { useWeekStart } from '../hooks/useSettings'
-import { DRAFT_ID, Draft, DropTarget, weekdayHeads, buildDays, chipJoin, timeRange, withDraft } from './model'
+import { DRAFT_ID, Draft, DropTarget, weekdayHeads, buildDays, chipJoin, lastDayOf, stretchTo, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
 const CELL_HEAD_H = 30  // 날짜 숫자 줄
@@ -25,11 +25,12 @@ interface Props {
   onUpdate: (id: string, patch: Partial<Todo>) => void
   onOpenDay: (date: string) => void
   onMoveDays: (t: Todo, deltaDays: number) => void
+  onStretch: (t: Todo, end: string) => void
   onDropTodo: (id: string, target: DropTarget) => void
 }
 
 export function MonthView({
-  days, month, todos, today, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays,
+  days, month, todos, today, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
   onDropTodo, usage,
 }: Props) {
   // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다).
@@ -61,7 +62,7 @@ export function MonthView({
     setListOver(null)
     onDropTodo(e.dataTransfer.getData(TODO_DRAG_TYPE), { date: day })
   }
-  const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays)
+  const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays, onStretch)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [bodyH, setBodyH] = useState(0)
   const rows = days.length / 7
@@ -76,7 +77,12 @@ export function MonthView({
   }, [])
   const fit = Math.max(1, Math.floor((bodyH / rows - CELL_HEAD_H) / ROW_ITEM_H))
 
-  const dayData = useMemo(() => buildDays(withDraft(todos, draft), days), [todos, draft, days])
+  // 끝 날짜를 끌어 바꾸는 중인 종일 일정은 바꾼 모습으로 미리 그린다 (저장은 손을 뗄 때 한 번)
+  const { stretchId, stretchEnd } = chipDrag
+  const dayData = useMemo(() => {
+    const list = stretchId ? todos.map(t => t.id === stretchId ? stretchTo(t, stretchEnd!) : t) : todos
+    return buildDays(withDraft(list, draft), days)
+  }, [todos, draft, days, stretchId, stretchEnd])
   const typical = useMemo(() => typicalOutput(usage), [usage])  // 평소 토큰 사용량 — 많이 쓴 날 강조의 기준
 
   const somethingOpen = !!selectedId || !!draft
@@ -135,6 +141,7 @@ export function MonthView({
                   selected={todo.id === selectedId}
                   dragging={chipDrag.draggingId === todo.id}
                   onGrab={e => chipDrag.start(e, todo, d)}
+                  onStretch={lastDayOf(todo) === d ? e => chipDrag.startStretch(e, todo) : undefined}
                   onToggle={() => onUpdate(todo.id, { done: !todo.done })}
                   onRename={text => onUpdate(todo.id, { text })}
                   onCommitDraft={onCommitDraft}

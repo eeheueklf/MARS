@@ -127,6 +127,15 @@ function placeAllDay(out: Record<string, DayData>, row: string[]): void {
   }
 }
 
+// 종일 일정의 마지막 날 (하루짜리면 그날)
+export const lastDayOf = (t: Todo): string | undefined => (t.endDate && t.date && t.endDate > t.date ? t.endDate : t.date)
+
+// 종일 일정의 끝을 end 날짜로 늘리거나 줄인 것 — 시작일보다 앞으로는 줄지 않는다 (하루짜리가 된다)
+export function stretchTo(t: Todo, end: string): Todo {
+  const { endDate: _, ...rest } = t
+  return t.date && end > t.date ? { ...rest, endDate: end } : rest
+}
+
 const isMultiDay = (t: Todo) => t.kind === 'event' && !t.start && !!t.date && !!t.endDate && t.endDate > t.date
 
 // 여러 날 종일 일정의 칩이 앞날·뒷날 칩과 이어지나 — 이어지는 쪽은 모서리를 펴고 칸 끝까지 붙여 한 줄 막대처럼 그린다.
