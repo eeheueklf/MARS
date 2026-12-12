@@ -678,11 +678,6 @@
   padding: 6px 8px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
-  cursor: pointer;
-}
-
-.settings-color-card:hover {
-  background: var(--c-hover);
 }
 
 .settings-color-card:focus-within {
@@ -706,9 +701,33 @@
   white-space: nowrap;
 }
 
+/* 이름 — 눌러서 고친다. 비워 두면 색 이름(placeholder)이 보인다 */
 .settings-color-name {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid transparent;
+  outline: none;
+  background: none;
+  font: inherit;
   font-size: var(--fs-sm);
   color: var(--c-text);
+}
+
+.settings-color-name::placeholder {
+  color: var(--c-text);
+}
+
+.settings-color-name:hover {
+  border-bottom-color: var(--c-line-strong);
+}
+
+.settings-color-name:focus {
+  border-bottom-color: var(--c-accent);
+}
+
+.settings-color-name:focus::placeholder {
+  color: var(--c-faint);
 }
 
 .settings-color-used {

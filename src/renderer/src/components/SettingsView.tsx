@@ -188,22 +188,27 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
           )}
         >
           <div className="settings-colors">
-            {EVENT_COLORS.map(c => {
-              const name = S.colorNames[c]
-              return (
-                <label key={c} className="settings-color-card">
-                  <input
-                    type="color"
-                    className="settings-color"
-                    value={palette.colorOf(c)}
-                    onChange={e => palette.setColor(c, e.target.value)}
-                    aria-label={S.colorOf(name)}
-                  />
-                  <span className="settings-color-name">{name}</span>
-                  <span className="settings-color-used">{S.colorUsed(colorUses.get(c) ?? 0)}</span>
-                </label>
-              )
-            })}
+            {EVENT_COLORS.map(c => (
+              <div key={c} className="settings-color-card">
+                <input
+                  type="color"
+                  className="settings-color"
+                  value={palette.colorOf(c)}
+                  onChange={e => palette.setColor(c, e.target.value)}
+                  aria-label={S.colorOf(palette.nameOf(c))}
+                />
+                <input
+                  type="text"
+                  className="settings-color-name"
+                  value={palette.customName(c)}
+                  placeholder={S.colorNames[c]}
+                  maxLength={20}
+                  onChange={e => palette.setName(c, e.target.value)}
+                  aria-label={S.colorNameOf(S.colorNames[c])}
+                />
+                <span className="settings-color-used">{S.colorUsed(colorUses.get(c) ?? 0)}</span>
+              </div>
+            ))}
           </div>
         </Row>
       </Group>

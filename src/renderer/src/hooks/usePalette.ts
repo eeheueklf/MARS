@@ -1,33 +1,53 @@
-import { EVENT_COLORS } from '../types/todo'
+import { EVENT_COLORS, paletteKey } from '../types/todo'
+import { L } from '../i18n'
 import { updateSettings, useSettings } from './useSettings'
 
-// 설정에서 바꾼 색 — 팔레트의 원래 색 → 바꾼 색.
+// 설정에서 바꾼 색·붙인 이름 — 팔레트의 원래 색 → 바꾼 색·이름.
 // 일정·할 일에는 원래 색이 그대로 저장되고 화면에 그릴 때만 바뀌므로, 바꾸면 그 색으로 칠한 것이 모두 같이 바뀐다.
 export type PaletteOverrides = Record<string, string>
 
+// 예전 팔레트의 색에 걸어 둔 것은 지금 팔레트의 같은 자리 색의 것으로 읽는다
+const current = (overrides: PaletteOverrides | null): PaletteOverrides =>
+  Object.fromEntries(Object.entries(overrides ?? {}).map(([c, v]) => [paletteKey(c), v]))
+
 const HEX = /^#[0-9a-f]{6}$/i
-const shown = (overrides: PaletteOverrides | null, c: string) => {
-  const v = overrides?.[c]
+const shown = (colors: PaletteOverrides, c: string) => {
+  const v = colors[c]
   return typeof v === 'string' && HEX.test(v) ? v : c
 }
 
 // 화면이 쓰는 CSS 변수 --pal-N 을 채운다 (types/todo.ts 의 shownColor 가 이 변수를 가리킨다)
 export function applyPalette(overrides: PaletteOverrides | null): void {
-  EVENT_COLORS.forEach((c, i) => document.documentElement.style.setProperty(`--pal-${i}`, shown(overrides, c)))
+  const colors = current(overrides)
+  EVENT_COLORS.forEach((c, i) => document.documentElement.style.setProperty(`--pal-${i}`, shown(colors, c)))
 }
 
 export function usePalette() {
-  const overrides = useSettings().colors
+  const settings = useSettings()
+  const colors = current(settings.colors)
+  const names = current(settings.colorNames)
 
-  const update = (next: PaletteOverrides) => {
+  const setColors = (next: PaletteOverrides) => {
     applyPalette(next)
     updateSettings({ colors: next })
   }
 
   return {
-    colorOf: (c: string) => shown(overrides, c),
-    setColor: (c: string, value: string) => update({ ...overrides, [c]: value }),
-    reset: () => update({}),
-    changed: EVENT_COLORS.some(c => shown(overrides, c).toLowerCase() !== c.toLowerCase()),
+    colorOf: (c: string) => shown(colors, c),
+    setColor: (c: string, value: string) => setColors({ ...colors, [c]: value }),
+    // 붙인 이름 (없으면 빈 글) — 입력칸에 그대로 넣는다
+    customName: (c: string) => names[c] ?? '',
+    // 보여 줄 이름 — 붙인 이름, 없으면 색 이름
+    nameOf: (c: string) => names[c]?.trim() || L.settings.colorNames[c],
+    // 비우면 색 이름으로 돌아간다
+    setName: (c: string, value: string) => {
+      const { [c]: _, ...rest } = names
+      updateSettings({ colorNames: value.trim() ? { ...rest, [c]: value } : rest })
+    },
+    reset: () => {
+      applyPalette({})
+      updateSettings({ colors: {}, colorNames: {} })
+    },
+    changed: EVENT_COLORS.some(c => shown(colors, c).toLowerCase() !== c.toLowerCase() || names[c]?.trim()),
   }
 }

@@ -38,7 +38,7 @@ The app's interface is in Korean.
 
 - All data is stored as JSON files in the app data folder on your PC.
 - View another PC's records read-only by pointing the app at a folder that a folder-sync tool brought over.
-- Customizable color palette.
+- Customizable color palette, with your own name for each color.
 - Closing the window hides it to the system tray; quit from the tray menu.
 - Optional launch at system startup.
 - Automatic updates from GitHub Releases.

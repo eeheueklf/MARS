@@ -1,4 +1,5 @@
 import { L } from '../i18n'
+import { usePalette } from '../hooks/usePalette'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, colorKey, shownColor } from '../types/todo'
 
 interface Props {
@@ -18,6 +19,7 @@ const TRASH = (
 // 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 종일·삭제를 여기서 한다.
 // 제목은 블록을 두 번 눌러 그 자리에서 고친다. 보기 전용이면 CalendarApp 이 그리지 않는다.
 export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDelete }: Props) {
+  const { nameOf } = usePalette()
   const isEvent = item?.kind === 'event'
   const allDay = !!item && !item.start
   // 색은 일정, 그리고 시간을 잡은 할 일에만 있다
@@ -46,7 +48,8 @@ export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDele
             style={{ background: shownColor(c) }}
             disabled={!colorable}
             onClick={() => pickColor(c)}
-            aria-label={L.event.colorOf(c)}
+            title={nameOf(c)}
+            aria-label={nameOf(c)}
           />
         ))}
       </div>
