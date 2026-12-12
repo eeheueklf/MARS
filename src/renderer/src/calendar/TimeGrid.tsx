@@ -9,7 +9,7 @@ import { TokenTag, typicalOutput } from './TokenTag'
 import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, lastDayOf, stretchTo, timeRange, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, chipRun, lastDayOf, stretchTo, timeRange, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -288,6 +288,7 @@ export function TimeGrid({
                   key={t.id}
                   todo={t}
                   join={chipJoin(t, d, di === 0, di === days.length - 1)}
+                  run={chipRun(t, d, days[0], days[days.length - 1])}
                   selected={t.id === selectedId}
                   dragging={chipDrag.draggingId === t.id}
                   onGrab={e => chipDrag.start(e, t, d)}
@@ -387,6 +388,7 @@ interface ChipProps {
   dragging?: boolean
   time?: string   // 시간을 잡은 항목 (월 보기) — 점으로 표시하고 시간은 툴팁에만
   join?: { prev: boolean; next: boolean }  // 여러 날 일정 — 앞날·뒷날 칩과 이어 그린다
+  run?: { k: number; n: number }           // 여러 날 일정 — 이어진 막대의 몇 번째 칸인지, 막대가 몇 칸인지 (제목을 막대 너비에 걸쳐 적는다)
   onGrab: (e: ReactPointerEvent) => void  // 끌기 시작 — 그냥 떼면 선택 (상세 패널)
   onStretch?: (e: ReactPointerEvent) => void  // 종일 일정의 마지막 날 칩 — 오른쪽 끝을 끌어 끝 날짜를 바꾼다
   onToggle: () => void                    // 할 일 체크
@@ -396,7 +398,7 @@ interface ChipProps {
 }
 
 // 종일 칸·월 보기에서 같이 쓰는 한 줄짜리 항목 (일정 / 할 일 / 새 일정 입력)
-export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
+export function AllDayChip({ todo: t, selected, dragging, time, join, run, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
   const [editing, setEditing] = useState(false)
   if (t.id === DRAFT_ID) {
     return (
@@ -413,13 +415,14 @@ export function AllDayChip({ todo: t, selected, dragging, time, join, onGrab, on
   if (t.kind === 'event' || time) {
     return (
       <div
-        className={`cal-chip cal-chip-event${time ? ' timed' : ''}${join?.prev ? ' join-prev' : ''}${join?.next ? ' join-next' : ''}${selected ? ' selected' : ''}${drag}`}
+        className={`cal-chip cal-chip-event${time ? ' timed' : ''}${join?.prev ? ' join-prev' : ''}${join?.next ? ' join-next' : ''}${run ? ' run' : ''}${selected ? ' selected' : ''}${drag}`}
         style={{ '--ev': markColor(t) } as CSSProperties}
         title={time ? `${t.text}\n${time}` : t.text}
         onPointerDown={onGrab}
         onDoubleClick={startEdit}
       >
-        {editing ? editor : t.text}
+        {/* 여러 날 일정은 칸마다 같은 제목을 그 칸만큼 밀어 적는다 — 칸마다 제 몫만 보여, 이어 붙이면 막대 전체에 걸친 한 줄이 된다 */}
+        {editing ? editor : run ? <span className="cal-chip-run" style={{ '--k': run.k, '--n': run.n } as CSSProperties}>{t.text}</span> : t.text}
         {t.kind === 'event' && !time && onStretch && !editing && !VIEW_ONLY && <span className="cal-chip-stretch" onPointerDown={onStretch} />}
       </div>
     )

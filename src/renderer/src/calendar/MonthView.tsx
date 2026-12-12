@@ -6,7 +6,7 @@ import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { UsageByDay } from '../../../shared/claude'
 import { useWeekStart } from '../hooks/useSettings'
-import { DRAFT_ID, Draft, DropTarget, weekdayHeads, buildDays, chipJoin, lastDayOf, stretchTo, timeRange, withDraft } from './model'
+import { DRAFT_ID, Draft, DropTarget, weekdayHeads, buildDays, chipJoin, chipRun, lastDayOf, stretchTo, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
 const CELL_HEAD_H = 30  // 날짜 숫자 줄
@@ -138,6 +138,7 @@ export function MonthView({
                   todo={todo}
                   time={time}
                   join={chipJoin(todo, d, di % 7 === 0, di % 7 === 6)}
+                  run={chipRun(todo, d, days[di - di % 7], days[di - di % 7 + 6])}
                   selected={todo.id === selectedId}
                   dragging={chipDrag.draggingId === todo.id}
                   onGrab={e => chipDrag.start(e, todo, d)}

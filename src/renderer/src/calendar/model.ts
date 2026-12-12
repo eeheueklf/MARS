@@ -1,6 +1,6 @@
 import { colorKey, type Todo } from '../types/todo'
 import { L } from '../i18n'
-import { parseTime, formatMinutes, addDays, weekStartStr, localDateStr } from '../utils/date'
+import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
 import { layoutDay, type Placed } from './layout'
 
@@ -143,6 +143,15 @@ const isMultiDay = (t: Todo) => t.kind === 'event' && !t.start && !!t.date && !!
 export function chipJoin(t: Todo, day: string, first: boolean, last: boolean): { prev: boolean; next: boolean } {
   const multi = isMultiDay(t)
   return { prev: multi && !first && t.date! < day, next: multi && !last && t.endDate! > day }
+}
+
+// 여러 날 종일 일정의 칩이 그 줄에서 이어진 막대의 몇 번째 칸인지(k, 0부터)와 막대의 칸 수(n).
+// 제목을 첫 칸에서 자르지 않고 막대 전체 너비에 걸쳐 적는 데 쓴다. rowFirst·rowLast 는 그 줄의 첫 날·마지막 날
+export function chipRun(t: Todo, day: string, rowFirst: string, rowLast: string): { k: number; n: number } | undefined {
+  if (!isMultiDay(t)) return undefined
+  const from = t.date! < rowFirst ? rowFirst : t.date!
+  const to = t.endDate! > rowLast ? rowLast : t.endDate!
+  return { k: daysBetween(from, day), n: daysBetween(from, to) + 1 }
 }
 
 // 월 보기에 그릴 날짜들 — 첫 주 첫날부터 마지막 주 끝날까지 (시작 요일은 weekStartStr)

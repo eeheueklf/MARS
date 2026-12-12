@@ -144,6 +144,14 @@ test('색별 시간 — 그해에 시간을 잡은 것만 색마다 더해 많�
   assert.deepEqual(minutesByColor(todos, 2026, ['#BBC9E2', '#B', '#F2C4A0', '#D9D9D9']), [['#B', 150], ['#BBC9E2', 60], ['#D9D9D9', 60], ['#F2C4A0', 30]])
 })
 
+test('여러 날 막대 — 그 줄에서 몇 번째 칸인지와 칸 수, 줄 밖으로 나간 부분은 뺀다', async () => {
+  const { chipRun } = await import('../src/renderer/src/calendar/model.ts')
+  const e = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-05', endDate: '2026-03-10' }
+  assert.deepEqual(chipRun(e, '2026-03-06', '2026-03-01', '2026-03-07'), { k: 1, n: 3 })   // 첫 줄: 5~7일
+  assert.deepEqual(chipRun(e, '2026-03-08', '2026-03-08', '2026-03-14'), { k: 0, n: 3 })   // 다음 줄: 8~10일
+  assert.equal(chipRun({ ...e, endDate: undefined }, '2026-03-05', '2026-03-01', '2026-03-07'), undefined)
+})
+
 test('끝 날짜 늘리기 — 시작일 뒤로는 그 날까지, 시작일이나 그 앞이면 하루짜리로', async () => {
   const { stretchTo, lastDayOf } = await import('../src/renderer/src/calendar/model.ts')
   const e = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-02' }
