@@ -88,6 +88,7 @@ declare global {
       onUpdateDownloaded: (cb: () => void) => () => void
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
+      openDataFolder: () => Promise<void>  // 기록이 저장된 폴더를 탐색기로
       loadClaudeUsage: () => Promise<UsageByDay>
       loadClaudeHealth: () => Promise<ClaudeHealth>
       loadActivityProposals: () => Promise<ActivityProposal[]>

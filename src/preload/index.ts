@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('api', {
   },
   installUpdate: () => ipcRenderer.invoke('update:install'),
   clearAllData: () => ipcRenderer.invoke('data:clear-all'),
+  openDataFolder: () => ipcRenderer.invoke('data:open-folder'),
   loadClaudeUsage: () => ipcRenderer.invoke('claudeUsage:load'),
   loadClaudeHealth: () => ipcRenderer.invoke('claudeUsage:health'),
   loadActivityProposals: () => ipcRenderer.invoke('activity:load'),

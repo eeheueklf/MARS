@@ -278,6 +278,11 @@ export function SettingsView() {
       {!viewFolder && (
         <Group title={S.records}>
           <Row
+            title={S.dataFolder}
+            desc={S.dataFolderDesc}
+            control={<button type="button" className="settings-btn" onClick={() => window.api.openDataFolder()}>{S.dataFolderOpen}</button>}
+          />
+          <Row
             title={S.clearAll}
             desc={S.clearAllDesc}
             control={<button type="button" className="settings-danger-btn" onClick={handleClear}>{S.clear}</button>}

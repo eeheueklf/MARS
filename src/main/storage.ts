@@ -6,7 +6,8 @@ import type { UsageByDay } from '../shared/claude'
 import { Settings, sanitizeSettings, settingsFromLegacy } from '../shared/settings'
 
 // 앱 이름이 바뀌어도 데이터 경로는 고정
-const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
+// 이 기기의 기록 폴더 — 설정의 '기록 폴더 열기'가 연다
+export const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
 
 // 설정·예전 파일 읽기 — 없거나 못 읽으면 undefined (기본값으로 시작한다)
 function readFile(path: string): unknown {

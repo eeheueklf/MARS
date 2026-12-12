@@ -1,6 +1,6 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { basename } from 'path'
-import { storage, getSettings, onCorruptRecord, setViewFolder, watchViewFolder } from './storage'
+import { storage, dataDir, getSettings, onCorruptRecord, setViewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
@@ -44,6 +44,9 @@ export function registerAutoLaunchIpc(): void {
 }
 
 export function registerDataIpc(): void {
+  // 기록이 저장된 폴더를 탐색기로 연다
+  ipcMain.handle('data:open-folder', async () => { await shell.openPath(dataDir) })
+
   ipcMain.handle('data:clear-all', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender) ?? undefined
     const L = strings().main
