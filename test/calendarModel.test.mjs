@@ -131,6 +131,19 @@ test('연 요약 — 그해만 합치고, 가장 바쁜 달·날은 같으면 �
   assert.deepEqual(yearSummary(new Map(), 2026), { total: 0, busiestMonth: null, busiestDay: null })
 })
 
+test('색별 시간 — 그해에 시간을 잡은 것만 색마다 더해 많은 순으로, 종일·색 없는 할 일·예전 색은 가려서', async () => {
+  const { minutesByColor } = await import('../src/renderer/src/calendar/model.ts')
+  const todos = [
+    { id: 'a', text: '', done: false, kind: 'event', date: '2026-03-01', start: '09:00', end: '10:00' },                     // 색 없음 → 첫 색
+    { id: 'b', text: '', done: true, date: '2026-03-02', start: '13:00', end: '15:30', color: '#B' },
+    { id: 'c', text: '', done: false, kind: 'event', date: '2026-03-03', start: '10:00', end: '10:30', color: '#f0883e' },  // 예전 주황
+    { id: 'd', text: '', done: false, date: '2026-03-04', start: '09:00', end: '10:00' },                                    // 색 없는 할 일
+    { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-05', color: '#B' },                                       // 종일
+    { id: 'f', text: '', done: false, kind: 'event', date: '2025-12-31', start: '09:00', end: '10:00', color: '#B' },        // 다른 해
+  ]
+  assert.deepEqual(minutesByColor(todos, 2026, ['#BBC9E2', '#B', '#F2C4A0']), [['#B', 150], ['#BBC9E2', 60], ['#F2C4A0', 30]])
+})
+
 test('하루 목록 — 종일 다음 시간 순, eventsAndBlocks 면 시간 없는 할 일은 뺀다', async () => {
   const { dayItems } = await import('../src/renderer/src/calendar/model.ts')
   const todos = [

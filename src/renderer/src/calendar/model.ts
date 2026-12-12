@@ -1,4 +1,4 @@
-import type { Todo } from '../types/todo'
+import { colorKey, type Todo } from '../types/todo'
 import { L } from '../i18n'
 import { parseTime, formatMinutes, addDays, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
@@ -185,6 +185,20 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
     if (!busiestMonth || n > byMonth.get(busiestMonth)! || (n === byMonth.get(busiestMonth) && m < busiestMonth)) busiestMonth = m
   }
   return { total, busiestMonth, busiestDay }
+}
+
+// 한 해의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다 더한다. 많은 순, 같으면 팔레트 순.
+// 종일 일정과 색을 고르지 않은 할 일(회색)은 빼고, countByDate 처럼 매일 반복·하위 할 일도 뺀다.
+export function minutesByColor(todos: Todo[], year: number, palette: readonly string[]): [color: string, mins: number][] {
+  const prefix = `${year}-`
+  const sums = new Map<string, number>()
+  for (const t of todos) {
+    if (!t.date?.startsWith(prefix) || !t.start || !t.end || t.repeat || t.parentId) continue
+    const c = colorKey(t)
+    const mins = parseTime(t.end) - parseTime(t.start)
+    if (c && mins > 0) sums.set(c, (sums.get(c) ?? 0) + mins)
+  }
+  return palette.filter(c => sums.has(c)).map(c => [c, sums.get(c)!] as [string, number]).sort((a, b) => b[1] - a[1])
 }
 
 // 하루의 목록 — 종일(일정 → 할 일) 다음 시간 순. time 은 'H:MM' 또는 종일이면 null.

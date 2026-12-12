@@ -1654,6 +1654,46 @@ textarea.cal-draft-input {
   color: var(--cal-text);
 }
 
+/* 색별 시간 — 색 점, 이름, 그해에 쓴 시간 */
+.cal-year-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+}
+
+.cal-year-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-year-color::before {
+  content: '';
+  background: var(--ev);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cal-year-color dt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cal-text);
+}
+
+.cal-year-color dd {
+  margin: 0;
+  color: var(--cal-muted);
+}
+
 .cal-year-day-list {
   display: flex;
   flex-direction: column;

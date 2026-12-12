@@ -1,12 +1,13 @@
 import { CSSProperties, useMemo } from 'react'
 import { L } from '../i18n'
-import { Todo, markColor } from '../types/todo'
+import { Todo, EVENT_COLORS, markColor, shownColor } from '../types/todo'
 import type { Journal } from '../types/journal'
 import type { UsageByDay } from '../../../shared/claude'
 import { useWeekStart } from '../hooks/useSettings'
+import { usePalette } from '../hooks/usePalette'
 import { formatShortDate } from '../utils/date'
 import { formatTokens } from './TokenTag'
-import { weekdayHeads, monthCells, countByDate, heatLevel, yearSummary, dayItems } from './model'
+import { weekdayHeads, monthCells, countByDate, heatLevel, yearSummary, minutesByColor, dayItems } from './model'
 
 interface Props {
   anchor: string       // 고른 날 — 해는 여기서
@@ -90,6 +91,8 @@ function YearSide({ year, day, todos, journals, usage, summary, selectedId, onOp
     [usage, prefix]
   )
   const items = useMemo(() => dayItems(todos, day), [todos, day])
+  const colorTimes = useMemo(() => minutesByColor(todos, year, EVENT_COLORS), [todos, year])
+  const { nameOf } = usePalette()
   const journal = journals.find(j => j.date === day && j.content.trim())
 
   const stats: [string, string][] = [
@@ -111,6 +114,20 @@ function YearSide({ year, day, todos, journals, usage, summary, selectedId, onOp
           </div>
         ))}
       </dl>
+
+      {colorTimes.length > 0 && (
+        <>
+          <div className="cal-year-side-head">{L.cal.yearColorTimes}</div>
+          <dl className="cal-year-colors">
+            {colorTimes.map(([c, mins]) => (
+              <div key={c} className="cal-year-color" style={{ '--ev': shownColor(c) } as CSSProperties}>
+                <dt>{nameOf(c)}</dt>
+                <dd>{L.date.duration(mins)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
 
       <div className="cal-year-side-head">{formatShortDate(day)}</div>
       <div className="cal-year-day-list">
