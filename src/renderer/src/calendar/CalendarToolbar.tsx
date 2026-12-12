@@ -16,7 +16,7 @@ const TRASH = (
   </svg>
 )
 
-// 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 종일·삭제를 여기서 한다.
+// 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 종일·삭제를 여기서 한다.
 // 제목은 블록을 두 번 눌러 그 자리에서 고친다. 보기 전용이면 CalendarApp 이 그리지 않는다.
 export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDelete }: Props) {
   const { nameOf } = usePalette()
@@ -53,6 +53,8 @@ export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDele
           />
         ))}
       </div>
+      {/* 지금 색의 이름 (설정에서 붙인 것) — 색을 고르지 않은 할 일이면 비운다 */}
+      {activeColor && <span className="cal-bar-color-name">{nameOf(activeColor)}</span>}
       <span className="cal-bar-sep" />
 
       <button

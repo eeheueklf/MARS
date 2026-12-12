@@ -1555,6 +1555,15 @@ textarea.cal-draft-input {
   padding: 0 7px 0 5px;
 }
 
+.cal-bar-color-name {
+  max-width: 8em;
+  padding-right: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-md);
+  color: var(--c-text-2);
+}
+
 .cal-bar .cal-swatch:disabled {
   opacity: 0.35;
   cursor: default;
