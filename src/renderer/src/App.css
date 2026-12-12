@@ -706,7 +706,7 @@
   white-space: nowrap;
 }
 
-/* 이름 — 눌러서 고친다. 비워 두면 색 이름(placeholder)이 보인다 */
+/* 이름 — 눌러서 붙인다. 비워 두면 흐린 안내(placeholder)만 보인다 */
 .settings-color-name {
   min-width: 0;
   padding: 0;
@@ -720,7 +720,7 @@
 }
 
 .settings-color-name::placeholder {
-  color: var(--c-text);
+  color: var(--c-faint);
 }
 
 .settings-color-name:hover {
@@ -729,10 +729,6 @@
 
 .settings-color-name:focus {
   border-bottom-color: var(--c-accent);
-}
-
-.settings-color-name:focus::placeholder {
-  color: var(--c-faint);
 }
 
 .settings-color-used {

@@ -194,13 +194,13 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
                   className="settings-color"
                   value={palette.colorOf(c)}
                   onChange={e => palette.setColor(c, e.target.value)}
-                  aria-label={S.colorOf(palette.nameOf(c))}
+                  aria-label={S.colorOf(palette.labelOf(c))}
                 />
                 <input
                   type="text"
                   className="settings-color-name"
                   value={palette.customName(c)}
-                  placeholder={S.colorNames[c]}
+                  placeholder={S.colorNamePlaceholder}
                   maxLength={20}
                   onChange={e => palette.setName(c, e.target.value)}
                   aria-label={S.colorNameOf(S.colorNames[c])}
@@ -214,7 +214,7 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
                     checked={pickable.includes(c)}
                     onChange={e => palette.setOn(c, e.target.checked)}
                     title={S.colorOn}
-                    aria-label={S.colorOnOf(palette.nameOf(c))}
+                    aria-label={S.colorOnOf(palette.labelOf(c))}
                   />
                 )}
               </div>

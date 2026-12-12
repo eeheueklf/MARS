@@ -174,13 +174,14 @@ const ko = {
     dark: '어둡게',
     language: '언어',
     languageDesc: "'시스템'은 Windows 언어가 한국어일 때 한국어, 아니면 영어로 보여요.",
-    colorsDesc: '색을 바꾸면 그 색으로 칠한 일정·블록이 모두 바뀌어요. 이름은 눌러서 고칠 수 있어요. 안 쓰는 색은 체크를 풀면 달력의 색 고르기에서 빠져요. 마지막 색은 색을 고르지 않은 할 일 블록과 코딩 작업 제안에 써요.',
+    colorsDesc: '색을 바꾸면 그 색으로 칠한 일정·블록이 모두 바뀌어요. 색마다 이름을 붙일 수 있어요. 안 쓰는 색은 체크를 풀면 달력의 색 고르기에서 빠져요. 마지막 색은 색을 고르지 않은 할 일 블록과 코딩 작업 제안에 써요.',
     resetColors: '기본으로',
     colorOf: (name: string) => `${name} 색`,
     colorNameOf: (name: string) => `${name} 색의 이름`,
+    colorNamePlaceholder: '이름 붙이기',
     colorOn: '색 고르기에 내놓기',
     colorOnOf: (name: string) => `${name} 색을 색 고르기에 내놓기`,
-    // 팔레트 색의 이름 (키는 types/todo.ts 의 EVENT_COLORS)
+    // 팔레트 색의 이름 — 풍선말과 화면 낭독기용. 화면에는 사용자가 붙인 이름만 적는다 (키는 types/todo.ts 의 EVENT_COLORS)
     colorNames: {
       '#BBC9E2': '파랑', '#F7A3A7': '빨강', '#E7B5BF': '분홍', '#F2C4A0': '주황',
       '#EEDC9A': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#D9D9D9': '회색',
@@ -405,10 +406,11 @@ const en: Strings = {
     dark: 'Dark',
     language: 'Language',
     languageDesc: "'System' shows Korean when Windows is in Korean, and English otherwise.",
-    colorsDesc: 'Changing a color updates every event and block painted with it. Click a name to rename it. Uncheck an unused color to drop it from the calendar color picker. The last color is used for to-do blocks without a color and for coding work suggestions.',
+    colorsDesc: 'Changing a color updates every event and block painted with it. You can give each color a name. Uncheck an unused color to drop it from the calendar color picker. The last color is used for to-do blocks without a color and for coding work suggestions.',
     resetColors: 'Reset',
     colorOf: name => `${name} color`,
     colorNameOf: name => `Name of the ${name} color`,
+    colorNamePlaceholder: 'Add a name',
     colorOn: 'Show in the color picker',
     colorOnOf: name => `Show the ${name} color in the color picker`,
     colorNames: {

@@ -92,7 +92,7 @@ function YearSide({ year, day, todos, journals, usage, summary, selectedId, onOp
   )
   const items = useMemo(() => dayItems(todos, day), [todos, day])
   const colorTimes = useMemo(() => minutesByColor(todos, year, EVENT_COLORS), [todos, year])
-  const { nameOf } = usePalette()
+  const { nameOf, labelOf } = usePalette()
   const journal = journals.find(j => j.date === day && j.content.trim())
 
   const stats: [string, string][] = [
@@ -121,7 +121,7 @@ function YearSide({ year, day, todos, journals, usage, summary, selectedId, onOp
           <dl className="cal-year-colors">
             {colorTimes.map(([c, mins]) => (
               <div key={c} className="cal-year-color" style={{ '--ev': shownColor(c) } as CSSProperties}>
-                <dt>{nameOf(c)}</dt>
+                <dt aria-label={labelOf(c)}>{nameOf(c)}</dt>
                 <dd>{L.date.duration(mins)}</dd>
               </div>
             ))}

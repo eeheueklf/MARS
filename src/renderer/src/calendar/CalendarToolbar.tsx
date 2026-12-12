@@ -21,7 +21,7 @@ const TRASH = (
 // 달력 아래쪽에 띄운 막대 — 켜 둔 색을 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 종일·삭제를 여기서 한다.
 // 제목은 블록을 두 번 눌러 그 자리에서 고친다. 보기 전용이면 CalendarApp 이 그리지 않는다.
 export function CalendarToolbar({ todos, item, drawColor, onDrawColor, onChange, onDelete }: Props) {
-  const { nameOf, on } = usePalette()
+  const { nameOf, labelOf, on } = usePalette()
   const pickable = useMemo(() => pickableColors(todos, on), [todos, on])
   const isEvent = item?.kind === 'event'
   const allDay = !!item && !item.start
@@ -52,13 +52,13 @@ export function CalendarToolbar({ todos, item, drawColor, onDrawColor, onChange,
             style={{ background: shownColor(c) }}
             disabled={!colorable}
             onClick={() => pickColor(c)}
-            title={nameOf(c)}
-            aria-label={nameOf(c)}
+            title={labelOf(c)}
+            aria-label={labelOf(c)}
           />
         ))}
       </div>
-      {/* 지금 색의 이름 (설정에서 붙인 것) — 시간 없는 할 일이면 비운다 */}
-      {activeColor && <span className="cal-bar-color-name">{nameOf(activeColor)}</span>}
+      {/* 지금 색의 이름 (설정에서 붙인 것) — 이름을 붙이지 않은 색, 시간 없는 할 일이면 비운다 */}
+      {activeColor && nameOf(activeColor) && <span className="cal-bar-color-name">{nameOf(activeColor)}</span>}
       <span className="cal-bar-sep" />
 
       <button

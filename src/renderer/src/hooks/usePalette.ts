@@ -38,9 +38,11 @@ export function usePalette() {
     setColor: (c: string, value: string) => setColors({ ...colors, [c]: value }),
     // 붙인 이름 (없으면 빈 글) — 입력칸에 그대로 넣는다
     customName: (c: string) => names[c] ?? '',
-    // 보여 줄 이름 — 붙인 이름, 없으면 색 이름
-    nameOf: (c: string) => names[c]?.trim() || L.settings.colorNames[c],
-    // 비우면 색 이름으로 돌아간다
+    // 보여 줄 이름 — 붙인 이름. 붙이지 않은 색은 이름 없이 색만 보인다 (빈 글)
+    nameOf: (c: string) => names[c]?.trim() ?? '',
+    // 색 버튼의 풍선말·화면 낭독기가 읽을 이름 — 붙인 이름, 없으면 색 이름
+    labelOf: (c: string) => names[c]?.trim() || L.settings.colorNames[c],
+    // 비우면 이름 없는 색으로 돌아간다
     setName: (c: string, value: string) => {
       const { [c]: _, ...rest } = names
       updateSettings({ colorNames: value.trim() ? { ...rest, [c]: value } : rest })
