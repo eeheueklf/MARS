@@ -27,6 +27,13 @@ export function usePalette() {
   const colors = current(settings.colors)
   const names = current(settings.colorNames)
 
+  // 이 색을 바꿨나 — 색을 바꿨거나 이름을 붙였거나
+  const changedOne = (c: string) => shown(colors, c).toLowerCase() !== c.toLowerCase() || !!names[c]?.trim()
+  const without = (all: PaletteOverrides, c: string) => {
+    const { [c]: _, ...rest } = all
+    return rest
+  }
+
   const setColors = (next: PaletteOverrides) => {
     applyPalette(next)
     updateSettings({ colors: next })
@@ -43,13 +50,20 @@ export function usePalette() {
     labelOf: (c: string) => names[c]?.trim() || L.settings.colorDefaultNames[c] || L.settings.colorNames[c],
     // 비우면 처음 이름으로 (없으면 이름 없는 색으로) 돌아간다
     setName: (c: string, value: string) => {
-      const { [c]: _, ...rest } = names
+      const rest = without(names, c)
       updateSettings({ colorNames: value.trim() ? { ...rest, [c]: value } : rest })
+    },
+    // 이 색만 처음대로 — 색과 이름 모두
+    changedOne,
+    resetOne: (c: string) => {
+      const next = without(colors, c)
+      applyPalette(next)
+      updateSettings({ colors: next, colorNames: without(names, c) })
     },
     reset: () => {
       applyPalette({})
       updateSettings({ colors: {}, colorNames: {} })
     },
-    changed: EVENT_COLORS.some(c => shown(colors, c).toLowerCase() !== c.toLowerCase() || !!names[c]?.trim()),
+    changed: EVENT_COLORS.some(changedOne),
   }
 }

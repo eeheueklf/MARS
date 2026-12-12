@@ -205,6 +205,20 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
                   aria-label={S.colorNameOf(S.colorNames[c])}
                 />
                 <span className="settings-color-used">{S.colorUsed(colorUses.get(c) ?? 0)}</span>
+                {/* 이 색만 처음대로 — 바꾼 색에만 보인다 */}
+                {palette.changedOne(c) && (
+                  <button
+                    type="button"
+                    className="settings-color-reset"
+                    onClick={() => palette.resetOne(c)}
+                    title={S.resetColor}
+                    aria-label={S.resetColorOf(palette.labelOf(c))}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.2 2.8v2.4h2.4" />
+                    </svg>
+                  </button>
+                )}
               </div>
             ))}
           </div>
