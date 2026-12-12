@@ -13,6 +13,7 @@ export type Settings = {
   language: LanguageSetting        // 한국어·영어·시스템 따라
   colors: Record<string, string>   // 바꾼 색 — 팔레트의 원래 색 → 바꾼 색
   colorNames: Record<string, string>  // 색에 붙인 이름 — 팔레트의 원래 색 → 이름
+  colorsOn: Record<string, boolean>   // 켜고 끈 색 — 팔레트의 원래 색 → 색 고르기에 내놓나 (없으면 기본대로)
   weekStart: WeekStartDay          // 한 주 시작 요일
   usageEnabled: boolean            // 날짜별 토큰 사용량 표시 (Claude Code 대화 기록을 읽는다)
   activityEnabled: boolean         // 코딩 작업 제안 (Claude Code 대화 기록을 읽는다)
@@ -28,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'system',
   colors: {},
   colorNames: {},
+  colorsOn: {},
   weekStart: 0,
   usageEnabled: true,
   activityEnabled: false,
@@ -39,12 +41,15 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 const isStringRecord = (v: unknown) => isRecord(v) && Object.values(v).every(c => typeof c === 'string')
 
+const isBooleanRecord = (v: unknown) => isRecord(v) && Object.values(v).every(c => typeof c === 'boolean')
+
 const valid: { [K in keyof Settings]: (v: unknown) => boolean } = {
   version: v => v === 1,
   theme: v => v === 'system' || v === 'light' || v === 'dark',
   language: v => v === 'system' || v === 'ko' || v === 'en',
   colors: isStringRecord,
   colorNames: isStringRecord,
+  colorsOn: isBooleanRecord,
   weekStart: v => v === 0 || v === 1,
   usageEnabled: v => typeof v === 'boolean',
   activityEnabled: v => typeof v === 'boolean',

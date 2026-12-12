@@ -1,8 +1,10 @@
+import { useMemo } from 'react'
 import { L } from '../i18n'
 import { usePalette } from '../hooks/usePalette'
-import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, shownColor } from '../types/todo'
+import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, pickableColors, shownColor } from '../types/todo'
 
 interface Props {
+  todos: Todo[]                     // 이미 쓰고 있는 색은 꺼 두는 색이어도 내놓는다
   item?: Todo                       // 선택한 일정·할 일 — 없으면 종일·삭제는 흐리게
   drawColor: string                 // 다음에 그릴 일정의 색
   onDrawColor: (color: string) => void
@@ -16,10 +18,11 @@ const TRASH = (
   </svg>
 )
 
-// 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 종일·삭제를 여기서 한다.
+// 달력 아래쪽에 띄운 막대 — 켜 둔 색을 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 종일·삭제를 여기서 한다.
 // 제목은 블록을 두 번 눌러 그 자리에서 고친다. 보기 전용이면 CalendarApp 이 그리지 않는다.
-export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDelete }: Props) {
-  const { nameOf } = usePalette()
+export function CalendarToolbar({ todos, item, drawColor, onDrawColor, onChange, onDelete }: Props) {
+  const { nameOf, on } = usePalette()
+  const pickable = useMemo(() => pickableColors(todos, on), [todos, on])
   const isEvent = item?.kind === 'event'
   const allDay = !!item && !item.start
   // 색은 일정, 그리고 시간을 잡은 할 일에만 있다
@@ -41,7 +44,8 @@ export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDele
   return (
     <div className="cal-bar" onPointerDown={e => e.stopPropagation()}>
       <div className="cal-swatches" title={item ? L.toolbar.itemColor : L.toolbar.drawColor}>
-        {EVENT_COLORS.map(c => (
+        {/* 꺼 둔 색이어도 지금 색이면 보여 준다 */}
+        {EVENT_COLORS.filter(c => pickable.includes(c) || c === activeColor).map(c => (
           <button
             key={c}
             className={`cal-swatch${activeColor === c ? ' active' : ''}`}

@@ -342,6 +342,7 @@ ${L.cal.liveTitle(live!.start)}`}>
         {/* 보기 전용이면 고칠 것이 없으니 막대를 두지 않는다 */}
         {!VIEW_ONLY && (
           <CalendarToolbar
+            todos={todos}
             item={panelItem}
             drawColor={drawColor}
             onDrawColor={setDrawColor}

@@ -2,12 +2,12 @@ import { EVENT_COLORS, paletteKey } from '../types/todo'
 import { L } from '../i18n'
 import { updateSettings, useSettings } from './useSettings'
 
-// 설정에서 바꾼 색·붙인 이름 — 팔레트의 원래 색 → 바꾼 색·이름.
+// 설정에서 바꾼 색·붙인 이름·켜고 끈 것 — 팔레트의 원래 색 → 바꾼 색·이름·켬.
 // 일정·할 일에는 원래 색이 그대로 저장되고 화면에 그릴 때만 바뀌므로, 바꾸면 그 색으로 칠한 것이 모두 같이 바뀐다.
 export type PaletteOverrides = Record<string, string>
 
 // 예전 팔레트의 색에 걸어 둔 것은 지금 팔레트의 같은 자리 색의 것으로 읽는다
-const current = (overrides: PaletteOverrides | null): PaletteOverrides =>
+const current = <V,>(overrides: Record<string, V> | null): Record<string, V> =>
   Object.fromEntries(Object.entries(overrides ?? {}).map(([c, v]) => [paletteKey(c), v]))
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -26,6 +26,7 @@ export function usePalette() {
   const settings = useSettings()
   const colors = current(settings.colors)
   const names = current(settings.colorNames)
+  const on = current(settings.colorsOn)
 
   const setColors = (next: PaletteOverrides) => {
     applyPalette(next)
@@ -44,10 +45,13 @@ export function usePalette() {
       const { [c]: _, ...rest } = names
       updateSettings({ colorNames: value.trim() ? { ...rest, [c]: value } : rest })
     },
+    // 켜고 끈 것 — 색 고르기에 내놓을 색은 types/todo.ts 의 pickableColors 가 이것으로 고른다
+    on,
+    setOn: (c: string, value: boolean) => updateSettings({ colorsOn: { ...on, [c]: value } }),
     reset: () => {
       applyPalette({})
-      updateSettings({ colors: {}, colorNames: {} })
+      updateSettings({ colors: {}, colorNames: {}, colorsOn: {} })
     },
-    changed: EVENT_COLORS.some(c => shown(colors, c).toLowerCase() !== c.toLowerCase() || !!names[c]?.trim()),
+    changed: Object.keys(on).length > 0 || EVENT_COLORS.some(c => shown(colors, c).toLowerCase() !== c.toLowerCase() || !!names[c]?.trim()),
   }
 }

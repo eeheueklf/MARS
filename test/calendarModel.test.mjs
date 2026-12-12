@@ -173,3 +173,14 @@ test('하루 목록 — 종일 다음 시간 순, eventsAndBlocks 면 시간 없
   assert.deepEqual(dayItems(todos, '2026-03-01').map(x => [x.todo.id, x.time]), [['e', null], ['t', null], ['b', '9:00']])
   assert.deepEqual(dayItems(todos, '2026-03-01', true).map(x => x.todo.id), ['e', 'b'])
 })
+
+test('색 고르기에 내놓는 색 — 기본 다섯, 쓰고 있는 색은 켜 두고, 설정에서 켜고 끈 것이 먼저', async () => {
+  const { EVENT_COLORS, pickableColors } = await import('../src/renderer/src/types/todo.ts')
+  const [blue, red, pink, orange, yellow, green, purple, gray] = EVENT_COLORS
+  assert.deepEqual(pickableColors([], {}), [blue, red, yellow, green, gray])
+  const pinkEvent = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-01', color: pink }
+  assert.deepEqual(pickableColors([pinkEvent], {}), [blue, red, pink, yellow, green, gray])
+  assert.deepEqual(pickableColors([pinkEvent], { [pink]: false, [purple]: true, [red]: false }), [blue, yellow, green, purple, gray])
+  // 기본 색 둘은 꺼지지 않는다
+  assert.deepEqual(pickableColors([], { [blue]: false, [gray]: false, [orange]: true }), [blue, red, orange, yellow, green, gray])
+})

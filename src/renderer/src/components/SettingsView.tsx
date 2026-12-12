@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { EVENT_COLORS, Todo, colorKey } from '../types/todo'
+import { EVENT_COLORS, Todo, canTurnOff, colorKey, pickableColors } from '../types/todo'
 import type { ThemeSource, WeekStartDay } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
 import { usePalette } from '../hooks/usePalette'
@@ -149,6 +149,7 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
     }
     return m
   }, [todos])
+  const pickable = useMemo(() => pickableColors(todos, palette.on), [todos, palette.on])
   const viewFolder = window.api.viewFolder
 
   useEffect(() => {
@@ -187,7 +188,7 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
         >
           <div className="settings-colors">
             {EVENT_COLORS.map(c => (
-              <div key={c} className="settings-color-card">
+              <div key={c} className={`settings-color-card${pickable.includes(c) ? '' : ' off'}`}>
                 <input
                   type="color"
                   className="settings-color"
@@ -205,6 +206,17 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
                   aria-label={S.colorNameOf(S.colorNames[c])}
                 />
                 <span className="settings-color-used">{S.colorUsed(colorUses.get(c) ?? 0)}</span>
+                {/* 기본 색 둘은 끌 수 없다 */}
+                {canTurnOff(c) && (
+                  <input
+                    type="checkbox"
+                    className="settings-color-on"
+                    checked={pickable.includes(c)}
+                    onChange={e => palette.setOn(c, e.target.checked)}
+                    title={S.colorOn}
+                    aria-label={S.colorOnOf(palette.nameOf(c))}
+                  />
+                )}
               </div>
             ))}
           </div>
