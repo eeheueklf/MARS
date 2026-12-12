@@ -1,7 +1,7 @@
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
-import { Todo, DEFAULT_EVENT_COLOR, markColor } from '../types/todo'
+import { Todo, DEFAULT_EVENT_COLOR, PROPOSAL_COLOR, markColor } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
@@ -141,9 +141,9 @@ export function CalendarApp() {
     return !!next
   }
 
-  // 제안 확정 — 완료한 시간 블록으로 남긴다. 마지막 제안이었으면 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게)
+  // 제안 확정 — 제안의 색(팔레트의 마지막 색)을 입힌, 완료한 시간 블록으로 남긴다. 마지막 제안이었으면 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게)
   const acceptProposal = (p: ActivityProposal, name: string) => {
-    const id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end })
+    const id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end, color: PROPOSAL_COLOR })
     activity.resolve(p.id, 'accepted')
     if (!advance([p.id])) setSelectedId(id)
   }

@@ -1245,9 +1245,9 @@ textarea.cal-draft-input {
 
 /* ── 코딩 작업 제안 (확정 전 블록) ── */
 .cal-event.proposal {
-  background: color-mix(in srgb, var(--c-active) 55%, transparent);
-  border: 1px dashed var(--c-faint);
-  border-left: 3px dashed var(--c-faint);
+  background: color-mix(in srgb, var(--ev) 30%, transparent);
+  border: 1px dashed var(--ev-bar);
+  border-left: 3px dashed var(--ev-bar);
   color: var(--c-text-2);
   box-shadow: none;
 }
@@ -1266,7 +1266,7 @@ textarea.cal-draft-input {
 }
 
 .cal-event.proposal.selected {
-  background: var(--c-active);
+  background: color-mix(in srgb, var(--ev) 55%, transparent);
   border-color: var(--c-text-2);
   box-shadow: 0 4px 12px var(--c-shadow);
 }

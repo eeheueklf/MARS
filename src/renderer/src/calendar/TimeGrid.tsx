@@ -1,6 +1,6 @@
 import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor } from '../types/todo'
+import { Todo, TODO_DRAG_TYPE, PROPOSAL_COLOR, eventColor, taskColor, markColor, shownColor } from '../types/todo'
 import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
@@ -343,7 +343,7 @@ export function TimeGrid({
                       height,
                       left: `calc(${(ev.col / ev.cols) * 100}% + 2px)`,
                       width: `calc(${100 / ev.cols}% - 4px)`,
-                      '--ev': isProposal ? TASK_COLOR : isTask ? picked ?? TASK_COLOR : eventColor(ev.todo),
+                      '--ev': isProposal ? shownColor(PROPOSAL_COLOR) : isTask ? picked ?? TASK_COLOR : eventColor(ev.todo),
                       '--lines': lines,
                     } as CSSProperties}
                     title={isDraft ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}\n${timeRange(ev.start, ev.end)}`}
