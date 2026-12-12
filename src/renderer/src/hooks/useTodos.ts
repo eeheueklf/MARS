@@ -41,16 +41,6 @@ export function useTodos() {
       save(all => [...all, { ...fields, id, done: true }])
       return id
     },
-    // 플래너에서 옮겨 온 블록들 — 이미 있는 것(같은 id)은 건너뛰고, 새로 넣은 개수를 돌려준다
-    addBlocks: (blocks: Todo[]): number => {
-      let added = 0
-      save(all => {
-        const next = ops.addBlocks(all, blocks)
-        added = next.length - all.length
-        return next
-      })
-      return added
-    },
     moveToDate: (id: string, date: string) => save(all => ops.moveToDate(all, id, date)),
     moveTodo: (dragId: string, targetId: string, position: 'before' | 'after') =>
       save(all => ops.moveTodo(all, dragId, targetId, position)),

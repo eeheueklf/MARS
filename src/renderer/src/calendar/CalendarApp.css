@@ -220,6 +220,24 @@ body {
   text-overflow: ellipsis;
 }
 
+/* 종일 일정 칩의 오른쪽 끝 — 끌어서 끝 날짜를 늘리거나 줄인다 */
+.cal-chip-event {
+  position: relative;
+}
+
+.cal-chip-stretch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.cal-chip-event:hover .cal-chip-stretch {
+  background: color-mix(in srgb, var(--c-text) 18%, transparent);
+}
+
 /* 여러 날 일정의 높이를 맞추는 빈 자리 — 눌러도 칸을 누른 것으로 */
 .cal-chip-gap {
   flex-shrink: 0;
@@ -232,23 +250,58 @@ body {
   flex-shrink: 0;
   padding: 0 8px;
   border-radius: var(--r-md);
-  background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
-  color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
+  background: var(--ev);
+  color: oklch(from var(--ev) clamp(0.28, (0.6 - l) * 1000, 0.97) min(c, 0.06) h);
   font-weight: var(--fw-medium);
 }
 
-/* 여러 날 일정 — 이어지는 쪽은 모서리를 펴고 칸 끝까지 붙여 한 줄 막대처럼. 이름은 줄의 첫 칸에만 */
+/* 여러 날 일정 — 이어지는 쪽은 모서리를 펴고 칸 끝까지 붙여 한 줄 막대처럼. 제목은 막대 전체 너비에 걸쳐 적는다 (.cal-chip-run) */
 .cal-chip-event.join-prev {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
   margin-left: -4px;
-  color: transparent;
 }
 
 .cal-chip-event.join-next {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
   margin-right: -4px;
+}
+
+/* 여러 날 일정의 제목 — 칸마다 같은 제목을 막대 너비로 적고 그 칸이 막대의 몇 번째인지만큼 왼쪽으로 민다.
+   칸은 제 몫만 보여 주므로(overflow) 이어 붙이면 한 줄이 되고, 막대가 길면 말줄임 없이 다 보인다.
+   --cell-pitch 는 칸 하나의 너비: 칸의 안쪽 너비(100cqi) + 좌우 여백·테두리 */
+.cal-month-cell,
+.cal-allday-cell {
+  container-type: inline-size;
+}
+
+.cal-month-cell {
+  --cell-pitch: calc(100cqi + 9px);
+}
+
+.cal-month-cell:nth-child(7n) {
+  --cell-pitch: calc(100cqi + 8px);
+}
+
+.cal-allday-cell {
+  --cell-pitch: calc(100cqi + 7px);
+}
+
+.cal-chip-event.run {
+  min-height: 20px;
+}
+
+.cal-chip-run {
+  position: absolute;
+  top: 0;
+  /* 첫 칸은 칩 안쪽 여백(8px)에서, 이어진 칸은 칸 왼쪽 끝에서 시작하므로 첫 칸의 칩 시작(4px)만큼 더한다 */
+  left: calc(8px + min(var(--k), 1) * 4px - var(--k) * var(--cell-pitch));
+  width: calc(var(--n) * var(--cell-pitch) - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* 한 칸 안의 줄 맞춤 — 막대의 글자, 동그라미, 점이 모두 왼쪽 8px 에서 시작하고,
@@ -350,11 +403,11 @@ body {
   overflow: hidden;
   border-radius: var(--r-md);
   padding: 3px 6px 3px 12px;
-  /* 바탕은 고른 색(--ev)을 조금 비치게 — 파스텔은 그 색 그대로, 진한 색(주황·노랑)만 파스텔에 맞게 조금 연해진다.
-     왼쪽 띠(--ev-bar)는 같은 색을 또렷하게, 글자는 어둡게 */
-  --ev-bar: oklch(from var(--ev) 0.68 calc(c + 0.05) h);
-  background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
-  color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
+  /* 바탕은 고른 색(--ev) 그대로 — 설정에서 고른 색이 달력에 그 색으로 나온다.
+     글자는 바탕이 밝으면 어둡게, 어두우면 밝게. 왼쪽 띠(--ev-bar)는 바탕보다 한 단계 진하게 (어두운 바탕이면 밝게, 회색은 물들지 않게 회색 그대로) */
+  --ev-bar: oklch(from var(--ev) calc(l - 0.15 + clamp(0, (0.5 - l) * 1000, 1) * 0.4) calc(c + min(c * 10, 0.05)) h);
+  background: var(--ev);
+  color: oklch(from var(--ev) clamp(0.28, (0.6 - l) * 1000, 0.97) min(c, 0.06) h);
   font-size: var(--fs-md);
   line-height: 15px;
   display: flex;
@@ -453,13 +506,13 @@ body {
 }
 
 .cal-event.selected {
-  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
+  background: oklch(from var(--ev) calc(l - 0.05 + clamp(0, (0.5 - l) * 1000, 1) * 0.12) c h);
   box-shadow: 0 0 0 1px var(--c-bg), 0 4px 12px var(--c-shadow);
   z-index: 3;
 }
 
 .cal-event.draft {
-  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
+  background: oklch(from var(--ev) calc(l - 0.05 + clamp(0, (0.5 - l) * 1000, 1) * 0.12) c h);
   box-shadow: 0 0 0 1px var(--c-bg), 0 4px 12px var(--c-shadow);
   z-index: 3;
 }
@@ -492,7 +545,7 @@ body {
 }
 
 .cal-chip-event.selected {
-  background: oklch(from var(--ev) calc(max(l, 0.76) - 0.05) min(c, 0.12) h);
+  background: oklch(from var(--ev) calc(l - 0.05 + clamp(0, (0.5 - l) * 1000, 1) * 0.12) c h);
 }
 
 .cal-chip-task {
@@ -607,6 +660,11 @@ textarea.cal-draft-input {
   border: none;
   cursor: pointer;
   box-shadow: inset 0 0 0 1px var(--c-hover-strong);
+}
+
+/* 걸러 보는 중 — 그 색(과 지금 색) 말고는 흐리게 */
+.cal-swatches.focusing .cal-swatch:not(.focus):not(.active) {
+  opacity: 0.35;
 }
 
 .cal-swatch.active {
@@ -1025,13 +1083,7 @@ textarea.cal-draft-input {
   background-color: color-mix(in srgb, var(--c-accent) 10%, transparent);
 }
 
-/* ── 시간표의 할 일 블록 (타임 블로킹) — 색을 고르지 않은 것은 회색 ── */
-.cal-event.task:not(.colored) {
-  --ev-bar: var(--c-faint);
-  background: var(--c-active);
-  color: var(--cal-text);
-}
-
+/* ── 시간표의 할 일 블록 (타임 블로킹) — 색을 고르지 않은 것은 팔레트의 첫 색 ── */
 .cal-event.task .cal-event-title {
   font-weight: var(--fw-medium);
 }
@@ -1046,8 +1098,8 @@ textarea.cal-draft-input {
   display: none;
 }
 
-/* 색을 고른 할 일 — 점이 바탕에 묻히지 않게 또렷한 색으로 */
-.cal-event.colored .cal-event-dot {
+/* 점이 바탕에 묻히지 않게 또렷한 색으로 */
+.cal-event.task .cal-event-dot {
   background: var(--ev-bar);
 }
 
@@ -1245,9 +1297,9 @@ textarea.cal-draft-input {
 
 /* ── 코딩 작업 제안 (확정 전 블록) ── */
 .cal-event.proposal {
-  background: color-mix(in srgb, var(--c-active) 55%, transparent);
-  border: 1px dashed var(--c-faint);
-  border-left: 3px dashed var(--c-faint);
+  background: color-mix(in srgb, var(--ev) 30%, transparent);
+  border: 1px dashed var(--ev-bar);
+  border-left: 3px dashed var(--ev-bar);
   color: var(--c-text-2);
   box-shadow: none;
 }
@@ -1266,7 +1318,7 @@ textarea.cal-draft-input {
 }
 
 .cal-event.proposal.selected {
-  background: var(--c-active);
+  background: color-mix(in srgb, var(--ev) 55%, transparent);
   border-color: var(--c-text-2);
   box-shadow: 0 4px 12px var(--c-shadow);
 }
@@ -1483,13 +1535,11 @@ textarea.cal-draft-input {
 .view-only .memo-row-actions,
 .view-only .wiki-row-actions,
 .view-only .wiki-bar-actions,
-.view-only .planner-palette,
 .view-only .cal-event-resize {
   display: none;
 }
 .view-only .check-round,
-.view-only .cal-chip-check,
-.view-only .planner-block {
+.view-only .cal-chip-check {
   pointer-events: none;
 }
 .view-only [draggable="true"] {
@@ -1555,6 +1605,15 @@ textarea.cal-draft-input {
 
 .cal-bar .cal-swatches {
   padding: 0 7px 0 5px;
+}
+
+.cal-bar-color-name {
+  max-width: 8em;
+  padding-right: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-md);
+  color: var(--c-text-2);
 }
 
 .cal-bar .cal-swatch:disabled {
@@ -1645,6 +1704,76 @@ textarea.cal-draft-input {
   font-size: var(--fs-lg);
   font-weight: var(--fw-bold);
   color: var(--cal-text);
+}
+
+/* 색별 시간 — 색 점, 이름, 그해에 쓴 시간 */
+.cal-year-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+}
+
+.cal-year-colors,
+.cal-year-colors li {
+  padding: 0;
+  list-style: none;
+}
+
+/* 한 줄 — 누르면 그 색으로 걸러 본다 */
+.cal-year-color {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  padding: 3px 6px;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-year-color:hover {
+  background: var(--c-hover);
+}
+
+.cal-year-color.active {
+  background: var(--c-active);
+}
+
+.cal-year-color::before {
+  content: '';
+  background: var(--ev);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cal-year-color-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cal-text);
+}
+
+.cal-year-color-time {
+  color: var(--cal-muted);
+}
+
+/* 일정·할 일로 나눈 줄 — 점 너비만큼 들여 쓴다 */
+.cal-year-color-split {
+  flex-basis: 100%;
+  padding-left: 18px;
+  font-size: var(--fs-sm);
+  color: var(--cal-muted);
 }
 
 .cal-year-day-list {
@@ -1749,4 +1878,12 @@ textarea.cal-draft-input {
   .cal-top { padding-left: 12px; }
   .cal-title { display: none; }
   .cal-seg button { padding: 3px 6px; }
+}
+
+/* ── 색으로 걸러 보기 — 걸러 보는 색이 아닌 것은 흐리게 (선택한 것은 빼고) ── */
+.cal-event.dim,
+.cal-event.past.dim,
+.cal-chip.dim,
+.cal-agenda-item.dim {
+  opacity: 0.3;
 }

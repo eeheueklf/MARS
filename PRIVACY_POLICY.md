@@ -39,7 +39,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 ## 보관과 삭제
 
 - 데이터는 사용자가 삭제할 때까지 기기에 보관됩니다.
-- 설정의 '모든 기록 지우기'를 실행하면 일정·할 일, 메모, 노트, 일기, 플래너와 저장된 날짜별 토큰 사용량, 코딩 작업 제안의 확정·무시 목록이 지워집니다. 설정과 창 위치는 남습니다.
+- 설정의 '모든 기록 지우기'를 실행하면 일정·할 일, 메모, 노트, 일기와 저장된 날짜별 토큰 사용량, 코딩 작업 제안의 확정·무시 목록이 지워집니다. 설정과 창 위치는 남습니다.
 - 토큰 사용량 표시를 켜 둔 채로 지우면, 앱은 컴퓨터에 남아 있는 Claude Code 대화 기록에서 사용량을 다시 셉니다.
 
 ## 문의
@@ -93,7 +93,7 @@ Since nothing is collected, nothing is sold or shared. The app does use the foll
 ## Retention and Deletion
 
 - Data is kept on your device until you delete it.
-- "Delete all records" in Settings erases events and todos, memos, notes, journal entries, planner records, the stored per-day token usage, and the confirmed/dismissed list of coding work suggestions. Settings and the window position stay.
+- "Delete all records" in Settings erases events and todos, memos, notes, journal entries, the stored per-day token usage, and the confirmed/dismissed list of coding work suggestions. Settings and the window position stay.
 - If the token usage display is on when you delete, the app counts usage again from the Claude Code transcripts that remain on the computer.
 
 ## Contact

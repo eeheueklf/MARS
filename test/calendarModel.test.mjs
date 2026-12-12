@@ -131,6 +131,45 @@ test('연 요약 — 그해만 합치고, 가장 바쁜 달·날은 같으면 �
   assert.deepEqual(yearSummary(new Map(), 2026), { total: 0, busiestMonth: null, busiestDay: null })
 })
 
+test('색별 시간 — 그해에 시간을 잡은 것만 색마다 더해 많은 순으로, 색 없는 것은 기본 색으로, 예전 색은 지금 색으로', async () => {
+  const { minutesByColor } = await import('../src/renderer/src/calendar/model.ts')
+  const todos = [
+    { id: 'a', text: '', done: false, kind: 'event', date: '2026-03-01', start: '09:00', end: '10:00' },                     // 색 없음 → 둘째 색
+    { id: 'b', text: '', done: true, date: '2026-03-02', start: '13:00', end: '15:30', color: '#B' },
+    { id: 'c', text: '', done: false, kind: 'event', date: '2026-03-03', start: '10:00', end: '10:30', color: '#f0883e' },  // 예전 주황
+    { id: 'd', text: '', done: false, date: '2026-03-04', start: '09:00', end: '10:00' },                                    // 색 없는 할 일 → 첫 색
+    { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-05', color: '#B' },                                       // 종일
+    { id: 'f', text: '', done: false, kind: 'event', date: '2025-12-31', start: '09:00', end: '10:00', color: '#B' },        // 다른 해
+  ]
+  assert.deepEqual(minutesByColor(todos, 2026, ['#BBC9E2', '#B', '#F2C4A0', '#D9D9D9']), [
+    { color: '#B', event: 0, task: 150 },
+    { color: '#BBC9E2', event: 60, task: 0 },
+    { color: '#D9D9D9', event: 0, task: 60 },
+    { color: '#F2C4A0', event: 30, task: 0 },
+  ])
+  // 같은 색의 일정과 할 일은 한 줄에 나눠 센다
+  const mixed = [...todos, { id: 'g', text: '', done: false, kind: 'event', date: '2026-03-06', start: '09:00', end: '09:45', color: '#B' }]
+  assert.deepEqual(minutesByColor(mixed, 2026, ['#B'])[0], { color: '#B', event: 45, task: 150 })
+})
+
+test('여러 날 막대 — 그 줄에서 몇 번째 칸인지와 칸 수, 줄 밖으로 나간 부분은 뺀다', async () => {
+  const { chipRun } = await import('../src/renderer/src/calendar/model.ts')
+  const e = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-05', endDate: '2026-03-10' }
+  assert.deepEqual(chipRun(e, '2026-03-06', '2026-03-01', '2026-03-07'), { k: 1, n: 3 })   // 첫 줄: 5~7일
+  assert.deepEqual(chipRun(e, '2026-03-08', '2026-03-08', '2026-03-14'), { k: 0, n: 3 })   // 다음 줄: 8~10일
+  assert.equal(chipRun({ ...e, endDate: undefined }, '2026-03-05', '2026-03-01', '2026-03-07'), undefined)
+})
+
+test('끝 날짜 늘리기 — 시작일 뒤로는 그 날까지, 시작일이나 그 앞이면 하루짜리로', async () => {
+  const { stretchTo, lastDayOf } = await import('../src/renderer/src/calendar/model.ts')
+  const e = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-02' }
+  assert.equal(stretchTo(e, '2026-03-04').endDate, '2026-03-04')
+  assert.equal(lastDayOf(stretchTo(e, '2026-03-04')), '2026-03-04')
+  assert.deepEqual(stretchTo({ ...e, endDate: '2026-03-04' }, '2026-03-02'), e)
+  assert.deepEqual(stretchTo({ ...e, endDate: '2026-03-04' }, '2026-03-01'), e)
+  assert.equal(lastDayOf(e), '2026-03-02')
+})
+
 test('하루 목록 — 종일 다음 시간 순, eventsAndBlocks 면 시간 없는 할 일은 뺀다', async () => {
   const { dayItems } = await import('../src/renderer/src/calendar/model.ts')
   const todos = [
@@ -141,4 +180,21 @@ test('하루 목록 — 종일 다음 시간 순, eventsAndBlocks 면 시간 없
   ]
   assert.deepEqual(dayItems(todos, '2026-03-01').map(x => [x.todo.id, x.time]), [['e', null], ['t', null], ['b', '9:00']])
   assert.deepEqual(dayItems(todos, '2026-03-01', true).map(x => x.todo.id), ['e', 'b'])
+})
+
+test('색으로 걸러 보기 — 그 색이 아닌 것은 흐리게, 날짜별 수도 그 색만', async () => {
+  const { EVENT_COLORS, offFocus } = await import('../src/renderer/src/types/todo.ts')
+  const { countByDate } = await import('../src/renderer/src/calendar/model.ts')
+  const [gray, blue, red] = EVENT_COLORS
+  const event = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-01', endDate: '2026-03-02' }  // 색 없음 → 둘째 색
+  const redEvent = { id: 'r', text: '', done: false, kind: 'event', date: '2026-03-02', color: red }
+  const block = { id: 'b', text: '', done: false, date: '2026-03-02', start: '09:00', end: '10:00' }           // 색 없는 블록 → 첫 색
+  const task = { id: 't', text: '', done: false, date: '2026-03-02' }                                         // 시간 없는 할 일 — 색 없음
+  assert.equal(offFocus(event, null), false)
+  assert.deepEqual([event, redEvent, block, task].map(t => offFocus(t, blue)), [false, true, true, true])
+  assert.equal(offFocus(block, gray), false)
+  const todos = [event, redEvent, block, task]
+  assert.deepEqual([...countByDate(todos)], [['2026-03-01', 1], ['2026-03-02', 4]])
+  assert.deepEqual([...countByDate(todos, blue)], [['2026-03-01', 1], ['2026-03-02', 1]])
+  assert.deepEqual([...countByDate(todos, red)], [['2026-03-02', 1]])
 })

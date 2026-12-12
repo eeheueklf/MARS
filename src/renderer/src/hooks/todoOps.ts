@@ -91,13 +91,6 @@ export function moveToDate(all: Todo[], id: string, date: string): Todo[] {
   return all.map(t => t.id === id || t.parentId === id ? withDate(t, date) : t)
 }
 
-// 이미 있는 것(같은 id)은 빼고 넣는다 — 새로 넣을 것이 없으면 받은 목록 그대로
-export function addBlocks(all: Todo[], blocks: Todo[]): Todo[] {
-  const have = new Set(all.map(t => t.id))
-  const fresh = blocks.filter(b => !have.has(b.id))
-  return fresh.length ? [...all, ...fresh] : all
-}
-
 // 목록에서 끌어 순서 바꾸기 — dragId 를 targetId 의 앞·뒤로.
 // - 하위 할 일은 같은 부모 안에서만 옮긴다.
 // - 부모는 하위 할 일들과 한 덩어리로 옮기고, 놓는 곳의 날짜가 다르면 그 날짜로 바꾼다.

@@ -1,6 +1,6 @@
-import type { Todo } from '../types/todo'
+import { colorKey, type Todo } from '../types/todo'
 import { L } from '../i18n'
-import { parseTime, formatMinutes, addDays, weekStartStr, localDateStr } from '../utils/date'
+import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
 import { layoutDay, type Placed } from './layout'
 
@@ -18,7 +18,7 @@ export interface Draft {
   date: string
   start?: number
   end?: number
-  color?: string  // 막대에서 골라 둔 색 (없으면 첫 색)
+  color?: string  // 막대에서 골라 둔 색 (없으면 둘째 색)
 }
 
 export interface TimedEvent extends Placed {
@@ -127,6 +127,15 @@ function placeAllDay(out: Record<string, DayData>, row: string[]): void {
   }
 }
 
+// 종일 일정의 마지막 날 (하루짜리면 그날)
+export const lastDayOf = (t: Todo): string | undefined => (t.endDate && t.date && t.endDate > t.date ? t.endDate : t.date)
+
+// 종일 일정의 끝을 end 날짜로 늘리거나 줄인 것 — 시작일보다 앞으로는 줄지 않는다 (하루짜리가 된다)
+export function stretchTo(t: Todo, end: string): Todo {
+  const { endDate: _, ...rest } = t
+  return t.date && end > t.date ? { ...rest, endDate: end } : rest
+}
+
 const isMultiDay = (t: Todo) => t.kind === 'event' && !t.start && !!t.date && !!t.endDate && t.endDate > t.date
 
 // 여러 날 종일 일정의 칩이 앞날·뒷날 칩과 이어지나 — 이어지는 쪽은 모서리를 펴고 칸 끝까지 붙여 한 줄 막대처럼 그린다.
@@ -134,6 +143,15 @@ const isMultiDay = (t: Todo) => t.kind === 'event' && !t.start && !!t.date && !!
 export function chipJoin(t: Todo, day: string, first: boolean, last: boolean): { prev: boolean; next: boolean } {
   const multi = isMultiDay(t)
   return { prev: multi && !first && t.date! < day, next: multi && !last && t.endDate! > day }
+}
+
+// 여러 날 종일 일정의 칩이 그 줄에서 이어진 막대의 몇 번째 칸인지(k, 0부터)와 막대의 칸 수(n).
+// 제목을 첫 칸에서 자르지 않고 막대 전체 너비에 걸쳐 적는 데 쓴다. rowFirst·rowLast 는 그 줄의 첫 날·마지막 날
+export function chipRun(t: Todo, day: string, rowFirst: string, rowLast: string): { k: number; n: number } | undefined {
+  if (!isMultiDay(t)) return undefined
+  const from = t.date! < rowFirst ? rowFirst : t.date!
+  const to = t.endDate! > rowLast ? rowLast : t.endDate!
+  return { k: daysBetween(from, day), n: daysBetween(from, to) + 1 }
 }
 
 // 월 보기에 그릴 날짜들 — 첫 주 첫날부터 마지막 주 끝날까지 (시작 요일은 weekStartStr)
@@ -153,10 +171,10 @@ export function shiftMonth(anchor: string, n: number): string {
 
 // 연 보기의 날짜별 기록량 — 그날 잡힌 일정·할 일 수 (끝냈든 아니든). 여러 날 일정은 걸친 날마다 하나씩.
 // 달력에 그리는 것만 센다 — 매일 반복(모든 날에 똑같이 더해질 뿐)과 하위 할 일은 빼고.
-export function countByDate(todos: Todo[]): Map<string, number> {
+export function countByDate(todos: Todo[], color?: string): Map<string, number> {
   const out = new Map<string, number>()
   for (const t of todos) {
-    if (!t.date || t.repeat || t.parentId) continue
+    if (!t.date || t.repeat || t.parentId || (color && colorKey(t) !== color)) continue
     const last = t.kind === 'event' && t.endDate && t.endDate > t.date ? t.endDate : t.date
     for (let d = t.date; d <= last; d = addDays(d, 1)) out.set(d, (out.get(d) ?? 0) + 1)
   }
@@ -185,6 +203,23 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
     if (!busiestMonth || n > byMonth.get(busiestMonth)! || (n === byMonth.get(busiestMonth) && m < busiestMonth)) busiestMonth = m
   }
   return { total, busiestMonth, busiestDay }
+}
+
+// 한 해의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다, 일정과 할 일로 나눠 더한다. 합계가 많은 순, 같으면 팔레트 순.
+// 색을 고르지 않은 것은 기본 색으로 센다 (일정은 둘째 색, 할 일은 첫 색). 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
+export function minutesByColor(todos: Todo[], year: number, palette: readonly string[]): { color: string; event: number; task: number }[] {
+  const prefix = `${year}-`
+  const sums = new Map<string, { event: number; task: number }>()
+  for (const t of todos) {
+    if (!t.date?.startsWith(prefix) || !t.start || !t.end || t.repeat || t.parentId) continue
+    const c = colorKey(t)
+    const mins = parseTime(t.end) - parseTime(t.start)
+    if (!c || mins <= 0) continue
+    const sum = sums.get(c) ?? { event: 0, task: 0 }
+    sum[t.kind === 'event' ? 'event' : 'task'] += mins
+    sums.set(c, sum)
+  }
+  return palette.filter(c => sums.has(c)).map(c => ({ color: c, ...sums.get(c)! })).sort((a, b) => b.event + b.task - a.event - a.task)
 }
 
 // 하루의 목록 — 종일(일정 → 할 일) 다음 시간 순. time 은 'H:MM' 또는 종일이면 null.

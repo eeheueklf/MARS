@@ -6,7 +6,8 @@ import type { UsageByDay } from '../shared/claude'
 import { Settings, sanitizeSettings, settingsFromLegacy } from '../shared/settings'
 
 // 앱 이름이 바뀌어도 데이터 경로는 고정
-const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
+// 이 기기의 기록 폴더 — 설정의 '기록 폴더 열기'가 연다
+export const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
 
 // 설정·예전 파일 읽기 — 없거나 못 읽으면 undefined (기본값으로 시작한다)
 function readFile(path: string): unknown {
@@ -52,7 +53,6 @@ const paths = {
   todos:       join(recordDir, 'todos.json'),
   notes:       join(recordDir, 'notes.json'),
   journals:    join(recordDir, 'journals.json'),
-  planner:     join(recordDir, 'planner.json'),
   wiki:        join(recordDir, 'wiki.json'),
   windowState: join(dataDir, 'window-state.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
@@ -121,7 +121,7 @@ function defineJsonStore<T>(path: string, fallback: T, valid: (v: unknown) => bo
   }
 }
 
-// 기록(할 일·메모·일기·플래너·노트) — 보기 전용이면 읽기만 하고 쓰지 않는다
+// 기록(할 일·메모·일기·노트) — 보기 전용이면 읽기만 하고 쓰지 않는다
 function defineRecordStore<T>(path: string, fallback: T, valid: (v: unknown) => boolean) {
   const store = defineJsonStore<T>(path, fallback, valid, { record: true, readOnly: !!viewFolder })
   return viewFolder ? { ...store, save: () => {} } : store
@@ -131,7 +131,6 @@ const defineListStore = (path: string) => defineRecordStore<unknown[]>(path, [],
 const todosStore    = defineListStore(paths.todos)
 const notesStore    = defineListStore(paths.notes)
 const journalsStore = defineListStore(paths.journals)
-const plannerStore  = defineRecordStore<unknown>(paths.planner, {}, isRecord)  // 날짜 → 그날 칠한 칸·메모
 const wikiStore     = defineListStore(paths.wiki)
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null, v => v === null || isRecord(v))
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {}, isRecord)
@@ -164,8 +163,6 @@ export const storage = {
   saveNotes:    (data: unknown[]) => notesStore.save(data),
   loadJournals: () => journalsStore.load(),
   saveJournals: (data: unknown[]) => journalsStore.save(data),
-  loadPlanner:  () => plannerStore.load(),
-  savePlanner:  (data: unknown) => plannerStore.save(data),
   loadWiki:     () => wikiStore.load(),
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
   // 창 위치는 못 읽어도 켜져야 한다 — 기본 위치로
@@ -187,11 +184,11 @@ export const storage = {
     if (viewFolder) return
     initStorage()
     for (const p of [paths.todos, paths.notes, paths.journals, paths.wiki]) scheduleWrite(p, [])
-    scheduleWrite(paths.planner, {})
     // 없앤 기능들의 예전 기록은 파일째 지운다
     for (const name of ['next-todos.json', 'inbox.json', 'period-notes.json']) {
       fs.rmSync(join(dataDir, name), { force: true })
     }
+    fs.rmSync(join(recordDir, 'planner.json'), { force: true })
     // 코딩 작업 제안의 확정/무시 기록, 쌓아 둔 날짜별 토큰 사용량도 지운다
     scheduleWrite(paths.claudeActivity, { handled: {} })
     scheduleWrite(paths.claudeUsage, {})
