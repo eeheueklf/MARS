@@ -181,7 +181,7 @@ const ko = {
     // 팔레트 색의 이름 (키는 types/todo.ts 의 EVENT_COLORS)
     colorNames: {
       '#BBC9E2': '파랑', '#F7A3A7': '빨강', '#E7B5BF': '분홍', '#F2C4A0': '주황',
-      '#EEDC9A': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#C8CBD0': '할 일',
+      '#EEDC9A': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#D9D9D9': '할 일',
     } as Record<string, string>,
     colorUsed: (n: number) => (n ? `${n}개에 쓰임` : '안 쓰임'),
     calendar: '달력',
@@ -409,7 +409,7 @@ const en: Strings = {
     colorNameOf: name => `Name of the ${name} color`,
     colorNames: {
       '#BBC9E2': 'Blue', '#F7A3A7': 'Red', '#E7B5BF': 'Pink', '#F2C4A0': 'Orange',
-      '#EEDC9A': 'Yellow', '#CAE0B8': 'Green', '#BCADCD': 'Purple', '#C8CBD0': 'To-do',
+      '#EEDC9A': 'Yellow', '#CAE0B8': 'Green', '#BCADCD': 'Purple', '#D9D9D9': 'To-do',
     },
     colorUsed: n => (n ? `Used ${n} ${n === 1 ? 'time' : 'times'}` : 'Unused'),
     calendar: 'Calendar',

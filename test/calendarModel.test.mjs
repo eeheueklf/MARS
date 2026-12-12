@@ -141,7 +141,7 @@ test('색별 시간 — 그해에 시간을 잡은 것만 색마다 더해 많�
     { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-05', color: '#B' },                                       // 종일
     { id: 'f', text: '', done: false, kind: 'event', date: '2025-12-31', start: '09:00', end: '10:00', color: '#B' },        // 다른 해
   ]
-  assert.deepEqual(minutesByColor(todos, 2026, ['#BBC9E2', '#B', '#F2C4A0', '#C8CBD0']), [['#B', 150], ['#BBC9E2', 60], ['#C8CBD0', 60], ['#F2C4A0', 30]])
+  assert.deepEqual(minutesByColor(todos, 2026, ['#BBC9E2', '#B', '#F2C4A0', '#D9D9D9']), [['#B', 150], ['#BBC9E2', 60], ['#D9D9D9', 60], ['#F2C4A0', 30]])
 })
 
 test('하루 목록 — 종일 다음 시간 순, eventsAndBlocks 면 시간 없는 할 일은 뺀다', async () => {

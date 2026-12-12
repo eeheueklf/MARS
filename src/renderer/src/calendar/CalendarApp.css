@@ -351,8 +351,8 @@ body {
   border-radius: var(--r-md);
   padding: 3px 6px 3px 12px;
   /* 바탕은 고른 색(--ev)을 조금 비치게 — 파스텔은 그 색 그대로, 진한 색(주황·노랑)만 파스텔에 맞게 조금 연해진다.
-     왼쪽 띠(--ev-bar)는 같은 색을 또렷하게, 글자는 어둡게 */
-  --ev-bar: oklch(from var(--ev) 0.68 calc(c + 0.05) h);
+     왼쪽 띠(--ev-bar)는 같은 색을 또렷하게 (회색은 물들지 않게 회색 그대로), 글자는 어둡게 */
+  --ev-bar: oklch(from var(--ev) 0.68 calc(c + min(c * 10, 0.05)) h);
   background: oklch(from var(--ev) max(l, 0.76) min(c, 0.11) h / 0.6);
   color: oklch(from var(--ev) 0.3 min(c, 0.08) h);
   font-size: var(--fs-md);

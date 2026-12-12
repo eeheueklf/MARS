@@ -32,8 +32,8 @@ export function patchTodo(t: Todo, patch: Partial<Todo>): Todo {
 }
 
 // 일정 색 — 한 톤으로 맞춘 파스텔 여덟 가지 (파랑·빨강·분홍·주황·노랑·초록·보라·회색). 캘린더와 사이드바가 같이 쓴다.
-// 고르지 않은 일정(color 없음)은 첫 번째(파랑), 시간을 잡은 할 일은 마지막(회색). 이름은 설정에서 붙인다 (hooks/usePalette.ts)
-export const EVENT_COLORS = ['#BBC9E2', '#F7A3A7', '#E7B5BF', '#F2C4A0', '#EEDC9A', '#CAE0B8', '#BCADCD', '#C8CBD0']
+// 고르지 않은 일정(color 없음)은 첫 번째(파랑), 시간을 잡은 할 일은 마지막(회색 — 푸른 기 없는 중성 회색). 이름은 설정에서 붙인다 (hooks/usePalette.ts)
+export const EVENT_COLORS = ['#BBC9E2', '#F7A3A7', '#E7B5BF', '#F2C4A0', '#EEDC9A', '#CAE0B8', '#BCADCD', '#D9D9D9']
 export const DEFAULT_EVENT_COLOR = EVENT_COLORS[0]
 // 시간 블록(시간을 잡은 할 일)의 색 — 팔레트의 마지막 색. 색을 고르지 않은 블록, 코딩 작업 제안과 그것을 확정한 블록이 이 색이다
 export const TASK_COLOR = EVENT_COLORS[EVENT_COLORS.length - 1]
@@ -45,7 +45,7 @@ const LEGACY_COLORS: Record<string, string> = {
   '#9061d6': '#BCADCD', '#9b6dd6': '#BCADCD',
   '#f2994a': '#F2C4A0', '#f0883e': '#F2C4A0',
   '#e2b33c': '#EEDC9A', '#e0b33a': '#EEDC9A',
-  '#8a8a8a': '#C8CBD0', '#8b919a': '#C8CBD0',
+  '#8a8a8a': '#D9D9D9', '#8b919a': '#D9D9D9',
 }
 // 저장된 색 → 지금 팔레트의 색 (일정에 저장된 색, 설정에서 색에 걸어 둔 것 모두 이걸로 읽는다)
 export const paletteKey = (c: string): string => LEGACY_COLORS[c] ?? c
