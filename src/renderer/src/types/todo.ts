@@ -1,7 +1,6 @@
 import type { Note } from './note'
 import type { Journal } from './journal'
 import type { WikiNode } from './wiki'
-import type { PlannerData } from './planner'
 import type { ActivityProposal, ClaudeHealth, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
 
@@ -33,7 +32,6 @@ export function patchTodo(t: Todo, patch: Partial<Todo>): Todo {
 }
 
 // 일정 색 — 고르지 않은 일정(color 없음)은 첫 번째(파랑). 캘린더와 사이드바가 같이 쓴다
-// 파랑·분홍 둘·초록·보라는 플래너의 활동 색 (코딩·운동·식사·게임·공부), 주황·노랑·회색은 그대로
 export const EVENT_COLORS = ['#BBC9E2', '#F7A3A7', '#E7B5BF', '#f0883e', '#e0b33a', '#CAE0B8', '#BCADCD', '#8b919a']
 export const DEFAULT_EVENT_COLOR = EVENT_COLORS[0]
 // 예전 팔레트로 저장된 색 → 지금 팔레트의 비슷한 색
@@ -72,8 +70,6 @@ declare global {
       saveNotes: (notes: Note[]) => Promise<void>
       loadJournals: () => Promise<Journal[]>
       saveJournals: (journals: Journal[]) => Promise<void>
-      loadPlanner: () => Promise<PlannerData>
-      savePlanner: (data: PlannerData) => Promise<void>
       loadWiki: () => Promise<WikiNode[]>
       saveWiki: (nodes: WikiNode[]) => Promise<void>
       settings: Settings  // 켤 때의 설정 — 화면에서는 hooks/useSettings.ts 를 거쳐 쓴다

@@ -27,7 +27,6 @@ The app's interface is in Korean.
 - Memos: quick notes you can pin.
 - Notes: documents organized in folders.
 - Journal: one entry per day, shown next to the day view; days with an entry are marked in the mini calendar.
-- Planner: record what you actually did in 10-minute cells (study, exercise, meal, coding, gaming) with hourly memos, and send the result to the calendar as completed time blocks.
 
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC)
 

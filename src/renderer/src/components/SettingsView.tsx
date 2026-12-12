@@ -3,7 +3,6 @@ import { L } from '../i18n'
 import { EVENT_COLORS, Todo, colorKey } from '../types/todo'
 import type { ThemeSource, WeekStartDay } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
-import { ACTIVITIES } from '../types/planner'
 import { usePalette } from '../hooks/usePalette'
 import { updateSettings, useSettings } from '../hooks/useSettings'
 import type { ClaudeHealth } from '../../../shared/claude'
@@ -190,8 +189,7 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
         >
           <div className="settings-colors">
             {EVENT_COLORS.map(c => {
-              const act = ACTIVITIES.find(a => a.color === c)
-              const name = act ? L.activities[act.id] : S.colorNames[c]
+              const name = S.colorNames[c]
               return (
                 <label key={c} className="settings-color-card">
                   <input

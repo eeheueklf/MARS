@@ -9,9 +9,6 @@ export type LanguageSetting = 'system' | Lang
 export const resolveLang = (setting: LanguageSetting, systemLocale: string): Lang =>
   setting === 'system' ? (systemLocale.toLowerCase().startsWith('ko') ? 'ko' : 'en') : setting
 
-// 플래너의 활동 종류 — 화면의 types/planner.ts 가 같이 쓴다
-export type ActivityId = 'study' | 'exercise' | 'meal' | 'coding' | 'gaming'
-
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 const ko = {
@@ -55,7 +52,6 @@ const ko = {
     },
     days: (n: number) => `${n}일`,
   },
-  activities: { study: '공부', exercise: '운동', meal: '식사', coding: '코딩', gaming: '게임' } as Record<ActivityId, string>,
   cal: {
     updateDownloading: '업데이트 다운로드 중...',
     updateReady: '업데이트 준비 완료',
@@ -116,7 +112,7 @@ const ko = {
     dismissDayConfirm: (n: number) => `이 날 제안 ${n}개를 모두 무시할까요? 무시한 제안은 다시 뜨지 않아요.`,
     note: '확정하면 완료한 할 일로 시간표에 남고, 무시하면 다시 뜨지 않아요.',
   },
-  tabs: { planner: '플래너', settings: '설정' },
+  tabs: { settings: '설정' },
   tokens: {
     output: '출력',
     input: '입력',
@@ -138,12 +134,6 @@ const ko = {
     empty: '메모가 없어요',
     pinned: '고정됨',
     placeholder: '새 메모 ⏎',
-  },
-  planner: {
-    exportTitle: '칠해 둔 모든 날의 기록을 달력 시간표의 완료한 블록으로 넣어요. 플래너 기록은 그대로 남고, 이미 옮긴 것은 다시 넣지 않아요.',
-    exportAll: '모든 기록을 달력으로 옮기기',
-    exported: (n: number) => `${n}개를 옮겼어요`,
-    exportNone: '새로 옮길 기록이 없어요',
   },
   todo: {
     showInCalendar: '캘린더에서 보기',
@@ -187,8 +177,11 @@ const ko = {
     colorsDesc: '바꾸면 그 색으로 칠한 일정·블록이 모두 바뀌어요.',
     resetColors: '기본으로',
     colorOf: (name: string) => `${name} 색`,
-    // 활동 이름이 없는 팔레트 색의 이름 (키는 types/todo.ts 의 EVENT_COLORS)
-    colorNames: { '#f0883e': '주황', '#e0b33a': '노랑', '#8b919a': '회색' } as Record<string, string>,
+    // 팔레트 색의 이름 (키는 types/todo.ts 의 EVENT_COLORS)
+    colorNames: {
+      '#BBC9E2': '파랑', '#F7A3A7': '빨강', '#E7B5BF': '분홍', '#f0883e': '주황',
+      '#e0b33a': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#8b919a': '회색',
+    } as Record<string, string>,
     colorUsed: (n: number) => (n ? `${n}개에 쓰임` : '안 쓰임'),
     calendar: '달력',
     weekStart: '한 주 시작',
@@ -222,7 +215,7 @@ const ko = {
     viewChoose: '폴더 선택',
     records: '기록',
     clearAll: '모든 기록 지우기',
-    clearAllDesc: '일정·할 일·메모·노트·일기·플래너와 쌓아 둔 토큰 사용량을 지워요. 설정은 남아요.',
+    clearAllDesc: '일정·할 일·메모·노트·일기와 쌓아 둔 토큰 사용량을 지워요. 설정은 남아요.',
     disclaimer: 'MARS는 Anthropic과 제휴하지 않았으며, Claude와 Claude Code는 Anthropic의 상표입니다.',
     clear: '지우기',
   },
@@ -232,7 +225,7 @@ const ko = {
     clearConfirm: '초기화',
     clearTitle: '기록 초기화',
     clearMessage: '모든 로컬 기록을 삭제할까요?',
-    clearDetail: '일정·할 일, 메모, 노트, 일기, 플래너와 쌓아 둔 토큰 사용량이 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.\n(창 위치와 설정은 유지됩니다.)',
+    clearDetail: '일정·할 일, 메모, 노트, 일기와 쌓아 둔 토큰 사용량이 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.\n(창 위치와 설정은 유지됩니다.)',
     chooseFolderTitle: '다른 PC의 MARS 기록 폴더',
     corruptTitle: '기록 파일을 읽을 수 없어요',
     corruptMessage: (file: string) => `${file} 파일이 깨져 있어 새로 시작합니다.`,
@@ -288,7 +281,6 @@ const en: Strings = {
     },
     days: n => `${n} ${n === 1 ? 'day' : 'days'}`,
   },
-  activities: { study: 'Study', exercise: 'Exercise', meal: 'Meal', coding: 'Coding', gaming: 'Gaming' },
   cal: {
     updateDownloading: 'Downloading update...',
     updateReady: 'Update ready',
@@ -348,7 +340,7 @@ const en: Strings = {
     dismissDayConfirm: n => `Dismiss all ${n} suggestions on this day? Dismissed suggestions do not come back.`,
     note: 'Confirm to keep it on the timetable as a completed to-do. Dismissed suggestions do not come back.',
   },
-  tabs: { planner: 'Planner', settings: 'Settings' },
+  tabs: { settings: 'Settings' },
   tokens: {
     output: 'Output',
     input: 'Input',
@@ -370,12 +362,6 @@ const en: Strings = {
     empty: 'No memos',
     pinned: 'Pinned',
     placeholder: 'New memo ⏎',
-  },
-  planner: {
-    exportTitle: 'Adds every painted day to the calendar timetable as completed blocks. Planner records stay as they are, and blocks already moved are not added again.',
-    exportAll: 'Move all records to calendar',
-    exported: n => `Moved ${n}`,
-    exportNone: 'Nothing new to move',
   },
   todo: {
     showInCalendar: 'Show in calendar',
@@ -419,7 +405,10 @@ const en: Strings = {
     colorsDesc: 'Changing a color updates every event and block painted with it.',
     resetColors: 'Reset',
     colorOf: name => `${name} color`,
-    colorNames: { '#f0883e': 'Orange', '#e0b33a': 'Yellow', '#8b919a': 'Gray' },
+    colorNames: {
+      '#BBC9E2': 'Blue', '#F7A3A7': 'Red', '#E7B5BF': 'Pink', '#f0883e': 'Orange',
+      '#e0b33a': 'Yellow', '#CAE0B8': 'Green', '#BCADCD': 'Purple', '#8b919a': 'Gray',
+    },
     colorUsed: n => (n ? `Used ${n} ${n === 1 ? 'time' : 'times'}` : 'Unused'),
     calendar: 'Calendar',
     weekStart: 'Week starts on',
@@ -452,7 +441,7 @@ const en: Strings = {
     viewChoose: 'Choose folder',
     records: 'Records',
     clearAll: 'Delete all records',
-    clearAllDesc: 'Deletes events, to-dos, memos, notes, journal, planner and the kept token usage. Settings stay.',
+    clearAllDesc: 'Deletes events, to-dos, memos, notes, journal and the kept token usage. Settings stay.',
     disclaimer: 'MARS is not affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.',
     clear: 'Delete',
   },
@@ -461,7 +450,7 @@ const en: Strings = {
     clearConfirm: 'Delete',
     clearTitle: 'Delete records',
     clearMessage: 'Delete all local records?',
-    clearDetail: 'Events, to-dos, memos, notes, journal, planner and the kept token usage will all be deleted. This cannot be undone.\n(Window position and settings are kept.)',
+    clearDetail: 'Events, to-dos, memos, notes, journal and the kept token usage will all be deleted. This cannot be undone.\n(Window position and settings are kept.)',
     chooseFolderTitle: "Another PC's MARS records folder",
     corruptTitle: "Couldn't read a records file",
     corruptMessage: file => `${file} is damaged, so MARS is starting it fresh.`,

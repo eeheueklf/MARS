@@ -12,8 +12,6 @@ contextBridge.exposeInMainWorld('api', {
   saveNotes:     (data: unknown[]) => ipcRenderer.invoke('notes:save', data),
   loadJournals:  () => ipcRenderer.invoke('journals:load'),
   saveJournals:  (data: unknown[]) => ipcRenderer.invoke('journals:save', data),
-  loadPlanner:   () => ipcRenderer.invoke('planner:load'),
-  savePlanner:   (data: unknown) => ipcRenderer.invoke('planner:save', data),
   loadWiki:      () => ipcRenderer.invoke('wiki:load'),
   saveWiki:      (data: unknown[]) => ipcRenderer.invoke('wiki:save', data),
   settings,

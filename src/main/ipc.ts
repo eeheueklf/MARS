@@ -22,8 +22,6 @@ export function registerStorageIpc(): void {
     ['notes:save',    (data) => storage.saveNotes(data)],
     ['journals:load', () => storage.loadJournals()],
     ['journals:save', (data) => storage.saveJournals(data)],
-    ['planner:load',  () => storage.loadPlanner()],
-    ['planner:save',  (data) => storage.savePlanner(data)],
     ['wiki:load',     () => storage.loadWiki()],
     ['wiki:save',     (data) => storage.saveWiki(data)],
   ]

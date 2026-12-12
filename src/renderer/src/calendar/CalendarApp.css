@@ -1483,13 +1483,11 @@ textarea.cal-draft-input {
 .view-only .memo-row-actions,
 .view-only .wiki-row-actions,
 .view-only .wiki-bar-actions,
-.view-only .planner-palette,
 .view-only .cal-event-resize {
   display: none;
 }
 .view-only .check-round,
-.view-only .cal-chip-check,
-.view-only .planner-block {
+.view-only .cal-chip-check {
   pointer-events: none;
 }
 .view-only [draggable="true"] {

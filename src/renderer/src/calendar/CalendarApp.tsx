@@ -293,7 +293,6 @@ export function CalendarApp() {
         </div>
         <Sidebar
           todos={todoState}
-          date={anchor}
           onOpenDate={setAnchor}
         />
       </aside>
