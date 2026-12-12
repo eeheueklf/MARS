@@ -347,7 +347,6 @@ ${L.cal.liveTitle(live!.start)}`}>
 
         {/* 보기 전용이면 고칠 것이 없으니 막대에 색 줄만 둔다 (색으로 걸러 보기) */}
         <CalendarToolbar
-          todos={todos}
           item={panelItem}
           drawColor={drawColor}
           focusColor={focusColor}

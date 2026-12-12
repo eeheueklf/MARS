@@ -37,15 +37,6 @@ export const EVENT_COLORS = ['#BBC9E2', '#F7A3A7', '#E7B5BF', '#F2C4A0', '#EEDC9
 export const DEFAULT_EVENT_COLOR = EVENT_COLORS[0]
 // 시간 블록(시간을 잡은 할 일)의 색 — 팔레트의 마지막 색. 색을 고르지 않은 블록, 코딩 작업 제안과 그것을 확정한 블록이 이 색이다
 export const TASK_COLOR = EVENT_COLORS[EVENT_COLORS.length - 1]
-// 색 고르기에 내놓는 색 — 기본은 다섯 가지 (파랑·빨강·노랑·초록·회색). 분홍·주황·보라는 꺼 두고 설정에서 켠다.
-// 기본 색 둘(일정의 첫 색, 할 일 블록의 마지막 색)은 끌 수 없다. 꺼도 그 색으로 칠해 둔 것은 그대로 그린다
-const OFF_BY_DEFAULT: readonly string[] = ['#E7B5BF', '#F2C4A0', '#BCADCD']
-export const canTurnOff = (c: string) => c !== DEFAULT_EVENT_COLOR && c !== TASK_COLOR
-// on: 설정에서 켜고 끈 것. 손대지 않은 색은 기본대로 — 다만 이미 쓰고 있는 색은 켜 둔다 (꺼 두던 색을 쓰던 사람이 색을 잃지 않게)
-export function pickableColors(todos: Todo[], on: Record<string, boolean>): string[] {
-  const used = new Set(todos.map(colorKey))
-  return EVENT_COLORS.filter(c => !canTurnOff(c) || (on[c] ?? (used.has(c) || !OFF_BY_DEFAULT.includes(c))))
-}
 // 예전 팔레트로 저장된 색 → 지금 팔레트의 같은 자리 색
 const LEGACY_COLORS: Record<string, string> = {
   '#5b8def': '#BBC9E2',

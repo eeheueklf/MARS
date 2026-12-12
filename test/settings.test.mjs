@@ -7,11 +7,11 @@ test('읽은 파일 — 올바른 값만 받고 나머지는 기본값, 모르�
   assert.deepEqual(sanitizeSettings(null), DEFAULT_SETTINGS)
   assert.deepEqual(sanitizeSettings('깨진 파일'), DEFAULT_SETTINGS)
   assert.deepEqual(
-    sanitizeSettings({ version: 1, theme: 'dark', weekStart: 1, activityDays: 14, colors: { '#111111': '#222222' }, colorNames: { '#111111': '회사' }, colorsOn: { '#111111': false }, 옛것: true }),
-    { ...DEFAULT_SETTINGS, theme: 'dark', weekStart: 1, activityDays: 14, colors: { '#111111': '#222222' }, colorNames: { '#111111': '회사' }, colorsOn: { '#111111': false } },
+    sanitizeSettings({ version: 1, theme: 'dark', weekStart: 1, activityDays: 14, colors: { '#111111': '#222222' }, colorNames: { '#111111': '회사' }, 옛것: true }),
+    { ...DEFAULT_SETTINGS, theme: 'dark', weekStart: 1, activityDays: 14, colors: { '#111111': '#222222' }, colorNames: { '#111111': '회사' } },
   )
   assert.deepEqual(
-    sanitizeSettings({ theme: 'sepia', weekStart: 2, activityDays: 31, activityEnabled: 'yes', colors: { a: 1 }, colorNames: ['회사'], colorsOn: { a: 'no' }, viewFolder: '' }),
+    sanitizeSettings({ theme: 'sepia', weekStart: 2, activityDays: 31, activityEnabled: 'yes', colors: { a: 1 }, colorNames: ['회사'], viewFolder: '' }),
     DEFAULT_SETTINGS,
   )
   assert.equal(sanitizeSettings({ activityDays: 0 }).activityDays, 7)
