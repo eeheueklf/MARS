@@ -71,7 +71,7 @@ const ko = {
     yearBusiestDay: '가장 바쁜 날',
     yearJournalDays: '일기 쓴 날',
     yearTokens: 'Claude 출력 토큰',
-    yearColorTimes: '할 일별 시간',
+    yearColorTimes: '색별 시간',
     daysCount: (n: number) => `${n}일`,
     openJournal: '일 보기에서 일기 쓰기',
     yearPickHint: '두 번 누르면 일 보기로',
@@ -183,7 +183,7 @@ const ko = {
     // 팔레트 색의 이름 (키는 types/todo.ts 의 EVENT_COLORS)
     colorNames: {
       '#BBC9E2': '파랑', '#F7A3A7': '빨강', '#E7B5BF': '분홍', '#F2C4A0': '주황',
-      '#EEDC9A': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#D9D9D9': '할 일',
+      '#EEDC9A': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#D9D9D9': '회색',
     } as Record<string, string>,
     colorUsed: (n: number) => (n ? `${n}개에 쓰임` : '안 쓰임'),
     calendar: '달력',
@@ -303,7 +303,7 @@ const en: Strings = {
     yearBusiestDay: 'Busiest day',
     yearJournalDays: 'Journal days',
     yearTokens: 'Claude output tokens',
-    yearColorTimes: 'Time by to-do',
+    yearColorTimes: 'Time by color',
     daysCount: n => `${n} ${n === 1 ? 'day' : 'days'}`,
     openJournal: 'Write the journal in Day view',
     yearPickHint: 'Double-click to open Day view',
@@ -413,7 +413,7 @@ const en: Strings = {
     colorOnOf: name => `Show the ${name} color in the color picker`,
     colorNames: {
       '#BBC9E2': 'Blue', '#F7A3A7': 'Red', '#E7B5BF': 'Pink', '#F2C4A0': 'Orange',
-      '#EEDC9A': 'Yellow', '#CAE0B8': 'Green', '#BCADCD': 'Purple', '#D9D9D9': 'To-do',
+      '#EEDC9A': 'Yellow', '#CAE0B8': 'Green', '#BCADCD': 'Purple', '#D9D9D9': 'Gray',
     },
     colorUsed: n => (n ? `Used ${n} ${n === 1 ? 'time' : 'times'}` : 'Unused'),
     calendar: 'Calendar',
