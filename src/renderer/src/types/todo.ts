@@ -17,7 +17,7 @@ export interface Todo {
   start?: string    // 'HH:MM'
   end?: string      // 'HH:MM'
   endDate?: string  // 일정 전용: 여러 날 일정의 마지막 날 'YYYY-MM-DD' (date 부터 이어짐)
-  color?: string    // 일정, 그리고 시간을 잡은 할 일 (할 일은 고르지 않으면 회색)
+  color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 첫 색, 할 일은 마지막 색)
 }
 
 export function withDate(t: Todo, date: string): Todo {
@@ -31,12 +31,12 @@ export function patchTodo(t: Todo, patch: Partial<Todo>): Todo {
   return next as unknown as Todo
 }
 
-// 일정 색 — 한 톤으로 맞춘 파스텔 여덟 가지 (파랑·빨강·분홍·주황·노랑·초록·보라, 그리고 코딩 작업 제안의 회색). 캘린더와 사이드바가 같이 쓴다.
-// 고르지 않은 일정(color 없음)은 첫 번째(파랑). 이름은 설정에서 붙인다 (hooks/usePalette.ts)
+// 일정 색 — 한 톤으로 맞춘 파스텔 여덟 가지 (파랑·빨강·분홍·주황·노랑·초록·보라·회색). 캘린더와 사이드바가 같이 쓴다.
+// 고르지 않은 일정(color 없음)은 첫 번째(파랑), 시간을 잡은 할 일은 마지막(회색). 이름은 설정에서 붙인다 (hooks/usePalette.ts)
 export const EVENT_COLORS = ['#BBC9E2', '#F7A3A7', '#E7B5BF', '#F2C4A0', '#EEDC9A', '#CAE0B8', '#BCADCD', '#C8CBD0']
 export const DEFAULT_EVENT_COLOR = EVENT_COLORS[0]
-// 코딩 작업 제안의 색 — 팔레트의 마지막 색. 제안 블록을 이 색으로 그리고, 확정하면 이 색의 블록으로 남긴다
-export const PROPOSAL_COLOR = EVENT_COLORS[EVENT_COLORS.length - 1]
+// 시간 블록(시간을 잡은 할 일)의 색 — 팔레트의 마지막 색. 색을 고르지 않은 블록, 코딩 작업 제안과 그것을 확정한 블록이 이 색이다
+export const TASK_COLOR = EVENT_COLORS[EVENT_COLORS.length - 1]
 // 예전 팔레트로 저장된 색 → 지금 팔레트의 같은 자리 색
 const LEGACY_COLORS: Record<string, string> = {
   '#5b8def': '#BBC9E2',
@@ -49,10 +49,10 @@ const LEGACY_COLORS: Record<string, string> = {
 }
 // 저장된 색 → 지금 팔레트의 색 (일정에 저장된 색, 설정에서 색에 걸어 둔 것 모두 이걸로 읽는다)
 export const paletteKey = (c: string): string => LEGACY_COLORS[c] ?? c
-// 고른 색 (팔레트의 원래 색) — 일정은 고르지 않으면 첫 색, 할 일은 시간을 잡고 색을 골랐을 때만 있다
+// 색 (팔레트의 원래 색) — 고르지 않으면 일정은 첫 색, 시간을 잡은 할 일은 마지막 색. 시간 없는 할 일에는 없다
 export function colorKey(t: Todo): string | undefined {
   const c = t.color && paletteKey(t.color)
-  return t.kind === 'event' ? c || DEFAULT_EVENT_COLOR : t.start ? c || undefined : undefined
+  return t.kind === 'event' ? c || DEFAULT_EVENT_COLOR : t.start ? c || TASK_COLOR : undefined
 }
 // 화면에 그릴 색 — 팔레트 색은 설정에서 바꿀 수 있어서 CSS 변수로 그린다 (hooks/usePalette.ts 가 채운다)
 export function shownColor(c: string): string {
@@ -60,9 +60,9 @@ export function shownColor(c: string): string {
   return i < 0 ? c : `var(--pal-${i})`
 }
 export const eventColor = (t: Todo) => shownColor(colorKey(t) ?? DEFAULT_EVENT_COLOR)
-// 시간을 잡은 할 일의 색 — 고르지 않았으면 없다 (회색으로 그린다)
+// 시간을 잡은 할 일의 색 — 시간이 없으면 없다
 export const taskColor = (t: Todo) => { const c = colorKey(t); return c && shownColor(c) }
-// 목록·칩에 찍는 색 표시 — 일정은 제 색, 할 일은 고른 색이나 회색
+// 목록·칩에 찍는 색 표시 — 일정·시간 블록은 제 색, 시간 없는 할 일은 흐린 회색
 export const markColor = (t: Todo) => t.kind === 'event' ? eventColor(t) : taskColor(t) ?? 'var(--c-muted)'
 
 // 할 일 목록 → 캘린더로 끌 때 쓰는 dataTransfer 형식 (값은 할 일 id)

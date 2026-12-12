@@ -36,7 +36,7 @@ export function useTodos() {
       return id
     },
     // 이미 한 일을 시간 블록으로 (Claude Code 제안 확정) — 완료된 할 일. 만든 id 를 돌려준다
-    addDoneBlock: (fields: { text: string; date: string; start: string; end: string; color: string }): string => {
+    addDoneBlock: (fields: { text: string; date: string; start: string; end: string }): string => {
       const id = crypto.randomUUID()
       save(all => [...all, { ...fields, id, done: true }])
       return id

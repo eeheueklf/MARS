@@ -188,7 +188,7 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
 }
 
 // 한 해의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다 더한다. 많은 순, 같으면 팔레트 순.
-// 종일 일정과 색을 고르지 않은 할 일(회색)은 빼고, countByDate 처럼 매일 반복·하위 할 일도 뺀다.
+// 색을 고르지 않은 것은 기본 색으로 센다 (일정은 첫 색, 할 일은 마지막 색). 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
 export function minutesByColor(todos: Todo[], year: number, palette: readonly string[]): [color: string, mins: number][] {
   const prefix = `${year}-`
   const sums = new Map<string, number>()

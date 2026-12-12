@@ -1,6 +1,6 @@
 import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { Todo, TODO_DRAG_TYPE, PROPOSAL_COLOR, eventColor, taskColor, markColor, shownColor } from '../types/todo'
+import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor } from '../types/todo'
 import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
@@ -16,7 +16,6 @@ const HOUR_H = 48
 const SNAP = 15
 const DRAG_THRESHOLD = 4
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
-const TASK_COLOR = 'var(--c-muted)'
 
 // 할 일 목록에서 끌어온 것인지 (다른 글자 끌기와 구분)
 export const isTodoDrag = (e: ReactDragEvent) => e.dataTransfer.types.includes(TODO_DRAG_TYPE)
@@ -325,7 +324,6 @@ export function TimeGrid({
                 const isDraft = ev.id === DRAFT_ID
                 const isProposal = ev.id.startsWith(PROPOSAL_ID_PREFIX)
                 const isTask = !isDraft && !isProposal && ev.todo.kind !== 'event'
-                const picked = isTask ? taskColor(ev.todo) : undefined  // 할 일에 고른 색 — 없으면 회색 블록
                 const dragged = !!drag && 'id' in drag && drag.id === ev.id
                 const active = ev.id === selectedId || dragged
                 // 이미 끝난 것(지금 시각보다 앞)은 흐리게
@@ -337,13 +335,13 @@ export function TimeGrid({
                 return (
                   <div
                     key={ev.id}
-                    className={`cal-event${height < 36 ? ' compact' : ''}${height < 16 ? ' tiny' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${picked ? ' colored' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}`}
+                    className={`cal-event${height < 36 ? ' compact' : ''}${height < 16 ? ' tiny' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}`}
                     style={{
                       top,
                       height,
                       left: `calc(${(ev.col / ev.cols) * 100}% + 2px)`,
                       width: `calc(${100 / ev.cols}% - 4px)`,
-                      '--ev': isProposal ? shownColor(PROPOSAL_COLOR) : isTask ? picked ?? TASK_COLOR : eventColor(ev.todo),
+                      '--ev': isTask || isProposal ? taskColor(ev.todo) : eventColor(ev.todo),  // 제안도 시간 블록의 색 (고르지 않았으니 마지막 색)
                       '--lines': lines,
                     } as CSSProperties}
                     title={isDraft ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}\n${timeRange(ev.start, ev.end)}`}

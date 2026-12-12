@@ -1025,13 +1025,7 @@ textarea.cal-draft-input {
   background-color: color-mix(in srgb, var(--c-accent) 10%, transparent);
 }
 
-/* ── 시간표의 할 일 블록 (타임 블로킹) — 색을 고르지 않은 것은 회색 ── */
-.cal-event.task:not(.colored) {
-  --ev-bar: var(--c-faint);
-  background: var(--c-active);
-  color: var(--cal-text);
-}
-
+/* ── 시간표의 할 일 블록 (타임 블로킹) — 색을 고르지 않은 것은 팔레트의 마지막 색 ── */
 .cal-event.task .cal-event-title {
   font-weight: var(--fw-medium);
 }
@@ -1046,8 +1040,8 @@ textarea.cal-draft-input {
   display: none;
 }
 
-/* 색을 고른 할 일 — 점이 바탕에 묻히지 않게 또렷한 색으로 */
-.cal-event.colored .cal-event-dot {
+/* 점이 바탕에 묻히지 않게 또렷한 색으로 */
+.cal-event.task .cal-event-dot {
   background: var(--ev-bar);
 }
 

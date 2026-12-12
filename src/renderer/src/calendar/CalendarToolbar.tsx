@@ -1,6 +1,6 @@
 import { L } from '../i18n'
 import { usePalette } from '../hooks/usePalette'
-import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, colorKey, shownColor } from '../types/todo'
+import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, shownColor } from '../types/todo'
 
 interface Props {
   item?: Todo                       // 선택한 일정·할 일 — 없으면 종일·삭제는 흐리게
@@ -26,10 +26,10 @@ export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDele
   const colorable = !item || isEvent || !allDay
   const activeColor = item ? colorKey(item) : drawColor
 
-  // 색 — 일정은 늘 하나(첫 색을 고르면 '고르지 않음'), 시간을 잡은 할 일은 고른 색을 다시 누르면 회색으로
+  // 색 — 늘 하나. 기본 색(일정은 첫 색, 시간을 잡은 할 일은 마지막 색)을 고르면 '고르지 않음'으로 둔다
   const pickColor = (c: string) => {
     if (!item) onDrawColor(c)
-    else onChange({ color: c === (isEvent ? DEFAULT_EVENT_COLOR : activeColor) ? undefined : c })
+    else onChange({ color: c === (isEvent ? DEFAULT_EVENT_COLOR : TASK_COLOR) ? undefined : c })
   }
 
   const toggleAllDay = () => {
@@ -53,7 +53,7 @@ export function CalendarToolbar({ item, drawColor, onDrawColor, onChange, onDele
           />
         ))}
       </div>
-      {/* 지금 색의 이름 (설정에서 붙인 것) — 색을 고르지 않은 할 일이면 비운다 */}
+      {/* 지금 색의 이름 (설정에서 붙인 것) — 시간 없는 할 일이면 비운다 */}
       {activeColor && <span className="cal-bar-color-name">{nameOf(activeColor)}</span>}
       <span className="cal-bar-sep" />
 
