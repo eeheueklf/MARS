@@ -183,9 +183,7 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
         <Row
           title={L.common.color}
           desc={S.colorsDesc}
-          control={palette.changed && (
-            <button type="button" className="settings-link" onClick={palette.reset}>{S.resetColors}</button>
-          )}
+          control={<button type="button" className="settings-link" disabled={!palette.changed} onClick={palette.reset}>{S.resetColors}</button>}
         >
           <div className="settings-colors">
             {EVENT_COLORS.map(c => (

@@ -656,9 +656,14 @@
   cursor: pointer;
 }
 
-.settings-link:hover {
+.settings-link:hover:not(:disabled) {
   color: var(--c-text);
   background: var(--c-hover);
+}
+
+.settings-link:disabled {
+  color: var(--c-faint);
+  cursor: default;
 }
 
 /* 색 바꾸기 — 동그란 색 칸 */

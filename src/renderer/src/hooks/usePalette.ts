@@ -48,6 +48,6 @@ export function usePalette() {
       applyPalette({})
       updateSettings({ colors: {}, colorNames: {} })
     },
-    changed: EVENT_COLORS.some(c => shown(colors, c).toLowerCase() !== c.toLowerCase() || names[c]?.trim()),
+    changed: EVENT_COLORS.some(c => shown(colors, c).toLowerCase() !== c.toLowerCase() || !!names[c]?.trim()),
   }
 }
