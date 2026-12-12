@@ -29,7 +29,7 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
   const colorable = viewOnly || !item || isEvent || !allDay
   const activeColor = item ? colorKey(item) : drawColor
 
-  // 색 — 늘 하나. 기본 색(일정은 첫 색, 시간을 잡은 할 일은 마지막 색)을 고르면 '고르지 않음'으로 둔다
+  // 색 — 늘 하나. 기본 색(일정은 둘째 색, 시간을 잡은 할 일은 첫 색)을 고르면 '고르지 않음'으로 둔다
   const pickColor = (c: string) => {
     if (!item || viewOnly) onFocusColor(focusColor === c ? null : c)
     else onChange({ color: c === (isEvent ? DEFAULT_EVENT_COLOR : TASK_COLOR) ? undefined : c })

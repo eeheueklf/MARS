@@ -134,10 +134,10 @@ test('연 요약 — 그해만 합치고, 가장 바쁜 달·날은 같으면 �
 test('색별 시간 — 그해에 시간을 잡은 것만 색마다 더해 많은 순으로, 색 없는 것은 기본 색으로, 예전 색은 지금 색으로', async () => {
   const { minutesByColor } = await import('../src/renderer/src/calendar/model.ts')
   const todos = [
-    { id: 'a', text: '', done: false, kind: 'event', date: '2026-03-01', start: '09:00', end: '10:00' },                     // 색 없음 → 첫 색
+    { id: 'a', text: '', done: false, kind: 'event', date: '2026-03-01', start: '09:00', end: '10:00' },                     // 색 없음 → 둘째 색
     { id: 'b', text: '', done: true, date: '2026-03-02', start: '13:00', end: '15:30', color: '#B' },
     { id: 'c', text: '', done: false, kind: 'event', date: '2026-03-03', start: '10:00', end: '10:30', color: '#f0883e' },  // 예전 주황
-    { id: 'd', text: '', done: false, date: '2026-03-04', start: '09:00', end: '10:00' },                                    // 색 없는 할 일 → 마지막 색
+    { id: 'd', text: '', done: false, date: '2026-03-04', start: '09:00', end: '10:00' },                                    // 색 없는 할 일 → 첫 색
     { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-05', color: '#B' },                                       // 종일
     { id: 'f', text: '', done: false, kind: 'event', date: '2025-12-31', start: '09:00', end: '10:00', color: '#B' },        // 다른 해
   ]
@@ -185,10 +185,10 @@ test('하루 목록 — 종일 다음 시간 순, eventsAndBlocks 면 시간 없
 test('색으로 걸러 보기 — 그 색이 아닌 것은 흐리게, 날짜별 수도 그 색만', async () => {
   const { EVENT_COLORS, offFocus } = await import('../src/renderer/src/types/todo.ts')
   const { countByDate } = await import('../src/renderer/src/calendar/model.ts')
-  const [blue, red] = EVENT_COLORS, gray = EVENT_COLORS.at(-1)
-  const event = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-01', endDate: '2026-03-02' }  // 색 없음 → 첫 색
+  const [gray, blue, red] = EVENT_COLORS
+  const event = { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-01', endDate: '2026-03-02' }  // 색 없음 → 둘째 색
   const redEvent = { id: 'r', text: '', done: false, kind: 'event', date: '2026-03-02', color: red }
-  const block = { id: 'b', text: '', done: false, date: '2026-03-02', start: '09:00', end: '10:00' }           // 색 없는 블록 → 마지막 색
+  const block = { id: 'b', text: '', done: false, date: '2026-03-02', start: '09:00', end: '10:00' }           // 색 없는 블록 → 첫 색
   const task = { id: 't', text: '', done: false, date: '2026-03-02' }                                         // 시간 없는 할 일 — 색 없음
   assert.equal(offFocus(event, null), false)
   assert.deepEqual([event, redEvent, block, task].map(t => offFocus(t, blue)), [false, true, true, true])

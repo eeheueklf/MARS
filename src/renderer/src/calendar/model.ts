@@ -18,7 +18,7 @@ export interface Draft {
   date: string
   start?: number
   end?: number
-  color?: string  // 막대에서 골라 둔 색 (없으면 첫 색)
+  color?: string  // 막대에서 골라 둔 색 (없으면 둘째 색)
 }
 
 export interface TimedEvent extends Placed {
@@ -206,7 +206,7 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
 }
 
 // 한 해의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다, 일정과 할 일로 나눠 더한다. 합계가 많은 순, 같으면 팔레트 순.
-// 색을 고르지 않은 것은 기본 색으로 센다 (일정은 첫 색, 할 일은 마지막 색). 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
+// 색을 고르지 않은 것은 기본 색으로 센다 (일정은 둘째 색, 할 일은 첫 색). 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
 export function minutesByColor(todos: Todo[], year: number, palette: readonly string[]): { color: string; event: number; task: number }[] {
   const prefix = `${year}-`
   const sums = new Map<string, { event: number; task: number }>()
