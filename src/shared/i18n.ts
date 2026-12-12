@@ -185,6 +185,8 @@ const ko = {
       '#BBC9E2': '파랑', '#F7A3A7': '빨강', '#E7B5BF': '분홍', '#F2C4A0': '주황',
       '#EEDC9A': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#D9D9D9': '회색',
     } as Record<string, string>,
+    // 처음부터 붙어 있는 이름 — 다섯 색만. 나머지는 이름 없이 시작한다. 설정에서 고쳐 쓴다
+    colorDefaultNames: { '#BBC9E2': '업무', '#F7A3A7': '마감', '#EEDC9A': '약속', '#CAE0B8': '생활', '#D9D9D9': '할 일' } as Record<string, string | undefined>,
     colorUsed: (n: number) => (n ? `${n}개에 쓰임` : '안 쓰임'),
     calendar: '달력',
     weekStart: '한 주 시작',
@@ -415,6 +417,7 @@ const en: Strings = {
       '#BBC9E2': 'Blue', '#F7A3A7': 'Red', '#E7B5BF': 'Pink', '#F2C4A0': 'Orange',
       '#EEDC9A': 'Yellow', '#CAE0B8': 'Green', '#BCADCD': 'Purple', '#D9D9D9': 'Gray',
     },
+    colorDefaultNames: { '#BBC9E2': 'Work', '#F7A3A7': 'Deadline', '#EEDC9A': 'Meetup', '#CAE0B8': 'Personal', '#D9D9D9': 'To-do' },
     colorUsed: n => (n ? `Used ${n} ${n === 1 ? 'time' : 'times'}` : 'Unused'),
     calendar: 'Calendar',
     weekStart: 'Week starts on',

@@ -706,7 +706,7 @@
   white-space: nowrap;
 }
 
-/* 이름 — 눌러서 붙인다. 비워 두면 흐린 안내(placeholder)만 보인다 */
+/* 이름 — 눌러서 붙인다. 비워 두면 처음 이름이, 그것도 없으면 흐린 안내가 보인다 (placeholder) */
 .settings-color-name {
   min-width: 0;
   padding: 0;
@@ -721,6 +721,10 @@
 
 .settings-color-name::placeholder {
   color: var(--c-faint);
+}
+
+.settings-color-name.named:not(:focus)::placeholder {
+  color: var(--c-text);
 }
 
 .settings-color-name:hover {

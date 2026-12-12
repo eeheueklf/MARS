@@ -197,9 +197,9 @@ export function SettingsView({ todos }: { todos: Todo[] }) {
                 />
                 <input
                   type="text"
-                  className="settings-color-name"
+                  className={`settings-color-name${S.colorDefaultNames[c] ? ' named' : ''}`}
                   value={palette.customName(c)}
-                  placeholder={S.colorNamePlaceholder}
+                  placeholder={S.colorDefaultNames[c] ?? S.colorNamePlaceholder}
                   maxLength={20}
                   onChange={e => palette.setName(c, e.target.value)}
                   aria-label={S.colorNameOf(S.colorNames[c])}
