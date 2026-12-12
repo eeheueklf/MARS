@@ -71,6 +71,8 @@ export function shownColor(c: string): string {
 export const eventColor = (t: Todo) => shownColor(colorKey(t) ?? DEFAULT_EVENT_COLOR)
 // 시간을 잡은 할 일의 색 — 시간이 없으면 없다
 export const taskColor = (t: Todo) => { const c = colorKey(t); return c && shownColor(c) }
+// 색으로 걸러 볼 때(focus) 흐리게 둘 것 — 그 색이 아닌 것 모두 (색이 없는, 시간 없는 할 일도)
+export const offFocus = (t: Todo, focus: string | null) => !!focus && colorKey(t) !== focus
 // 목록·칩에 찍는 색 표시 — 일정·시간 블록은 제 색, 시간 없는 할 일은 흐린 회색
 export const markColor = (t: Todo) => t.kind === 'event' ? eventColor(t) : taskColor(t) ?? 'var(--c-muted)'
 

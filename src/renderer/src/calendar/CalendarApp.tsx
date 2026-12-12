@@ -1,7 +1,7 @@
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
-import { Todo, DEFAULT_EVENT_COLOR, markColor } from '../types/todo'
+import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
@@ -58,6 +58,12 @@ export function CalendarApp() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
   const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
+  // 색으로 걸러 보기 — 이 색의 일정·블록만 또렷하게, 나머지는 흐리게 (없으면 모두). 켤 때 그리는 색도 맞춰 새로 그린 것이 흐려지지 않게 한다
+  const [focusColor, setFocusColor] = useState<string | null>(null)
+  const focusOn = (c: string | null) => {
+    setFocusColor(c)
+    if (c) setDrawColor(c)
+  }
   // 보기 전용이면 새 일정을 열지 않는다 (빈 칸 클릭·끌기 모두 여기를 거친다). 새 일정은 막대에서 골라 둔 색으로
   const setDraft = (d: Draft | null) => {
     if (VIEW_ONLY && d !== null) return
@@ -171,14 +177,14 @@ export function CalendarApp() {
     setSelectedId(id)
   }
 
-  // ── 키보드 — Esc 로 선택 풀기, Delete 로 선택한 것 지우기 ──
+  // ── 키보드 — Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기 ──
   const keyRef = useRef((_: KeyboardEvent) => {})
   keyRef.current = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const target = e.target as HTMLElement
     if (target.closest('input, textarea, [contenteditable="true"]')) return
     const k = e.key.toLowerCase()
-    if (k === 'escape') setSelectedId(null)
+    if (k === 'escape') selectedId ? setSelectedId(null) : setFocusColor(null)
     else if ((k === 'delete' || k === 'backspace') && panelItem && !VIEW_ONLY) {
       removeTodo(panelItem.id)
       setSelectedId(null)
@@ -251,7 +257,7 @@ export function CalendarApp() {
   const liveStart = live?.date === today ? parseTime(live.start) : undefined
 
   const viewProps = {
-    days, todos, today, selectedId, draft, usage, liveStart,
+    days, todos, today, selectedId, focusColor, draft, usage, liveStart,
     onSelect: setSelectedId, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateTodo, onOpenDay: openDay,
     onMoveDays: moveDays,
     onStretch: stretchEvent,
@@ -285,7 +291,7 @@ export function CalendarApp() {
           {agenda.map(({ todo, time }) => (
             <button
               key={todo.id}
-              className={`cal-agenda-item${todo.id === selectedId ? ' selected' : ''}`}
+              className={`cal-agenda-item${todo.id === selectedId ? ' selected' : offFocus(todo, focusColor) ? ' dim' : ''}`}
               style={{ '--ev': markColor(todo) } as CSSProperties}
               onClick={() => setSelectedId(todo.id)}
             >
@@ -339,21 +345,22 @@ ${L.cal.liveTitle(live!.start)}`}>
           </div>
         </header>
 
-        {/* 보기 전용이면 고칠 것이 없으니 막대를 두지 않는다 */}
-        {!VIEW_ONLY && (
-          <CalendarToolbar
-            todos={todos}
-            item={panelItem}
-            drawColor={drawColor}
-            onDrawColor={setDrawColor}
-            onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
-            onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
-          />
-        )}
+        {/* 보기 전용이면 고칠 것이 없으니 막대에 색 줄만 둔다 (색으로 걸러 보기) */}
+        <CalendarToolbar
+          todos={todos}
+          item={panelItem}
+          drawColor={drawColor}
+          focusColor={focusColor}
+          onFocusColor={focusOn}
+          viewOnly={VIEW_ONLY}
+          onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
+          onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
+        />
 
         {view.kind === 'year'
           ? <YearView
               anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
+              focusColor={focusColor} onFocusColor={focusOn}
               onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
             />
           : view.kind === 'month'

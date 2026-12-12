@@ -1,6 +1,6 @@
 import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor } from '../types/todo'
+import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus } from '../types/todo'
 import { formatMinutes, getCurrentMinutes } from '../utils/date'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
@@ -39,6 +39,7 @@ interface Props {
   today: string
   nowMin: number
   selectedId: string | null
+  focusColor: string | null   // 걸러 보는 색 — 다른 색은 흐리게
   draft: Draft | null
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
   proposals?: ActivityProposal[]  // 코딩 작업 제안 — 확정 전 블록 (일 보기에서만)
@@ -56,7 +57,7 @@ interface Props {
 }
 
 export function TimeGrid({
-  days, todos, today, nowMin, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
+  days, todos, today, nowMin, selectedId, focusColor, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
   onDropTodo, usage, part, proposals, liveStart,
 }: Props) {
   const embedded = !!part
@@ -290,6 +291,7 @@ export function TimeGrid({
                   join={chipJoin(t, d, di === 0, di === days.length - 1)}
                   run={chipRun(t, d, days[0], days[days.length - 1])}
                   selected={t.id === selectedId}
+                  dim={offFocus(t, focusColor)}
                   dragging={chipDrag.draggingId === t.id}
                   onGrab={e => chipDrag.start(e, t, d)}
                   onStretch={lastDayOf(t) === d ? e => chipDrag.startStretch(e, t) : undefined}
@@ -332,6 +334,8 @@ export function TimeGrid({
                 const dragged = !!drag && 'id' in drag && drag.id === ev.id
                 const active = ev.id === selectedId || dragged
                 // 이미 끝난 것(지금 시각보다 앞)은 흐리게
+                // 걸러 보는 색이 아니면 흐리게 (제안은 시간 블록의 색으로 본다)
+                const dim = !isDraft && !active && offFocus(ev.todo, focusColor)
                 const past = !isDraft && (d < today || (d === today && ev.end <= nowMin))
                 // 시간은 위치로 보이니 새로 만들거나 끌어 옮기는 동안만 글자로 — 칸이 넓은 일 보기에서는 늘 같이
                 const showTime = isDraft || dragged || embedded
@@ -340,7 +344,7 @@ export function TimeGrid({
                 return (
                   <div
                     key={ev.id}
-                    className={`cal-event${height < 36 ? ' compact' : ''}${height < 16 ? ' tiny' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}`}
+                    className={`cal-event${height < 36 ? ' compact' : ''}${height < 16 ? ' tiny' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}${dim ? ' dim' : ''}`}
                     style={{
                       top,
                       height,
@@ -385,6 +389,7 @@ export function TimeGrid({
 interface ChipProps {
   todo: Todo
   selected: boolean
+  dim?: boolean   // 걸러 보는 색이 아니다 — 흐리게 (선택한 것은 빼고)
   dragging?: boolean
   time?: string   // 시간을 잡은 항목 (월 보기) — 점으로 표시하고 시간은 툴팁에만
   join?: { prev: boolean; next: boolean }  // 여러 날 일정 — 앞날·뒷날 칩과 이어 그린다
@@ -398,7 +403,7 @@ interface ChipProps {
 }
 
 // 종일 칸·월 보기에서 같이 쓰는 한 줄짜리 항목 (일정 / 할 일 / 새 일정 입력)
-export function AllDayChip({ todo: t, selected, dragging, time, join, run, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
+export function AllDayChip({ todo: t, selected, dim, dragging, time, join, run, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
   const [editing, setEditing] = useState(false)
   if (t.id === DRAFT_ID) {
     return (
@@ -410,7 +415,7 @@ export function AllDayChip({ todo: t, selected, dragging, time, join, run, onGra
   if (t.id.startsWith(GAP_ID)) return <div className="cal-chip cal-chip-gap" />
   const startEdit = () => { if (!VIEW_ONLY) setEditing(true) }
   const editor = <DraftInput initial={t.text} onCommit={text => { onRename(text); setEditing(false) }} onCancel={() => setEditing(false)} />
-  const drag = dragging ? ' dragging' : ''
+  const drag = (dragging ? ' dragging' : '') + (dim && !selected ? ' dim' : '')
   // 일정, 그리고 시간을 잡은 할 일(일정처럼 본다 — 체크 없이 점)
   if (t.kind === 'event' || time) {
     return (

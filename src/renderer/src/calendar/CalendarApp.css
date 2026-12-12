@@ -662,6 +662,11 @@ textarea.cal-draft-input {
   box-shadow: inset 0 0 0 1px var(--c-hover-strong);
 }
 
+/* 걸러 보는 중 — 그 색(과 지금 색) 말고는 흐리게 */
+.cal-swatches.focusing .cal-swatch:not(.focus):not(.active) {
+  opacity: 0.35;
+}
+
 .cal-swatch.active {
   box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 3.5px var(--cal-text);
 }
@@ -1709,13 +1714,36 @@ textarea.cal-draft-input {
   margin: 0 0 8px;
 }
 
+.cal-year-colors,
+.cal-year-colors li {
+  padding: 0;
+  list-style: none;
+}
+
+/* 한 줄 — 누르면 그 색으로 걸러 본다 */
 .cal-year-color {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
+  width: 100%;
   padding: 3px 6px;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
   font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-year-color:hover {
+  background: var(--c-hover);
+}
+
+.cal-year-color.active {
+  background: var(--c-active);
 }
 
 .cal-year-color::before {
@@ -1727,7 +1755,7 @@ textarea.cal-draft-input {
   flex-shrink: 0;
 }
 
-.cal-year-color dt {
+.cal-year-color-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1736,8 +1764,15 @@ textarea.cal-draft-input {
   color: var(--cal-text);
 }
 
-.cal-year-color dd {
-  margin: 0;
+.cal-year-color-time {
+  color: var(--cal-muted);
+}
+
+/* 일정·할 일로 나눈 줄 — 점 너비만큼 들여 쓴다 */
+.cal-year-color-split {
+  flex-basis: 100%;
+  padding-left: 18px;
+  font-size: var(--fs-sm);
   color: var(--cal-muted);
 }
 
@@ -1843,4 +1878,12 @@ textarea.cal-draft-input {
   .cal-top { padding-left: 12px; }
   .cal-title { display: none; }
   .cal-seg button { padding: 3px 6px; }
+}
+
+/* ── 색으로 걸러 보기 — 걸러 보는 색이 아닌 것은 흐리게 (선택한 것은 빼고) ── */
+.cal-event.dim,
+.cal-event.past.dim,
+.cal-chip.dim,
+.cal-agenda-item.dim {
+  opacity: 0.3;
 }

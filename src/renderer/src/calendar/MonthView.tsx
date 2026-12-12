@@ -1,6 +1,6 @@
 import { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { Todo, TODO_DRAG_TYPE } from '../types/todo'
+import { Todo, TODO_DRAG_TYPE, offFocus } from '../types/todo'
 import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
@@ -17,6 +17,7 @@ interface Props {
   todos: Todo[]
   today: string
   selectedId: string | null
+  focusColor: string | null   // 걸러 보는 색 — 다른 색은 흐리게
   draft: Draft | null
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
   onSelect: (id: string | null) => void
@@ -30,7 +31,7 @@ interface Props {
 }
 
 export function MonthView({
-  days, month, todos, today, selectedId, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
+  days, month, todos, today, selectedId, focusColor, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
   onDropTodo, usage,
 }: Props) {
   // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다).
@@ -140,6 +141,7 @@ export function MonthView({
                   join={chipJoin(todo, d, di % 7 === 0, di % 7 === 6)}
                   run={chipRun(todo, d, days[di - di % 7], days[di - di % 7 + 6])}
                   selected={todo.id === selectedId}
+                  dim={offFocus(todo, focusColor)}
                   dragging={chipDrag.draggingId === todo.id}
                   onGrab={e => chipDrag.start(e, todo, d)}
                   onStretch={lastDayOf(todo) === d ? e => chipDrag.startStretch(e, todo) : undefined}

@@ -72,6 +72,7 @@ const ko = {
     yearJournalDays: '일기 쓴 날',
     yearTokens: 'Claude 출력 토큰',
     yearColorTimes: '색별 시간',
+    yearColorSplit: (event: string, task: string) => `일정 ${event} · 할 일 ${task}`,
     daysCount: (n: number) => `${n}일`,
     openJournal: '일 보기에서 일기 쓰기',
     yearPickHint: '두 번 누르면 일 보기로',
@@ -98,7 +99,7 @@ const ko = {
   },
   // 달력 아래쪽에 띄운 막대
   toolbar: {
-    drawColor: '다음에 그릴 일정의 색',
+    drawColor: '다음에 그릴 일정의 색 — 누르면 그 색만 또렷하게 보여요. 다시 누르면 모두 보여요.',
     itemColor: '선택한 항목의 색',
   },
   proposal: {
@@ -305,6 +306,7 @@ const en: Strings = {
     yearJournalDays: 'Journal days',
     yearTokens: 'Claude output tokens',
     yearColorTimes: 'Time by color',
+    yearColorSplit: (event, task) => `Events ${event} · To-dos ${task}`,
     daysCount: n => `${n} ${n === 1 ? 'day' : 'days'}`,
     openJournal: 'Write the journal in Day view',
     yearPickHint: 'Double-click to open Day view',
@@ -330,7 +332,7 @@ const en: Strings = {
     deleteTodo: 'Delete to-do',
   },
   toolbar: {
-    drawColor: 'Color for the next event',
+    drawColor: 'Color for the next event. Click to show only that color; click again to show everything.',
     itemColor: 'Color of the selected item',
   },
   proposal: {

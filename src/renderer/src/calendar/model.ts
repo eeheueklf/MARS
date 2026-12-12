@@ -171,10 +171,10 @@ export function shiftMonth(anchor: string, n: number): string {
 
 // 연 보기의 날짜별 기록량 — 그날 잡힌 일정·할 일 수 (끝냈든 아니든). 여러 날 일정은 걸친 날마다 하나씩.
 // 달력에 그리는 것만 센다 — 매일 반복(모든 날에 똑같이 더해질 뿐)과 하위 할 일은 빼고.
-export function countByDate(todos: Todo[]): Map<string, number> {
+export function countByDate(todos: Todo[], color?: string): Map<string, number> {
   const out = new Map<string, number>()
   for (const t of todos) {
-    if (!t.date || t.repeat || t.parentId) continue
+    if (!t.date || t.repeat || t.parentId || (color && colorKey(t) !== color)) continue
     const last = t.kind === 'event' && t.endDate && t.endDate > t.date ? t.endDate : t.date
     for (let d = t.date; d <= last; d = addDays(d, 1)) out.set(d, (out.get(d) ?? 0) + 1)
   }
@@ -205,18 +205,21 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
   return { total, busiestMonth, busiestDay }
 }
 
-// 한 해의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다 더한다. 많은 순, 같으면 팔레트 순.
+// 한 해의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다, 일정과 할 일로 나눠 더한다. 합계가 많은 순, 같으면 팔레트 순.
 // 색을 고르지 않은 것은 기본 색으로 센다 (일정은 첫 색, 할 일은 마지막 색). 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
-export function minutesByColor(todos: Todo[], year: number, palette: readonly string[]): [color: string, mins: number][] {
+export function minutesByColor(todos: Todo[], year: number, palette: readonly string[]): { color: string; event: number; task: number }[] {
   const prefix = `${year}-`
-  const sums = new Map<string, number>()
+  const sums = new Map<string, { event: number; task: number }>()
   for (const t of todos) {
     if (!t.date?.startsWith(prefix) || !t.start || !t.end || t.repeat || t.parentId) continue
     const c = colorKey(t)
     const mins = parseTime(t.end) - parseTime(t.start)
-    if (c && mins > 0) sums.set(c, (sums.get(c) ?? 0) + mins)
+    if (!c || mins <= 0) continue
+    const sum = sums.get(c) ?? { event: 0, task: 0 }
+    sum[t.kind === 'event' ? 'event' : 'task'] += mins
+    sums.set(c, sum)
   }
-  return palette.filter(c => sums.has(c)).map(c => [c, sums.get(c)!] as [string, number]).sort((a, b) => b[1] - a[1])
+  return palette.filter(c => sums.has(c)).map(c => ({ color: c, ...sums.get(c)! })).sort((a, b) => b.event + b.task - a.event - a.task)
 }
 
 // 하루의 목록 — 종일(일정 → 할 일) 다음 시간 순. time 은 'H:MM' 또는 종일이면 null.
