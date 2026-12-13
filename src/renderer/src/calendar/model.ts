@@ -2,7 +2,7 @@ import { colorKey, type Todo } from '../types/todo'
 import { L } from '../i18n'
 import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
-import { layoutDay, type Placed } from './layout'
+import { layoutDay, slotEnd, type Placed } from './layout'
 
 export const DAY_MINUTES = 24 * 60
 export const DEFAULT_DURATION = 60
@@ -105,15 +105,25 @@ export function buildDays(todos: Todo[], days: string[]): Record<string, DayData
     }
   }
 
-  // 겹치는 일정의 자리(열)는 날마다 따로 정하되, 자정을 넘기는 일정이 있으면 그것으로 이어진 날들을 한 줄로 놓고 정한다 —
-  // 넘어간 조각이 앞날 조각과 같은 열·같은 폭을 쓰도록. 보이는 범위 밖의 이웃 날도 같이 본다 (어느 날을 그리든 자리가 같게)
-  const placed = new Set<string>()
+  // 겹치는 일정의 자리(열)는 날마다 따로 정하되, 자정을 넘기는 일정이 있으면 그 이웃 날과 한 줄로 놓고 정한다 —
+  // 넘어간 조각이 앞날 조각과 같은 열·같은 폭을 쓰도록. 보이는 범위 밖의 이웃 날도 같이 본다 (어느 날을 그리든 자리가 같게).
+  // 이웃의 이웃까지는 겹친 묶음이 그 날을 통째로 건너 이어질 때만 본다 (매일 밤 자정을 넘기는 기록이 있어도 며칠만 보게)
+  const end = (w: { from: number; to: number }) => slotEnd({ start: w.from, end: w.to })
+  // 앞날에서 넘어온 조각과 겹쳐 이어진 묶음이 day 를 지나 다음 날로 넘어가나
+  const bridges = (day: string): boolean => {
+    let reach = 0
+    for (const w of timedByDate[addDays(day, -1)] ?? []) reach = Math.max(reach, end(w) - DAY_MINUTES)
+    for (const w of [...(timedByDate[day] ?? [])].sort((a, b) => a.from - b.from)) {
+      if (w.from >= reach) break
+      reach = Math.max(reach, end(w))
+    }
+    return reach > DAY_MINUTES
+  }
   for (const d of days) {
-    if (placed.has(d)) continue
     let lo = d
-    while (overnight.has(addDays(lo, -1))) lo = addDays(lo, -1)
+    while (overnight.has(addDays(lo, -1)) && (lo === d || bridges(lo))) lo = addDays(lo, -1)
     const chain = [lo]
-    while (overnight.has(chain[chain.length - 1])) chain.push(addDays(chain[chain.length - 1], 1))
+    for (let day = lo; day < d || (overnight.has(day) && (day === d || bridges(day)));) chain.push(day = addDays(day, 1))
     const whole = new Map(chain.flatMap((day, i) => (timedByDate[day] ?? []).map(w => [w.id, { ...w, i }] as const)))
     const items = [...whole.values()].map(w => ({ id: w.id, start: w.i * DAY_MINUTES + w.from, end: w.i * DAY_MINUTES + w.to }))
     for (const p of layoutDay(items)) {
@@ -122,15 +132,15 @@ export function buildDays(todos: Todo[], days: string[]): Record<string, DayData
       const visualEnd = p.visualEnd - i * DAY_MINUTES
       // 자정을 넘기는 일정은 그날 끝까지, 나머지는 다음 날 0시부터 이어 그린다
       const over = w.to > DAY_MINUTES
-      out[chain[i]]?.timed.push(over
-        ? { ...at, start: w.from, end: DAY_MINUTES, visualEnd: DAY_MINUTES, more: true }
-        : { ...at, start: w.from, end: w.to, visualEnd })
-      if (over) out[chain[i + 1]]?.timed.push({ ...at, start: 0, end: w.to - DAY_MINUTES, visualEnd: visualEnd - DAY_MINUTES, tail: true })
+      if (chain[i] === d) {
+        out[d].timed.push(over
+          ? { ...at, start: w.from, end: DAY_MINUTES, visualEnd: DAY_MINUTES, more: true }
+          : { ...at, start: w.from, end: w.to, visualEnd })
+      } else if (over && chain[i + 1] === d) {
+        out[d].timed.push({ ...at, start: 0, end: w.to - DAY_MINUTES, visualEnd: visualEnd - DAY_MINUTES, tail: true })
+      }
     }
-    for (const day of chain) {
-      placed.add(day)
-      out[day]?.timed.sort((a, b) => a.start - b.start || a.col - b.col)
-    }
+    out[d].timed.sort((a, b) => a.start - b.start || a.col - b.col)
   }
   // 종일 일정 → 할 일 순. 여러 날 일정은 한 줄(주) 안에서 날마다 같은 높이에 오게 자리를 정해 둔다 (칩을 이어 붙여 그리므로)
   const rowLen = days.length > 7 ? 7 : days.length

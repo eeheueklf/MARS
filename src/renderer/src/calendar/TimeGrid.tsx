@@ -8,6 +8,7 @@ import { VIEW_ONLY } from '../hooks/useRecords'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
+import { MIN_VISUAL_MINUTES } from './layout'
 import {
   DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, chipRun, endTime, lastDayOf, stretchTo, timeRange, withDraft,
 } from './model'
@@ -352,7 +353,8 @@ export function TimeGrid({
               onDrop={dropList}
             >
               {dayData[d].timed.map(ev => {
-                const visual = ev.visualEnd - ev.start
+                // 자정 직전에 시작해 다음 날로 넘어가는 일정의 앞 조각도 글자가 보일 만큼은 그린다 (일 보기에서는 바로 아래에 뒤 조각이 이어진다)
+                const visual = Math.max(ev.visualEnd - ev.start, ev.more && !embedded ? MIN_VISUAL_MINUTES : 0)
                 const height = minToPx(visual)
                 // 자정 직전의 짧은 일정은 최소 높이 때문에 하루 밖으로 삐져나가지 않게 위로 당겨 그린다
                 const top = minToPx(Math.min(ev.start, DAY_MINUTES - visual))
