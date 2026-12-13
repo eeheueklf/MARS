@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, monthCells, shiftMonth, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, dayItems, endTime, monthCells, shiftMonth, timeRange, timeSpan, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -37,15 +37,50 @@ const ev = (id, extra = {}) => ({ id, text: id, done: false, kind: 'event', date
 const task = (id, extra = {}) => ({ id, text: id, done: false, date: D1, ...extra })
 const ids = list => list.map(t => (t.id.startsWith(GAP_ID) ? 'GAP' : t.id))
 
-test('시간이 있으면 시간표에 — 끝이 없으면 1시간, 자정을 넘기면 그날 끝까지', () => {
+test('시간이 있으면 시간표에 — 끝이 없으면 1시간, 자정을 넘기면 그날 끝까지와 다음 날 0시부터로 나눈다', () => {
   const days = buildDays([
     ev('a', { start: '09:00', end: '10:30' }),
     task('block', { start: '13:00' }),
     ev('late', { start: '23:00', end: '01:00' }),
-  ], [D1])
+    ev('midnight', { start: '22:00', end: '24:00' }),
+    task('noend', { start: '23:30' }),
+  ], [D1, D2])
   assert.deepEqual(days[D1].timed.map(t => [t.id, t.start, t.end]),
-    [['a', at(9), at(10, 30)], ['block', at(13), at(14)], ['late', at(23), at(24)]])
+    [['a', at(9), at(10, 30)], ['block', at(13), at(14)], ['midnight', at(22), at(24)], ['late', at(23), at(24)], ['noend', at(23, 30), at(24)]])
   assert.deepEqual(days[D1].allDay, [])
+  // 다음 날에는 넘어온 조각만 — 일정 전체 범위(from·to)는 두 조각이 같다
+  const late = days[D1].timed.find(t => t.id === 'late')
+  assert.deepEqual([late.more, late.tail, late.from, late.to], [true, undefined, at(23), at(25)])
+  assert.deepEqual(days[D2].timed.map(t => [t.id, t.start, t.end, t.tail, t.from, t.to]), [['late', 0, at(1), true, at(23), at(25)]])
+})
+
+test('자정을 넘기는 일정 — 앞날이 보이는 범위 밖이어도 넘어온 조각은 그리고, 하루 목록에는 시작한 날에만', () => {
+  const todos = [ev('late', { start: '23:00', end: '01:00' })]
+  assert.deepEqual(buildDays(todos, [D2])[D2].timed.map(t => [t.id, t.start, t.end]), [['late', 0, at(1)]])
+  assert.deepEqual(dayItems(todos, D1).map(i => [i.todo.id, i.time]), [['late', '23:00']])
+  assert.deepEqual(dayItems(todos, D2), [])
+})
+
+test('자정을 넘기는 일정 — 앞날·뒷날 어느 쪽에서 겹치든 두 조각이 같은 열·같은 폭, 어느 날만 그려도 같다', () => {
+  const todos = [
+    ev('late', { start: '23:00', end: '02:00' }),
+    ev('eve', { start: '22:00', end: '23:30' }),                 // 앞날에서만 겹친다
+    ev('dawn', { date: D2, start: '01:00', end: '03:00' }),      // 뒷날에서만 겹친다
+    ev('noon', { date: D2, start: '12:00', end: '13:00' }),      // 겹치지 않는다
+  ]
+  const pos = (days, d) => Object.fromEntries(buildDays(todos, days)[d].timed.map(t => [t.id, [t.col, t.cols]]))
+  const both = [D1, D2]
+  assert.deepEqual(pos(both, D1), { eve: [0, 2], late: [1, 2] })
+  assert.deepEqual(pos(both, D2), { late: [1, 2], dawn: [0, 2], noon: [0, 1] })
+  assert.deepEqual(pos([D1], D1), pos(both, D1))
+  assert.deepEqual(pos([D2], D2), pos(both, D2))
+})
+
+test('시간 범위 — 끝이 시작보다 이르면 다음 날, 저장할 때는 다시 그날 시각으로', () => {
+  assert.deepEqual(timeSpan({ start: '23:00', end: '01:00' }), { start: at(23), end: at(25) })
+  assert.deepEqual(timeSpan({ start: '09:00', end: '09:00' }), { start: at(9), end: at(24) })
+  assert.deepEqual([endTime(at(25)), endTime(at(24)), endTime(at(10, 30))], ['01:00', '24:00', '10:30'])
+  assert.equal(timeRange(at(23), at(25)), '23:00 – 1:00')
 })
 
 test('종일 칸 — 일정이 먼저, 그다음 할 일. 매일 반복·하위 할 일·보이는 범위 밖은 그리지 않는다', () => {

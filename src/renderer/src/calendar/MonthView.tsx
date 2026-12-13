@@ -105,7 +105,8 @@ export function MonthView({
           const { allDay, timed } = dayData[d]
           // 종일 일정 → 시간 일정 → 할 일 → 시간표에 올려 둔 할 일
           const isEvent = (t: Todo) => t.kind === 'event'
-          const timedItems = timed.map(ev => ({ todo: ev.todo, time: timeRange(ev.start, ev.end) }))
+          // 자정을 넘기는 일정은 시작한 날에만 적는다
+          const timedItems = timed.filter(ev => !ev.tail).map(ev => ({ todo: ev.todo, time: timeRange(ev.from, ev.to) }))
           const items: Array<{ todo: Todo; time?: string }> = [
             ...allDay.filter(isEvent).map(todo => ({ todo })),
             ...timedItems.filter(i => isEvent(i.todo)),
