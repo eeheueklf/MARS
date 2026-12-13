@@ -76,6 +76,20 @@ test('자정을 넘기는 일정 — 앞날·뒷날 어느 쪽에서 겹치든 �
   assert.deepEqual(pos([D2], D2), pos(both, D2))
 })
 
+test('매일 밤 자정을 넘기는 기록 — 낮에 끊기면 날마다 따로 놓고, 낮을 통째로 건너 이어지면 같이 놓는다', () => {
+  const D0 = '2026-12-06'
+  const sleep = d => ev('sleep' + d, { date: d, start: '23:00', end: '07:00' })
+  const todos = [sleep(D0), sleep(D1), sleep(D2), ev('eve', { date: D0, start: '22:30', end: '23:30' }), ev('lunch', { date: D2, start: '12:00', end: '13:00' })]
+  const pos = (list, d) => Object.fromEntries(buildDays(list, [d])[d].timed.map(t => [t.id + (t.tail ? '~' : ''), [t.col, t.cols]]))
+  // D0 저녁의 겹침은 D1 아침 조각까지만 — D1 밤·D2 는 혼자
+  assert.deepEqual(pos(todos, D1), { ['sleep' + D0 + '~']: [1, 2], ['sleep' + D1]: [0, 1] })
+  assert.deepEqual(pos(todos, D2), { ['sleep' + D1 + '~']: [0, 1], lunch: [0, 1], ['sleep' + D2]: [0, 1] })
+  // D1 을 아침부터 밤까지 덮는 일정이 있으면 D0 저녁의 겹침이 D2 아침 조각까지 이어진다
+  const allDay = [...todos, ev('long', { start: '06:00', end: '23:30' })]
+  assert.equal(pos(allDay, D2)['sleep' + D1 + '~'][1], pos(allDay, D0)['sleep' + D0][1])
+  assert.ok(pos(allDay, D2)['sleep' + D1 + '~'][1] > 1)
+})
+
 test('시간 범위 — 끝이 시작보다 이르면 다음 날, 저장할 때는 다시 그날 시각으로', () => {
   assert.deepEqual(timeSpan({ start: '23:00', end: '01:00' }), { start: at(23), end: at(25) })
   assert.deepEqual(timeSpan({ start: '09:00', end: '09:00' }), { start: at(9), end: at(24) })

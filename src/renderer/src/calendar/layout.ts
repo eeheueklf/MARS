@@ -20,7 +20,7 @@ export interface Placed extends TimedItem {
 export const MIN_VISUAL_MINUTES = 20
 const MIN_SLOT_MINUTES = 15
 
-const slotEnd = (it: TimedItem) => Math.max(it.end, it.start + MIN_SLOT_MINUTES)
+export const slotEnd = (it: Pick<TimedItem, 'start' | 'end'>) => Math.max(it.end, it.start + MIN_SLOT_MINUTES)
 
 export function layoutDay(items: TimedItem[]): Placed[] {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end)
