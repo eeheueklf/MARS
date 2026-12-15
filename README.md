@@ -15,7 +15,7 @@ The app's interface is in Korean.
 - Timed, all-day and multi-day events, each with a color.
 - Drag on the time grid to create an event; drag to move it or resize it.
 - A mini calendar and an agenda for the selected day in the sidebar.
-- Keyboard shortcuts: `C` new event, `T` today, `D` / `W` / `M` day / week / month, `1`–`7` number of days, `←` / `→` (or `K` / `J`) previous / next, `Delete` remove the selected item.
+- `Esc` clears the selection, `Delete` removes the selected item.
 
 **Todos and time blocking**
 
