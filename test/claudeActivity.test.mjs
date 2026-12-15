@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   humanText, collectActivity, buildSegments, openSegments, projectLabel, liveActivity,
   sessionInfo, sharedTitles, promptName, partName, segmentNames, joinNames, cleanName, orcaBotFile, orcaBotName,
+  repeatedPrompts, REPEAT_MIN_CHARS,
 } from '../src/main/claudeActivity.ts'
 
 const at = (h, m, day = 9) => new Date(2026, 11, day, h, m).getTime()
@@ -300,4 +301,38 @@ test('겹친 프로젝트 구간은 따로 제안하고, 확정·무시한 구�
   // A 를 확정한 뒤에는 B 만 뜬다
   const later = openSegments([A, B], at(13, 0), { [early[0].id]: 'accepted' })
   assert.deepEqual(later.map(s => [s.id, s.start, s.end]), [['B@' + at(10, 40), '10:40', '12:00']])
+})
+
+test('되풀이되는 지시문 — 길고, 서로 다른 날에 똑같이 나온 글만', () => {
+  const routine = '매일 아침 채용공고 브리핑 자동 실행입니다. '.repeat(5)  // 100자 넘음
+  const other = '오늘 할 일: 로그인 버그를 고치고 테스트를 붙인다. '.repeat(4)
+  assert.ok(routine.length >= REPEAT_MIN_CHARS && other.length >= REPEAT_MIN_CHARS)
+  const proj = (folder, prompts) => ({ folder, label: folder, replies: [], prompts: prompts.map(([t, text], i) => ({ key: folder + i, t, text })) })
+  const found = repeatedPrompts([
+    proj('A', [[at(10, 0, 8), routine], [at(9, 0, 8), 'commit, push'], [at(9, 0, 9), 'commit, push']]),  // 짧은 글은 되풀이돼도 사람 글
+    proj('B', [[at(10, 0, 9), routine]]),                                                                 // 다른 프로젝트에서 다음 날 — 되풀이
+    proj('C', [[at(14, 0, 9), other], [at(16, 0, 9), other]]),                                            // 같은 날 두 번 — 되풀이 아님
+  ])
+  assert.deepEqual([...found], [routine])
+  // 한 글자라도 다르면 다른 글
+  assert.equal(repeatedPrompts([proj('A', [[at(10, 0, 8), routine], [at(10, 0, 9), routine + '!']])]).size, 0)
+})
+
+test('되풀이되는 지시문으로만 이어진 구간은 제안하지 않고, 사람이 한 일은 그대로 둔다', () => {
+  const routine = '매일 오전 10시 인증 신청을 정리한다. 새 신청을 읽고 표로 만든다. '.repeat(3)
+  // 8일·9일 10시에 같은 지시문, 9일 14시에는 사람이 직접 — 모두 20분 뒤 응답
+  const bot = {
+    folder: 'BOT', label: 'bot',
+    prompts: [
+      { key: 'r8', t: at(10, 0, 8), text: routine },
+      { key: 'r9', t: at(10, 0, 9), text: routine },
+      { key: 'h', t: at(14, 0, 9), text: '오늘 공고 뽑아줘.' },
+    ],
+    replies: [at(10, 20, 8), at(10, 20, 9), at(14, 20, 9)],
+  }
+  const segs = openSegments([bot], LATER, {})
+  assert.deepEqual(segs.map(s => [s.date, s.start, s.end]), [['2026-12-09', '14:00', '14:20']])
+  // 하루만 돌았으면 아직 되풀이가 아니다 — 제안에 뜬다
+  const once = { ...bot, prompts: bot.prompts.filter(x => x.key !== 'r8'), replies: bot.replies.filter(t => t !== at(10, 20, 8)) }
+  assert.equal(openSegments([once], LATER, {}).length, 2)
 })

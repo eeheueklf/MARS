@@ -4,7 +4,7 @@ import { storage, dataDir, getSettings, onCorruptRecord, setViewFolder, watchVie
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { joinNames, liveActivity, localDay, NamedPart, openSegments, ProjectActivity, Segment, segmentNames, SegmentPart } from './claudeActivity'
+import { joinNames, liveActivity, localDay, NamedPart, openSegments, ProjectActivity, REPEAT_SCAN_DAYS, Segment, segmentNames, SegmentPart } from './claudeActivity'
 import type { ActivityProposal, LiveActivity } from '../shared/claude'
 import { commitSubject } from './gitSubject'
 import { setTrayTooltip } from './tray'
@@ -106,10 +106,11 @@ function daysAgoStart(n: number): number {
 // 대화 기록 읽기 — 토큰 사용량 표시를 켰으면 쌓아 둔 기록에 합치고, 제안 기능을 켰으면 같은 읽기에서 활동도 모은다.
 // 둘 다 껐으면 아무 파일도 읽지 않는다.
 // 읽는 중에 또 부르면 같은 결과를 기다린다. 필요한 활동 구간이 지금 읽기에 없으면 끝난 뒤 한 번 더 읽는다.
+// 활동은 제안 기간보다 짧아도 REPEAT_SCAN_DAYS 만큼은 읽는다 — 되풀이되는 지시문을 찾으려고. 제안은 제안 기간 것만 낸다 (pendingSegments)
 let scanning: { since: number | undefined; usage: boolean; p: Promise<ScanResult> } | null = null
 let usageCleared = 0  // '모든 기록 지우기'를 한 횟수 — 읽는 사이 지웠으면 지우기 전 값을 다시 쌓지 않는다
 function scanTranscripts(): Promise<ScanResult> {
-  const since = activityOn() ? daysAgoStart(activityDays()) : undefined
+  const since = activityOn() ? daysAgoStart(Math.max(activityDays(), REPEAT_SCAN_DAYS)) : undefined
   const withUsage = usageOn()
   if (scanning && scanning.usage === withUsage
     && (since === undefined || (scanning.since !== undefined && scanning.since <= since))) return scanning.p
