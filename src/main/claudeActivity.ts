@@ -314,6 +314,27 @@ export function joinNames(names: NamedPart[], more: (name: string, rest: number)
   return more(lead.name, names.length - 1)
 }
 
+// ── 되풀이되는 지시문 ──
+
+export const REPEAT_MIN_CHARS = 100  // 이보다 짧은 글은 되풀이돼도 사람이 친 것으로 둔다 ('ㅇㅇ', 'commit, push' 등)
+export const REPEAT_SCAN_DAYS = 7    // 되풀이를 찾으려고 적어도 이만큼은 읽는다 (제안 기간이 더 짧아도)
+
+// 자동으로 도는 지시문 — 사람 글로 잡혔지만 길고(REPEAT_MIN_CHARS 이상), 서로 다른 날에 글자 하나 다르지 않게 되풀이된 글.
+// 스케줄러가 날마다 같은 지시문을 보내는 것을 사람이 한 일로 치지 않으려고 쓴다. 프로젝트를 가리지 않고 견준다.
+// 같은 날 두 번은 되풀이로 치지 않는다 (사람이 같은 글을 다시 보낸 것일 수 있다)
+export function repeatedPrompts(projects: ProjectActivity[]): Set<string> {
+  const days = new Map<string, Set<string>>()
+  for (const p of projects) {
+    for (const { t, text } of p.prompts) {
+      if (text.length < REPEAT_MIN_CHARS) continue
+      let seen = days.get(text)
+      if (!seen) days.set(text, (seen = new Set()))
+      seen.add(localDay(t))
+    }
+  }
+  return new Set([...days].filter(([, seen]) => seen.size >= 2).map(([text]) => text))
+}
+
 // ── 지금 작업 중 ──
 
 // 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 아직 끝나지 않았으면(마지막 활동에서 GAP 이 안 지남) 그 덩어리.
@@ -333,7 +354,11 @@ export function liveActivity(projects: ProjectActivity[], now: number): LiveActi
   return { project: lead.label, date: localDay(startMs), start: localHM(startMs), startMs }
 }
 
-// 확정·무시하지 않은 끝난 구간들 — 프로젝트마다 따로 제안한다 (같은 시간에 여러 프로젝트를 오갔으면 제안이 겹친다)
+// 확정·무시하지 않은 끝난 구간들 — 프로젝트마다 따로 제안한다 (같은 시간에 여러 프로젝트를 오갔으면 제안이 겹친다).
+// 되풀이되는 지시문(repeatedPrompts)은 사람 글로 치지 않고 구간을 묶는다 — 그것만으로 이어진 구간은 생기지 않는다
 export function openSegments(projects: ProjectActivity[], now: number, handled: Record<string, unknown>): Segment[] {
-  return projects.flatMap(p => buildSegments(p, now)).filter(s => !handled[s.id])
+  const auto = repeatedPrompts(projects)
+  return projects
+    .flatMap(p => buildSegments(auto.size ? { ...p, prompts: p.prompts.filter(x => !auto.has(x.text)) } : p, now))
+    .filter(s => !handled[s.id])
 }
