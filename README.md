@@ -70,6 +70,12 @@ npm ci
 
 `npm run release` and `npm run verify-release` publish and verify official releases and are for maintainers only; see [RELEASING.md](RELEASING.md) for when and how releases are cut.
 
+## Featured pull requests
+
+- [#3 Claude Code 실행을 없애고 제안 이름을 로컬에서 정한다](https://github.com/eeheueklf/MARS/pull/3)
+- [#21 자정을 넘기는 일정: 겹침 배치 범위, 목록에서 놓기, 주 보기의 얇은 조각](https://github.com/eeheueklf/MARS/pull/21)
+- [#5 Claude Code 기록을 못 읽으면 설정에 알린다](https://github.com/eeheueklf/MARS/pull/5)
+
 ## Privacy
 
 MARS has no accounts and collects no personal information. See the [privacy policy](PRIVACY_POLICY.md).
