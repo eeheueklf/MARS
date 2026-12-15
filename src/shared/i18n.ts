@@ -264,7 +264,7 @@ const en: Strings = {
     color: 'Color',
     date: 'Date',
     time: 'Time',
-    todo: 'To-do',
+    todo: 'To-dos',
     memo: 'Memos',
     notes: 'Notes',
   },
