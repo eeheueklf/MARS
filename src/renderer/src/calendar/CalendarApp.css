@@ -1183,18 +1183,19 @@ textarea.cal-draft-input {
   display: flex;
 }
 
-/* 하루짜리 시간표가 가로로 늘어지지 않게 폭을 제한한다 */
+/* 하루짜리 시간표 — 600px 을 기본으로, 일기 칸이 최대 폭까지 찬 뒤에 남는 폭만 더 가져간다 */
 .cal-daystream-grid {
-  flex: 0 1 600px;
+  flex: 1 1 600px;
   min-width: 320px;
   display: flex;
   flex-direction: column;
 }
 
-/* 남는 오른쪽 — 기준일의 일기 */
+/* 남는 오른쪽 — 기준일의 일기. 남는 폭을 먼저 가져가고 (grow 를 크게), 내용 880px + 좌우 여백까지만 */
 .cal-daystream-journal {
-  flex: 1;
+  flex: 9999 1 0;
   min-width: 220px;
+  max-width: 928px;
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--cal-line-strong);
@@ -1204,7 +1205,7 @@ textarea.cal-draft-input {
 /* 넓은 창에서도 글 한 줄이 너무 길어지지 않게 */
 .cal-daystream-journal .journal-view > * {
   width: 100%;
-  max-width: 640px;
+  max-width: 928px;
   box-sizing: border-box;
 }
 
@@ -1377,7 +1378,7 @@ textarea.cal-draft-input {
 }
 
 .cal-proposal > * {
-  max-width: 640px;
+  max-width: 880px;
 }
 
 /* 머리줄 — 왼쪽 날짜 머리줄과 같은 높이 */
