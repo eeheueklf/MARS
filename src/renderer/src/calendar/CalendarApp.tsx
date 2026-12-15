@@ -117,27 +117,26 @@ export function CalendarApp() {
     ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId)
     : undefined
 
-  // 일 보기를 떠나면 제안 선택을 푼다 — 돌아왔을 때 다시 뜨지 않게
-  useEffect(() => {
-    if (!isDayView) setSelectedId(id => id?.startsWith(PROPOSAL_ID_PREFIX) ? null : id)
-  }, [isDayView])
-
   // 제안 열기 — 다른 날이나 화면 밖에 있어 안 보이는 제안도 찾아간다.
-  // 그 날의 일 보기로 옮겨 제안을 선택하고, 그려진 뒤 블록이 보이게 스크롤한다
-  const [proposalJump, setProposalJump] = useState(0)
+  // 그 날의 일 보기로 옮겨 제안을 선택하고, 블록 시작 시각을 일 보기의 기준선에 둔다 (DayStream 의 focus)
+  const [proposalFocus, setProposalFocus] = useState<{ min: number; n: number }>()
   const openProposal = (p: ActivityProposal) => {
     setAnchor(p.date)
     setView({ kind: 'days', count: 1 })
     setSelectedId(PROPOSAL_ID_PREFIX + p.id)
-    setProposalJump(n => n + 1)
+    setProposalFocus(f => ({ min: parseTime(p.start), n: (f?.n ?? 0) + 1 }))
   }
   const goProposal = (dir: 1 | -1) => {
     const p = stepProposal(proposals, selectedProposal?.id, dir)
     if (p) openProposal(p)
   }
+
+  // 일 보기를 떠나면 제안 선택과 옮길 시각을 푼다 — 돌아왔을 때 다시 뜨거나 지난 제안으로 옮기지 않게
   useEffect(() => {
-    if (proposalJump) document.querySelector('.cal-event.proposal.selected')?.scrollIntoView({ block: 'center' })
-  }, [proposalJump])
+    if (isDayView) return
+    setSelectedId(id => id?.startsWith(PROPOSAL_ID_PREFIX) ? null : id)
+    setProposalFocus(undefined)
+  }, [isDayView])
   const proposalIndex = selectedProposal ? proposals.indexOf(selectedProposal) : -1
 
   // 확정·무시한 뒤에는 바로 다음 제안을 연다 (이름 보고 Enter 를 이어 가며 차례로 처리하게). 남은 게 없으면 false
@@ -367,6 +366,7 @@ ${L.cal.liveTitle(live!.start)}`}>
           : view.count === 1
             ? <DayStream
                 {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal}
+                focus={proposalFocus}
                 aside={selectedProposal && (
                   <ProposalPanel
                     proposal={selectedProposal}
