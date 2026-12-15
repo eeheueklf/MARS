@@ -18,7 +18,7 @@ import { MonthView } from './MonthView'
 import { YearView } from './YearView'
 import { MiniCalendar } from './MiniCalendar'
 import { ProposalPanel } from './ProposalPanel'
-import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, monthCells, shiftMonth } from './model'
+import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, endTime, monthCells, shiftMonth, timeSpan } from './model'
 
 type View = { kind: 'days'; count: number } | { kind: 'month' } | { kind: 'year' }
 
@@ -239,11 +239,12 @@ export function CalendarApp() {
       patch.start = undefined
       patch.end = undefined
     } else if (target.start != null) {
-      const s0 = t.start ? parseTime(t.start) : 0
-      const dur = t.start && t.end && parseTime(t.end) > s0 ? parseTime(t.end) - s0 : DEFAULT_DURATION
-      const start = Math.min(target.start, DAY_MINUTES - dur)
+      const span = t.start && t.end && parseTime(t.end) !== parseTime(t.start) ? timeSpan({ start: t.start, end: t.end }) : null
+      const dur = span ? span.end - span.start : DEFAULT_DURATION
+      // 하루 안에 들어가게 당겨 놓는다 — 원래 자정을 넘기던 것은 놓은 시각 그대로 (다시 자정을 넘긴다)
+      const start = span && span.end > DAY_MINUTES ? target.start : Math.min(target.start, DAY_MINUTES - dur)
       patch.start = formatMinutes(start)
-      patch.end = formatMinutes(start + dur)
+      patch.end = endTime(start + dur)
       patch.endDate = undefined  // 시간 일정은 하루짜리
     }
     if (t.kind === 'event' && t.endDate && target.start === undefined) {

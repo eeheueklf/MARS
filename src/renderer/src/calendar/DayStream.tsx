@@ -1,6 +1,6 @@
-import { ComponentProps, ReactNode, useLayoutEffect, useRef } from 'react'
+import { ComponentProps, ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { addDays, getCurrentMinutes } from '../utils/date'
-import { TimeGrid, minToPx } from './TimeGrid'
+import { Drag, TimeGrid, minToPx } from './TimeGrid'
 import { JournalView } from '../components/JournalView'
 import { Journal } from '../types/journal'
 
@@ -10,7 +10,7 @@ const AROUND = 2  // 기준일 앞뒤로 같이 그려 두는 날 수
 const LINE_MIN = 4 * 60
 const lineOffset = (el: HTMLElement) => Math.min(minToPx(LINE_MIN), el.clientHeight / 2)
 
-type Props = Omit<ComponentProps<typeof TimeGrid>, 'days' | 'part'> & {
+type Props = Omit<ComponentProps<typeof TimeGrid>, 'days' | 'part' | 'dragState'> & {
   anchor: string
   onAnchor: (day: string) => void
   journals: Journal[]
@@ -29,7 +29,12 @@ export function DayStream({ anchor, onAnchor, journals, onSaveJournal, aside, fo
   const keep = useRef<{ day: string; offset: number } | null>(null)
   const focusDone = useRef(0)  // 이미 맞춘 focus.n — 지난 제안 시각으로 다시 옮기지 않게
   const placed = useRef<string | null>(null)  // 스크롤을 마지막으로 맞춘 기준일
-  const days = Array.from({ length: AROUND * 2 + 1 }, (_, i) => addDays(anchor, i - AROUND))
+  // 끌기 상태는 쌓아 둔 날들이 같이 쓴다 — 블록을 자정 너머로 끌면 이웃한 날에 이어 그려진다
+  const dragState = useState<Drag | null>(null)
+  // 날마다 같은 배열을 넘겨야 시간표가 끄는 동안 날짜별 배치를 다시 계산하지 않는다
+  const days = useMemo(() => Array.from({ length: AROUND * 2 + 1 }, (_, i) => addDays(anchor, i - AROUND)), [anchor])
+  const each = useMemo(() => days.map(d => [d]), [days])
+  const top = useMemo(() => [anchor], [anchor])
 
   const section = (day: string) => ref.current?.querySelector<HTMLElement>(`[data-stream-day="${day}"]`)
 
@@ -79,11 +84,11 @@ export function DayStream({ anchor, onAnchor, journals, onSaveJournal, aside, fo
   return (
     <div className="cal-daystream">
       <div className="cal-daystream-grid">
-        <TimeGrid {...grid} days={[anchor]} part="top" />
+        <TimeGrid {...grid} days={top} part="top" />
         <div className="cal-stream" ref={ref} onScroll={onScroll}>
-          {days.map(d => (
+          {days.map((d, i) => (
             <div key={d} data-stream-day={d}>
-              <TimeGrid {...grid} days={[d]} part="body" />
+              <TimeGrid {...grid} days={each[i]} part="body" dragState={dragState} />
             </div>
           ))}
         </div>

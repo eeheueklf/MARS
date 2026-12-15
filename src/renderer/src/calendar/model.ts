@@ -2,7 +2,7 @@ import { colorKey, type Todo } from '../types/todo'
 import { L } from '../i18n'
 import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
-import { layoutDay, type Placed } from './layout'
+import { layoutDay, slotEnd, type Placed } from './layout'
 
 export const DAY_MINUTES = 24 * 60
 export const DEFAULT_DURATION = 60
@@ -21,8 +21,14 @@ export interface Draft {
   color?: string  // 막대에서 골라 둔 색 (없으면 둘째 색)
 }
 
+// 시간표의 한 조각. 자정을 넘기는 일정은 시작한 날의 조각(more)과 다음 날의 조각(tail)으로 나뉜다 —
+// start·end 는 그 날 안에서 그릴 범위, from·to 는 일정 전체 (시작한 날 0시부터 센 분, to 는 1440 을 넘을 수 있다)
 export interface TimedEvent extends Placed {
   todo: Todo
+  from: number
+  to: number
+  tail?: boolean  // 앞날에서 이어진 조각
+  more?: boolean  // 다음 날로 이어지는 조각
 }
 
 export interface DayData {
@@ -41,8 +47,22 @@ export function timeRange(start: number, end: number): string {
 }
 
 export function shortTime(m: number): string {
+  if (m > DAY_MINUTES) m -= DAY_MINUTES  // 다음 날로 넘어간 시각
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
 }
+
+// 시간을 잡은 항목의 범위 (분, 그날 0시부터). 끝이 시작보다 이르면 다음 날에 끝나는 것 — end 가 1440 을 넘는다 (길이는 24시간 미만).
+// 끝이 없으면 1시간 (자정까지만), 끝이 시작과 같으면 그날 끝까지
+export function timeSpan(t: { start: string; end?: string }): { start: number; end: number } {
+  const start = parseTime(t.start)
+  if (!t.end) return { start, end: Math.min(start + DEFAULT_DURATION, DAY_MINUTES) }
+  const end = parseTime(t.end)
+  if (end < start) return { start, end: end + DAY_MINUTES }
+  return { start, end: end === start || end > DAY_MINUTES ? DAY_MINUTES : end }
+}
+
+// timeSpan 의 끝(분) → 저장할 'HH:MM' — 자정을 넘긴 끝은 다음 날 시각으로 (자정에 딱 끝나면 '24:00')
+export const endTime = (end: number): string => formatMinutes(end > DAY_MINUTES ? end - DAY_MINUTES : end)
 
 // 새 일정을 실제 일정처럼 그리기 위한 임시 항목
 export function withDraft(todos: Todo[], draft: Draft | null): Todo[] {
@@ -59,7 +79,8 @@ export function withDraft(todos: Todo[], draft: Draft | null): Todo[] {
 export function buildDays(todos: Todo[], days: string[]): Record<string, DayData> {
   const out: Record<string, DayData> = {}
   for (const d of days) out[d] = { allDay: [], timed: [] }
-  const timedByDay: Record<string, Array<{ id: string; start: number; end: number; todo: Todo }>> = {}
+  const timedByDate: Record<string, Array<Pick<TimedEvent, 'id' | 'todo' | 'from' | 'to'>>> = {}  // 시작한 날별 (보이는 범위 밖도)
+  const overnight = new Set<string>()  // 자정을 넘기는 일정이 시작하는 날
   const first = days[0]
   const lastDay = days[days.length - 1]
 
@@ -70,12 +91,9 @@ export function buildDays(todos: Todo[], days: string[]): Record<string, DayData
     if (!isEvent && (t.repeat || t.parentId)) continue
     if (t.start) {
       // 시간 일정, 그리고 시간을 잡아 둔 할 일(타임 블로킹)
-      if (!out[t.date]) continue
-      const start = parseTime(t.start)
-      let end = t.end ? parseTime(t.end) : start + DEFAULT_DURATION
-      // 자정을 넘기는 일정은 그날 끝까지만 그린다
-      if (end <= start || end > DAY_MINUTES) end = DAY_MINUTES
-      ;(timedByDay[t.date] ??= []).push({ id: t.id, start, end, todo: t })
+      const { start, end } = timeSpan({ start: t.start, end: t.end })
+      ;(timedByDate[t.date] ??= []).push({ id: t.id, todo: t, from: start, to: end })
+      if (end > DAY_MINUTES) overnight.add(t.date)
     } else if (isEvent) {
       const last = t.endDate && t.endDate > t.date ? t.endDate : t.date
       if (last < first || t.date > lastDay) continue
@@ -87,11 +105,42 @@ export function buildDays(todos: Todo[], days: string[]): Record<string, DayData
     }
   }
 
-  for (const [d, items] of Object.entries(timedByDay)) {
-    const byId = new Map(items.map(i => [i.id, i.todo]))
-    out[d].timed = layoutDay(items)
-      .map(p => ({ ...p, todo: byId.get(p.id)! }))
-      .sort((a, b) => a.start - b.start || a.col - b.col)
+  // 겹치는 일정의 자리(열)는 날마다 따로 정하되, 자정을 넘기는 일정이 있으면 그 이웃 날과 한 줄로 놓고 정한다 —
+  // 넘어간 조각이 앞날 조각과 같은 열·같은 폭을 쓰도록. 보이는 범위 밖의 이웃 날도 같이 본다 (어느 날을 그리든 자리가 같게).
+  // 이웃의 이웃까지는 겹친 묶음이 그 날을 통째로 건너 이어질 때만 본다 (매일 밤 자정을 넘기는 기록이 있어도 며칠만 보게)
+  const end = (w: { from: number; to: number }) => slotEnd({ start: w.from, end: w.to })
+  // 앞날에서 넘어온 조각과 겹쳐 이어진 묶음이 day 를 지나 다음 날로 넘어가나
+  const bridges = (day: string): boolean => {
+    let reach = 0
+    for (const w of timedByDate[addDays(day, -1)] ?? []) reach = Math.max(reach, end(w) - DAY_MINUTES)
+    for (const w of [...(timedByDate[day] ?? [])].sort((a, b) => a.from - b.from)) {
+      if (w.from >= reach) break
+      reach = Math.max(reach, end(w))
+    }
+    return reach > DAY_MINUTES
+  }
+  for (const d of days) {
+    let lo = d
+    while (overnight.has(addDays(lo, -1)) && (lo === d || bridges(lo))) lo = addDays(lo, -1)
+    const chain = [lo]
+    for (let day = lo; day < d || (overnight.has(day) && (day === d || bridges(day)));) chain.push(day = addDays(day, 1))
+    const whole = new Map(chain.flatMap((day, i) => (timedByDate[day] ?? []).map(w => [w.id, { ...w, i }] as const)))
+    const items = [...whole.values()].map(w => ({ id: w.id, start: w.i * DAY_MINUTES + w.from, end: w.i * DAY_MINUTES + w.to }))
+    for (const p of layoutDay(items)) {
+      const { i, ...w } = whole.get(p.id)!
+      const at = { ...w, col: p.col, cols: p.cols }
+      const visualEnd = p.visualEnd - i * DAY_MINUTES
+      // 자정을 넘기는 일정은 그날 끝까지, 나머지는 다음 날 0시부터 이어 그린다
+      const over = w.to > DAY_MINUTES
+      if (chain[i] === d) {
+        out[d].timed.push(over
+          ? { ...at, start: w.from, end: DAY_MINUTES, visualEnd: DAY_MINUTES, more: true }
+          : { ...at, start: w.from, end: w.to, visualEnd })
+      } else if (over && chain[i + 1] === d) {
+        out[d].timed.push({ ...at, start: 0, end: w.to - DAY_MINUTES, visualEnd: visualEnd - DAY_MINUTES, tail: true })
+      }
+    }
+    out[d].timed.sort((a, b) => a.start - b.start || a.col - b.col)
   }
   // 종일 일정 → 할 일 순. 여러 날 일정은 한 줄(주) 안에서 날마다 같은 높이에 오게 자리를 정해 둔다 (칩을 이어 붙여 그리므로)
   const rowLen = days.length > 7 ? 7 : days.length
@@ -213,7 +262,8 @@ export function minutesByColor(todos: Todo[], year: number, palette: readonly st
   for (const t of todos) {
     if (!t.date?.startsWith(prefix) || !t.start || !t.end || t.repeat || t.parentId) continue
     const c = colorKey(t)
-    const mins = parseTime(t.end) - parseTime(t.start)
+    const span = timeSpan({ start: t.start, end: t.end })
+    const mins = span.end - span.start
     if (!c || mins <= 0) continue
     const sum = sums.get(c) ?? { event: 0, task: 0 }
     sum[t.kind === 'event' ? 'event' : 'task'] += mins
@@ -222,12 +272,12 @@ export function minutesByColor(todos: Todo[], year: number, palette: readonly st
   return palette.filter(c => sums.has(c)).map(c => ({ color: c, ...sums.get(c)! })).sort((a, b) => b.event + b.task - a.event - a.task)
 }
 
-// 하루의 목록 — 종일(일정 → 할 일) 다음 시간 순. time 은 'H:MM' 또는 종일이면 null.
+// 하루의 목록 — 종일(일정 → 할 일) 다음 시간 순. 자정을 넘겨 온 것은 시작한 날에만 적는다. time 은 'H:MM' 또는 종일이면 null.
 // eventsAndBlocks: 시간 없는 할 일은 빼고 일정·시간 블록만 (사이드바 일정 목록)
 export function dayItems(todos: Todo[], day: string, eventsAndBlocks = false): { todo: Todo; time: string | null }[] {
   const { allDay, timed } = buildDays(todos, [day])[day]
   return [
     ...allDay.filter(t => !eventsAndBlocks || t.kind === 'event').map(t => ({ todo: t, time: null })),
-    ...timed.map(ev => ({ todo: ev.todo, time: shortTime(ev.start) })),
+    ...timed.filter(ev => !ev.tail).map(ev => ({ todo: ev.todo, time: shortTime(ev.start) })),
   ]
 }

@@ -43,7 +43,7 @@ const ko = {
       if (s.getMonth() !== e.getMonth()) return `${s.getFullYear()}년 ${s.getMonth() + 1}월 – ${e.getMonth() + 1}월`
       return `${s.getFullYear()}년 ${s.getMonth() + 1}월`
     },
-    hour: (h: number) => (h < 12 ? `오전 ${h}시` : h === 12 ? '오후 12시' : `오후 ${h - 12}시`),
+    hour: (h: number) => (h < 12 ? `오전 ${h || 12}시` : h === 12 ? '오후 12시' : `오후 ${h - 12}시`),
     // 45 → '45분', 80 → '1시간 20분'
     duration: (mins: number) => {
       const h = Math.floor(mins / 60)
