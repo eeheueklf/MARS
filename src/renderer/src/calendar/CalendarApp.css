@@ -1333,9 +1333,15 @@ textarea.cal-draft-input {
   font-size: 11px;
   color: var(--cal-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cal-proposal-dismiss-day {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: none;
   background: none;
   padding: 3px 8px;
@@ -1384,8 +1390,17 @@ textarea.cal-draft-input {
   margin-bottom: -12px;
 }
 
+.cal-proposal-head .cal-icon-btn {
+  flex-shrink: 0;
+}
+
+/* 좁으면 한 줄을 지키고 말줄임 (라벨 → '이 날 모두 무시' 순으로 줄어든다). 넘기기와 × 는 줄지 않는다 */
 .cal-proposal-kicker {
   flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--fs-sm);
   color: var(--cal-muted);
 }
