@@ -148,18 +148,16 @@ async function proposalNames(s: Segment): Promise<NamedPart[]> {
   return segmentNames(s, p => commits.get(p))
 }
 
-// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것.
-// 프로젝트를 오가며 같은 시간에 한 일은 한 제안으로 합친다 — 확정·무시한 구간은 합치기 전에 빠진다
+// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것. 프로젝트마다 따로 제안한다
 function pendingSegments(activity: ProjectActivity[]): Segment[] {
   const fromDay = localDay(daysAgoStart(activityDays()))
   return openSegments(activity, Date.now(), storage.loadClaudeActivity().handled).filter(s => s.date >= fromDay)
 }
-// 제안을 이루는 프로젝트 구간 id 들 — 합친 묶음이 아니라 구간으로 견준다
-const memberSet = (segments: { id: string }[]) => new Set(segments.flatMap(s => memberIds(s.id)))
+// 제안들의 구간 id
+const idSet = (segments: { id: string }[]) => new Set(segments.map(s => s.id))
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every(x => b.has(x))
 // 화면에 넘긴 제안의 구간들 — 저절로 다시 볼 때 제안할 구간이 달라졌는지 견준다.
 // 확정·무시한 구간은 여기서도 빼 둔다: 처리만 하고 새 구간이 없으면 다시 받게 하지 않는다
-// (다시 받으면 남은 구간이 다르게 묶여 id 가 바뀌고, 보던 제안이 사라질 수 있다).
 // null 이면 화면이 아직 제안을 받은 적이 없다 (보기 전용 등) — 다시 받으라고 알리지 않는다
 let proposed: Set<string> | null = null
 
@@ -174,9 +172,9 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
   const more = strings().main.proposalMore
-  proposed = memberSet(segments)
+  proposed = idSet(segments)
   return segments
-    .filter(s => !isHandled(latest.handled, s.id))
+    .filter(s => !latest.handled[s.id])  // 이름을 찾는 사이 확정·무시한 제안은 거른다
     .map(s => {
       const named = names.get(s.id)!
       const parts = named.map(({ name, project }) => ({ name, project }))
@@ -190,12 +188,6 @@ async function loadLive(): Promise<LiveActivity | null> {
   const { activity } = await scanTranscripts()
   return activity ? liveActivity(activity, Date.now()) : null
 }
-
-// 합친 제안의 id 는 프로젝트 구간 id 들을 '+' 로 이은 것 — 확정·무시는 구간마다 적어 둔다.
-// 처리한 구간은 합치기 전에 빠지므로 (openSegments) 나중에 끝난 구간과 다시 합쳐져 되살아나지 않는다.
-// 여기서는 이름을 찾는 사이 확정·무시한 제안을 거른다
-const memberIds = (id: string) => id.split('+')
-const isHandled = (handled: Record<string, unknown>, id: string) => memberIds(id).every(m => handled[m])
 
 // 구간 id 끝의 시작 시각(ms)으로 오래된 기록을 지운다
 function pruneActivity<T>(rec: Record<string, T>): Record<string, T> {
@@ -238,7 +230,7 @@ export function registerClaudeUsageIpc(): void {
     const activity = (await scanTranscripts().catch(() => null))?.activity
     if (!activity || !activityOn()) return
     setLive(liveActivity(activity, Date.now()))
-    if (!proposing && proposed && !sameSet(memberSet(pendingSegments(activity)), proposed)) broadcast('data:changed', 'activity')
+    if (!proposing && proposed && !sameSet(idSet(pendingSegments(activity)), proposed)) broadcast('data:changed', 'activity')
   }
   refreshLive()
   setInterval(poll, POLL_MS)
@@ -259,10 +251,10 @@ export function registerClaudeUsageIpc(): void {
   // 확정(할 일로 추가한 뒤)·무시 — 다시 띄우지 않는다
   ipcMain.handle('activity:resolve', (_, id: string, action: 'accepted' | 'dismissed') => {
     if (typeof id !== 'string' || (action !== 'accepted' && action !== 'dismissed')) return
-    memberIds(id).forEach(m => proposed?.delete(m))
+    proposed?.delete(id)
     const st = storage.loadClaudeActivity()
     storage.saveClaudeActivity({
-      handled: pruneActivity({ ...st.handled, ...Object.fromEntries(memberIds(id).map(m => [m, action])) }),
+      handled: pruneActivity({ ...st.handled, [id]: action }),
     })
   })
 }

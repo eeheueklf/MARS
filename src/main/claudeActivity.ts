@@ -29,8 +29,8 @@ export type ProjectActivity = {
 }
 
 export type Segment = {
-  id: string        // 프로젝트 폴더 + 시작 시각 (합친 구간은 '+' 로 이음) — 이름·확정·무시 기록의 키
-  label: string     // 프로젝트 이름, 합친 구간은 이름들을 쉼표로 (다른 이름 재료가 없을 때 이름으로 쓴다)
+  id: string        // 프로젝트 폴더 + 시작 시각 — 이름·확정·무시 기록의 키
+  label: string     // 프로젝트 이름 (다른 이름 재료가 없을 때 이름으로 쓴다)
   date: string      // 로컬 'YYYY-MM-DD'
   start: string     // 'HH:MM'
   end: string       // 'HH:MM'
@@ -50,8 +50,6 @@ export type SegmentPart = SessionInfo & {
 
 // 제안에 보여 줄 이름 하나 — 무슨 일(name)을 어느 프로젝트(project)에서 했나. prompts: 그 일에 보낸 글 수 (대표 이름을 고를 때 쓴다)
 export type NamedPart = { name: string; project: string; prompts: number }
-
-const LABEL_CHARS = 40  // 합친 구간의 프로젝트 이름 줄 길이
 
 // ── 사람이 친 글 고르기 ──
 
@@ -316,12 +314,6 @@ export function joinNames(names: NamedPart[], more: (name: string, rest: number)
   return more(lead.name, names.length - 1)
 }
 
-// 여러 프로젝트 이름을 한 줄로
-function joinLabels(labels: string[]): string {
-  const joined = [...new Set(labels)].join(', ')
-  return joined.length > LABEL_CHARS ? joined.slice(0, LABEL_CHARS - 1) + '…' : joined
-}
-
 // ── 지금 작업 중 ──
 
 // 지금 이어지고 있는 작업 — 프로젝트마다 마지막 덩어리가 아직 끝나지 않았으면(마지막 활동에서 GAP 이 안 지남) 그 덩어리.
@@ -341,40 +333,7 @@ export function liveActivity(projects: ProjectActivity[], now: number): LiveActi
   return { project: lead.label, date: localDay(startMs), start: localHM(startMs), startMs }
 }
 
-// 여러 프로젝트를 동시에 오가며 한 일은 한 제안으로 — 같은 날 시간이 겹치거나 맞닿는 구간을 합친다.
-// 시작은 가장 이른 시각, 끝은 가장 늦은 시각. 세션들(이름 재료)은 먼저 시작한 프로젝트의 것부터 모두 둔다.
-export function mergeSegments(segments: Segment[]): Segment[] {
-  const sorted = [...segments].sort((a, b) => a.startMs - b.startMs)
-  const groups: Segment[][] = []
-  let groupEnd = -1
-  for (const s of sorted) {
-    const last = groups[groups.length - 1]
-    if (last && s.date === last[0].date && s.startMs <= groupEnd) {
-      last.push(s)
-      groupEnd = Math.max(groupEnd, s.endMs)
-    } else {
-      groups.push([s])
-      groupEnd = s.endMs
-    }
-  }
-  return groups.map(g => {
-    if (g.length === 1) return g[0]
-    const latest = g.reduce((a, b) => (b.endMs > a.endMs ? b : a))
-    return {
-      id: g.map(s => s.id).join('+'),
-      label: joinLabels(g.map(s => s.label)),
-      date: g[0].date,
-      start: g[0].start,
-      end: latest.end,
-      startMs: g[0].startMs,
-      endMs: latest.endMs,
-      parts: g.flatMap(s => s.parts),
-    }
-  })
-}
-
-// 확정·무시하지 않은 끝난 구간들 — 처리한 구간(handled 의 키)은 합치기 전에 뺀다.
-// 합친 뒤에 거르면 처리한 구간이 나중에 끝난 다른 프로젝트 구간과 다시 합쳐져 되살아난다
+// 확정·무시하지 않은 끝난 구간들 — 프로젝트마다 따로 제안한다 (같은 시간에 여러 프로젝트를 오갔으면 제안이 겹친다)
 export function openSegments(projects: ProjectActivity[], now: number, handled: Record<string, unknown>): Segment[] {
-  return mergeSegments(projects.flatMap(p => buildSegments(p, now)).filter(s => !handled[s.id]))
+  return projects.flatMap(p => buildSegments(p, now)).filter(s => !handled[s.id])
 }
