@@ -16,7 +16,7 @@ type Props = Omit<ComponentProps<typeof TimeGrid>, 'days' | 'part'> & {
   journals: Journal[]
   onSaveJournal: (journal: Journal) => void
   aside?: ReactNode  // 일기 위에 얹는 것 — 선택한 코딩 작업 제안의 상세
-  focus?: { min: number; n: number }  // n 이 바뀔 때마다 기준일의 min 시각을 기준선에 둔다 (제안 열기)
+  focus?: { min: number; n: number }  // n 이 바뀔 때마다 기준일의 min 시각을 기준선에 둔다 (제안 열기). 같은 날이고 이미 화면 안이면 그대로
 }
 
 // 일 보기 — 하루짜리 시간표를 날짜순으로 세로로 이어 붙여 끝없이 스크롤한다.
@@ -28,6 +28,7 @@ export function DayStream({ anchor, onAnchor, journals, onSaveJournal, aside, fo
   // 스크롤로 기준일을 바꿀 때 — 새 기준일 구역 꼭대기에서 얼마나 내려와 있었는지
   const keep = useRef<{ day: string; offset: number } | null>(null)
   const focusDone = useRef(0)  // 이미 맞춘 focus.n — 지난 제안 시각으로 다시 옮기지 않게
+  const placed = useRef<string | null>(null)  // 스크롤을 마지막으로 맞춘 기준일
   const days = Array.from({ length: AROUND * 2 + 1 }, (_, i) => addDays(anchor, i - AROUND))
 
   const section = (day: string) => ref.current?.querySelector<HTMLElement>(`[data-stream-day="${day}"]`)
@@ -35,6 +36,7 @@ export function DayStream({ anchor, onAnchor, journals, onSaveJournal, aside, fo
   // 그려 둔 날들이 밀리면 위쪽 높이가 달라지므로 스크롤 위치를 다시 맞춘다.
   // 제안을 열었으면 그 시각이, 스크롤로 넘어온 것이면 보던 자리 그대로, 그 밖(T·화살표·미니 달력)에는 현재 시각이 기준선에 오게.
   // 새벽이라 그날 꼭대기보다 위로 가야 하면 꼭대기에 맞춰 선다 (기준선은 여전히 그날 안).
+  // 같은 날의 제안을 열 때 그 시작 시각이 이미 화면 안에 있으면 움직이지 않는다 (제안 사이를 옮길 때 화면이 튀지 않게).
   useLayoutEffect(() => {
     const el = ref.current
     const sec = section(anchor)
@@ -43,8 +45,14 @@ export function DayStream({ anchor, onAnchor, journals, onSaveJournal, aside, fo
     keep.current = null
     const jump = focus && focus.n !== focusDone.current ? focus.min : null
     if (focus) focusDone.current = focus.n
+    const sameDay = placed.current === anchor
+    placed.current = anchor
     // offsetTop 은 정수로 반올림돼 화면 배율에 따라 1px 쯤 어긋나므로 실제 위치로 잰다
     const secTop = el.scrollTop + sec.getBoundingClientRect().top - el.getBoundingClientRect().top
+    if (jump !== null && sameDay) {
+      const y = secTop + minToPx(jump)
+      if (y >= el.scrollTop && y < el.scrollTop + el.clientHeight) return
+    }
     el.scrollTop = secTop + (jump === null && kept?.day === anchor
       ? kept.offset
       : Math.max(0, minToPx(jump ?? getCurrentMinutes()) - lineOffset(el)))
