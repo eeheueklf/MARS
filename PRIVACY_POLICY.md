@@ -71,7 +71,7 @@ The app reads the Claude Code transcripts on this computer (`~/.claude/projects`
 
 - The app counts the usage numbers and model name recorded with each response and shows per-day totals on the calendar. Those lines are read in memory while counting, but only the per-day numbers and model names are stored.
 - The per-day totals are stored only in the app data folder on your device (`claude-usage.json`).
-- When turned off, nothing more is counted. Totals already stored stay, and "Delete all records" in Settings removes them.
+- When turned off, nothing more is counted. Totals already stored stay, and "Delete all data" in Settings removes them.
 
 *Coding work suggestions (optional, off by default)*
 
@@ -80,7 +80,7 @@ The app reads the Claude Code transcripts on this computer (`~/.claude/projects`
 - The messages it reads and the suggested names are held in memory only while the app is running and are not written to a file.
 - The list of periods you confirmed or dismissed is stored on your device. It contains each period's start time and the project's transcript folder name (a name derived from the working folder path).
 - Blocks you confirm (their name and time) are saved on your device like any other todo.
-- When the feature is off, the app does not read your messages or session titles from the transcripts and does not run git. The confirmed/dismissed list and the blocks you already confirmed stay (so the same suggestions do not come back when you turn it on again). "Delete all records" removes the list.
+- When the feature is off, the app does not read your messages or session titles from the transcripts and does not run git. The confirmed/dismissed list and the blocks you already confirmed stay (so the same suggestions do not come back when you turn it on again). "Delete all data" removes the list.
 
 No advertising or analytics SDKs are included, and we do not collect app usage data.
 
@@ -93,7 +93,7 @@ Since nothing is collected, nothing is sold or shared. The app does use the foll
 ## Retention and Deletion
 
 - Data is kept on your device until you delete it.
-- "Delete all records" in Settings erases events and todos, memos, notes, journal entries, the stored per-day token usage, and the confirmed/dismissed list of coding work suggestions. Settings and the window position stay.
+- "Delete all data" in Settings erases events and todos, memos, notes, journal entries, the stored per-day token usage, and the confirmed/dismissed list of coding work suggestions. Settings and the window position stay.
 - If the token usage display is on when you delete, the app counts usage again from the Claude Code transcripts that remain on the computer.
 
 ## Contact
