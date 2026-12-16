@@ -1,11 +1,15 @@
 # MARS
 
+**English** | [한국어](README.ko.md)
+
 A local-first desktop calendar for Windows that keeps your events, todos, time blocks, notes and journal in one window — no account, no sync server.
 
-<!-- TODO: add a screenshot or GIF of the week view (e.g. docs/screenshot.png) -->
-> _Screenshot coming soon._
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-day-dark.png">
+  <img alt="Day view with overlapping coding work suggestions, the suggestion panel and the journal" src="docs/screenshots/en-day-light.png">
+</picture>
 
-The app's interface is in Korean.
+The app's interface is in Korean and English.
 
 ## Features
 
@@ -42,6 +46,34 @@ The app's interface is in Korean.
 - Closing the window hides it to the system tray; quit from the tray menu.
 - Optional launch at system startup.
 - Automatic updates from GitHub Releases.
+
+<table>
+  <tr>
+    <td width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-week-dark.png">
+        <img alt="Week view" src="docs/screenshots/en-week-light.png">
+      </picture>
+    </td>
+    <td width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-month-dark.png">
+        <img alt="Month view" src="docs/screenshots/en-month-light.png">
+      </picture>
+    </td>
+    <td width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-year-dark.png">
+        <img alt="Year view" src="docs/screenshots/en-year-light.png">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Week — events, time blocks, tokens per day</td>
+    <td align="center">Month</td>
+    <td align="center">Year — stats and time by color</td>
+  </tr>
+</table>
 
 ## Download
 
