@@ -1,58 +1,88 @@
-# 릴리스 규칙
+# Releasing
 
-릴리스를 내면 설치된 모든 앱에 업데이트 알림이 뜬다. 그래서 **병합하는 것과 릴리스하는 것을 브랜치로 나눈다.**
+Every release shows an update prompt in every installed copy of MARS, so **merging and releasing are separate steps.**
+MARS uses [trunk-based development](https://trunkbaseddevelopment.com/) and [releases from trunk](https://trunkbaseddevelopment.com/release-from-trunk):
+everything is merged into `main`, and a release is a tag (`v1.x.y`) on a commit of `main`.
 
-## 브랜치
+## Branches
 
-| 브랜치 | 담는 것 | 들어오는 길 |
+| Branch | What it holds | How changes get in |
 | --- | --- | --- |
-| `dev` | 다음 릴리스에 나갈 것. 기능 PR 은 모두 여기로 낸다 (`gh pr create --base dev`). | 기능 PR |
-| `main` | 릴리스된 코드. 맨 끝 커밋이 언제나 마지막으로 낸 버전이다. | `dev` → `main` 릴리스 PR, 고장 수정 PR |
+| `main` | The trunk. All changes. Its tip may be ahead of the latest release. | Pull requests (`gh pr create --base main`) |
+| Short-lived branches | One pull request's worth of work. Deleted after merging. | Branched from `main` |
 
-## 언제 내는가
+There are no long-lived branches (no `dev`, no release branches). The released code is whatever the release tag points to.
 
-기능 PR 은 버전을 올리지 않고 `dev` 에 쌓는다. 릴리스는 아래 단위로만 낸다.
+## Keep `main` releasable
 
-| 올리는 자리 | 언제 | 예 |
+Any commit on `main` may become the next release, so:
+
+- Merge only when CI passes (type check, tests, Windows package build).
+- Don't merge a user-visible feature that is half done. Finish it in its branch, or ship it turned off by default (for example, behind a setting).
+
+## When to release
+
+Pull requests do not bump the version. Changes collect on `main` until a release is cut, and only at these points:
+
+| Bump | When | Example |
 | --- | --- | --- |
-| minor `1.x.0` | 쌓인 변화가 **한 줄 요약으로 묶일 때**. 일주일에 한 번까지. | `v1.19.0 연 보기, 화면 정리` |
-| patch `1.x.y` | 이미 나간 버전이 **고장 났을 때만**: 실행이 안 됨, 기록이 사라짐, 업데이트가 안 됨. 바로 낸다. 새 기능은 섞지 않는다. | `v1.14.1 설치할 때 폴더 권한 보정` |
-| major `x.0.0` | 저장된 기록을 이전 버전이 읽지 못하게 될 때 | |
+| minor `1.x.0` | The changes since the last release **fit a one-line summary**. At most once a week. | `v1.19.0 Year view, tidier layout` |
+| patch `1.x.y` | A released version is **broken**: the app won't start, records are lost, or updates fail. Release right away. Only the fix ships (see [Fixing a broken release](#fixing-a-broken-release)). | `v1.14.1 Fix folder permissions on install` |
+| major `x.0.0` | Older versions can no longer read the saved records. | |
 
-릴리스를 내지 않는 것: 문서, CI, 시험, 리팩터링처럼 쓰는 사람에게 보이지 않는 변화. 다음 릴리스에 함께 나간다.
+Changes users can't see — docs, CI, tests, refactoring — don't get a release of their own. They ship with the next one.
 
-쌓인 것은 `git log origin/main..origin/dev --oneline` 으로 본다.
-한 줄 요약이 "이것저것 수정"밖에 안 나오면 아직 낼 때가 아니다.
+To see what has collected since the last release:
 
-## 내는 법
-
-1. `dev` 로 가는 PR 하나로 릴리스를 준비한다. 담는 것은 둘뿐이다.
-   - `package.json`, `package-lock.json` 의 버전 (`npm version 1.19.0 --no-git-tag-version`)
-   - `CHANGELOG.md` 맨 위에 그 버전 항목
-2. `dev` → `main` 릴리스 PR 을 만든다. 제목은 `v1.19.0 한 줄 요약`.
-   **병합 커밋으로** 병합한다 (Create a merge commit). 스쿼시하면 `dev` 와 `main` 이 갈라져 다음 릴리스 PR 이 충돌한다.
-3. `main` 에서 `npm run release`. 검증하고, 초안으로 올리고, CHANGELOG 의 제목·설명을 붙여 공개한다.
-
-CHANGELOG 에 그 버전의 한 줄 요약이 없으면 `npm run release` 는 빌드 전에 멈춘다.
-
-### 고장 수정 (patch)
-
-`dev` 에 쌓인 기능을 함께 내보내지 않으려고 `main` 에서 바로 고친다.
-
-1. `main` 에서 브랜치를 따서 고치고, 버전과 CHANGELOG 항목을 함께 담아 `main` 으로 PR 을 낸다.
-2. 병합하고 `main` 에서 `npm run release`.
-3. `main` → `dev` PR 을 병합 커밋으로 병합해 고친 것을 `dev` 에도 넣는다.
-
-## 설명 쓰는 법
-
-```md
-## v1.19.0 연 보기, 화면 정리
-
-- 연 보기 추가
-- 좁은 창에서 상단 바 정리
-- 단축키 제거
+```sh
+git fetch origin
+git log $(git describe --tags --abbrev=0 origin/main)..origin/main --oneline
 ```
 
-- 제목 줄의 요약이 릴리스 목록과 카드에 버전 옆에 보이는 한 줄이다. 가장 큰 변화 한두 가지만, 40자 안쪽으로.
-- 쓰는 사람에게 보이는 변화를 적는다. "리팩터링", "버그 수정" 같은 말만으로는 적지 않는다.
-- 아래 목록은 없어도 된다. 있으면 릴리스 본문에 요약 다음에 붙는다.
+If the only summary you can write is "various fixes", it's not time to release yet.
+
+## How to release
+
+1. Open one pull request to `main` that prepares the release. It holds exactly two things:
+   - the version in `package.json` and `package-lock.json` (`npm version 1.19.0 --no-git-tag-version`)
+   - an entry for that version at the top of `CHANGELOG.md`
+
+   Title it `v1.19.0 One-line summary`.
+2. Merge it, then run `npm run release` on that commit of `main`. The script:
+   1. checks that it runs on a clean commit identical to `origin/main`, that the version was bumped, and that `CHANGELOG.md` has an entry for it — and stops before building if not;
+   2. builds and uploads a **draft** release, which creates the tag (installed apps don't see drafts);
+   3. checks the build output and the uploaded draft;
+   4. publishes the release with the title and notes from `CHANGELOG.md`;
+   5. checks the published release from the URL installed apps use.
+
+`npm run verify-release` runs the checks from step 1 and checks the build output in `dist/`, without uploading anything. `npm run verify-release -- --published` runs the checks from step 5.
+
+## Fixing a broken release
+
+Fix forward on `main`, as trunk-based development recommends ([Branch for release](https://trunkbaseddevelopment.com/branch-for-release)):
+
+1. Branch from `main`, reproduce the bug, fix it with a test, and open a pull request to `main`.
+2. Check what else has collected on `main` since the last release (the `git log` above).
+   - **Nothing user-visible:** put a **patch** bump and a `CHANGELOG.md` entry in the same pull request, merge it, and run `npm run release`.
+   - **Unreleased user-visible changes:** they would ship with the fix, so this is not a patch. Make it a **minor** release that names the fix and those changes in its summary — only if `main` is releasable as it is. Otherwise, finish or turn off those changes first.
+
+MARS does not cut release branches from tags. `npm run release` only releases code identical to `origin/main`.
+
+## Writing the release notes
+
+```md
+## v1.19.0 Year view, tidier layout
+
+- Add a year view
+- Tidy the top bar in narrow windows
+- Remove keyboard shortcuts
+```
+
+- The summary on the heading line is what shows next to the version in the release list and on link cards. Keep it to the one or two biggest changes, about 40 characters.
+- Describe changes users can see. "Refactoring" or "bug fixes" alone is not a description.
+- The list below the heading is optional. If present, it follows the summary in the release body.
+
+## References
+
+- [Trunk-Based Development](https://trunkbaseddevelopment.com/) — [Release from trunk](https://trunkbaseddevelopment.com/release-from-trunk), [Branch for release](https://trunkbaseddevelopment.com/branch-for-release)
+- [Semantic Versioning](https://semver.org/)
