@@ -2,7 +2,7 @@
 
 [English](README.md) | **한국어**
 
-일정, 할 일, 시간 블록, 노트, 일기를 한 창에 두는 Windows용 로컬 데스크톱 캘린더입니다. 계정도, 동기화 서버도 없습니다.
+일정, 할 일, 시간 블록, 노트, 일기를 한 창에 두는 Windows용 로컬 데스크톱 캘린더입니다. 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ko-day-dark.png">
@@ -36,7 +36,7 @@
 
 - 토큰 사용량 (기본으로 켜짐, 설정에서 끌 수 있음): 대화 기록에서 센 날짜별 토큰 사용량을 캘린더에 보여 줍니다.
 - 코딩 작업 제안 (기본으로 꺼짐): 작업한 시간대를 시간 블록으로 제안하고, 세션이 이어지는 동안 "작업 중" 표시를 보여 줍니다. 블록 이름은 PC 안에서 세션 제목, 그 시간의 git 커밋 제목, 처음 보낸 글 중에서 정합니다. 한 블록에 여러 세션이 들어 있으면 세션마다 이름을 하나씩 보여 줍니다. 이름을 고친 뒤 제안마다 확정하거나 무시할 수 있습니다.
-- MARS는 대화 기록을 읽기만 합니다. Claude Code를 실행하지 않고, 읽은 내용은 PC 밖으로 나가지 않습니다. 무엇을 읽고 저장하는지는 [개인정보 처리방침](PRIVACY_POLICY.md)에 있습니다.
+- Claude Code를 실행하지 않고 폴더를 읽기만 하며, 읽은 내용은 PC 밖으로 나가지 않습니다. 무엇을 읽고 저장하는지는 [개인정보 처리방침](PRIVACY_POLICY.md)에 있습니다.
 
 **앱**
 
@@ -101,12 +101,6 @@ npm ci
 | `npm run package -- --win --publish never` | 배포하지 않고 Windows 설치 파일을 `dist/`에 빌드 (먼저 `npm run build`) |
 
 `npm run release`와 `npm run verify-release`는 공식 릴리스를 배포하고 검증하는 관리자용 명령입니다. 언제, 어떻게 릴리스하는지는 [RELEASING.md](RELEASING.md)에 있습니다.
-
-## 주요 PR
-
-- [#3 Claude Code 실행을 없애고 제안 이름을 로컬에서 정한다](https://github.com/eeheueklf/MARS/pull/3)
-- [#21 자정을 넘기는 일정: 겹침 배치 범위, 목록에서 놓기, 주 보기의 얇은 조각](https://github.com/eeheueklf/MARS/pull/21)
-- [#5 Claude Code 기록을 못 읽으면 설정에 알린다](https://github.com/eeheueklf/MARS/pull/5)
 
 ## 개인정보
 
