@@ -17,7 +17,7 @@ import { DayStream } from './DayStream'
 import { MonthView } from './MonthView'
 import { YearView } from './YearView'
 import { MiniCalendar } from './MiniCalendar'
-import { ProposalPanel } from './ProposalPanel'
+import { ProposalPanel, WorkPanel } from './ProposalPanel'
 import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, endTime, monthCells, shiftMonth, timeSpan } from './model'
 
 type View = { kind: 'days'; count: number } | { kind: 'month' } | { kind: 'year' }
@@ -148,7 +148,7 @@ export function CalendarApp() {
 
   // 제안 확정 — 완료한 시간 블록으로 남긴다 (색은 고르지 않은 시간 블록의 색 — 팔레트의 첫 색). 마지막 제안이었으면 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게)
   const acceptProposal = (p: ActivityProposal, name: string) => {
-    const id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end })
+    const id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end, work: p.parts })
     activity.resolve(p.id, 'accepted')
     if (!advance([p.id])) setSelectedId(id)
   }
@@ -368,7 +368,7 @@ ${L.cal.liveTitle(live!.start)}`}>
             ? <DayStream
                 {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal}
                 focus={proposalFocus}
-                aside={selectedProposal && (
+                aside={selectedProposal ? (
                   <ProposalPanel
                     proposal={selectedProposal}
                     index={proposalIndex}
@@ -380,6 +380,8 @@ ${L.cal.liveTitle(live!.start)}`}>
                     onDismissDay={() => dismissDay(selectedProposal.date)}
                     onClose={() => setSelectedId(null)}
                   />
+                ) : panelItem?.work && (
+                  <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
                 )}
               />
             : <TimeGrid {...viewProps} nowMin={nowMin} />}

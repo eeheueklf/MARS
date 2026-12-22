@@ -17,6 +17,37 @@ interface Props {
   onClose: () => void
 }
 
+// 이 시간에 한 일들 — 프로젝트별로 묶어, 프로젝트 이름을 위에 작게. 이름이 프로젝트 이름뿐이면 (봇과 나눈 대화 등) 한 줄만
+function WorkRow({ parts }: { parts: ActivityProposal['parts'] }) {
+  return (
+    <div className="cal-panel-row cal-proposal-parts-row">
+      <span className="cal-panel-label">{L.proposal.work}</span>
+      <ul className="cal-proposal-parts">
+        {groupParts(parts).map(g => (
+          <li key={g.project}>
+            {!(g.names.length === 1 && g.names[0] === g.project) && <span className="cal-proposal-project">{g.project}</span>}
+            {g.names.map(name => <span key={name} className="cal-proposal-value">{name}</span>)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// 제안을 확정한 블록의 '작업' — 블록을 고르면 제안 상세와 같은 자리에 뜬다. 보여 주기만 한다 (제목·색은 달력 막대와 블록에서 고친다)
+export function WorkPanel({ title, work, onClose }: { title: string; work: ActivityProposal['parts']; onClose: () => void }) {
+  return (
+    <section className="cal-proposal" onPointerDown={e => e.stopPropagation()}>
+      <div className="cal-proposal-head">
+        <span className="cal-proposal-kicker">{L.proposal.workKicker}</span>
+        <button className="cal-icon-btn" onClick={onClose} title={L.common.close}>×</button>
+      </div>
+      <div className="cal-panel-title cal-proposal-title">{title}</div>
+      <WorkRow parts={work} />
+    </section>
+  )
+}
+
 // 코딩 작업 제안의 상세 — 일 보기 오른쪽 일기 칸 위에 뜬다.
 // 이름을 고쳐 확정하면 완료된 시간 블록이 되고, 무시하면 다시 뜨지 않는다.
 export function ProposalPanel({ proposal: p, index, count, onStep, onAccept, onDismiss, dayCount, onDismissDay, onClose }: Props) {
@@ -62,18 +93,7 @@ export function ProposalPanel({ proposal: p, index, count, onStep, onAccept, onD
         <span className="cal-panel-label">{L.common.time}</span>
         <span className="cal-proposal-value">{timeRange(parseTime(p.start), parseTime(p.end))}</span>
       </div>
-      {/* 이 시간에 한 일들 — 프로젝트별로 묶어, 프로젝트 이름을 위에 작게. 이름이 프로젝트 이름뿐이면 (봇과 나눈 대화 등) 한 줄만 */}
-      <div className="cal-panel-row cal-proposal-parts-row">
-        <span className="cal-panel-label">{L.proposal.work}</span>
-        <ul className="cal-proposal-parts">
-          {groupParts(p.parts).map(g => (
-            <li key={g.project}>
-              {!(g.names.length === 1 && g.names[0] === g.project) && <span className="cal-proposal-project">{g.project}</span>}
-              {g.names.map(name => <span key={name} className="cal-proposal-value">{name}</span>)}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <WorkRow parts={p.parts} />
 
       <div className="cal-proposal-actions">
         <button className="cal-proposal-accept" onClick={accept}>{L.proposal.confirm}</button>

@@ -18,6 +18,7 @@ export interface Todo {
   end?: string      // 'HH:MM'
   endDate?: string  // 일정 전용: 여러 날 일정의 마지막 날 'YYYY-MM-DD' (date 부터 이어짐)
   color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 둘째 색, 할 일은 첫 색)
+  work?: ActivityProposal['parts']  // 코딩 작업 제안을 확정한 블록 — 그 시간에 한 일들 (이름과 프로젝트)
 }
 
 export function withDate(t: Todo, date: string): Todo {

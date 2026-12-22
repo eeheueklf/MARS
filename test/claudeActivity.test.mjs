@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  humanText, collectActivity, buildSegments, openSegments, projectLabel, liveActivity,
+  humanText, collectActivity, buildSegments, mergeSegments, openSegments, projectLabel, liveActivity,
   sessionInfo, sharedTitles, promptName, partName, segmentNames, joinNames, cleanName, orcaBotFile, orcaBotName,
   repeatedPrompts, REPEAT_MIN_CHARS,
 } from '../src/main/claudeActivity.ts'
@@ -93,6 +93,35 @@ test('날짜가 바뀌면 나눈다', () => {
 test('아직 진행 중인 구간(마지막 활동에서 20분이 안 지남)은 내지 않는다', () => {
   assert.equal(buildSegments(proj([[at(10, 0), 'a']], [at(10, 15)]), at(10, 30)).length, 0)
   assert.equal(buildSegments(proj([[at(10, 0), 'a']], [at(10, 15)]), at(10, 40)).length, 1)
+})
+
+// 프로젝트별 구간을 직접 만든다 (mergeSegments 입력) — 응답은 20분마다 이어진다
+const seg = (folder, label, from, to, prompts = [label]) => {
+  const [s, e] = [at(...from), at(...to)]
+  return buildSegments({ folder, label, prompts: prompts.map((text, i) => ({ key: folder + i, t: s + i, text })), replies: Array.from({ length: Math.floor((e - s) / 1200000) }, (_, i) => s + (i + 1) * 1200000).concat(e) }, LATER)[0]
+}
+
+test('다른 프로젝트 구간이 겹치거나 맞닿으면 한 제안으로', () => {
+  const merged = mergeSegments([
+    seg('A', 'mars', [10, 0], [11, 0], ['a1', 'a2', 'a3']),
+    seg('B', 'bot-5', [10, 30], [11, 30], ['b1', 'b2']),
+    seg('C', 'resume', [11, 30], [12, 0], ['c1']),   // B 끝에 맞닿음
+    seg('D', 'mars', [14, 0], [14, 30]),             // 떨어져 있음
+  ])
+  assert.equal(merged.length, 2)
+  assert.deepEqual([merged[0].start, merged[0].end, merged[0].label], ['10:00', '12:00', 'mars, bot-5, resume'])
+  assert.equal(merged[0].id, 'A@' + at(10, 0) + '+B@' + at(10, 30) + '+C@' + at(11, 30))
+  // 세션들은 먼저 시작한 프로젝트의 것부터 모두
+  assert.deepEqual(merged[0].parts.map(x => [x.label, x.prompts]), [['mars', ['a1', 'a2', 'a3']], ['bot-5', ['b1', 'b2']], ['resume', ['c1']]])
+  assert.deepEqual([merged[1].start, merged[1].end, merged[1].label], ['14:00', '14:30', 'mars'])
+})
+
+test('날짜가 다르면 합치지 않고, 긴 프로젝트 이름 줄은 줄인다', () => {
+  const cross = mergeSegments([seg('A', 'a', [23, 0, 8], [23, 59, 8]), seg('B', 'b', [0, 0, 9], [0, 30, 9])])
+  assert.equal(cross.length, 2)
+  const many = mergeSegments(['alpha-project', 'beta-project', 'gamma-project', 'delta-project'].map((l, i) => seg(l, l, [10, i], [11, 0])))
+  assert.equal(many.length, 1)
+  assert.ok(many[0].label.length <= 40 && many[0].label.endsWith('…'))
 })
 
 test('지금 작업 중 — 마지막 활동에서 20분이 안 지났으면, 시작은 그 덩어리의 처음', () => {
@@ -285,7 +314,7 @@ test('한 구간에 세션이 여럿이면 모든 세션의 이름을 낸다 —
   assert.equal(joinNames(names.slice(0, 1), more), 'planner-to-calendar-migration')
 })
 
-test('겹친 프로젝트 구간은 따로 제안하고, 확정·무시한 구간은 다시 띄우지 않는다', () => {
+test('겹친 프로젝트 구간은 합치고, 확정·무시한 구간은 나중에 끝난 구간과 다시 합쳐지지 않는다', () => {
   const proj = (folder, times) => ({
     folder, label: folder, replies: [],
     prompts: times.map((t, i) => ({ key: folder + i, t, text: '작업 ' + i })),
@@ -295,10 +324,10 @@ test('겹친 프로젝트 구간은 따로 제안하고, 확정·무시한 구�
   // 11:30 — A 는 끝났고 B 는 아직 진행 중이라 A 만 뜬다
   const early = openSegments([A, B], at(11, 30), {})
   assert.deepEqual(early.map(s => [s.start, s.end]), [['10:00', '11:00']])
-  // 시간이 겹쳐도 프로젝트마다 따로 — 각자의 시간 그대로
+  // 처리한 것이 없으면 겹친 두 구간은 하나로 합쳐진다
   const both = openSegments([A, B], at(13, 0), {})
-  assert.deepEqual(both.map(s => [s.id, s.start, s.end]), [['A@' + at(10, 0), '10:00', '11:00'], ['B@' + at(10, 40), '10:40', '12:00']])
-  // A 를 확정한 뒤에는 B 만 뜬다
+  assert.deepEqual(both.map(s => [s.id, s.start, s.end]), [['A@' + at(10, 0) + '+B@' + at(10, 40), '10:00', '12:00']])
+  // A 를 확정한 뒤에는 B 만 뜬다 — A 의 시간을 다시 제안하지 않는다
   const later = openSegments([A, B], at(13, 0), { [early[0].id]: 'accepted' })
   assert.deepEqual(later.map(s => [s.id, s.start, s.end]), [['B@' + at(10, 40), '10:40', '12:00']])
 })
