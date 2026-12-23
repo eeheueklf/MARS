@@ -118,13 +118,17 @@ body {
   color: var(--cal-muted);
 }
 
+.cal-refresh {
+  font-size: var(--fs-base);
+}
+
 .cal-btn:hover,
 .cal-icon-btn:hover {
   background: var(--cal-hover);
 }
 
-.cal-btn:disabled {
-  color: var(--cal-muted);
+.cal-icon-btn:disabled {
+  opacity: 0.35;
   background: none;
   cursor: default;
 }
@@ -928,6 +932,11 @@ textarea.cal-draft-input {
   font-size: var(--fs-md);
   color: var(--c-faint);
   padding: 2px 6px;
+}
+
+/* 고른 날의 확인할 제안 — 누르면 그 날 첫 제안을 연다 */
+.cal-agenda-item.cal-agenda-proposals {
+  color: var(--c-accent);
 }
 
 .cal-agenda-item {
@@ -1844,7 +1853,8 @@ textarea.cal-draft-input {
 
 /* ── 상단 바 — 본문이 좁을 때 단계적으로 줄이기 (창 최소 폭이면 본문은 580px, 상세 패널이 열리면 300px) ── */
 @container (max-width: 640px) {
-  .cal-top .cal-btn-label { display: none; }  /* 제안 버튼은 ↻ 와 숫자만 */
+  .cal-top .cal-btn-label { display: none; }  /* 제안 버튼은 숫자만 */
+  .cal-nav .cal-icon-btn { width: 22px; }
   .cal-seg { margin-right: 6px; }
   .cal-seg button { padding: 3px 8px; }
   .cal-btn { padding: 4px 8px; margin-right: 4px; }
