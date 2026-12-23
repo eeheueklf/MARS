@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, dayItems, endTime, monthCells, resizeEnd, shiftMonth, twoDayStart, timeRange, timeSpan, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, dayItems, endTime, monthCells, resizeEnd, shiftMonth, showsIn, twoDayStart, timeRange, timeSpan, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -263,4 +263,17 @@ test('끝 끌기 — 다음 날 칸의 시작 시각보다 이른 곳이면 자�
   assert.equal(end(at(22), at(26), false), at(24))       // 화면 아래로 벗어나도 자정까지
   assert.equal(end(at(22), at(23), true, true), at(45, 45))  // 넘어온 조각 — 24시간 미만
   assert.equal(end(at(22), at(0), true), at(24))
+})
+
+test('보이는 날에 걸친 것만 선택으로 친다 — 여러 날 일정과 자정을 넘긴 블록의 다음 날 조각 포함', () => {
+  const days = ['2026-12-22', '2026-12-23']
+  const shows = t => showsIn({ id: 'a', text: '', done: false, ...t }, days)
+  assert.equal(shows({ date: '2026-12-22', start: '09:00', end: '10:00' }), true)
+  assert.equal(shows({ date: '2026-12-21', start: '09:00', end: '10:00' }), false)
+  assert.equal(shows({ date: '2026-12-24' }), false)
+  assert.equal(shows({ date: '2026-12-20', endDate: '2026-12-22' }), true)
+  assert.equal(shows({ date: '2026-12-20', endDate: '2026-12-21' }), false)
+  assert.equal(shows({ date: '2026-12-21', start: '22:00', end: '02:00' }), true)
+  assert.equal(shows({ date: '2026-12-21', start: '22:00', end: '24:00' }), false)
+  assert.equal(shows({}), false)
 })

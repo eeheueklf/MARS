@@ -3,7 +3,7 @@ import { usePalette } from '../hooks/usePalette'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, shownColor } from '../types/todo'
 
 interface Props {
-  item?: Todo                       // 선택한 일정·할 일 — 없으면 종일·삭제는 흐리게
+  item?: Todo                       // 선택한 일정·할 일 — 없으면 종일·삭제는 그리지 않는다
   drawColor: string                 // 다음에 그릴 일정의 색
   focusColor: string | null         // 걸러 보는 색 — 이 색만 또렷하게 (없으면 모두)
   onFocusColor: (color: string | null) => void  // 켜면 그리는 색도 그 색이 된다
@@ -59,19 +59,18 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
       </div>
       {/* 지금 색의 이름 (설정에서 붙인 것) — 이름을 붙이지 않은 색, 시간 없는 할 일이면 비운다 */}
       {activeColor && nameOf(activeColor) && <span className="cal-bar-color-name">{nameOf(activeColor)}</span>}
-      {!viewOnly && <>
+      {!viewOnly && item && <>
       <span className="cal-bar-sep" />
 
       <button
         className={`cal-bar-btn cal-bar-text${allDay ? ' active' : ''}`}
-        disabled={!item}
         onClick={toggleAllDay}
         aria-pressed={allDay}
       >
         {L.common.allDay}
       </button>
 
-      <button className="cal-bar-btn cal-bar-delete" disabled={!item} onClick={onDelete} title={!item ? L.common.delete : isEvent ? L.event.deleteEvent : L.event.deleteTodo}>
+      <button className="cal-bar-btn cal-bar-delete" onClick={onDelete} title={isEvent ? L.event.deleteEvent : L.event.deleteTodo}>
         {TRASH}
       </button>
       </>}

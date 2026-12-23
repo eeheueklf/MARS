@@ -18,7 +18,7 @@ import { MonthView } from './MonthView'
 import { YearView } from './YearView'
 import { MiniCalendar } from './MiniCalendar'
 import { ProposalPanel, WorkPanel } from './ProposalPanel'
-import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, endTime, monthCells, shiftMonth, twoDayStart, timeSpan } from './model'
+import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, endTime, monthCells, shiftMonth, showsIn, twoDayStart, timeSpan } from './model'
 
 type View = { kind: 'days'; count: 2 | 7 } | { kind: 'month' } | { kind: 'year' }
 
@@ -108,8 +108,10 @@ export function CalendarApp() {
   const live = useLiveActivity()
   const loadFailed = useLoadFailed()  // 기록 파일을 못 읽는 중 — 다시 읽힐 때까지 저장되지 않는다
 
+  // 보기를 바꾸면 선택을 푼다 — 월 보기의 '+N개'에 접혀 안 보이는 것을 모르고 지우지 않게
   const setView = (v: View) => {
     setViewState(v)
+    setSelectedId(null)
     try { localStorage.setItem(VIEW_KEY, JSON.stringify(v)) } catch { /* 저장 못 해도 동작엔 지장 없음 */ }
   }
 
@@ -160,8 +162,11 @@ export function CalendarApp() {
     if (date && days.includes(date)) setAnchor(date)
   }
 
-  // 선택한 항목 (Delete 로 지우기) — 도구 막대에서 고친다 (일정·할 일 모두)
-  const panelItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
+  // 선택한 항목 (Delete 로 지우기) — 도구 막대에서 고친다 (일정·할 일 모두).
+  // 보이는 날의 것만 — 날짜를 넘겨 안 보이게 된 것을 모르고 지우지 않게 (연 보기는 고른 날의 목록에 있는 것)
+  const panelItem = selectedId
+    ? todos.find(t => t.id === selectedId && showsIn(t, view.kind === 'year' ? [anchor] : days))
+    : undefined
   // 제안 상세는 2일 보기에서만 (↻ 제안 버튼은 어느 보기든 있다). 고른 날의 제안일 때만 — 아래 일기와 날이 어긋나지 않게
   const selectedProposal = isTwoDay && selectedId?.startsWith(PROPOSAL_ID_PREFIX)
     ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId && p.date === anchor)
