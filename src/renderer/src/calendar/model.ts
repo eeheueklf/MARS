@@ -213,6 +213,21 @@ export function monthCells(anchor: string): string[] {
   return cells
 }
 
+// 2일 보기의 첫날 — 고른 날이 보이는 이틀 안이면 그대로 두고, 밖이면 고른 날이 오른쪽(전날 다음)에 오게 옮긴다
+export function twoDayStart(first: string, day: string): string {
+  const at = daysBetween(first, day)
+  return at >= 0 && at < 2 ? first : addDays(day, -1)
+}
+
+// 시간표에서 끝을 끌 때의 끝 시각 — 일정이 시작하는 날 0시부터 센 분. at: 포인터의 시각(분).
+// 다음 날 칸으로 끌면 자정을 넘긴다. 길이는 24시간 미만이라 시작 시각보다 이른 곳일 때만 넘긴 것으로 친다
+// (늘리다가 옆 칸으로 조금 벗어난 것과 가른다). 이미 넘어온 조각(tail)을 그 칸에서 끌면 늘 다음 날이다
+export function resizeEnd(start: number, at: number, step: number, nextDay: boolean, tail: boolean): number {
+  const m = Math.min(DAY_MINUTES, Math.max(0, at))
+  const end = nextDay && (tail || m < start) ? m + DAY_MINUTES : m
+  return Math.min(start + DAY_MINUTES - step, Math.max(start + step, end))
+}
+
 export function shiftMonth(anchor: string, n: number): string {
   const d = new Date(anchor + 'T00:00:00')
   return localDateStr(new Date(d.getFullYear(), d.getMonth() + n, 1))

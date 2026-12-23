@@ -15,7 +15,7 @@ interface Props {
   onOpenDate: (date: string) => void  // 캘린더 기준일 바꾸기
 }
 
-// 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트 / 설정). 일기는 일 보기 시간표 옆에 있다.
+// 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트 / 설정). 일기는 2일 보기 시간표 옆에 있다.
 export function Sidebar({ todos, onOpenDate }: Props) {
   const { notes, addNote, removeNote, togglePin } = useNotes()
   const [tab, setTab] = useState<SideTab>('todo')

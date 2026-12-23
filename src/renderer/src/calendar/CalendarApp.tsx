@@ -1,4 +1,4 @@
-import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
+import { CSSProperties, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
@@ -13,23 +13,24 @@ import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
 import { TimeGrid } from './TimeGrid'
-import { DayStream } from './DayStream'
+import { TwoDayView } from './TwoDayView'
 import { MonthView } from './MonthView'
 import { YearView } from './YearView'
 import { MiniCalendar } from './MiniCalendar'
 import { ProposalPanel, WorkPanel } from './ProposalPanel'
-import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, endTime, monthCells, shiftMonth, timeSpan } from './model'
+import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, endTime, monthCells, shiftMonth, twoDayStart, timeSpan } from './model'
 
-type View = { kind: 'days'; count: number } | { kind: 'month' } | { kind: 'year' }
+type View = { kind: 'days'; count: 2 | 7 } | { kind: 'month' } | { kind: 'year' }
 
 const VIEW_KEY = 'cal-view'
+const NARROW = 640  // 본문이 이보다 좁으면 2일 보기는 고른 날 한 칸만 (px)
 
 function loadView(): View {
   try {
     const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null')
     if (v?.kind === 'month') return { kind: 'month' }
     if (v?.kind === 'year') return { kind: 'year' }
-    if (v?.kind === 'days' && Number.isInteger(v.count) && v.count >= 1 && v.count <= 7) return v
+    if (v?.kind === 'days') return { kind: 'days', count: v.count === 7 ? 7 : 2 }  // 예전 일 보기(1)·3일 보기(3)는 2일 보기로
   } catch { /* 저장된 값이 없거나 깨졌으면 기본값 */ }
   return { kind: 'days', count: 7 }
 }
@@ -47,12 +48,40 @@ function useNowMinutes(): number {
   return now
 }
 
+// 본문이 좁은가 — 창 크기를 바꾸면 따라간다
+function useNarrow(ref: RefObject<HTMLElement | null>): boolean {
+  const [narrow, setNarrow] = useState(false)
+  useLayoutEffect(() => {
+    const measure = () => setNarrow(ref.current!.clientWidth < NARROW)
+    measure()
+    const ob = new ResizeObserver(measure)
+    ob.observe(ref.current!)
+    return () => ob.disconnect()
+  }, [])
+  return narrow
+}
+
 export function CalendarApp() {
   const todoState = useTodos()
   const { allTodos: todos, addEvent, patchTodo: updateTodo, removeTodo } = todoState
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
-  const [anchor, setAnchor] = useState(todayStr)
+  // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
+  const [anchor, setAnchorState] = useState(todayStr)
+  // 2일 보기의 첫날 — 고른 날이 보이는 동안은 움직이지 않는다
+  const [firstDay, setFirstDay] = useState(() => addDays(todayStr(), -1))
+  const first = twoDayStart(firstDay, anchor)
+  const setAnchor = (day: string) => {
+    setAnchorState(day)
+    setFirstDay(twoDayStart(first, day))
+  }
+  // 그날을 오른쪽 칸(일기 옆)에 놓고 전날과 함께 보인다
+  const showDay = (day: string) => {
+    setAnchorState(day)
+    setFirstDay(addDays(day, -1))
+  }
+  const mainRef = useRef<HTMLDivElement>(null)
+  const narrow = useNarrow(mainRef)
   const [view, setViewState] = useState<View>(loadView)
   const [draft, setDraftState] = useState<Draft | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -91,38 +120,59 @@ export function CalendarApp() {
     return () => { offAvailable(); offDownloaded() }
   }, [])
 
-  // 보이는 날짜들 — 7일이면 그 주 첫날부터, 그 외엔 기준일부터 (시작 요일은 설정에 따라)
+  // 보이는 날짜들 — 주 보기는 그 주 첫날부터 (시작 요일은 설정에 따라), 2일 보기는 first 부터 (좁으면 고른 날만)
+  const isTwoDay = view.kind === 'days' && view.count === 2
   const weekStart = useWeekStart()
   const days = useMemo(() => {
     if (view.kind === 'year') return []  // 연 보기는 YearView 가 달마다 직접 그린다
     if (view.kind === 'month') return monthCells(anchor)
-    const start = view.count === 7 ? weekStartStr(anchor) : anchor
+    if (isTwoDay && narrow) return [anchor]
+    const start = isTwoDay ? first : weekStartStr(anchor)
     return Array.from({ length: view.count }, (_, i) => addDays(start, i))
-  }, [anchor, view, weekStart])
+  }, [anchor, first, narrow, view, weekStart])
 
   const shift = (dir: 1 | -1) => {
-    setAnchor(a => view.kind === 'year' ? shiftMonth(a, dir * 12) : view.kind === 'month' ? shiftMonth(a, dir) : addDays(a, dir * view.count))
+    if (view.kind === 'year') return setAnchor(shiftMonth(anchor, dir * 12))
+    if (view.kind === 'month') return setAnchor(shiftMonth(anchor, dir))
+    const by = dir * days.length  // 보이는 날 수만큼
+    setAnchorState(addDays(anchor, by))
+    setFirstDay(addDays(first, by))
   }
 
   const openDay = (date: string) => {
-    setAnchor(date)
-    setView({ kind: 'days', count: 1 })
+    showDay(date)
+    setView({ kind: 'days', count: 2 })
+  }
+
+  // 2일 보기에서 날짜를 누르기 — 고른 날을 바꾸고, 다른 날의 상세가 일기 위에 남지 않게 선택을 푼다
+  const pickDay = (day: string) => {
+    setSelectedId(null)
+    setAnchor(day)
+  }
+
+  // 시간표에서 고르기 — 2일 보기에서는 고른 것의 날로 옆 칸의 일기도 바꾼다 (보이는 날일 때만 — 칸은 움직이지 않는다)
+  const selectItem = (id: string | null) => {
+    setSelectedId(id)
+    if (!isTwoDay || !id) return
+    const date = id.startsWith(PROPOSAL_ID_PREFIX)
+      ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === id)?.date
+      : todos.find(t => t.id === id)?.date
+    if (date && days.includes(date)) setAnchor(date)
   }
 
   // 선택한 항목 (Delete 로 지우기) — 도구 막대에서 고친다 (일정·할 일 모두)
   const panelItem = selectedId ? todos.find(t => t.id === selectedId && !!t.date) : undefined
-  // 제안 상세는 일 보기에서만 (↻ 제안 버튼은 어느 보기든 있다)
-  const isDayView = view.kind === 'days' && view.count === 1
-  const selectedProposal = isDayView && selectedId?.startsWith(PROPOSAL_ID_PREFIX)
-    ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId)
+  // 제안 상세는 2일 보기에서만 (↻ 제안 버튼은 어느 보기든 있다). 고른 날의 제안일 때만 — 아래 일기와 날이 어긋나지 않게
+  const selectedProposal = isTwoDay && selectedId?.startsWith(PROPOSAL_ID_PREFIX)
+    ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId && p.date === anchor)
     : undefined
 
   // 제안 열기 — 다른 날이나 화면 밖에 있어 안 보이는 제안도 찾아간다.
-  // 그 날의 일 보기로 옮겨 제안을 선택하고, 블록 시작 시각을 일 보기의 기준선에 둔다 (DayStream 의 focus)
+  // 그 날이 보이는 2일 보기로 옮겨 제안을 선택하고, 블록 시작 시각이 화면 밖이면 스크롤한다 (TimeGrid 의 focus)
   const [proposalFocus, setProposalFocus] = useState<{ min: number; n: number }>()
   const openProposal = (p: ActivityProposal) => {
     setAnchor(p.date)
-    setView({ kind: 'days', count: 1 })
+    setView({ kind: 'days', count: 2 })
     setSelectedId(PROPOSAL_ID_PREFIX + p.id)
     setProposalFocus(f => ({ min: parseTime(p.start), n: (f?.n ?? 0) + 1 }))
   }
@@ -131,12 +181,12 @@ export function CalendarApp() {
     if (p) openProposal(p)
   }
 
-  // 일 보기를 떠나면 제안 선택과 옮길 시각을 푼다 — 돌아왔을 때 다시 뜨거나 지난 제안으로 옮기지 않게
+  // 2일 보기를 떠나면 제안 선택과 옮길 시각을 푼다 — 돌아왔을 때 다시 뜨거나 지난 제안으로 옮기지 않게
   useEffect(() => {
-    if (isDayView) return
+    if (isTwoDay) return
     setSelectedId(id => id?.startsWith(PROPOSAL_ID_PREFIX) ? null : id)
     setProposalFocus(undefined)
-  }, [isDayView])
+  }, [isTwoDay])
   const proposalIndex = selectedProposal ? proposals.indexOf(selectedProposal) : -1
 
   // 확정·무시한 뒤에는 바로 다음 제안을 연다 (이름 보고 Enter 를 이어 가며 차례로 처리하게). 남은 게 없으면 false
@@ -174,6 +224,7 @@ export function CalendarApp() {
     })
     setDraft(null)
     setSelectedId(id)
+    if (isTwoDay) setAnchor(draft.date)
   }
 
   // ── 키보드 — Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기 ──
@@ -210,7 +261,7 @@ export function CalendarApp() {
 
   const liveText = live && `${L.cal.working} · ${live.project} · ${L.date.duration(Math.max(0, Math.round((Date.now() - live.startMs) / 60_000)))}`
 
-  const viewName = view.kind !== 'days' ? view.kind : view.count === 7 ? 'week' : view.count === 1 ? 'day' : 'custom'
+  const viewName = view.kind !== 'days' ? view.kind : view.count === 7 ? 'week' : 'two'
   const title = view.kind === 'year'
     ? L.date.yearTitle(Number(anchor.slice(0, 4)))
     : view.kind === 'month'
@@ -258,7 +309,7 @@ export function CalendarApp() {
 
   const viewProps = {
     days, todos, today, selectedId, focusColor, draft, usage, liveStart,
-    onSelect: setSelectedId, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateTodo, onOpenDay: openDay,
+    onSelect: selectItem, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateTodo, onOpenDay: openDay,
     onMoveDays: moveDays,
     onStretch: stretchEvent,
     onDropTodo: dropTodo,
@@ -307,7 +358,7 @@ export function CalendarApp() {
         />
       </aside>
 
-      <div className="cal-main">
+      <div className="cal-main" ref={mainRef}>
         <header className="cal-top">
           <h1 className="cal-title">{title}</h1>
           {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}
@@ -321,11 +372,10 @@ ${L.cal.liveTitle(live!.start)}`}>
           )}
           <div className="cal-nav">
             <div className="cal-seg" role="tablist">
-              <button className={viewName === 'day' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 1 })}>{L.cal.viewDay}</button>
+              <button className={viewName === 'two' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 2 })}>{L.cal.viewTwo}</button>
               <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })}>{L.cal.viewWeek}</button>
               <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })}>{L.cal.viewMonth}</button>
               <button className={viewName === 'year' ? 'active' : ''} onClick={() => setView({ kind: 'year' })}>{L.cal.viewYear}</button>
-              {viewName === 'custom' && view.kind === 'days' && <button className="active">{L.date.days(view.count)}</button>}
             </div>
             {activity.enabled && !window.api.viewFolder && (
               <button
@@ -339,7 +389,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                 {!activity.loading && proposals.length > 0 && ` ${proposals.length}`}
               </button>
             )}
-            <button className="cal-btn" onClick={() => setAnchor(today)}>{L.common.today}</button>
+            <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
             <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
             <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
           </div>
@@ -364,9 +414,9 @@ ${L.cal.liveTitle(live!.start)}`}>
             />
           : view.kind === 'month'
           ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
-          : view.count === 1
-            ? <DayStream
-                {...viewProps} proposals={proposals} nowMin={nowMin} anchor={anchor} onAnchor={setAnchor} journals={journals} onSaveJournal={saveJournal}
+          : isTwoDay
+            ? <TwoDayView
+                {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
                 focus={proposalFocus}
                 aside={selectedProposal ? (
                   <ProposalPanel
@@ -380,7 +430,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                     onDismissDay={() => dismissDay(selectedProposal.date)}
                     onClose={() => setSelectedId(null)}
                   />
-                ) : panelItem?.work && (
+                ) : panelItem?.work && days.includes(panelItem.date!) && (
                   <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
                 )}
               />

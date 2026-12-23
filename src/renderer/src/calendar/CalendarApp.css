@@ -183,6 +183,11 @@ body {
   background: var(--cal-hover);
 }
 
+/* 2일 보기에서 고른 날 — 옆 칸의 일기가 이 날 것 */
+.cal-dayhead.picked {
+  box-shadow: inset 0 -2px 0 var(--c-accent);
+}
+
 .cal-dayhead.today .cal-dayhead-num {
   background: var(--cal-today);
   color: #fff;
@@ -1200,24 +1205,23 @@ textarea.cal-draft-input {
   margin-left: auto;
 }
 
-/* ── 일 보기: 하루짜리 시간표를 세로로 이어 붙여 끝없이 스크롤 (DayStream) ── */
-.cal-daystream {
+/* ── 2일 보기: 시간표 두 칸과 고른 날의 일기 (TwoDayView) ── */
+.cal-twoday {
   flex: 1;
   min-height: 0;
   display: flex;
 }
 
-/* 하루짜리 시간표 — 600px 을 기본으로, 일기 칸이 최대 폭까지 찬 뒤에 남는 폭만 더 가져간다 */
-.cal-daystream-grid {
-  flex: 1 1 600px;
+.cal-twoday-grid {
+  flex: 2 1 480px;
   min-width: 320px;
   display: flex;
   flex-direction: column;
 }
 
-/* 남는 오른쪽 — 기준일의 일기. 남는 폭을 먼저 가져가고 (grow 를 크게), 내용 880px + 좌우 여백까지만 */
-.cal-daystream-journal {
-  flex: 9999 1 0;
+/* 고른 날의 일기 — 내용 880px + 좌우 여백까지만 */
+.cal-twoday-journal {
+  flex: 1 1 300px;
   min-width: 220px;
   max-width: 928px;
   display: flex;
@@ -1227,14 +1231,14 @@ textarea.cal-draft-input {
 }
 
 /* 넓은 창에서도 글 한 줄이 너무 길어지지 않게 */
-.cal-daystream-journal .journal-view > * {
+.cal-twoday-journal .journal-view > * {
   width: 100%;
   max-width: 928px;
   box-sizing: border-box;
 }
 
 /* 머리줄 — 왼쪽 날짜 머리줄과 같은 높이 */
-.cal-daystream-journal .journal-nav {
+.cal-twoday-journal .journal-nav {
   height: 40px;
   padding: 0 24px;
   border-bottom: none;
@@ -1246,98 +1250,15 @@ textarea.cal-draft-input {
   color: var(--cal-muted);
 }
 
-.cal-daystream-journal .journal-completed {
-  padding: 4px 24px 12px;
-  background: none;
-  border-bottom: 1px solid var(--cal-line);
-}
-
-.cal-daystream-journal .journal-completed-header {
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.cal-daystream-journal .journal-completed-item {
-  font-size: var(--fs-base);
-}
-
-.cal-daystream-journal .journal-check {
-  color: var(--cal-muted);
-}
-
-.cal-daystream-journal .journal-textarea {
+.cal-twoday-journal .journal-textarea {
   padding: 16px 24px 24px;
   font-size: var(--fs-base);
   line-height: 1.8;
 }
 
-.cal-stream {
-  flex: 1;
-  min-height: 0;
-  position: relative;   /* 날짜 구역의 offsetTop 기준 */
-  overflow-y: scroll;
-  overflow-x: hidden;
-  overflow-anchor: none;  /* 날짜가 밀릴 때 스크롤 위치는 DayStream 이 직접 맞춘다 */
-}
-
-.cal-stream::-webkit-scrollbar {
-  width: 10px;
-}
-
-.cal-stream::-webkit-scrollbar-thumb {
-  background: var(--c-line-strong);
-  border-radius: var(--r-md);
-  border: 2px solid var(--c-bg);
-}
-
-.cal-timegrid.embedded {
-  display: block;
-  flex: none;
-}
-
-.cal-timegrid.embedded .cal-scroll {
-  overflow: visible;
-}
-
-/* 종일 항목이 없는 날은 줄을 얇게 (눌러서 종일 일정을 만들 수는 있게 남겨 둔다) */
-.cal-timegrid.embedded .cal-allday.empty .cal-allday-cell {
-  min-height: 12px;
-  padding: 0;
-}
-
-/* 눈금 칸은 자리를 지켜야 열이 안 밀린다 — 글자만 감춘다 */
-.cal-timegrid.embedded .cal-allday.empty .cal-allday-label {
-  padding: 0;
-  font-size: 0;
-}
-
-/* 날이 바뀌는 0시 선은 다른 시간선보다 한 단계 진하게 */
-.cal-timegrid.embedded .cal-col {
-  background-image:
-    linear-gradient(to bottom, var(--cal-line-strong) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--cal-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 48px;
-  background-repeat: no-repeat, repeat;
-}
-
-/* 자정을 넘기는 블록의 두 조각은 틈 없이 한 덩어리로 — 선택 테두리·그림자가 맞닿는 면에 끼지 않게 빼고,
-   화면 배율 때문에 생기는 실틈은 뒤 조각이 바탕색으로 1px 올라가 덮는다 */
-.cal-timegrid.embedded .cal-event.cont-next {
-  box-shadow: none;
-}
-
-.cal-timegrid.embedded .cal-event.cont-prev {
-  box-shadow: 0 -1px 0 var(--ev);
-}
-
-.cal-timegrid.embedded .cal-event.cont-prev.selected {
-  box-shadow: 0 -1px 0 var(--ev-on);
-}
-
-.cal-timegrid.embedded .cal-event.draft {
-  scroll-margin: 12px 0;
+/* 본문이 좁아 고른 날 한 칸만 보일 때 */
+.cal-twoday.single .cal-twoday-grid {
+  flex: 1 1 320px;
 }
 
 /* ── 코딩 작업 제안 (확정 전 블록) ── */
@@ -1406,7 +1327,7 @@ textarea.cal-draft-input {
   background: none;
 }
 
-/* 일 보기 오른쪽, 일기 위에 뜨는 제안 상세 — 길면 이 안에서 스크롤하고 일기는 아래에 남긴다 */
+/* 2일 보기 오른쪽, 일기 위에 뜨는 제안 상세 — 길면 이 안에서 스크롤하고 일기는 아래에 남긴다 */
 .cal-proposal {
   flex-shrink: 0;
   max-height: 70%;

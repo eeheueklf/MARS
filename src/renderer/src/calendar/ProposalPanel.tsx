@@ -48,7 +48,7 @@ export function WorkPanel({ title, work, onClose }: { title: string; work: Activ
   )
 }
 
-// 코딩 작업 제안의 상세 — 일 보기 오른쪽 일기 칸 위에 뜬다.
+// 코딩 작업 제안의 상세 — 2일 보기 오른쪽 일기 칸 위에 뜬다.
 // 이름을 고쳐 확정하면 완료된 시간 블록이 되고, 무시하면 다시 뜨지 않는다.
 export function ProposalPanel({ proposal: p, index, count, onStep, onAccept, onDismiss, dayCount, onDismissDay, onClose }: Props) {
   const [name, setName] = useState(p.name)
