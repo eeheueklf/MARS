@@ -14,6 +14,7 @@ import { PROPOSAL_ID_PREFIX, nextAfter, sortProposals, stepProposal } from '../t
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
+import { TopTitle } from './TopTitle'
 import { UndoBar } from './UndoBar'
 import { TimeGrid } from './TimeGrid'
 import { TwoDayView } from './TwoDayView'
@@ -296,6 +297,10 @@ export function CalendarApp() {
     : view.kind === 'month'
     ? L.date.monthTitle(Number(anchor.slice(0, 4)), Number(anchor.slice(5, 7)))
     : rangeLabel(days)
+  // 자리가 모자랄 때의 제목 — 연도를 뺀 달만 (연 보기는 이미 짧다)
+  const shortTitle = view.kind === 'year' ? title
+    : view.kind === 'month' ? L.date.monthShort(Number(anchor.slice(5, 7)))
+    : L.date.rangeShort(Number(days[0].slice(5, 7)), Number(days[days.length - 1].slice(5, 7)))
   // 끌어서 다른 날로 — 일정은 여러 날 길이를 유지, 할 일은 하위 항목과 함께
   const moveDays = (t: Todo, delta: number) => {
     if (t.kind === 'event') {
@@ -395,7 +400,7 @@ export function CalendarApp() {
 
       <div className="cal-main" ref={mainRef}>
         <header className="cal-top">
-          <h1 className="cal-title">{title}</h1>
+          <TopTitle full={title} short={shortTitle} />
           {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}
           {liveText && (
             // 좁으면 글이 줄어 점만 남는다 — 마우스를 올리면 전체 문구
