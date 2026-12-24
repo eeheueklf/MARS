@@ -92,7 +92,7 @@ export function ProposalPanel({ proposal: p, index, count, onStep, onAccept, onD
       </div>
       <div className="cal-panel-row">
         <span className="cal-panel-label">{L.common.time}</span>
-        <span className="cal-proposal-value">{timeRange(parseTime(p.start), parseTime(p.end))}</span>
+        <span className="cal-proposal-value">{timeRange(parseTime(p.start), parseTime(p.end))}{p.estimated && <span className="cal-proposal-estimated">{L.proposal.estimated}</span>}</span>
       </div>
       <WorkRow parts={p.parts} />
 
@@ -100,6 +100,7 @@ export function ProposalPanel({ proposal: p, index, count, onStep, onAccept, onD
         <button className="cal-proposal-accept" onClick={accept}>{L.proposal.confirm}</button>
         <button className="cal-proposal-dismiss" onClick={onDismiss}>{L.proposal.dismiss}</button>
       </div>
+      {p.estimated && <div className="cal-proposal-note">{L.proposal.estimatedNote}</div>}
       <div className="cal-proposal-note">{L.proposal.note}</div>
     </section>
   )

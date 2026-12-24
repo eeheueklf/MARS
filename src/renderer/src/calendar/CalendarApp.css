@@ -1758,6 +1758,11 @@ textarea.cal-draft-input {
   background: var(--c-active);
 }
 
+.cal-proposal-estimated {
+  margin-left: var(--sp-2);
+  color: var(--cal-muted);
+}
+
 .cal-proposal-note {
   font-size: var(--fs-sm);
   color: var(--cal-muted);

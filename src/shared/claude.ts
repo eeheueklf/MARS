@@ -22,7 +22,12 @@ export type ActivityProposal = {
   project: string  // 프로젝트(작업 폴더) 이름, 여럿이면 쉼표로
   // 세션마다 하나씩의 이름 (세션 제목·커밋 제목·처음 보낸 글에서 고른 것, 없으면 프로젝트 이름) 과 그 프로젝트
   parts: { name: string; project: string }[]
+  estimated?: boolean  // GitHub 의 커밋·PR 시각으로 어림한 시간 (대화 기록에서 찾은 것이 아니다)
 }
+
+// GitHub 읽기가 되고 있나 — no-cli: GitHub CLI 가 없음, signed-out: 로그인하지 않음, failed: 접속 실패·한도 초과 등.
+// login·repos: 어느 계정으로 어느 저장소의 PR 을 읽었나
+export type GithubStatus = { status: 'off' | 'ok' | 'no-cli' | 'signed-out' | 'failed'; login?: string; repos: string[] }
 
 // 지금 Claude Code 로 작업 중인 구간 — 보여 주기만 한다
 export type LiveActivity = {

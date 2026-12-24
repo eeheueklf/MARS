@@ -504,7 +504,7 @@ export function CalendarApp() {
   // 마우스를 올린 블록의 요약 카드에 적을 것
   const cardOf: CardOf = id => {
     const p = proposals.find(p => PROPOSAL_ID_PREFIX + p.id === id)
-    if (p) return { proposal: true, todo: { id, text: p.name, done: false, date: p.date, start: p.start, end: p.end, work: p.parts } }
+    if (p) return { proposal: true, estimated: p.estimated, todo: { id, text: p.name, done: false, date: p.date, start: p.start, end: p.end, work: p.parts } }
     const works = week?.todos.find(t => t.id === id && week.groups.has(id))
     if (works) return { proposal: false, todo: works }
     const todo = findItem(records, id)

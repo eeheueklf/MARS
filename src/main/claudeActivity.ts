@@ -179,12 +179,12 @@ export function localDay(t: number): string {
   const d = new Date(t)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
-function localHM(t: number): string {
+export function localHM(t: number): string {
   const d = new Date(t)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 // 끝 시각은 분 단위로 올린다 (12:30:20 에 끝난 응답이면 12:31). 자정을 넘기면 '24:00'
-function localHMCeil(t: number): string {
+export function localHMCeil(t: number): string {
   const up = Math.ceil(t / 60_000) * 60_000
   return localDay(up) === localDay(t) ? localHM(up) : '24:00'
 }
@@ -198,7 +198,7 @@ type Run = { start: number; end: number; prompts: Map<string, string[]> }
 // - 덩어리는 사람이 보낸 글로만 시작한다.
 // - 직전 활동(글 또는 응답)에서 GAP 안에 온 글·응답은 이어 붙인다. 사람 글 없이 GAP 넘게 떨어진 응답은 버린다.
 // - 날짜가 바뀌면 나눈다 (자정을 넘겨 이어진 활동은 다음 날 덩어리로 새로 시작).
-function buildRuns(p: ProjectActivity): Run[] {
+export function buildRuns(p: ProjectActivity): Run[] {
   const seen = new Set<string>()
   const events: Event[] = []
   // 이어 하기·분기한 세션은 앞 대화를 복사해 두므로 같은 글이 여러 파일에 있다
