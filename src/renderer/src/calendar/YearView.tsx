@@ -133,6 +133,12 @@ function YearSide({ year, day, todos, journals, usage, summary, selectedId, focu
       {colorTimes.length > 0 && (
         <>
           <div className="cal-year-side-head">{L.cal.yearColorTimes}</div>
+          {/* 색별 비율 — 정확한 시간은 아래 목록에 있으니 화면 낭독기는 건너뛴다 */}
+          <div className="cal-year-share" aria-hidden>
+            {colorTimes.map(({ color: c, event, task }) => (
+              <span key={c} className={focusColor && focusColor !== c ? 'dim' : undefined} style={{ flexGrow: event + task, background: shownColor(c) }} />
+            ))}
+          </div>
           {/* 줄을 누르면 그 색으로 걸러 본다 (다시 누르면 모두). 일정과 할 일이 다 있으면 아래에 나눠 적는다 */}
           <ul className="cal-year-colors">
             {colorTimes.map(({ color: c, event, task }) => (

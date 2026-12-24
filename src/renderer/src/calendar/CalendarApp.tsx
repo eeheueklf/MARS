@@ -440,7 +440,7 @@ export function CalendarApp() {
       </aside>
 
       <div className="cal-main" ref={mainRef}>
-        <UndoBar name={undo.last?.name} onUndo={undo.undo} onHold={undo.hold} />
+        <UndoBar name={undo.last?.name} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
         {settingsOpen ? <SettingsPage onClose={closeSettings} /> : <>
           <header className="cal-top">

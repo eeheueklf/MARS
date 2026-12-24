@@ -26,5 +26,5 @@ export function useUndo() {
     setStack(s => s.slice(0, -1))
     setHeld(false)  // 알림이 사라지면 마우스가 떠났다는 이벤트가 오지 않는다
   }
-  return { last, push, undo, hold: setHeld }
+  return { last, count: stack.length, push, undo, hold: setHeld }
 }

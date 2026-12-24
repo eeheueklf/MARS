@@ -104,7 +104,7 @@ const ko = {
     deleteTodo: '할 일 삭제',
   },
   // 방금 지운 것 되돌리기 — 앞에 지운 것의 이름이 붙는다
-  undo: { deleted: '지웠어요', undo: '되돌리기' },
+  undo: { deleted: '지웠어요', undo: '되돌리기', more: (n: number) => `외 ${n}개` },
   // 달력 아래쪽에 띄운 막대
   toolbar: {
     drawColor: '다음에 그릴 일정의 색 — 누르면 그 색만 또렷하게 보여요. 다시 누르면 모두 보여요.',
@@ -153,6 +153,7 @@ const ko = {
     todayTodos: '오늘 할 일',
     repeatsDaily: '매일 반복',
     addChild: '하위 항목 추가',
+    childrenLeft: (n: number) => `하위 할 일 ${n}개 남음`,
     childPlaceholder: '하위 항목 (Enter 저장, Esc 취소)',
     empty: '오늘 할 일이 없어요',
     emptyHint: '아래에 적고 Enter를 누르면 추가돼요',
@@ -352,7 +353,7 @@ const en: Strings = {
     deleteEvent: 'Delete event',
     deleteTodo: 'Delete to-do',
   },
-  undo: { deleted: 'deleted', undo: 'Undo' },
+  undo: { deleted: 'deleted', undo: 'Undo', more: n => `+${n} more` },
   toolbar: {
     drawColor: 'Color for the next event. Click to show only that color; click again to show everything.',
     itemColor: 'Color of the selected item',
@@ -400,6 +401,7 @@ const en: Strings = {
     todayTodos: "Today's to-dos",
     repeatsDaily: 'Repeats daily',
     addChild: 'Add subtask',
+    childrenLeft: n => `${n} subtask${n === 1 ? '' : 's'} left`,
     childPlaceholder: 'Subtask (Enter to save, Esc to cancel)',
     empty: 'Nothing to do today',
     emptyHint: 'Type below and press Enter to add one',

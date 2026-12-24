@@ -1624,6 +1624,28 @@ textarea.cal-draft-input {
   white-space: nowrap;
 }
 
+/* 잇달아 지웠을 때 — 아래로 종이가 한두 장 비친다 */
+.cal-undo.stacked::before,
+.cal-undo.deep::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px -5px;
+  height: 14px;
+  z-index: -1;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: var(--c-bg);
+}
+
+.cal-undo.deep::after {
+  inset: auto 16px -9px;
+  z-index: -2;
+}
+
+.cal-undo-more {
+  color: var(--cal-muted);
+}
+
 .cal-undo-name {
   max-width: 16em;
   overflow: hidden;
@@ -1846,6 +1868,20 @@ textarea.cal-draft-input {
 .cal-year-color-split,
 .cal-year-side .cal-agenda-time {
   font-family: var(--font-mono);
+}
+
+/* 색별 비율 — 얇은 띠 하나 */
+.cal-year-share {
+  flex-shrink: 0;
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.cal-year-share .dim {
+  opacity: 0.3;
 }
 
 /* 색별 시간 — 색 점, 이름, 그해에 쓴 시간 */

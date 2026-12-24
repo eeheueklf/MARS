@@ -309,6 +309,33 @@
   color: var(--c-muted);
 }
 
+/* 하위 할 일의 남은 개수 고리 */
+.todo-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  font-size: 9px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2);
+}
+
+.todo-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--c-line-strong);
+  stroke-width: 1.5;
+}
+
+.todo-ring .done {
+  stroke: var(--c-muted);
+}
+
 .todo-later {
   list-style: none;
   padding: var(--sp-2) var(--sp-3) var(--sp-1);
