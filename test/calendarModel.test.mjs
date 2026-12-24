@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, endTime, mergeWorks, monthCells, moveStart, readTime, resizeEnd, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, endTime, mergeWorks, monthCells, moveStart, readTime, resizeEnd, resizeStart, startPatch, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -263,6 +263,26 @@ test('끝 끌기 — 다음 날 칸의 시작 시각보다 이른 곳이면 자�
   assert.equal(end(at(22), at(26), false), at(24))       // 화면 아래로 벗어나도 자정까지
   assert.equal(end(at(22), at(23), true, true), at(45, 45))  // 넘어온 조각 — 24시간 미만
   assert.equal(end(at(22), at(0), true), at(24))
+})
+
+test('시작 끌기 — 끝은 그대로, 앞날 칸의 끝 시각보다 늦은 곳이면 앞날에 시작한다', () => {
+  const start = (end, at, side = 0) => resizeStart(end, at, 15, side)
+  assert.equal(start(at(11), at(9)), at(9))
+  assert.equal(start(at(11), at(12)), at(10, 45))        // 끝보다 뒤 — 최소 길이
+  assert.equal(start(at(11), at(-1)), 0)                 // 화면 위로 벗어나도 0시까지
+  assert.equal(start(at(11), at(10), -1), at(10))        // 옆 칸으로 조금 벗어난 것 — 같은 날
+  assert.equal(start(at(2), at(22), -1), at(-2))
+  assert.equal(start(at(25), at(0)), at(1, 15))          // 자정을 넘긴 일정 — 24시간 미만
+  assert.equal(start(at(26), at(24)), at(23, 45))        // 아래로 벗어나도 시작한 날 안에서
+  assert.equal(start(at(26), at(1), 1), at(25))
+  assert.equal(start(at(26), at(21), 1), at(21))
+})
+
+test('시작을 끈 결과 저장 — 날짜는 시작하는 날이 바뀔 때만 바뀐다', () => {
+  assert.deepEqual(startPatch('2026-12-22', at(9), at(11)), { start: '09:00', end: '11:00' })
+  assert.deepEqual(startPatch('2026-12-22', at(22), at(26)), { start: '22:00', end: '02:00' })
+  assert.deepEqual(startPatch('2027-01-01', at(-2), at(2)), { date: '2026-12-31', start: '22:00', end: '02:00' })
+  assert.deepEqual(startPatch('2026-12-31', at(25), at(26)), { date: '2027-01-01', start: '01:00', end: '02:00' })
 })
 
 test('보이는 날에 걸친 것만 선택으로 친다 — 여러 날 일정과 자정을 넘긴 블록의 다음 날 조각 포함', () => {

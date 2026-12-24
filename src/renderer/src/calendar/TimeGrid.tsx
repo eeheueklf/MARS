@@ -12,7 +12,7 @@ import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import { MIN_VISUAL_MINUTES } from './layout'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, landClass, lastDayOf, resizeEnd, shortTime, stretchTo, timeRange, timeSpan, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, landClass, lastDayOf, resizeEnd, resizeStart, shortTime, startPatch, stretchTo, timeRange, timeSpan, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -51,7 +51,11 @@ const refocusChip = () => document.activeElement?.closest<HTMLElement>('[tabinde
 type Drag =
   | { kind: 'create'; day: string; anchor: number; cur: number; dismissOnly: boolean }
   | { kind: 'move'; id: string; grab: number; dur: number; day: string; start: number; x0: number; y0: number; moved: boolean; tail: boolean; over: boolean }
-  | { kind: 'resize'; id: string; day: string; start: number; end: number; tail: boolean }
+  | { kind: 'resize'; edge: 'start' | 'end'; id: string; day: string; start: number; end: number; x0: number; y0: number; moved: boolean; tail: boolean }
+
+// 위·아래 끝을 끌어 바뀐 값
+const resizePatch = (d: Extract<Drag, { kind: 'resize' }>): Partial<Todo> =>
+  d.edge === 'start' ? startPatch(d.day, d.start, d.end) : { end: endTime(d.end) }
 
 interface Props {
   days: string[]
@@ -124,8 +128,8 @@ export function TimeGrid({
       list = list.map(t => t.id === drag.id
         ? { ...t, date: drag.day, start: formatMinutes(drag.start), end: endTime(drag.start + drag.dur) }
         : t)
-    } else if (drag?.kind === 'resize') {
-      list = list.map(t => t.id === drag.id ? { ...t, end: endTime(drag.end) } : t)
+    } else if (drag?.kind === 'resize' && drag.moved) {
+      list = list.map(t => t.id === drag.id ? { ...t, ...resizePatch(drag) } : t)
     }
     if (listHover?.start != null) {
       return withDraft(list, { date: listHover.day, start: listHover.start, end: Math.min(listHover.start + DEFAULT_DURATION, DAY_MINUTES) })
@@ -177,18 +181,23 @@ export function TimeGrid({
   const handlers = useRef({ move: (_: PointerEvent) => {}, up: () => {} })
   handlers.current.move = (e: PointerEvent) => {
     if (!drag) return
+    // 살짝 흔들린 누름은 끌기로 치지 않는다
+    if ('moved' in drag && !drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_THRESHOLD) return
     const tailOff = 'tail' in drag && drag.tail ? DAY_MINUTES : 0
     if (drag.kind === 'create') {
       if (drag.dismissOnly) return
       setDrag({ ...drag, cur: snap(minutesAt(e.clientY)) })
     } else if (drag.kind === 'move') {
-      if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_THRESHOLD) return
       const at = nearest(minutesAt(e.clientY) - drag.grab)  // 이 시간표의 날 0시부터 센 시작 시각
       // 하루 안에서만 (이미 자정을 넘기던 것은 넘긴 채로 옮길 수 있다)
       const start = clamp(at + tailOff, 0, DAY_MINUTES - (drag.over ? SNAP : drag.dur))
       setDrag({ ...drag, moved: true, start, day: addDays(dayAt(e.clientX), tailOff ? -1 : 0) })
     } else {
-      setDrag({ ...drag, end: resizeEnd(drag.start, nearest(minutesAt(e.clientY)), SNAP, dayAt(e.clientX) > drag.day, drag.tail) })
+      const at = nearest(minutesAt(e.clientY))
+      const over = dayAt(e.clientX)
+      setDrag(drag.edge === 'start'
+        ? { ...drag, moved: true, start: resizeStart(drag.end, at, SNAP, over.localeCompare(drag.day)) }
+        : { ...drag, moved: true, end: resizeEnd(drag.start, at, SNAP, over > drag.day, drag.tail) })
     }
   }
   handlers.current.up = () => {
@@ -204,11 +213,12 @@ export function TimeGrid({
         e = s + DEFAULT_DURATION
       }
       onDraft({ date: drag.day, start: s, end: e })
+    } else if (!drag.moved) {
+      onSelect(drag.id)
     } else if (drag.kind === 'move') {
-      if (!drag.moved) { onSelect(drag.id); return }
       onUpdate(drag.id, { date: drag.day, start: formatMinutes(drag.start), end: endTime(drag.start + drag.dur) })
     } else {
-      onUpdate(drag.id, { end: endTime(drag.end) })
+      onUpdate(drag.id, resizePatch(drag))
     }
   }
   useEffect(() => {
@@ -249,10 +259,10 @@ export function TimeGrid({
     })
   }
 
-  const onResizePointerDown = (e: ReactPointerEvent, ev: TimedEvent) => {
+  const onResizePointerDown = (e: ReactPointerEvent, ev: TimedEvent, edge: 'start' | 'end') => {
     if (e.button !== 0) return
     e.stopPropagation()
-    setDrag({ kind: 'resize', id: ev.id, day: ev.todo.date!, start: ev.from, end: ev.to, tail: !!ev.tail })
+    setDrag({ kind: 'resize', edge, id: ev.id, day: ev.todo.date!, start: ev.from, end: ev.to, x0: e.clientX, y0: e.clientY, moved: false, tail: !!ev.tail })
   }
 
   const onAllDayPointerDown = (e: ReactPointerEvent, day: string) => {
@@ -296,7 +306,7 @@ export function TimeGrid({
 
   const cols = { gridTemplateColumns: `var(--cal-gutter) repeat(${days.length}, minmax(0, 1fr))` }
   const showNow = days.includes(today)
-  const dragging = drag && (drag.kind !== 'move' || drag.moved) && !(drag.kind === 'create' && drag.dismissOnly)
+  const dragging = drag && (drag.kind === 'create' ? !drag.dismissOnly : drag.moved)
 
   return (
     <div className={`cal-timegrid${dragging ? ` cal-dragging-${drag!.kind}` : ''}`} onDragLeave={leaveList}>
@@ -466,7 +476,8 @@ export function TimeGrid({
                       </ul>
                     )}
                     {showTime && <span className="cal-event-time">{timeRange(ev.from, ev.to)}</span>}
-                    {!isDraft && !isProposal && !group && !ev.more && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
+                    {!isDraft && !isProposal && !group && !ev.tail && !editing && <div className="cal-event-resize top" onPointerDown={e => onResizePointerDown(e, ev, 'start')} />}
+                    {!isDraft && !isProposal && !group && !ev.more && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev, 'end')} />}
                   </div>
                 )
               })}

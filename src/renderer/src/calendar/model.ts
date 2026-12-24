@@ -269,6 +269,22 @@ export function resizeEnd(start: number, at: number, step: number, nextDay: bool
   return Math.min(start + DAY_MINUTES - step, Math.max(start + step, end))
 }
 
+// 시간표에서 시작을 끌 때의 시작 시각 — 일정이 시작하던 날 0시부터 센 분. 끝(end)은 그대로 둔다.
+// side: 포인터가 있는 칸이 시작하던 날보다 앞(음수)인지 뒤(양수)인지. resizeEnd 와 거울처럼 —
+// 앞날 칸에서 끝 시각보다 늦은 곳이면 앞날에 시작하고(음수), 자정을 넘긴 일정을 다음 날 칸에서 끝보다 이른 곳으로 끌면 다음 날에 시작한다(1440 이상)
+export function resizeStart(end: number, at: number, step: number, side: number): number {
+  const m = Math.min(DAY_MINUTES - step, Math.max(0, at))
+  const start = side < 0 && m > end ? m - DAY_MINUTES : side > 0 && m < end - DAY_MINUTES ? m + DAY_MINUTES : m
+  return Math.max(end - DAY_MINUTES + step, Math.min(end - step, start))
+}
+
+// 시작을 끈 것 → 저장할 값. 날짜는 시작하는 날이 바뀔 때만 담는다
+export function startPatch(day: string, start: number, end: number): { date?: string; start: string; end: string } {
+  const shift = Math.floor(start / DAY_MINUTES)
+  const off = shift * DAY_MINUTES
+  return { ...(shift && { date: addDays(day, shift) }), start: formatMinutes(start - off), end: endTime(end - off) }
+}
+
 export function shiftMonth(anchor: string, n: number): string {
   const d = new Date(anchor + 'T00:00:00')
   return localDateStr(new Date(d.getFullYear(), d.getMonth() + n, 1))
