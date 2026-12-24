@@ -718,7 +718,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                         onClose={() => setSelectedId(null)}
                       />
                     ) : panelItem?.work && days.includes(panelItem.date!) && (
-                      <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
+                      <WorkPanel key={panelItem.id} title={panelItem.text} work={panelItem.work} onRename={text => changeItem({ text })} onClose={() => setSelectedId(null)} />
                     )}
                   />
                 : <TimeGrid {...gridProps} todos={week!.todos} works={week!.groups} nowMin={nowMin} />}
