@@ -1686,6 +1686,41 @@ textarea.cal-draft-input {
   padding: 0 9px;
 }
 
+.cal-bar-times {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--c-text-2);
+  font-size: var(--fs-md);
+}
+
+.cal-bar-time {
+  width: 46px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--cal-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cal-bar-time:hover {
+  background: var(--cal-hover);
+}
+
+.cal-bar-time:focus {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.cal-bar-next-day {
+  padding: 0 4px;
+  font-size: var(--fs-sm);
+}
+
 .cal-bar-delete:hover {
   color: var(--c-red);
 }
@@ -2022,6 +2057,10 @@ textarea.cal-draft-input {
   .cal-seg { margin-right: 6px; }
   .cal-seg button { padding: 3px 8px; }
   .cal-btn { padding: 4px 8px; margin-right: 4px; }
+}
+
+@container (max-width: 600px) {
+  .cal-bar-color-name { max-width: 5em; }  /* 시각까지 보이면 막대가 본문을 넘친다 */
 }
 
 @container (max-width: 460px) {

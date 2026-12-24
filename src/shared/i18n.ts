@@ -109,6 +109,8 @@ const ko = {
   toolbar: {
     drawColor: '다음에 그릴 일정의 색 — 누르면 그 색만 또렷하게 보여요. 다시 누르면 모두 보여요.',
     itemColor: '선택한 항목의 색',
+    timeHint: (label: string) => `${label} 시각 — 930처럼 적거나 ↑·↓로 5분씩 바꿔요`,
+    nextDay: '다음 날',
   },
   proposal: {
     kicker: '코딩 작업 · 제안',
@@ -354,6 +356,8 @@ const en: Strings = {
   toolbar: {
     drawColor: 'Color for the next event. Click to show only that color; click again to show everything.',
     itemColor: 'Color of the selected item',
+    timeHint: label => `${label} time. Type it, like 930, or press ↑ or ↓ to change it by 5 minutes.`,
+    nextDay: 'next day',
   },
   proposal: {
     kicker: 'Suggestion',

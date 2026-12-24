@@ -64,6 +64,32 @@ export function timeSpan(t: { start: string; end?: string }): { start: number; e
 // timeSpan 의 끝(분) → 저장할 'HH:MM' — 자정을 넘긴 끝은 다음 날 시각으로 (자정에 딱 끝나면 '24:00')
 export const endTime = (end: number): string => formatMinutes(end > DAY_MINUTES ? end - DAY_MINUTES : end)
 
+// 손으로 적은 시각 → 분. '9', '930', '9:30', '0930', '24:00' 을 읽는다 (읽을 수 없으면 null)
+export function readTime(text: string): number | null {
+  const m = /^(\d{1,2})(?:\s*[:.\s]\s*(\d{2})|(\d{2}))?$/.exec(text.trim())
+  if (!m) return null
+  const min = Number(m[2] ?? m[3] ?? 0)
+  const at = Number(m[1]) * 60 + min
+  return min < 60 && at <= DAY_MINUTES ? at : null
+}
+
+// 시각을 5분 단위로 하나 옮긴다 — 5분에 맞지 않던 시각은 먼저 가까운 단위로 (10:03 에서 올리면 10:05)
+export function stepTime(at: number, dir: 1 | -1): number {
+  return Math.max(0, dir > 0 ? Math.floor(at / 5) * 5 + 5 : Math.ceil(at / 5) * 5 - 5)
+}
+
+// 시작을 바꾼다 — 길이는 그대로 (하루를 꽉 채운 것은 그날 끝까지)
+export function moveStart(span: { start: number; end: number }, start: number): { start: string; end: string } {
+  const dur = span.end - span.start
+  return { start: formatMinutes(start), end: dur >= DAY_MINUTES ? '24:00' : endTime(start + dur) }
+}
+
+// 끝을 바꾼다 — 시작보다 이르면 다음 날에 끝나는 것. 시작과 같으면 길이가 없으니 null
+export function withEnd(start: number, end: number): { start: string; end: string } | null {
+  if (end === start && start !== 0) return null
+  return { start: formatMinutes(start), end: end === 0 ? '24:00' : endTime(end) }
+}
+
 // 새 일정을 실제 일정처럼 그리기 위한 임시 항목
 export function withDraft(todos: Todo[], draft: Draft | null): Todo[] {
   if (!draft) return todos

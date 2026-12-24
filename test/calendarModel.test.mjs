@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, dayItems, endTime, monthCells, resizeEnd, shiftMonth, showsIn, twoDayStart, timeRange, timeSpan, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, dayItems, endTime, monthCells, moveStart, readTime, resizeEnd, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -276,4 +276,26 @@ test('보이는 날에 걸친 것만 선택으로 친다 — 여러 날 일정�
   assert.equal(shows({ date: '2026-12-21', start: '22:00', end: '02:00' }), true)
   assert.equal(shows({ date: '2026-12-21', start: '22:00', end: '24:00' }), false)
   assert.equal(shows({}), false)
+})
+
+test('손으로 적은 시각 읽기 — 구분 기호는 없어도 되고, 하루를 벗어나거나 글자면 읽지 않는다', () => {
+  assert.deepEqual(['9', '930', '9:30', ' 0935 ', '14.05', '24:00', '0'].map(readTime), [at(9), at(9, 30), at(9, 30), at(9, 35), at(14, 5), at(24), 0])
+  assert.deepEqual(['', '9:', '960', '24:05', '25', '아홉 시', '9:5'].map(readTime), Array(7).fill(null))
+})
+
+test('시각을 5분씩 옮기기 — 맞지 않던 시각은 가까운 단위로, 0시 아래로는 가지 않는다', () => {
+  assert.deepEqual([stepTime(at(10), 1), stepTime(at(10), -1), stepTime(at(10, 3), 1), stepTime(at(10, 3), -1), stepTime(0, -1)],
+    [at(10, 5), at(9, 55), at(10, 5), at(10), 0])
+})
+
+test('막대에서 시작을 바꾸면 길이를 지키고, 끝을 바꾸면 길이가 바뀐다 (자정을 넘길 수 있다)', () => {
+  assert.deepEqual(moveStart({ start: at(9), end: at(10, 30) }, at(14, 5)), { start: '14:05', end: '15:35' })
+  assert.deepEqual(moveStart({ start: at(9), end: at(10) }, at(23, 30)), { start: '23:30', end: '00:30' })
+  assert.deepEqual(moveStart({ start: at(9), end: at(10) }, at(23)), { start: '23:00', end: '24:00' })
+  assert.deepEqual(moveStart({ start: 0, end: at(24) }, at(8)), { start: '08:00', end: '24:00' })
+  assert.deepEqual(withEnd(at(9), at(9, 25)), { start: '09:00', end: '09:25' })
+  assert.deepEqual(withEnd(at(22), at(1)), { start: '22:00', end: '01:00' })
+  assert.deepEqual([withEnd(at(9), 0), withEnd(0, 0)].map(t => t.end), ['24:00', '24:00'])
+  assert.deepEqual(withEnd(at(22), at(25)), { start: '22:00', end: '01:00' })
+  assert.equal(withEnd(at(9), at(9)), null)
 })
