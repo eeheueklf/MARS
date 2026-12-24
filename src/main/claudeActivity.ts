@@ -24,12 +24,13 @@ export type ProjectActivity = {
   label: string
   prompts: Prompt[]
   replies: number[]
-  sessions?: Record<string, SessionInfo>
+  // replies: 그 세션의 응답 시각 (위 replies 에도 들어 있다) — 작업마다의 끝을 잡는 데 쓴다
+  sessions?: Record<string, SessionInfo & { replies?: number[] }>
   bot?: boolean  // Orca 봇과 나눈 대화 — label 이 봇 이름이다
 }
 
 export type Segment = {
-  id: string        // 프로젝트 폴더 + 시작 시각 (합친 구간은 '+' 로 이음) — 이름·확정·무시 기록의 키
+  id: string        // 프로젝트 폴더 + 시작 시각 (작업 하나로 나눈 것은 폴더 뒤에 '#', 합친 구간은 '+' 로 이음) — 이름·확정·무시 기록의 키
   label: string     // 프로젝트 이름, 합친 구간은 이름들을 쉼표로 (다른 이름 재료가 없을 때 이름으로 쓴다)
   date: string      // 로컬 'YYYY-MM-DD'
   start: string     // 'HH:MM'
@@ -44,7 +45,7 @@ export type SegmentPart = SessionInfo & {
   label: string      // 프로젝트 이름 (봇과 나눈 대화면 봇 이름)
   bot?: boolean      // Orca 봇과 나눈 대화
   prompts: string[]  // 이 세션에서 이 구간에 보낸 글
-  startMs: number    // 그 프로젝트 구간의 시작·끝 (커밋 제목을 찾을 시간)
+  startMs: number    // 그 프로젝트 구간의 시작·끝, 작업마다 나눴으면 그 작업의 것 (커밋 제목을 찾을 시간)
   endMs: number
 }
 
@@ -192,7 +193,7 @@ function localHMCeil(t: number): string {
 type Event = { t: number; text?: string; session?: string }
 // 이어진 활동 한 덩어리 — 아직 진행 중인 것, 너무 짧은 것도 들어 있다.
 // prompts: 세션(없으면 '')별로 보낸 글 — 글을 먼저 보낸 세션 순
-type Run = { start: number; end: number; prompts: Map<string, string[]> }
+type Run = { start: number; end: number; prompts: Map<string, { t: number; text: string }[]> }
 
 // 프로젝트 하나의 글·응답을 시간순으로 훑어 이어진 덩어리로 묶는다.
 // - 덩어리는 사람이 보낸 글로만 시작한다.
@@ -223,28 +224,53 @@ function buildRuns(p: ProjectActivity): Run[] {
     }
     if (cur && ev.text) {
       const key = ev.session ?? ''
-      cur.prompts.set(key, [...(cur.prompts.get(key) ?? []), ev.text])
+      cur.prompts.set(key, [...(cur.prompts.get(key) ?? []), { t: ev.t, text: ev.text }])
     }
   }
   return out
 }
 
-// 끝난 작업 구간 — 너무 짧은 것, now 기준으로 아직 GAP 이 지나지 않은 것(진행 중)은 내지 않는다
+// 끝난 덩어리 — 너무 짧은 것, now 기준으로 아직 GAP 이 지나지 않은 것(진행 중)은 뺀다
+const endedRuns = (p: ProjectActivity, now: number): Run[] =>
+  buildRuns(p).filter(r => r.end - r.start >= MIN_SEGMENT_MS && now - r.end >= GAP_MS)
+
+const segment = (p: ProjectActivity, id: string, startMs: number, endMs: number, parts: SegmentPart[]): Segment => ({
+  id, label: p.label, date: localDay(startMs), start: localHM(startMs), end: localHMCeil(endMs), startMs, endMs, parts,
+})
+
+// 덩어리에 글을 보낸 세션 하나 — 이름 재료. 시작·끝을 주지 않으면 덩어리의 것
+function runPart(p: ProjectActivity, r: Run, session: string, startMs = r.start, endMs = r.end): SegmentPart {
+  const { replies: _, ...info } = p.sessions?.[session] ?? {}
+  return { ...info, label: p.label, bot: p.bot, prompts: r.prompts.get(session)!.map(x => x.text), startMs, endMs }
+}
+
+const runSegment = (p: ProjectActivity, r: Run): Segment =>
+  segment(p, `${p.folder}@${r.start}`, r.start, r.end, [...r.prompts.keys()].map(s => runPart(p, r, s)))
+
+// 끝난 작업 구간 — 프로젝트의 이어진 활동 하나가 한 구간
 export function buildSegments(p: ProjectActivity, now: number): Segment[] {
-  return buildRuns(p)
-    .filter(r => r.end - r.start >= MIN_SEGMENT_MS && now - r.end >= GAP_MS)
-    .map(r => ({
-      id: `${p.folder}@${r.start}`,
-      label: p.label,
-      date: localDay(r.start),
-      start: localHM(r.start),
-      end: localHMCeil(r.end),
-      startMs: r.start,
-      endMs: r.end,
-      parts: [...r.prompts].map(([session, prompts]) => ({
-        ...p.sessions?.[session], label: p.label, bot: p.bot, prompts, startMs: r.start, endMs: r.end,
-      })),
-    }))
+  return endedRuns(p, now).map(r => runSegment(p, r))
+}
+
+// 덩어리를 작업(세션)마다 나눈다 — 그 세션의 첫 글부터 마지막 글·응답까지.
+// 너무 짧은 세션은 따로 내지 않고 시간이 가장 가까운 작업에 이름만 붙인다. 나눌 것이 없으면 덩어리 그대로 한 작업.
+// id 에는 세션을 적지 않는다: 이어 하기로 복사된 글은 어느 파일의 것으로 읽힐지 달라질 수 있다.
+// '#' 은 덩어리 전체의 id 와 가르는 표시 — 첫 작업은 덩어리와 시작 시각이 같다 (폴더 이름에는 '#' 이 없다)
+function runTasks(p: ProjectActivity, r: Run): Segment[] {
+  const spans = [...r.prompts].map(([session, prompts]) => {
+    const start = prompts[0].t
+    const end = (p.sessions?.[session]?.replies ?? [])
+      .reduce((last, t) => (t > last && t <= r.end ? t : last), prompts[prompts.length - 1].t)
+    return { start, end, part: runPart(p, r, session, start, end) }
+  })
+  const isLong = (s: { start: number; end: number }) => s.end - s.start >= MIN_SEGMENT_MS
+  const tasks = spans.filter(isLong).map(s => ({ ...s, parts: [s.part] }))
+  if (tasks.length < 2) return [runSegment(p, r)]
+  for (const s of spans.filter(s => !isLong(s))) {
+    const away = (t: { start: number; end: number }) => Math.max(0, t.start - s.end, s.start - t.end)
+    tasks.reduce((a, b) => (away(b) < away(a) ? b : a)).parts.push(s.part)
+  }
+  return tasks.map(t => segment(p, `${p.folder}#@${t.start}`, t.start, t.end, t.parts))
 }
 
 // ── 제안 이름 ──
@@ -362,7 +388,7 @@ export function liveActivity(projects: ProjectActivity[], now: number): LiveActi
   return { project: lead.label, date: localDay(startMs), start: localHM(startMs), startMs }
 }
 
-// 여러 프로젝트를 동시에 오가며 한 일은 한 제안으로 — 같은 날 시간이 겹치거나 맞닿는 구간을 합친다.
+// 같은 날 시간이 겹치거나 맞닿는 구간을 합친다 — 함께 끝난 작업을 알림 하나로 알릴 때 쓴다.
 // 시작은 가장 이른 시각, 끝은 가장 늦은 시각. 세션들(이름 재료)은 먼저 시작한 프로젝트의 것부터 모두 둔다.
 export function mergeSegments(segments: Segment[]): Segment[] {
   const sorted = [...segments].sort((a, b) => a.startMs - b.startMs)
@@ -394,12 +420,13 @@ export function mergeSegments(segments: Segment[]): Segment[] {
   })
 }
 
-// 확정·무시하지 않은 끝난 구간들 — 겹치는 구간은 합친다. 처리한 구간(handled 의 키)은 합치기 전에 뺀다:
-// 합친 뒤에 거르면 처리한 구간이 나중에 끝난 다른 프로젝트 구간과 다시 합쳐져 되살아난다.
+// 확정·무시하지 않은 끝난 작업들 — 겹쳐도 작업마다 따로 낸다 (합쳐 보이는 것은 주 보기가 한다).
+// 예전에는 프로젝트의 덩어리를 통째로 확정·무시했다 — 그 덩어리가 처리돼 있으면(handled 의 키) 안의 작업도 모두 뺀다.
 // 되풀이되는 지시문(repeatedPrompts)은 사람 글로 치지 않고 구간을 묶는다 — 그것만으로 이어진 구간은 생기지 않는다
 export function openSegments(projects: ProjectActivity[], now: number, handled: Record<string, unknown>): Segment[] {
   const auto = repeatedPrompts(projects)
-  return mergeSegments(projects
-    .flatMap(p => buildSegments(auto.size ? { ...p, prompts: p.prompts.filter(x => !auto.has(x.text)) } : p, now))
-    .filter(s => !handled[s.id]))
+  return projects
+    .map(p => auto.size ? { ...p, prompts: p.prompts.filter(x => !auto.has(x.text)) } : p)
+    .flatMap(p => endedRuns(p, now).filter(r => !handled[`${p.folder}@${r.start}`]).flatMap(r => runTasks(p, r)))
+    .filter(s => !handled[s.id])
 }

@@ -189,9 +189,10 @@ function groupActivity(root: string, since: number): ProjectActivity[] {
     const folder = relative(root, path).split(sep)[0]
     const p = byFolder.get(folder) ?? { folder, label: '', prompts: [], replies: [], sessions: {} }
     p.cwd ??= activity.cwd
-    p.sessions![path] = sessionInfo(activity, shared)
+    const replies = activity.replies.filter(t => t >= since)
+    p.sessions![path] = { ...sessionInfo(activity, shared), replies }
     p.prompts.push(...activity.prompts.filter(x => x.t >= since).map(x => ({ ...x, session: path })))
-    p.replies.push(...activity.replies.filter(t => t >= since))
+    p.replies.push(...replies)
     byFolder.set(folder, p)
   }
   return [...byFolder.values()].map(({ cwd, ...p }) => {
