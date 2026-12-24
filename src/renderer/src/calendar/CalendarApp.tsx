@@ -19,6 +19,7 @@ import { Sidebar, SideJump } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
 import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
+import { NotePage } from './NotePage'
 import { SettingsPage } from './SettingsPage'
 import { HoverCard, CardOf } from './HoverCard'
 import { ReviewCard } from './ReviewCard'
@@ -109,7 +110,7 @@ export function CalendarApp() {
   }
   // 사이드바에서 날짜로 가기
   const goDay = (day: string) => {
-    setSettingsOpen(false)
+    closePages()
     setAnchor(day)
   }
   // 그날을 오른쪽 칸(일기 옆)에 놓고 전날과 함께 보인다
@@ -125,13 +126,27 @@ export function CalendarApp() {
   const [view, setViewState] = useState<View>(loadView)
   // 본문 자리에 설정을 열었나 — 날짜나 일정으로 가는 동작을 하면 닫혀 달력이 보인다
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // 본문 자리에 연 노트 — 설정과 마찬가지로 달력을 잠시 대신한다. 지워지면 달력으로 돌아간다
+  const [noteId, setNoteId] = useState<string | null>(null)
+  const note = noteId ? wiki.nodes.find(n => n.id === noteId) : undefined
+  const openNote = (id: string) => {
+    setSettingsOpen(false)
+    setNoteId(id)
+    setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
+    setDraftState(null)
+  }
+  const closePages = () => {
+    setSettingsOpen(false)
+    setNoteId(null)
+  }
   const toggleSettings = () => {
+    setNoteId(null)
     setSettingsOpen(!settingsOpen)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
   }
   const closeSettings = () => {
-    setSettingsOpen(false)
+    closePages()
     document.querySelector<HTMLElement>('.cal-settings-btn')?.focus()
   }
   const [draft, setDraftState] = useState<Draft | null>(null)
@@ -254,7 +269,7 @@ export function CalendarApp() {
   // 그 날이 보이는 2일 보기로 옮겨 제안을 선택하고, 블록 시작 시각이 화면 밖이면 스크롤한다 (TimeGrid 의 focus)
   const [gridFocus, setGridFocus] = useState<{ min: number; n: number }>()
   const openProposal = (p: ActivityProposal) => {
-    setSettingsOpen(false)
+    closePages()
     setAnchor(p.date)
     setView({ kind: 'days', count: 2 })
     setSelectedId(PROPOSAL_ID_PREFIX + p.id)
@@ -278,19 +293,20 @@ export function CalendarApp() {
   const [jump, setJump] = useState<SideJump | null>(null)
   const openHit = (hit: Hit) => {
     setSearchOpen(false)
+    if (hit.kind === 'note') openNote(hit.id)
     if (hit.kind === 'memo' || hit.kind === 'note') return setJump({ tab: hit.kind, id: hit.id })
     // 하위 할 일은 달력에 없으니 부모로
     const found = findItem(records, hit.id)
     const t = records.find(p => p.id === found?.parentId) ?? found
     if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ tab: 'todo', id: hit.id })
     if (t) return showItem(t)
-    setSettingsOpen(false)
+    closePages()
     openDay(hit.date!)
   }
 
   // 달력에 있는 일정으로 가기 — 그날의 2일 보기에서 고르고, 시각이 화면 밖이면 스크롤한다
   const showItem = (t: Todo) => {
-    setSettingsOpen(false)
+    closePages()
     setDraftState(null)
     openDay(t.date!)
     setFocusColor(null)  // 걸러 보는 중이면 찾은 것이 흐릴 수 있다
@@ -387,8 +403,8 @@ export function CalendarApp() {
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if (settingsOpen && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
-      closeSettings()
+    if ((settingsOpen || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
+      settingsOpen ? closeSettings() : closePages()
       e.preventDefault()
       return
     }
@@ -550,7 +566,7 @@ export function CalendarApp() {
               key={todo.id}
               className={`cal-agenda-item${todo.id === selectedId ? ' selected' : offFocus(todo, focusColor) ? ' dim' : ''}`}
               style={{ '--ev': markColor(todo) } as CSSProperties}
-              onClick={() => { setSettingsOpen(false); setSelectedId(todo.id) }}
+              onClick={() => { closePages(); setSelectedId(todo.id) }}
             >
               <span className="cal-agenda-dot" />
               <span className="cal-agenda-text">{todo.text}</span>
@@ -566,6 +582,8 @@ export function CalendarApp() {
         <Sidebar
           todos={todoState}
           wiki={wiki}
+          openNoteId={note?.id ?? null}
+          onOpenNote={openNote}
           onMoveToToday={ids => undoable(ids[0], () => ids.forEach(id => todoState.moveToDate(id, today)))}
           onOpenDate={goDay}
           onDeleted={undo.push}
@@ -579,7 +597,15 @@ export function CalendarApp() {
       <div className="cal-main" ref={mainRef}>
         <UndoBar name={undo.last?.name} changed={undo.last?.changed} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
-        {settingsOpen ? <SettingsPage onClose={closeSettings} /> : <>
+        {settingsOpen ? <SettingsPage onClose={closeSettings} /> : note ? (
+          <NotePage
+            key={note.id}
+            node={note}
+            folder={wiki.nodes.find(n => n.id === note.parentId)?.title}
+            onSave={content => wiki.updateContent(note.id, content)}
+            onClose={closePages}
+          />
+        ) : <>
           <header className="cal-top">
             <TopTitle full={title} short={shortTitle} />
             {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}

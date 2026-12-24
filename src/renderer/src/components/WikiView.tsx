@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
 import { WikiNode } from '../types/wiki'
 import type { useWiki } from '../hooks/useWiki'
 import type { Deleted } from '../hooks/useUndo'
-import { VIEW_ONLY } from '../hooks/useRecords'
 
 // 얇은 선 아이콘 (이모지 대신)
 function NodeIcon({ type }: { type: WikiNode['type'] }) {
@@ -30,16 +29,15 @@ function loadExpanded(): Set<string> {
 
 type Creating = { parentId: string | null; type: WikiNode['type'] } | null
 
-// 트리 — 폴더는 목록 안에서 펼치고 접는다
-export function WikiView({ wiki, foundId, onFound, onDeleted }: {
+// 트리 — 폴더는 목록 안에서 펼치고 접고, 글은 본문 자리에 넓게 연다 (calendar/NotePage.tsx)
+export function WikiView({ wiki, openId, onOpen, onDeleted }: {
   wiki: ReturnType<typeof useWiki>
-  foundId?: string
-  onFound: () => void
+  openId: string | null           // 본문에 열어 둔 글
+  onOpen: (id: string) => void
   onDeleted: (deleted: Deleted | null) => void
 }) {
-  const { nodes, createFolder, createDoc, renameNode, updateContent, removeNode } = wiki
+  const { nodes, createFolder, createDoc, renameNode, removeNode } = wiki
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded)
-  const [openDocId, setOpenDocId] = useState<string | null>(null)
   const [creating, setCreating] = useState<Creating>(null)
   const [newTitle, setNewTitle] = useState('')
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -47,21 +45,6 @@ export function WikiView({ wiki, foundId, onFound, onDeleted }: {
   // Enter와 onBlur가 동시에 submit을 호출해 중복 실행되는 것 방지
   const createLock = useRef(false)
   const renameLock = useRef(false)
-
-  const byId = (id: string | null) => nodes.find(n => n.id === id) ?? null
-  const openDoc = openDocId ? byId(openDocId) : null
-
-  // 검색에서 고른 문서 열기 — 목록을 읽은 뒤에
-  useEffect(() => {
-    if (!foundId || !nodes.some(n => n.id === foundId)) return
-    setOpenDocId(foundId)
-    onFound()
-  }, [nodes, foundId])
-
-  // 열려 있던 문서가 (다른 창에서) 삭제되면 목록으로 복귀
-  useEffect(() => {
-    if (openDocId && !nodes.some(n => n.id === openDocId)) setOpenDocId(null)
-  }, [nodes, openDocId])
 
   const setExpandedSaved = (next: Set<string>) => {
     setExpanded(next)
@@ -99,7 +82,7 @@ export function WikiView({ wiki, foundId, onFound, onDeleted }: {
         toggle(folder.id, true)
       } else {
         const doc = createDoc(creating.parentId, title)
-        setOpenDocId(doc.id)
+        onOpen(doc.id)
       }
     }
     setCreating(null)
@@ -115,19 +98,6 @@ export function WikiView({ wiki, foundId, onFound, onDeleted }: {
     }
     setRenamingId(null)
     setRenameTitle('')
-  }
-
-  // ===== 문서 편집 화면 =====
-  if (openDoc) {
-    return (
-      <DocEditor
-        key={openDoc.id}
-        node={openDoc}
-        parentTitle={byId(openDoc.parentId)?.title ?? L.common.notes}
-        onBack={() => setOpenDocId(null)}
-        onSave={content => updateContent(openDoc.id, content)}
-      />
-    )
   }
 
   const indent = (depth: number) => ({ paddingLeft: 4 + depth * 14 })
@@ -173,10 +143,10 @@ export function WikiView({ wiki, foundId, onFound, onDeleted }: {
           />
         </li>
       ) : (
-        <li key={node.id} className="wiki-row" style={indent(depth)}>
+        <li key={node.id} className={`wiki-row${node.id === openId ? ' open' : ''}`} style={indent(depth)}>
           <button
             className="wiki-row-main"
-            onClick={() => isFolder ? toggle(node.id) : setOpenDocId(node.id)}
+            onClick={() => isFolder ? toggle(node.id) : onOpen(node.id)}
           >
             {isFolder
               ? <span className={`wiki-chevron${isOpen ? ' open' : ''}`} aria-hidden="true"><Icon name="right" size={12} /></span>
@@ -234,65 +204,6 @@ export function WikiView({ wiki, foundId, onFound, onDeleted }: {
           <li className="wiki-empty">{L.wiki.empty}<div className="empty-hint">{L.wiki.emptyHint}</div></li>
         )}
       </ul>
-    </div>
-  )
-}
-
-interface EditorProps {
-  node: WikiNode
-  parentTitle: string
-  onBack: () => void
-  onSave: (content: string) => void
-}
-
-function DocEditor({ node, parentTitle, onBack, onSave }: EditorProps) {
-  const [content, setContent] = useState(node.content ?? '')
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | ''>('')
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pending = useRef<string | null>(null)   // 저장 대기 중인 내용
-  // onSave는 매 렌더 새로 만들어지므로 ref로 최신 참조 유지 (언마운트 flush용)
-  const onSaveRef = useRef(onSave)
-  onSaveRef.current = onSave
-
-  // 언마운트(뒤로 가기·탭 전환) 시 대기 중인 내용을 유실 없이 저장
-  useEffect(() => {
-    return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current)
-      if (pending.current !== null) onSaveRef.current(pending.current)
-    }
-  }, [])
-
-  const handleChange = (val: string) => {
-    setContent(val)
-    pending.current = val
-    setSaveStatus('saving')
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => {
-      onSave(val)
-      pending.current = null
-      setSaveStatus('saved')
-    }, 800)
-  }
-
-  return (
-    <div className="wiki-editor">
-      <div className="wiki-editor-bar">
-        <button className="wiki-back" onClick={onBack}><Icon name="left" size={12} /> {parentTitle}</button>
-        {saveStatus && (
-          <span className="wiki-save-status">{saveStatus === 'saved' ? L.common.saved : '…'}</span>
-        )}
-      </div>
-      <div className="wiki-editor-title">{node.title}</div>
-
-      <textarea
-        autoFocus
-        className="wiki-textarea"
-        // 보기 전용이면 읽기만 — 폴더의 파일이 바뀌면 바로 따라가게 받은 내용을 그대로 보여 준다
-        value={VIEW_ONLY ? node.content ?? '' : content}
-        readOnly={VIEW_ONLY}
-        onChange={e => handleChange(e.target.value)}
-        placeholder={VIEW_ONLY ? undefined : L.wiki.docPlaceholder}
-      />
     </div>
   )
 }
