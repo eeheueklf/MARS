@@ -223,7 +223,7 @@ export function WikiView() {
         {tree}
         {createRow(null, 0)}
         {tree.length === 0 && !creating && (
-          <li className="wiki-empty">{L.wiki.empty}</li>
+          <li className="wiki-empty">{L.wiki.empty}<div className="empty-hint">{L.wiki.emptyHint}</div></li>
         )}
       </ul>
     </div>

@@ -242,6 +242,17 @@
   text-align: center;
 }
 
+/* 빈 화면에서 다음에 할 일을 알려 주는 줄 (할 일·메모·노트·일정 공통) — 보기 전용이면 만들 수 없으니 감춘다 */
+.empty-hint {
+  margin-top: 4px;
+  font-size: var(--fs-md);
+  color: var(--c-muted);
+}
+
+.view-only .empty-hint {
+  display: none;
+}
+
 .todo-repeat-badge {
   font-size: var(--fs-sm);
   color: var(--c-muted);

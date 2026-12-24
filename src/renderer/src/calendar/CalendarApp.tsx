@@ -372,7 +372,13 @@ export function CalendarApp() {
         )}
         <div className="cal-agenda">
           <div className="cal-agenda-title">{anchor === today ? L.common.today : formatShortDate(anchor)}</div>
-          {agenda.length === 0 && dayProposals.length === 0 && <div className="cal-agenda-empty">{L.cal.noEvents}</div>}
+          {agenda.length === 0 && dayProposals.length === 0 && (
+            <div className="cal-agenda-empty">
+              {L.cal.noEvents}
+              {/* 연 보기에는 일정을 만들 빈 칸이 없다 */}
+              {view.kind !== 'year' && <div className="empty-hint">{L.cal.noEventsHint}</div>}
+            </div>
+          )}
           {agenda.map(({ todo, time }) => (
             <button
               key={todo.id}

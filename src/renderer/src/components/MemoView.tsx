@@ -52,7 +52,7 @@ export function MemoView({ notes, onAdd, onRemove, onTogglePin }: Props) {
   return (
     <div className="memo-view">
       <div className="memo-scroll">
-        {visible.length === 0 && <div className="memo-empty">{L.memo.empty}</div>}
+        {visible.length === 0 && <div className="memo-empty">{L.memo.empty}<div className="empty-hint">{L.memo.emptyHint}</div></div>}
         {pinned.length > 0 && (
           <>
             <div className="memo-section">{L.memo.pinned}</div>

@@ -300,7 +300,7 @@ export function TodoList({
             )
           })}
           {rootToday.length === 0 && (
-            <li className="todo-empty">{L.todo.empty}</li>
+            <li className="todo-empty">{L.todo.empty}<div className="empty-hint">{L.todo.emptyHint}</div></li>
           )}
 
           {upcomingDateKeys.length > 0 && (
