@@ -185,8 +185,6 @@ export function CalendarApp() {
     const p = stepProposal(proposals, selectedProposal?.id, dir)
     if (p) openProposal(p)
   }
-  // 위쪽 '제안 N' — 누를 때마다 다음 제안으로. 연 것이 없으면 가장 오래된 것부터, 끝까지 가면 처음으로
-  const openNextProposal = () => openProposal(stepProposal(proposals, selectedProposal?.id, 1) ?? proposals[0])
 
   // 2일 보기를 떠나면 제안 선택과 옮길 시각을 푼다 — 돌아왔을 때 다시 뜨거나 지난 제안으로 옮기지 않게
   useEffect(() => {
@@ -399,7 +397,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                   title={activity.loading ? L.cal.proposalsLoading : L.cal.refreshTitle(getSettings().activityDays)}
                 >↻</button>
                 {proposals.length > 0 && (
-                  <button className="cal-btn" onClick={openNextProposal} title={L.cal.openProposals} aria-label={`${L.cal.proposals} ${proposals.length}`}>
+                  <button className="cal-btn" onClick={() => openProposal(proposals[0])} title={L.cal.openProposals} aria-label={`${L.cal.proposals} ${proposals.length}`}>
                     {/* 좁은 창에서는 글자를 숨기고 숫자만 (설명은 title) */}
                     <span className="cal-btn-label">{L.cal.proposals} </span>{proposals.length}
                   </button>
