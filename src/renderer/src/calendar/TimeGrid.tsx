@@ -438,6 +438,7 @@ export function TimeGrid({
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
                           {ev.todo.text || (listHover ? L.cal.dropHere : L.common.newEvent)}
+                          {estimated && <span className="cal-event-subcount"> · {L.proposal.estimated}</span>}
                           {subs.length > 0 && subRows === 0 && <span className="cal-event-subcount"> {subs.filter(c => c.done).length}/{subs.length}</span>}
                         </span>
                       )}
@@ -464,7 +465,7 @@ export function TimeGrid({
                         {subsShown.length < subs.length && <li>{L.cal.more(subs.length - subsShown.length)}</li>}
                       </ul>
                     )}
-                    {showTime && <span className="cal-event-time">{timeRange(ev.from, ev.to)}{estimated && ` · ${L.proposal.estimated}`}</span>}
+                    {showTime && <span className="cal-event-time">{timeRange(ev.from, ev.to)}</span>}
                     {!isDraft && !isProposal && !group && !ev.more && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
                   </div>
                 )

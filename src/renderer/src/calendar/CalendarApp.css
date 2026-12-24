@@ -1655,6 +1655,7 @@ textarea.cal-draft-input {
 }
 
 .cal-proposal > * {
+  flex-shrink: 0;  /* 작업 목록이 길면 눌러 겹치지 않고 스크롤한다 */
   max-width: 880px;
 }
 
