@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
 import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
-import { formatShortDate } from '../utils/date'
+import { addDays, formatShortDate, todayStr } from '../utils/date'
 import { VIEW_ONLY } from '../hooks/useRecords'
 
 // 일정 앞의 점(캘린더 일정 색) — 누르면 캘린더가 그 날짜로 이동한다
@@ -34,6 +34,8 @@ function ChildRing({ items }: { items: Todo[] }) {
   )
 }
 
+const LATER_DAYS = 30  // '다음에'를 펼쳤을 때 며칠 뒤까지
+
 type AddMode = 'today' | 'daily'
 
 interface AddOptions {
@@ -45,6 +47,8 @@ interface Props {
   todayTodos: Todo[]
   upcomingEvents: Todo[]
   scheduledTodos: Todo[]
+  overdueTodos: Todo[]
+  onMoveToToday: (ids: string[]) => void
   onToggle: (id: string) => void
   onRemove: (id: string) => void
   onAdd: (text: string, options?: AddOptions) => void
@@ -58,7 +62,7 @@ type DropTarget = { id: string; position: 'before' | 'after' } | null
 
 export function TodoList({
   todayTodos, upcomingEvents,
-  scheduledTodos,
+  scheduledTodos, overdueTodos, onMoveToToday,
   onToggle, onRemove, onAdd,
   getChildren, onMoveTodo, onUpdate, onOpenDate,
 }: Props) {
@@ -73,6 +77,9 @@ export function TodoList({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set())
+
+  const [overdueOpen, setOverdueOpen] = useState(false)
+  const [laterOpen, setLaterOpen] = useState(false)
 
   const toggleCollapse = (id: string) =>
     setCollapsedIds(prev => {
@@ -194,13 +201,16 @@ export function TodoList({
 
   const rootToday = todayTodos.filter(t => !t.parentId)
 
-  // 다음에 — 오늘 다음으로 가장 가까운 날 하나만, 그날의 할 일·일정 전부
+  // 다음에 — 오늘 다음으로 가장 가까운 날의 할 일·일정 전부. 펼치면 그 뒤 한 달 안의 것까지
   const rootScheduled = scheduledTodos.filter(t => !t.parentId)
   const nextDate = [...rootScheduled, ...upcomingEvents]
     .map(t => t.date!)
     .reduce<string | null>((min, d) => (min === null || d < min ? d : min), null)
-  const upcomingByDate = [...rootScheduled, ...upcomingEvents]
-    .filter(t => t.date === nextDate)
+  const laterEnd = addDays(todayStr(), LATER_DAYS)
+  const soon = [...rootScheduled, ...upcomingEvents].filter(t => t.date === nextDate || t.date! <= laterEnd)
+  const laterCount = soon.filter(t => t.date !== nextDate).length
+  const upcomingByDate = soon
+    .filter(t => laterOpen || t.date === nextDate)
     .reduce<Record<string, Todo[]>>((acc, t) => {
       const d = t.date!
       if (!acc[d]) acc[d] = []
@@ -269,6 +279,26 @@ export function TodoList({
           <span>{L.todo.todayTodos}</span>
         </div>
         <ul className="todo-today-list">
+          {overdueTodos.length > 0 && (
+            <li className="todo-overdue">
+              <div className="todo-overdue-head">
+                <button className="todo-fold" onClick={() => setOverdueOpen(!overdueOpen)} aria-expanded={overdueOpen}>
+                  <Icon name={overdueOpen ? 'down' : 'right'} size={12} />
+                  {L.todo.overdue(overdueTodos.length, overdueTodos.every(t => t.date === addDays(todayStr(), -1)))}
+                </button>
+                {!VIEW_ONLY && <button className="todo-fold" onClick={() => onMoveToToday(overdueTodos.map(t => t.id))}>{L.todo.allToToday}</button>}
+              </div>
+              {overdueOpen && overdueTodos.map(t => (
+                <div key={t.id} className="todo-item">
+                  {check(t)}
+                  {title(t, 'todo-item-text')}
+                  <span className="todo-overdue-date">{formatShortDate(t.date!)}</span>
+                  {!VIEW_ONLY && <button className="todo-fold" onClick={() => onMoveToToday([t.id])}>{L.todo.toToday}</button>}
+                  {del(t.id)}
+                </div>
+              ))}
+            </li>
+          )}
           {rootToday.map(t => {
             const children = getChildren(t.id)
             return (
@@ -356,6 +386,11 @@ export function TodoList({
                   })}
                 </div>
               ))}
+              {laterCount > 0 && (
+                <button className="todo-fold" onClick={() => setLaterOpen(!laterOpen)} aria-expanded={laterOpen}>
+                  <Icon name={laterOpen ? 'down' : 'right'} size={12} />{laterOpen ? L.todo.laterFold : L.todo.laterMore(laterCount)}
+                </button>
+              )}
             </li>
           )}
         </ul>

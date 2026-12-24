@@ -15,6 +15,7 @@ export function useTodos() {
 
   const childrenByParent = useMemo(() => ops.childrenByParent(allTodos), [allTodos])
   const todayTodos = useMemo(() => ops.todayTodos(allTodos, today), [allTodos, today])
+  const overdueTodos = useMemo(() => ops.overdueTodos(allTodos, today, addDays(today, -ops.OVERDUE_DAYS)), [allTodos, today])
   const scheduledTodos = useMemo(() => ops.scheduledTodos(allTodos, today), [allTodos, today])
   const upcomingEvents = useMemo(() => ops.upcomingEvents(expandRepeats(allTodos, addDays(today, 1), addDays(today, 366)), today), [allTodos, today])
 
@@ -35,6 +36,7 @@ export function useTodos() {
     todayTodos,
     upcomingEvents,
     scheduledTodos,
+    overdueTodos,
     getChildren: (parentId: string) => childrenByParent.get(parentId) ?? [],
     addTodo: (text: string, options?: ops.AddOptions) => {
       const id = crypto.randomUUID()

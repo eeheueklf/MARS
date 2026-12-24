@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Note } from '../types/note'
+import { todayStr } from '../utils/date'
 import { useTodos } from '../hooks/useTodos'
 import { useNotes } from '../hooks/useNotes'
 import type { Deleted } from '../hooks/useUndo'
@@ -75,6 +76,8 @@ export function Sidebar({ todos, onOpenDate, onDeleted, jump, onSearch, settings
             todayTodos={todos.todayTodos}
             upcomingEvents={todos.upcomingEvents}
             scheduledTodos={todos.scheduledTodos}
+            overdueTodos={todos.overdueTodos}
+            onMoveToToday={ids => ids.forEach(id => todos.moveToDate(id, todayStr()))}
             onToggle={todos.toggleTodo}
             onRemove={id => onDeleted(todos.removeTodo(id))}
             onAdd={todos.addTodo}

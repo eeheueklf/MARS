@@ -22,6 +22,14 @@ export function todayTodos(all: Todo[], today: string): Todo[] {
   ]
 }
 
+// 지난 며칠 사이 못 끝낸 할 일 (가까운 날부터) — 더 오래된 것은 쌓이기만 하니 부르지 않는다. 하위 할 일은 부모를 따라간다
+export const OVERDUE_DAYS = 7
+export function overdueTodos(all: Todo[], today: string, from: string): Todo[] {
+  return all
+    .filter(t => t.kind !== 'event' && !t.repeat && !t.start && !t.parentId && !t.done && !!t.date && t.date < today && t.date >= from)
+    .sort((a, b) => b.date!.localeCompare(a.date!))
+}
+
 // 오늘 뒤로 잡아 둔 안 끝낸 할 일
 export function scheduledTodos(all: Todo[], today: string): Todo[] {
   return all.filter(t => t.kind !== 'event' && !t.repeat && !t.start && !!t.date && t.date > today && !t.done)

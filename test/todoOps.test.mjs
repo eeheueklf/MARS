@@ -131,3 +131,14 @@ test('지운 것 되돌리기 — 그 사이 목록이 바뀌었어도', () => {
   // 앞에 있던 항목이 없어졌으면 원래 순번에
   assert.deepEqual(ids(putBack([todo('c'), todo('new')], removed)), ['c', 'b', 'new'])
 })
+
+test('못 끝낸 지난 할 일 — 정한 날부터 어제까지, 시간 없는 부모만 가까운 날부터', async () => {
+  const { overdueTodos } = await import('../src/renderer/src/hooks/todoOps.ts')
+  const t = (id, date, more) => ({ id, text: id, done: false, date, ...more })
+  const all = [
+    t('그제', '2026-12-22'), t('어제', '2026-12-23'), t('오늘', '2026-12-24'), t('오래전', '2026-12-10'),
+    t('끝냄', '2026-12-23', { done: true }), t('일정', '2026-12-23', { kind: 'event' }),
+    t('시간', '2026-12-23', { start: '10:00', end: '11:00' }), t('하위', '2026-12-23', { parentId: '어제' }),
+  ]
+  assert.deepEqual(overdueTodos(all, '2026-12-24', '2026-12-17').map(x => x.id), ['어제', '그제'])
+})

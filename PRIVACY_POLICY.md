@@ -97,7 +97,7 @@ Since nothing is collected, nothing is sold or shared. The app does use the foll
 ## Retention and Deletion
 
 - Data is kept on your device until you delete it.
-- "Delete all data" in Settings erases events and todos, memos, notes, journal entries, the stored per-day token usage, and the confirmed/dismissed list of coding work suggestions. Settings and the window position stay.
+- "Delete all data" in Settings erases events and todos, memos, notes, journal entries, the stored per-day token usage, the confirmed/dismissed list of coding work suggestions, and the backups. Settings and the window position stay.
 - If the token usage display is on when you delete, the app counts usage again from the Claude Code transcripts that remain on the computer.
 
 ## Contact
