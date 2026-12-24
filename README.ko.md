@@ -6,7 +6,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ko-day-dark.png">
-  <img alt="겹친 코딩 작업 제안, 제안 패널, 일기가 보이는 일 보기" src="docs/screenshots/ko-day-light.png">
+  <img alt="어제와 오늘이 나란히 보이는 2일 보기. 코딩 작업 제안, 제안 패널, 일기가 함께 보인다" src="docs/screenshots/ko-day-light.png">
 </picture>
 
 앱 화면은 한국어와 영어를 지원합니다.
