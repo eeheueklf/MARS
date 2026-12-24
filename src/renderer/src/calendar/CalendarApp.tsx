@@ -5,7 +5,7 @@ import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShor
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
 import { useTodos } from '../hooks/useTodos'
-import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
+import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useUndo } from '../hooks/useUndo'
@@ -172,6 +172,7 @@ export function CalendarApp() {
     [activity.proposals]
   )
   const live = useLiveActivity()
+  const saveFailing = useSaveFailing()
   const loadFailed = useLoadFailed()  // 기록 파일을 못 읽는 중 — 다시 읽힐 때까지 저장되지 않는다
 
   // 보기를 바꾸면 선택을 푼다 — 월 보기의 '+N개'에 접혀 안 보이는 것을 모르고 지우지 않게
@@ -512,6 +513,7 @@ export function CalendarApp() {
           onPick={goDay}
         />
         {loadFailed && <div className="update-banner warn" role="alert">{L.cal.loadFailed}</div>}
+        {saveFailing && <div className="update-banner warn" role="alert">{L.cal.saveFailed}</div>}
         {updateState !== 'idle' && (
           <div className="update-banner">
             {updateState === 'available' && <span>{L.cal.updateDownloading}</span>}

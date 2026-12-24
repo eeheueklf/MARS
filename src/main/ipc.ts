@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { basename } from 'path'
-import { storage, dataDir, getSettings, onCorruptRecord, setViewFolder, viewFolder, watchViewFolder } from './storage'
+import { storage, dataDir, getSettings, onCorruptRecord, onSaveFailing, saveFailing, setViewFolder, viewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
@@ -29,6 +29,8 @@ export function registerStorageIpc(): void {
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))
   }
+  ipcMain.handle('data:save-failing', () => saveFailing())
+  onSaveFailing(failing => broadcast('data:save-failing', failing))
   // 깨진 기록 파일은 옆으로 치워 두고 새로 시작한다 — 어디에 남겼는지 알린다
   onCorruptRecord((path, backup) => {
     const L = strings().main

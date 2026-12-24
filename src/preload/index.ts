@@ -51,6 +51,9 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('activity:live', handler)
     return () => ipcRenderer.removeListener('activity:live', handler)
   },
+  // 기록이 디스크에 써지지 않고 있나
+  isSaveFailing: (): Promise<boolean> => ipcRenderer.invoke('data:save-failing'),
+  onSaveFailing: listen<boolean>('data:save-failing'),
   // 알림을 눌렀을 때
   onOpenItem: listen<string>('open:item'),
   onOpenProposal: listen<ActivityProposal>('open:proposal'),

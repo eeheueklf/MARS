@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
-import { flushPendingWritesSync, pendingData, readJsonFile, scheduleWrite, setAsideCorrupt, writeJsonSync } from './jsonFile'
+import { flushPendingWritesSync, onWriteStuck, pendingData, stuckWrites, readJsonFile, scheduleWrite, setAsideCorrupt, writeJsonSync } from './jsonFile'
 import type { UsageByDay } from '../shared/claude'
 import { Settings, sanitizeSettings, settingsFromLegacy } from '../shared/settings'
 
@@ -70,6 +70,11 @@ export type WindowState = {
   x?: number
   y?: number
 }
+
+// 기록이 디스크에 써지지 않고 있나 — 바뀔 때마다 알린다 (화면이 경고를 띄운다)
+const recordPaths = [paths.todos, paths.notes, paths.journals, paths.wiki]
+export const saveFailing = (): boolean => stuckWrites().some(p => recordPaths.includes(p))
+export const onSaveFailing = (fn: (failing: boolean) => void): void => onWriteStuck(() => fn(saveFailing()))
 
 const isRecord = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v)
 

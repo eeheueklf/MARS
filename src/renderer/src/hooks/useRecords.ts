@@ -19,6 +19,17 @@ const subscribeFailing = (fn: () => void) => {
 }
 export const useLoadFailed = (): boolean => useSyncExternalStore(subscribeFailing, () => failing > 0)
 
+// 저장이 안 되고 있나 — 메인 프로세스가 파일에 거듭 못 쓰면 알린다. 써질 때까지 스스로 다시 쓴다
+export function useSaveFailing(): boolean {
+  const [failing, setFailing] = useState(false)
+  useEffect(() => {
+    const off = window.api.onSaveFailing(setFailing)
+    window.api.isSaveFailing().then(setFailing).catch(() => {})
+    return off
+  }, [])
+  return failing
+}
+
 // 저장 — 값을 그대로 주거나, 지금 값에서 다음 값을 만드는 함수를 준다.
 // 지금 값에서 만드는 변경(추가·고치기·지우기)은 함수로 줄 것: 다시 그려지기 전에 잇달아 저장해도 앞의 것이 사라지지 않는다.
 export type Save<D> = (next: D | ((current: D) => D)) => void
