@@ -625,8 +625,13 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 6px;
+  height: min(6px, 25%);  /* 낮은 블록도 가운데 절반은 잡아 옮길 수 있게 */
   cursor: ns-resize;
+}
+
+.cal-event-resize.top {
+  top: 0;
+  bottom: auto;
 }
 
 .cal-dragging-move,
