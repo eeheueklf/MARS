@@ -13,10 +13,10 @@ function workLine({ name, url }: { name: string; url?: string }): string {
   return `- ${oneLine(name)} (${number ? `[#${number}](${url})` : url})`
 }
 
-// 이 날들(from ~ to)에 끝낸 일. projects: 프로젝트별 시간 (minutesByProject) — 이 순서대로 적는다.
+// 이 날들(from ~ to)에 끝낸 일. period: 제목에 적을 기간. projects: 프로젝트별 시간 (minutesByProject) — 이 순서대로 적는다.
 // 확정한 코딩 작업은 프로젝트 아래에, 나머지 끝낸 할 일은 맨 뒤에 모은다. 같은 줄은 한 번만.
 // 일정, 매일 반복, 하위 할 일은 뺀다. 끝낸 일이 없으면 빈 글
-export function doneSummary(todos: Todo[], from: string, to: string, projects: { project: string; minutes: number }[]): string {
+export function doneSummary(todos: Todo[], from: string, to: string, period: string, projects: { project: string; minutes: number }[]): string {
   const done = todos
     .filter(t => t.kind !== 'event' && t.done && t.date && t.date >= from && t.date <= to && !t.repeat && !t.parentId)
     .sort((a, b) => (a.date! + (a.start ?? '')).localeCompare(b.date! + (b.start ?? '')))
@@ -41,7 +41,5 @@ export function doneSummary(todos: Todo[], from: string, to: string, projects: {
   if (others.size) sections.push([`### ${L.review.otherDone}`, '', ...others].join('\n'))
   if (!sections.length) return ''
 
-  const first = new Date(from + 'T00:00:00')
-  const title = L.review.copyTitle(first.getFullYear(), L.date.span(first, new Date(to + 'T00:00:00')))
-  return [`## ${title}`, ...sections].join('\n\n') + '\n'
+  return [`## ${L.review.copyTitle(period)}`, ...sections].join('\n\n') + '\n'
 }

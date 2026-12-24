@@ -34,7 +34,7 @@ test('한 일 복사 — 시간이 많은 프로젝트부터, PR 링크를 달�
     { id: 'w', text: '하위', done: true, date: '2026-12-22', parentId: 't' },
     { id: 'x', text: '지난주', done: true, date: '2026-12-19' },
   ]
-  assert.equal(doneSummary(todos, FROM, TO, minutesByProject(todos, FROM, TO)), [
+  assert.equal(doneSummary(todos, FROM, TO, '2026년 12월 20일 – 26일', minutesByProject(todos, FROM, TO)), [
     '## 2026년 12월 20일 – 26일에 한 일',
     '',
     '### mars (2시간)',
@@ -54,5 +54,5 @@ test('한 일 복사 — 시간이 많은 프로젝트부터, PR 링크를 달�
 })
 
 test('한 일 복사 — 끝낸 일이 없으면 빈 글', () => {
-  assert.equal(doneSummary([{ id: 'u', text: '못 끝낸 일', done: false, date: '2026-12-22' }], FROM, TO, []), '')
+  assert.equal(doneSummary([{ id: 'u', text: '못 끝낸 일', done: false, date: '2026-12-22' }], FROM, TO, '2026년', []), '')
 })

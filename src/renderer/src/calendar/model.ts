@@ -2,6 +2,7 @@ import { colorKey, type Todo, TASK_COLOR } from '../types/todo'
 import { L } from '../i18n'
 import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
+import type { ReviewSpan } from '../../../shared/i18n'
 import { layoutDay, slotEnd, type Placed } from './layout'
 
 export const DAY_MINUTES = 24 * 60
@@ -377,6 +378,26 @@ export function minutesByColor(todos: Todo[], from: string, to: string, palette:
 export function minutesByProject(todos: Todo[], from: string, to: string, until?: Until): { project: string; minutes: number }[] {
   const sums = sumMinutes(todos, from, to, t => [...new Set(t.work?.map(w => w.project))], until)
   return [...sums].map(([project, minutes]) => ({ project, minutes: Math.round(minutes) })).sort((a, b) => b.minutes - a.minutes)
+}
+
+// 돌아보기의 기간 — 고른 날이 든 하루·주·달·해(from ~ to)와, 견줄 앞 기간(하루는 지난주 같은 요일).
+// until: 앞 기간을 셀 끝 — 오늘에 해당하는 날. 그 달에 없는 날이면 마지막 날 (3월 31일 → 2월 28일)
+export function reviewRange(span: ReviewSpan, day: string, today: string): { from: string; to: string; before: { from: string; to: string; until: string } } {
+  if (span === 'day' || span === 'week') {
+    const from = span === 'week' ? weekStartStr(day) : day
+    const to = span === 'week' ? addDays(from, 6) : day
+    return { from, to, before: { from: addDays(from, -7), to: addDays(to, -7), until: addDays(today, -7) } }
+  }
+  const months = span === 'month' ? 1 : 12
+  const from = span === 'month' ? shiftMonth(day, 0) : `${day.slice(0, 4)}-01-01`
+  const beforeFrom = shiftMonth(from, -months)
+  const untilMonth = shiftMonth(today, -months)
+  const sameDay = addDays(untilMonth, Number(today.slice(8)) - 1)
+  const lastDay = addDays(shiftMonth(untilMonth, 1), -1)
+  return {
+    from, to: addDays(shiftMonth(from, months), -1),
+    before: { from: beforeFrom, to: addDays(from, -1), until: sameDay < lastDay ? sameDay : lastDay },
+  }
 }
 
 // 월 보기에서 한 줄로 묶을 작업 — 시간을 잡아 끝낸 할 일. 확정한 코딩 작업 블록이 이 모양이다

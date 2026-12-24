@@ -1882,23 +1882,22 @@ textarea.cal-draft-input {
   -webkit-app-region: no-drag;
 }
 
-.cal-review-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.cal-review-head .cal-seg {
+.cal-review-card .cal-seg {
   margin: 0;
 }
 
+.cal-review-card .cal-seg button {
+  flex: 1;
+}
+
 .cal-review-range {
+  margin-top: var(--sp-4);
   font-size: var(--fs-md);
   color: var(--c-text-2);
 }
 
 .cal-review-total {
-  margin-top: var(--sp-3);
+  margin-top: var(--sp-1);
   font-size: 26px;
   font-weight: var(--fw-bold);
   letter-spacing: -0.02em;

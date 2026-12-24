@@ -9,6 +9,9 @@ export type LanguageSetting = 'system' | Lang
 export const resolveLang = (setting: LanguageSetting, systemLocale: string): Lang =>
   setting === 'system' ? (systemLocale.toLowerCase().startsWith('ko') ? 'ko' : 'en') : setting
 
+// 돌아보기로 볼 기간
+export type ReviewSpan = 'day' | 'week' | 'month' | 'year'
+
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 const ko = {
@@ -127,16 +130,18 @@ const ko = {
     pickEnd: '마지막 날을 누르세요',
     preset: (n: number) => (n % 7 ? `${n}일` : `${n / 7}주`),
   },
-  // 하루·주간 돌아보기 — compare: dow 가 있으면 지난주 같은 요일, 없으면 지난주와. diff 가 없으면 같다
+  // 돌아보기 — compare: 하루는 지난주 같은 요일(dow)과, 나머지는 바로 앞 주·달·해와. diff 가 없으면 같다
   review: {
     title: '돌아보기',
     day: '하루',
     week: '주',
+    month: '월',
+    year: '연',
     empty: '시간을 정한 일정이나 할 일이 없어요',
     // ongoing: 아직 끝나지 않은 날·주라 지난주도 같은 때까지만 센 것
-    compare: (dow: string | null, diff: string | null, more: boolean, ongoing: boolean): string => {
-      const than = `${dow ? `지난주 ${dow}` : '지난주'}${ongoing ? ' 이맘때' : ''}`
-      return diff ? `${than}보다 ${diff} ${more ? '많아요' : '적어요'}` : `${than}${dow && !ongoing ? '과' : '와'} 같아요`
+    compare: (span: ReviewSpan, dow: string, diff: string | null, more: boolean, ongoing: boolean): string => {
+      const than = `${{ day: `지난주 ${dow}`, week: '지난주', month: '지난달', year: '지난해' }[span]}${ongoing ? ' 이맘때' : ''}`
+      return diff ? `${than}보다 ${diff} ${more ? '많아요' : '적어요'}` : `${than}${(span === 'day' || span === 'month') && !ongoing ? '과' : '와'} 같아요`
     },
     planned: (time: string) => `앞으로 잡힌 시간 ${time}`,
     projects: '프로젝트별 코딩 시간',
@@ -144,8 +149,9 @@ const ko = {
     copyHint: '끝낸 일을 프로젝트별로 묶어 마크다운으로 복사해요',
     copied: '복사했어요',
     copyFailed: '복사하지 못했어요',
-    // 복사한 글의 제목과, 프로젝트가 없는 할 일의 묶음 이름
-    copyTitle: (year: number, days: string) => `${year}년 ${days}에 한 일`,
+    // 복사한 글의 제목 (period: withYear 나 달·해 이름) 과, 프로젝트가 없는 할 일의 묶음 이름
+    copyTitle: (period: string) => `${period}에 한 일`,
+    withYear: (year: number, days: string) => `${year}년 ${days}`,
     otherDone: '그 밖에 끝낸 할 일',
   },
   repeat: {
@@ -462,6 +468,8 @@ const en: Strings = {
     title: 'Review',
     day: 'Day',
     week: 'Week',
+    month: 'Month',
+    year: 'Year',
     empty: 'No events or to-dos with a set time',
     planned: time => `${time} still planned`,
     projects: 'Coding time by project',
@@ -469,10 +477,11 @@ const en: Strings = {
     copyHint: 'Copies finished work as Markdown, grouped by project',
     copied: 'Copied',
     copyFailed: "Couldn't copy",
-    copyTitle: (year, days) => `Done ${days}, ${year}`,
+    copyTitle: period => `Done ${period}`,
+    withYear: (year, days) => `${days}, ${year}`,
     otherDone: 'Other completed to-dos',
-    compare: (dow, diff, more, ongoing) => {
-      const than = `${dow ? `last ${dow}` : 'last week'}${ongoing ? ' by this time' : ''}`
+    compare: (span, dow, diff, more, ongoing) => {
+      const than = `last ${span === 'day' ? dow : span}${ongoing ? ' by this time' : ''}`
       return diff ? `${diff} ${more ? 'more' : 'less'} than ${than}` : `Same as ${than}`
     },
   },
