@@ -179,6 +179,14 @@ function placeAllDay(out: Record<string, DayData>, row: string[]): void {
 // 종일 일정의 마지막 날 (하루짜리면 그날)
 export const lastDayOf = (t: Todo): string | undefined => (t.endDate && t.date && t.endDate > t.date ? t.endDate : t.date)
 
+// 이 날들 가운데 하루라도 걸쳐 있나 (days 는 이어진 날짜들) — 여러 날 일정, 자정을 넘긴 블록의 다음 날 조각도 친다
+export function showsIn(t: Todo, days: string[]): boolean {
+  if (!t.date || !days.length) return false
+  const overnight = !!t.start && timeSpan({ start: t.start, end: t.end }).end > DAY_MINUTES
+  const last = overnight ? addDays(t.date, 1) : lastDayOf(t)!
+  return t.date <= days[days.length - 1] && last >= days[0]
+}
+
 // 종일 일정의 끝을 end 날짜로 늘리거나 줄인 것 — 시작일보다 앞으로는 줄지 않는다 (하루짜리가 된다)
 export function stretchTo(t: Todo, end: string): Todo {
   const { endDate: _, ...rest } = t

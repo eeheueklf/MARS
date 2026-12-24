@@ -542,6 +542,13 @@ body {
   z-index: 3;
 }
 
+/* 고른 것 — 도구 막대가 무엇을 고치고 지우는지 보이게 */
+.cal-event.selected,
+.cal-chip.selected {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -1px;
+}
+
 .cal-event.draft {
   background: var(--ev-on);
   box-shadow: 0 0 0 1px var(--c-bg), 0 4px 12px var(--c-shadow);
@@ -1563,7 +1570,7 @@ textarea.cal-draft-input {
   cursor: pointer;
 }
 
-.cal-bar-btn:hover:not(:disabled) {
+.cal-bar-btn:hover {
   background: var(--cal-hover);
 }
 
@@ -1571,16 +1578,11 @@ textarea.cal-draft-input {
   background: var(--c-active);
 }
 
-.cal-bar-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
 .cal-bar-text {
   padding: 0 9px;
 }
 
-.cal-bar-delete:hover:not(:disabled) {
+.cal-bar-delete:hover {
   color: var(--c-red);
 }
 
