@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { basename } from 'path'
-import { storage, dataDir, getSettings, onCorruptRecord, setViewFolder, viewFolder, watchViewFolder } from './storage'
+import { backups, storage, dataDir, getSettings, onCorruptRecord, onSaveFailing, saveFailing, setViewFolder, viewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
@@ -29,6 +29,8 @@ export function registerStorageIpc(): void {
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))
   }
+  ipcMain.handle('data:save-failing', () => saveFailing())
+  onSaveFailing(failing => broadcast('data:save-failing', failing))
   // 깨진 기록 파일은 옆으로 치워 두고 새로 시작한다 — 어디에 남겼는지 알린다
   onCorruptRecord((path, backup) => {
     const L = strings().main
@@ -47,6 +49,34 @@ export function registerAutoLaunchIpc(): void {
 export function registerDataIpc(): void {
   // 기록이 저장된 폴더를 탐색기로 연다
   ipcMain.handle('data:open-folder', async () => { await shell.openPath(dataDir) })
+
+  ipcMain.handle('backup:list', () => backups.list())
+  // 고른 백업으로 되돌린다 — 되돌렸으면 true (화면이 다시 읽는다)
+  ipcMain.handle('backup:restore', async (event, name: string) => {
+    const win = BrowserWindow.fromWebContents(event.sender)!
+    const L = strings().main
+    const records = backups.read(name)
+    if (!records) return false
+    const count = (file: string) => records[file]?.length ?? 0
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      buttons: [L.clearCancel, L.restoreConfirm],
+      defaultId: 0,
+      cancelId: 0,
+      title: L.restoreTitle,
+      message: L.restoreMessage(name.slice(0, 10)),
+      detail: L.restoreDetail(count('todos.json'), count('notes.json'), count('wiki.json'), count('journals.json')),
+    })
+    if (response !== 1) return false
+    try {
+      backups.restore(records)
+      return true
+    } catch (err) {
+      console.error('[backup] restore failed', err)
+      await dialog.showMessageBox(win, { type: 'warning', title: L.restoreTitle, message: L.restoreFailed })
+      return false
+    }
+  })
 
   ipcMain.handle('data:clear-all', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender) ?? undefined

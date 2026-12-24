@@ -5,6 +5,7 @@ import type { RemindMinutes, ThemeSource, WeekStartDay } from '../../../shared/s
 import type { LanguageSetting } from '../../../shared/i18n'
 import { usePalette } from '../hooks/usePalette'
 import { useDismiss } from '../hooks/useDismiss'
+import { formatShortDate } from '../utils/date'
 import { updateSettings, useSettings } from '../hooks/useSettings'
 import type { ClaudeHealth } from '../../../shared/claude'
 
@@ -143,6 +144,22 @@ export function SettingsView() {
     window.api.loadClaudeHealth().then(h => { if (alive) setClaudeHealth(h) }).catch(() => {})
     return () => { alive = false }
   }, [])
+
+  // 백업 — 고르지 않으면 가장 최근 것
+  const [backups, setBackups] = useState<string[]>([])
+  const [backup, setBackup] = useState('')
+  useEffect(() => {
+    let alive = true
+    window.api.listBackups().then(b => { if (alive) setBackups(b) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+  const backupLabel = (name: string) => {
+    const [day, time] = name.split('_')
+    return time ? `${formatShortDate(day)} ${S.backupBefore(`${time.slice(0, 2)}:${time.slice(2, 4)}`)}` : formatShortDate(day)
+  }
+  const handleRestore = async () => {
+    if (await window.api.restoreBackup(backup || backups[0])) window.location.reload()
+  }
 
   const toggleActivity = (activityEnabled: boolean) => updateSettings({ activityEnabled })
   const chooseActivityDays = (activityDays: number) => updateSettings({ activityDays })
@@ -286,6 +303,16 @@ export function SettingsView() {
             title={S.dataFolder}
             desc={S.dataFolderDesc}
             control={<button type="button" className="settings-btn" onClick={() => window.api.openDataFolder()}>{S.dataFolderOpen}</button>}
+          />
+          <Row
+            title={S.backup}
+            desc={S.backupDesc}
+            control={backups.length === 0 ? <span className="settings-row-desc">{S.backupNone}</span> : <div className="settings-backup">
+              <select className="settings-btn" value={backup || backups[0]} onChange={e => setBackup(e.target.value)} aria-label={S.backupPick}>
+                {backups.map(b => <option key={b} value={b}>{backupLabel(b)}</option>)}
+              </select>
+              <button type="button" className="settings-btn" onClick={handleRestore}>{S.backupRestore}</button>
+            </div>}
           />
           <Row
             title={S.clearAll}

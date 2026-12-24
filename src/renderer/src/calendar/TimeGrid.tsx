@@ -2,6 +2,7 @@ import { CSSProperties, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeybo
 import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus } from '../types/todo'
 import { addDays, formatMinutes, getCurrentMinutes } from '../utils/date'
+import { Icon } from '../components/Icon'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -16,6 +17,7 @@ import {
 const HOUR_H = 48
 const SNAP = 15
 const DRAG_THRESHOLD = 4
+const TASKS_OPEN_KEY = 'cal-allday-tasks'
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 
 // 할 일 목록에서 끌어온 것인지 (다른 글자 끌기와 구분)
@@ -72,14 +74,22 @@ interface Props {
   onMoveDays: (t: Todo, deltaDays: number) => void
   onStretch: (t: Todo, end: string) => void
   onDropTodo: (id: string, target: DropTarget) => void
+  childrenOf: (id: string) => Todo[]       // 시간을 잡은 할 일의 하위 할 일 — 블록 안에 적는다
+  onToggleTodo: (id: string) => void       // 하위 할 일 체크
 }
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, focusColor, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
-  onDropTodo, usage, proposals, liveStart, landed, pickedDay, focus,
+  onDropTodo, childrenOf, onToggleTodo, usage, proposals, liveStart, landed, pickedDay, focus,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록 (자정을 넘겨 온 조각이면 id 뒤에 ':tail')
   const [drag, setDrag] = useState<Drag | null>(null)
+  // 종일 줄의 할 일을 펼쳤나 — 둘 이상인 날은 '할 일 N개' 한 줄로 접어 시간표 자리를 남긴다 (사이드바에 같은 목록이 있다)
+  const [tasksOpen, setTasksOpen] = useState(() => localStorage.getItem(TASKS_OPEN_KEY) === '1')
+  const toggleTasks = () => {
+    setTasksOpen(!tasksOpen)
+    try { localStorage.setItem(TASKS_OPEN_KEY, tasksOpen ? '0' : '1') } catch { /* 저장 못 해도 동작엔 지장 없음 */ }
+  }
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
   const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
   const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays, onStretch)
@@ -304,7 +314,12 @@ export function TimeGrid({
               onDragOver={e => hoverList(e, d, null)}
               onDrop={dropList}
             >
-              {dayData[d].allDay.map(t => (
+              {allDayRows(dayData[d].allDay, tasksOpen, selectedId).map(t => Array.isArray(t) ? (
+                <button key="tasks" className="cal-chip cal-chip-fold" onClick={toggleTasks} aria-expanded={tasksOpen}>
+                  <Icon name={tasksOpen ? 'down' : 'right'} size={12} />
+                  <span className="cal-chip-text">{L.cal.taskCount(t.length, t.filter(x => x.done).length)}</span>
+                </button>
+              ) : (
                 <AllDayChip
                   key={t.id}
                   todo={t}
@@ -371,6 +386,11 @@ export function TimeGrid({
                 const showTime = isDraft || dragged
                 // 제목이 들어갈 줄 수 — 위아래 여백 6px, 줄 높이 15px (CSS 와 맞출 것)
                 const lines = Math.max(1, Math.floor((height - 6) / 15) - (showTime && height >= 36 ? 1 : 0))
+                // 하위 할 일 — 제목 한 줄을 남기고 들어가는 만큼, 다 못 적으면 마지막 줄에 남은 수. 낮은 블록에는 끝낸 수만
+                const subs = isTask && !ev.tail ? childrenOf(ev.id) : []
+                const room = height < 36 || editing ? 0 : lines - 1
+                const subsShown = subs.length <= room ? subs : subs.slice(0, Math.max(0, room - 1))
+                const subRows = subs.length <= room ? subs.length : room
                 return (
                   <div
                     key={ev.id}
@@ -381,7 +401,7 @@ export function TimeGrid({
                       left: `calc(${(ev.col / ev.cols) * 100}% + 2px)`,
                       width: `calc(${100 / ev.cols}% - 4px)`,
                       '--ev': isTask || isProposal ? taskColor(ev.todo) : eventColor(ev.todo),  // 제안도 시간 블록의 색 (고르지 않았으니 첫 색)
-                      '--lines': lines,
+                      '--lines': lines - subRows,
                     } as CSSProperties}
                     data-card={isDraft ? undefined : ev.id}
                     aria-label={isDraft || editing ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}, ${timeRange(ev.from, ev.to)}`}
@@ -400,8 +420,32 @@ export function TimeGrid({
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
                           {ev.todo.text || (listHover ? L.cal.dropHere : L.common.newEvent)}
+                          {subs.length > 0 && subRows === 0 && <span className="cal-event-subcount"> {subs.filter(c => c.done).length}/{subs.length}</span>}
                         </span>
                       )}
+                    {subRows > 0 && (
+                      <ul className="cal-event-subs">
+                        {subsShown.map(c => (
+                          <li key={c.id} className={c.done ? 'done' : undefined}>
+                            <span
+                              className="cal-chip-check"
+                              role="checkbox"
+                              aria-checked={c.done}
+                              aria-label={c.text}
+                              aria-disabled={VIEW_ONLY || undefined}
+                              tabIndex={VIEW_ONLY ? undefined : 0}
+                              title={c.done ? L.cal.markUndone : L.cal.markDone}
+                              onPointerDown={e => e.stopPropagation()}
+                              onDoubleClick={e => e.stopPropagation()}
+                              onClick={() => onToggleTodo(c.id)}
+                              onKeyDown={chipKeys(false, () => onToggleTodo(c.id))}
+                            />
+                            <span className="cal-event-sub">{c.text}</span>
+                          </li>
+                        ))}
+                        {subsShown.length < subs.length && <li>{L.cal.more(subs.length - subsShown.length)}</li>}
+                      </ul>
+                    )}
                     {showTime && <span className="cal-event-time">{timeRange(ev.from, ev.to)}</span>}
                     {!isDraft && !isProposal && !ev.more && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
                   </div>
@@ -419,6 +463,14 @@ export function TimeGrid({
       </div>
     </div>
   )
+}
+
+// 종일 칸에 그릴 줄 — 할 일이 둘 이상이면 그 앞에 묶음 한 줄(배열)을 두고, 접었으면 할 일은 뺀다.
+// 고른 할 일은 접어도 남긴다 (검색으로 찾아온 것이 안 보이지 않게)
+function allDayRows(items: Todo[], open: boolean, selectedId: string | null): (Todo | Todo[])[] {
+  const tasks = items.filter(t => t.kind !== 'event')
+  if (tasks.length < 2) return items
+  return [...items.filter(t => t.kind === 'event'), tasks, ...(open ? tasks : tasks.filter(t => t.id === selectedId))]
 }
 
 interface ChipProps {

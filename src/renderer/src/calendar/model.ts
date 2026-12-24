@@ -311,20 +311,40 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
 }
 
 // 이 날들(from ~ to)의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다, 일정과 할 일로 나눠 더한다. 합계가 많은 순, 같으면 팔레트 순.
+// 겹친 시간은 한 번만 센다 — 겹친 것들이 똑같이 나눠 갖는다. until 을 주면 그 시각까지만 (day 0시부터 센 분).
 // 색을 고르지 않은 것은 기본 색으로 센다 (일정은 둘째 색, 할 일은 첫 색). 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
-export function minutesByColor(todos: Todo[], from: string, to: string, palette: readonly string[]): { color: string; event: number; task: number }[] {
-  const sums = new Map<string, { event: number; task: number }>()
+export function minutesByColor(todos: Todo[], from: string, to: string, palette: readonly string[], until?: { day: string; min: number }): { color: string; event: number; task: number }[] {
+  const limit = until ? daysBetween(from, until.day) * DAY_MINUTES + until.min : Infinity
+  const edges: { at: number; open: boolean; item: { color: string; kind: 'event' | 'task' } }[] = []
   for (const t of todos) {
     if (!t.date || t.date < from || t.date > to || !t.start || !t.end || t.repeat || t.parentId) continue
-    const c = colorKey(t)
+    const color = colorKey(t)
     const span = timeSpan({ start: t.start, end: t.end })
-    const mins = span.end - span.start
-    if (!c || mins <= 0) continue
-    const sum = sums.get(c) ?? { event: 0, task: 0 }
-    sum[t.kind === 'event' ? 'event' : 'task'] += mins
-    sums.set(c, sum)
+    const base = daysBetween(from, t.date) * DAY_MINUTES
+    const start = base + span.start
+    const end = Math.min(base + span.end, limit)
+    if (!color || end <= start) continue
+    const item = { color, kind: t.kind === 'event' ? 'event' as const : 'task' as const }
+    edges.push({ at: start, open: true, item }, { at: end, open: false, item })
   }
-  return palette.filter(c => sums.has(c)).map(c => ({ color: c, ...sums.get(c)! })).sort((a, b) => b.event + b.task - a.event - a.task)
+  edges.sort((a, b) => a.at - b.at)
+  const sums = new Map<string, { event: number; task: number }>()
+  const active = new Set<(typeof edges)[number]['item']>()
+  let last = 0
+  for (const { at, open, item } of edges) {
+    const share = active.size ? (at - last) / active.size : 0
+    for (const a of active) {
+      const sum = sums.get(a.color) ?? { event: 0, task: 0 }
+      sum[a.kind] += share
+      sums.set(a.color, sum)
+    }
+    last = at
+    if (open) active.add(item)
+    else active.delete(item)
+  }
+  return palette.filter(c => sums.has(c))
+    .map(c => ({ color: c, event: Math.round(sums.get(c)!.event), task: Math.round(sums.get(c)!.task) }))
+    .sort((a, b) => b.event + b.task - a.event - a.task)
 }
 
 // 월 보기에서 한 줄로 묶을 작업 — 시간을 잡아 끝낸 할 일. 확정한 코딩 작업 블록이 이 모양이다

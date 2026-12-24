@@ -70,14 +70,26 @@ type Slot = {
 const slots = new Map<string, Slot>()
 const DEBOUNCE_MS = 150
 const RETRY_MS = 1000
-const MAX_RETRIES = 5  // 넘으면 그만 두고, 다음 저장이나 종료할 때 다시 쓴다
+const MAX_RETRIES = 5
+const SLOW_RETRY_MS = 30_000  // 잇달아 실패하면 뜸하게 계속 다시 쓴다
+
+// 디스크에 쓰지 못하고 있는 파일들 — 두 번 잇달아 실패하면(잠깐 잡힌 것이 아니면) 알리고, 써지면 다시 알린다
+const stuck = new Set<string>()
+let stuckListener: (paths: string[]) => void = () => {}
+export function onWriteStuck(fn: (paths: string[]) => void): void { stuckListener = fn }
+export const stuckWrites = (): string[] => [...stuck]
+function setStuck(path: string, on: boolean): void {
+  if (stuck.has(path) === on) return
+  if (on) stuck.add(path)
+  else stuck.delete(path)
+  stuckListener(stuckWrites())
+}
 
 export function scheduleWrite(path: string, data: unknown): void {
   const slot = slots.get(path) ?? { data, rev: 0, savedRev: 0, timer: null, writing: false, fails: 0 }
   slots.set(path, slot)
   slot.data = data
   slot.rev++
-  slot.fails = 0
   arm(path, slot, DEBOUNCE_MS)
 }
 
@@ -117,12 +129,17 @@ async function drain(path: string, slot: Slot): Promise<void> {
     await fs.promises.unlink(tmp).catch(() => {})
   }
   slot.writing = false
+  if (!failed) {
+    slot.fails = 0
+    setStuck(path, false)
+  }
 
   if (slot.savedRev === slot.rev) {
     if (slots.get(path) === slot) slots.delete(path)
   } else if (failed) {
     // 동기화 도구·백신이 파일을 잡고 있으면 잠깐 실패한다 — 값은 메모리에 두고 다시 쓴다
-    if (!slot.timer && ++slot.fails <= MAX_RETRIES) arm(path, slot, RETRY_MS)
+    if (++slot.fails >= 2) setStuck(path, true)
+    if (!slot.timer) arm(path, slot, slot.fails <= MAX_RETRIES ? RETRY_MS : SLOW_RETRY_MS)
   } else if (!slot.timer) {
     void drain(path, slot)  // 쓰는 동안 새 값의 타이머가 이미 울렸다
   }

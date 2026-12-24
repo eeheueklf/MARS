@@ -82,3 +82,20 @@ test('종료할 때: 대기 중인 값도, 쓰는 중인 값도 디스크에 남
   assert.equal(pendingData(writing), undefined)
   assert.deepEqual(fs.readdirSync(dir).filter(n => n.endsWith('.tmp')), [])
 })
+
+test('거듭 못 쓰면 알리고, 써지면 다시 알린다', async () => {
+  const { onWriteStuck } = await import('../src/main/jsonFile.ts')
+  const seen = []
+  onWriteStuck(paths => seen.push(paths.length))
+  const path = file('stuck.json')
+  fs.mkdirSync(join(path, 'x'), { recursive: true })  // 폴더가 자리를 막아 쓸 수 없다
+  scheduleWrite(path, ['값'])
+  await sleep(600)
+  assert.deepEqual(seen, [])        // 한 번은 잠깐 잡힌 것일 수 있다
+  await sleep(1000)
+  assert.deepEqual(seen, [1])
+  fs.rmSync(path, { recursive: true })
+  await sleep(1200)
+  assert.deepEqual(seen, [1, 0])
+  assert.deepEqual(onDisk(path), ['값'])
+})

@@ -11,6 +11,7 @@ interface Props {
   item?: Todo                       // 선택한 일정·할 일 — 없으면 시각·종일·삭제는 그리지 않는다
   drawColor: string                 // 다음에 그릴 일정의 색
   focusColor: string | null         // 걸러 보는 색 — 이 색만 또렷하게 (없으면 모두)
+  onDrawColor: (color: string) => void
   onFocusColor: (color: string | null) => void  // 켜면 그리는 색도 그 색이 된다
   viewOnly: boolean                 // 보기 전용 — 색 줄만 그린다 (걸러 보기)
   onChange: (patch: Partial<Todo>) => void
@@ -21,9 +22,9 @@ interface Props {
 }
 
 // 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 시각·종일·삭제를 여기서 한다.
-// 선택한 것이 없을 때 색을 누르면 그 색으로 그리게 되고, 달력도 그 색만 또렷하게 걸러 본다 — 같은 색을 다시 누르면 모두 보인다.
+// 선택한 것이 없을 때 색을 누르면 그 색으로 그리게 된다. 옆의 깔때기 버튼을 켜면 달력도 그 색만 또렷하게 걸러 본다.
 // 제목은 블록을 두 번 눌러 그 자리에서 고친다. 보기 전용이면 색 줄만 그려 걸러 보는 데 쓴다.
-export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, viewOnly, onChange, onEvery, scope, onScope, onDelete }: Props) {
+export function CalendarToolbar({ item, drawColor, focusColor, onDrawColor, onFocusColor, viewOnly, onChange, onEvery, scope, onScope, onDelete }: Props) {
   const { nameOf, labelOf } = usePalette()
   const isEvent = item?.kind === 'event'
   const allDay = !!item && !item.start
@@ -33,7 +34,8 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
 
   // 색 — 늘 하나. 기본 색(일정은 둘째 색, 시간을 잡은 할 일은 첫 색)을 고르면 '고르지 않음'으로 둔다
   const pickColor = (c: string) => {
-    if (!item || viewOnly) onFocusColor(focusColor === c ? null : c)
+    if (viewOnly) onFocusColor(focusColor === c ? null : c)
+    else if (!item) onDrawColor(c)
     else onChange({ color: c === (isEvent ? DEFAULT_EVENT_COLOR : TASK_COLOR) ? undefined : c })
   }
 
@@ -45,12 +47,12 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
 
   return (
     <div className="cal-bar" onPointerDown={e => e.stopPropagation()}>
-      <div className={`cal-swatches${focusColor ? ' focusing' : ''}`} title={item && !viewOnly ? L.toolbar.itemColor : L.toolbar.drawColor}>
+      <div className={`cal-swatches${focusColor ? ' focusing' : ''}`} title={viewOnly ? L.toolbar.focusColor : item ? L.toolbar.itemColor : L.toolbar.drawColor}>
         {EVENT_COLORS.map(c => (
           <button
             key={c}
             className={`cal-swatch${activeColor === c ? ' active' : ''}${focusColor === c ? ' focus' : ''}`}
-            aria-pressed={focusColor === c}
+            aria-pressed={activeColor === c}
             style={{ background: shownColor(c) }}
             disabled={!colorable}
             onClick={() => pickColor(c)}
@@ -61,6 +63,15 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
       </div>
       {/* 지금 색의 이름 (설정에서 붙인 것) — 이름을 붙이지 않은 색, 시간 없는 할 일이면 비운다 */}
       {activeColor && nameOf(activeColor) && <span className="cal-bar-color-name">{nameOf(activeColor)}</span>}
+      {!viewOnly && !item && (
+        <button
+          className={`cal-bar-btn${focusColor ? ' active' : ''}`}
+          onClick={() => onFocusColor(focusColor ? null : drawColor)}
+          aria-pressed={!!focusColor}
+          title={L.toolbar.focusColor}
+          aria-label={L.toolbar.focusColor}
+        ><Icon name="filter" /></button>
+      )}
       {!viewOnly && item && <>
       <span className="cal-bar-sep" />
 

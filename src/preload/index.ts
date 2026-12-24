@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('api', {
   },
   installUpdate: () => ipcRenderer.invoke('update:install'),
   clearAllData: () => ipcRenderer.invoke('data:clear-all'),
+  listBackups: (): Promise<string[]> => ipcRenderer.invoke('backup:list'),
+  restoreBackup: (name: string): Promise<boolean> => ipcRenderer.invoke('backup:restore', name),
   openDataFolder: () => ipcRenderer.invoke('data:open-folder'),
   loadClaudeUsage: () => ipcRenderer.invoke('claudeUsage:load'),
   loadClaudeHealth: () => ipcRenderer.invoke('claudeUsage:health'),
@@ -51,6 +53,9 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('activity:live', handler)
     return () => ipcRenderer.removeListener('activity:live', handler)
   },
+  // 기록이 디스크에 써지지 않고 있나
+  isSaveFailing: (): Promise<boolean> => ipcRenderer.invoke('data:save-failing'),
+  onSaveFailing: listen<boolean>('data:save-failing'),
   // 알림을 눌렀을 때
   onOpenItem: listen<string>('open:item'),
   onOpenProposal: listen<ActivityProposal>('open:proposal'),

@@ -3,7 +3,7 @@ import { useRecords } from './useRecords'
 import type { Todo } from '../types/todo'
 import { type Every, type Scope, editOccurrence, expandRepeats, findItem, parseOccurrence, removeOccurrence, setRepeat } from '../../../shared/repeat'
 import { addDays, todayStr } from '../utils/date'
-import { type Removed, putBack } from '../utils/restore'
+import { type Removed, putBack, revert } from '../utils/restore'
 import type { Deleted } from './useUndo'
 import * as ops from './todoOps'
 
@@ -15,6 +15,7 @@ export function useTodos() {
 
   const childrenByParent = useMemo(() => ops.childrenByParent(allTodos), [allTodos])
   const todayTodos = useMemo(() => ops.todayTodos(allTodos, today), [allTodos, today])
+  const overdueTodos = useMemo(() => ops.overdueTodos(allTodos, today, addDays(today, -ops.OVERDUE_DAYS)), [allTodos, today])
   const scheduledTodos = useMemo(() => ops.scheduledTodos(allTodos, today), [allTodos, today])
   const upcomingEvents = useMemo(() => ops.upcomingEvents(expandRepeats(allTodos, addDays(today, 1), addDays(today, 366)), today), [allTodos, today])
 
@@ -30,11 +31,23 @@ export function useTodos() {
     return next
   }
 
+  // run 이 바꾼 것을 무르는 함수를 돌려준다 (바뀐 것이 없으면 null)
+  const track = (run: () => void): (() => void) | null => {
+    let before: Todo[] = [], after = before
+    save(all => { before = after = all; return all })
+    run()
+    save(all => { after = all; return all })
+    const undo = revert(before, after)
+    return undo && (() => save(undo))
+  }
+
   return {
     allTodos,
+    track,
     todayTodos,
     upcomingEvents,
     scheduledTodos,
+    overdueTodos,
     getChildren: (parentId: string) => childrenByParent.get(parentId) ?? [],
     addTodo: (text: string, options?: ops.AddOptions) => {
       const id = crypto.randomUUID()

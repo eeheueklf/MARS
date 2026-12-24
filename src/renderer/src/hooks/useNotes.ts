@@ -9,6 +9,8 @@ export function useNotes() {
   return {
     notes,
     addNote: (note: Note) => save(all => [note, ...all]),
+    updateNote: (id: string, content: string) =>
+      save(all => all.map(n => n.id === id ? { ...n, content, updatedAt: new Date().toISOString() } : n)),
     // 지우고, 되돌릴 방법을 돌려준다 (지운 것이 없으면 null)
     removeNote: (id: string): Deleted | null => {
       let removed: Removed<Note>[] = []
