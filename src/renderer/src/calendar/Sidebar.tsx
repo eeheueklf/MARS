@@ -25,7 +25,8 @@ interface Props {
 
 // 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트). 일기는 2일 보기 시간표 옆에, 설정은 본문 자리에 열린다.
 export function Sidebar({ todos, onOpenDate, onDeleted, jump, onSearch, settingsOpen, onSettings }: Props) {
-  const { notes, addNote, removeNote, togglePin } = useNotes()
+  const { notes, addNote, updateNote, removeNote, togglePin } = useNotes()
+  const [memoDraft, setMemoDraft] = useState('')  // 쓰던 메모 — 다른 탭에 다녀와도 남게 여기 둔다
   const [tab, setTab] = useState<SideTab>('todo')
   const [found, setFound] = useState<SideJump | null>(null)  // 검색으로 온 것 — 탭을 직접 누르면 잊는다
   useEffect(() => {
@@ -87,7 +88,10 @@ export function Sidebar({ todos, onOpenDate, onDeleted, jump, onSearch, settings
           <MemoView
             notes={notes}
             foundId={found?.tab === 'memo' ? found.id : undefined}
+            draft={memoDraft}
+            onDraft={setMemoDraft}
             onAdd={handleAddMemo}
+            onUpdate={updateNote}
             onRemove={id => onDeleted(removeNote(id))}
             onTogglePin={togglePin}
           />

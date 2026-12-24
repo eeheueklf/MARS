@@ -175,6 +175,7 @@ const ko = {
     placeholder: '이 날의 기록...',
   },
   memo: {
+    edit: '수정',
     pin: '고정',
     unpin: '고정 해제',
     empty: '메모가 없어요',
@@ -464,6 +465,7 @@ const en: Strings = {
     placeholder: 'Notes for this day…',
   },
   memo: {
+    edit: 'Edit',
     pin: 'Pin',
     unpin: 'Unpin',
     empty: 'No memos',

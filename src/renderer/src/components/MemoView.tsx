@@ -3,17 +3,49 @@ import { L } from '../i18n'
 import { Icon } from './Icon'
 import { Note } from '../types/note'
 import { formatDate } from '../utils/date'
+import { VIEW_ONLY } from '../hooks/useRecords'
 
 interface Props {
   notes: Note[]
   foundId?: string  // 검색에서 고른 메모 — 보이게 스크롤하고 바탕을 칠한다
+  draft: string     // 쓰던 새 메모 — 탭을 바꿔도 남게 사이드바가 들고 있다
+  onDraft: (text: string) => void
   onAdd: (content: string) => void
+  onUpdate: (id: string, content: string) => void
   onRemove: (id: string) => void
   onTogglePin: (id: string) => void
 }
 
-export function MemoView({ notes, foundId, onAdd, onRemove, onTogglePin }: Props) {
-  const [input, setInput] = useState('')
+// 메모를 그 자리에서 고친다 — 새 메모처럼 Enter 나 바깥 클릭이면 저장, Shift+Enter 줄바꿈, Esc 나 빈 글이면 그대로 둔다
+function MemoEditor({ initial, onSave, onClose }: { initial: string; onSave: (text: string) => void; onClose: () => void }) {
+  const [text, setText] = useState(initial)
+  const finished = useRef(false)
+  const finish = (save: boolean) => {
+    if (finished.current) return
+    finished.current = true
+    if (save && text.trim()) onSave(text.trim())
+    onClose()
+  }
+  return (
+    <textarea
+      autoFocus
+      className="memo-row-edit"
+      aria-label={L.memo.edit}
+      value={text}
+      onChange={e => setText(e.target.value)}
+      onFocus={e => e.target.setSelectionRange(text.length, text.length)}
+      onBlur={() => finish(true)}
+      onKeyDown={e => {
+        if (e.nativeEvent.isComposing) return
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true) }
+        else if (e.key === 'Escape') finish(false)
+      }}
+    />
+  )
+}
+
+export function MemoView({ notes, foundId, draft: input, onDraft: setInput, onAdd, onUpdate, onRemove, onTogglePin }: Props) {
+  const [editingId, setEditingId] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const foundRef = useRef<HTMLLIElement>(null)
   useEffect(() => foundRef.current?.scrollIntoView({ block: 'nearest' }), [foundId])
@@ -42,10 +74,13 @@ export function MemoView({ notes, foundId, onAdd, onRemove, onTogglePin }: Props
 
   const row = (note: Note) => (
     <li key={note.id} ref={note.id === foundId ? foundRef : undefined} className={`memo-row${note.id === foundId ? ' found' : ''}`}>
-      <div className="memo-row-text">{note.content || note.title}</div>
+      {editingId === note.id
+        ? <MemoEditor initial={note.content || note.title || ''} onSave={text => { if (text !== note.content) onUpdate(note.id, text) }} onClose={() => setEditingId(null)} />
+        : <div className="memo-row-text" onDoubleClick={VIEW_ONLY ? undefined : () => setEditingId(note.id)}>{note.content || note.title}</div>}
       <div className="memo-row-meta">
         <span>{formatDate(note.createdAt)}</span>
         <span className="memo-row-actions">
+          <button onClick={() => setEditingId(note.id)}>{L.memo.edit}</button>
           <button onClick={() => onTogglePin(note.id)}>{note.pinned ? L.memo.unpin : L.memo.pin}</button>
           <button className="memo-row-del" onClick={() => onRemove(note.id)} title={L.common.delete}>{L.common.delete}</button>
         </span>

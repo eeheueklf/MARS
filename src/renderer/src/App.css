@@ -975,6 +975,27 @@
   overflow: hidden;
 }
 
+.memo-row-edit {
+  display: block;
+  width: 100%;
+  field-sizing: content;
+  max-height: 240px;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  color: var(--c-text);
+}
+
+.memo-row:has(.memo-row-edit) {
+  background: var(--c-bg);
+  box-shadow: inset 0 0 0 1px var(--c-accent);
+}
+
 .memo-row-meta {
   display: flex;
   align-items: center;
