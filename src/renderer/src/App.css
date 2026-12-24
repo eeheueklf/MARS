@@ -234,6 +234,41 @@
   stroke-dashoffset: 0;
 }
 
+/* 방금 체크한 칸 — 살짝 눌렸다 튀어 오르고, 둘레로 색 방울이 튄다 */
+.check-round:has(.check-burst) .check-round-box {
+  animation: check-pop var(--dur-spring) var(--spring);
+}
+
+@keyframes check-pop { from { transform: scale(0.6); } }
+
+.check-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.check-burst span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: var(--c-moon);
+  opacity: 0;  /* 다 튄 뒤 (움직임을 줄인 PC 에서는 처음부터) 보이지 않게 */
+  animation: check-bit 0.6s ease-out;
+}
+
+.check-burst span:nth-child(4n + 2) { background: var(--c-planet-3); }
+.check-burst span:nth-child(4n + 3) { background: var(--c-spark); }
+.check-burst span:nth-child(4n) { background: var(--c-planet-2); }
+
+@keyframes check-bit {
+  from { transform: rotate(var(--turn)) translateX(6px); opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: rotate(var(--turn)) translateX(20px) scale(0.5); opacity: 0; }
+}
+
 .todo-item-text {
   flex: 1;
   min-width: 0;
@@ -269,6 +304,29 @@
   font-size: var(--fs-base);
   color: var(--c-text-2);
   text-align: center;
+}
+
+/* ── 행성 (Planet.tsx) — 빈 할 일 목록과 시간표의 지금 시각 ── */
+.planet {
+  display: block;
+  overflow: visible;
+}
+
+.planet-1 { fill: var(--c-planet-1); }
+.planet-2 { fill: var(--c-planet-2); }
+.planet-3 { fill: var(--c-planet-3); }
+.planet-edge { fill: none; stroke: var(--c-planet-edge); stroke-width: 1.5; }
+.planet-face { fill: none; stroke: var(--c-planet-face); stroke-width: 1.8; stroke-linecap: round; }
+.planet-face .fill { fill: var(--c-planet-face); stroke: none; }
+.planet-moon { fill: var(--c-moon); stroke: #fff; stroke-width: 1.5; transform-origin: 32px 34px; }
+
+/* 작업하는 동안에만 달이 돈다 — 늘 켜 두는 앱이라 평소에는 멈춰 있다 */
+.planet.work .planet-moon { animation: moon-orbit 5s linear infinite; }
+
+@keyframes moon-orbit { to { transform: rotate(360deg); } }
+
+.todo-empty .planet {
+  margin: 0 auto var(--sp-2);
 }
 
 /* 빈 화면에서 다음에 할 일을 알려 주는 줄 (할 일·메모·노트·일정 공통) — 보기 전용이면 만들 수 없으니 감춘다 */
