@@ -392,3 +392,17 @@ test('주 보기 — 겹치거나 맞닿는 작업 블록을 한 블록으로 �
   const w = { work: [{ name: '가', project: 'p' }] }
   assert.equal(merge([work('1', '10:00', '11:00', { ...w, text: '가' }), work('2', '11:00', '11:30', { ...w, text: '가' })]).todos[0].text, '가')
 })
+
+test('돌아보기의 기간 — 하루·주·달·해와 견줄 앞 기간, 앞 기간은 오늘에 해당하는 날까지', async () => {
+  const { reviewRange } = await import('../src/renderer/src/calendar/model.ts')
+  setWeekStartDay(0)
+  assert.deepEqual(reviewRange('day', '2026-12-24', '2026-12-24'),
+    { from: '2026-12-24', to: '2026-12-24', before: { from: '2026-12-17', to: '2026-12-17', until: '2026-12-17' } })
+  assert.deepEqual(reviewRange('week', '2026-12-24', '2026-12-24'),
+    { from: '2026-12-20', to: '2026-12-26', before: { from: '2026-12-13', to: '2026-12-19', until: '2026-12-17' } })
+  assert.deepEqual(reviewRange('month', '2026-03-05', '2026-03-31'),
+    { from: '2026-03-01', to: '2026-03-31', before: { from: '2026-02-01', to: '2026-02-28', until: '2026-02-28' } })
+  assert.deepEqual(reviewRange('month', '2027-01-10', '2027-01-10').before, { from: '2026-12-01', to: '2026-12-31', until: '2026-12-10' })
+  assert.deepEqual(reviewRange('year', '2028-06-01', '2028-02-29'),
+    { from: '2028-01-01', to: '2028-12-31', before: { from: '2027-01-01', to: '2027-12-31', until: '2027-02-28' } })
+})

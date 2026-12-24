@@ -669,7 +669,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                   )}
                 </>
               )}
-              <ReviewCard todos={todos} day={anchor} today={today} nowMin={nowMin} />
+              <ReviewCard records={records} day={anchor} today={today} nowMin={nowMin} span={viewName === 'two' ? 'day' : viewName} />
               <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
               <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev} aria-label={L.cal.prev}><Icon name="left" /></button>
               <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next} aria-label={L.cal.next}><Icon name="right" /></button>

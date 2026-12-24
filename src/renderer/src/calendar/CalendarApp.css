@@ -1871,6 +1871,8 @@ textarea.cal-draft-input {
   right: -72px;
   z-index: 30;
   width: 296px;
+  max-height: calc(100vh - var(--cal-titlebar-h) - var(--sp-4));
+  overflow-y: auto;
   padding: var(--sp-4);
   border: 1px solid var(--cal-line-strong);
   border-radius: var(--r-lg);
@@ -1880,23 +1882,13 @@ textarea.cal-draft-input {
   -webkit-app-region: no-drag;
 }
 
-.cal-review-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.cal-review-head .cal-seg {
-  margin: 0;
-}
-
 .cal-review-range {
   font-size: var(--fs-md);
   color: var(--c-text-2);
 }
 
 .cal-review-total {
-  margin-top: var(--sp-3);
+  margin-top: var(--sp-1);
   font-size: 26px;
   font-weight: var(--fw-bold);
   letter-spacing: -0.02em;
@@ -1926,7 +1918,8 @@ textarea.cal-draft-input {
   margin-top: var(--sp-3);
 }
 
-.cal-review-colors li {
+.cal-review-colors li,
+.cal-review-projects li {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -1941,6 +1934,22 @@ textarea.cal-draft-input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cal-review-sub {
+  margin-top: var(--sp-4);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+}
+
+.cal-review-projects {
+  list-style: none;
+  margin-top: var(--sp-1);
+}
+
+.cal-review-copy {
+  width: 100%;
+  margin: var(--sp-4) 0 0;
 }
 
 .cal-review-percent {
