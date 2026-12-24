@@ -198,7 +198,7 @@
 
 .todo-item.done .todo-item-text {
   text-decoration: line-through;
-  color: var(--c-faint);
+  color: var(--c-muted);
 }
 
 .todo-inline-edit {
@@ -218,7 +218,7 @@
 .todo-del-btn {
   border: none;
   background: none;
-  color: var(--c-faint);
+  color: var(--c-muted);
   font-size: var(--fs-lg);
   cursor: pointer;
   padding: 0 3px;
@@ -251,7 +251,7 @@
 }
 
 .todo-item.done .todo-repeat-badge {
-  color: var(--c-faint);
+  color: var(--c-muted);
 }
 
 .todo-later {
@@ -334,7 +334,7 @@
 .todo-add-child-btn {
   border: none;
   background: none;
-  color: var(--c-faint);
+  color: var(--c-muted);
   font-size: var(--fs-lg);
   cursor: pointer;
   padding: 0 3px;
@@ -434,7 +434,7 @@
 
 .journal-save-status {
   font-size: var(--fs-xs);
-  color: var(--c-faint);
+  color: var(--c-muted);
   font-weight: var(--fw-bold);
   min-width: 32px;
   text-align: right;
@@ -739,7 +739,7 @@
   border: none;
   border-radius: var(--r-sm);
   background: transparent;
-  color: var(--c-faint);
+  color: var(--c-muted);
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
 }
@@ -812,7 +812,7 @@
   margin-top: -4px;
   text-align: center;
   font-size: var(--fs-sm);
-  color: var(--c-faint);
+  color: var(--c-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1094,7 +1094,7 @@
 .wiki-save-status {
   margin-left: auto;
   font-size: var(--fs-sm);
-  color: var(--c-faint);
+  color: var(--c-muted);
 }
 
 .wiki-editor-title {

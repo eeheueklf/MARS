@@ -469,7 +469,7 @@ body {
 
 .cal-event-time {
   font-size: var(--fs-sm);
-  opacity: 0.65;
+  opacity: 0.8;
 }
 
 /* 30분 이하 일정은 한 줄에 제목과 (끄는 동안) 시간 */
@@ -635,7 +635,7 @@ textarea.cal-draft-input {
 
 .cal-draft-input::placeholder {
   color: inherit;
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .cal-panel-title {
@@ -890,7 +890,7 @@ textarea.cal-draft-input {
 }
 
 .cal-mini-day.other {
-  color: var(--c-faint);
+  color: var(--c-muted);
 }
 
 .cal-mini-day.today {
@@ -1074,7 +1074,7 @@ textarea.cal-draft-input {
 }
 
 .cal-month-cell.other .cal-month-num {
-  color: var(--c-faint);
+  color: var(--c-muted);
 }
 
 .cal-month-num.today,
@@ -1167,7 +1167,12 @@ textarea.cal-draft-input {
 
 /* 지난 일정 — 고르거나 끄는 동안은 또렷하게 */
 .cal-event.past:not(.selected) {
-  opacity: 0.75;
+  opacity: 0.8;
+}
+
+/* 지난 제안은 블록째 흐려지므로 글자는 본문 색에서 시작한다 (보조 글자색이면 대비가 모자란다) */
+.cal-event.proposal.past:not(.selected) {
+  color: var(--c-text);
 }
 
 .cal-event-dot {
