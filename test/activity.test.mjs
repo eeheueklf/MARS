@@ -6,9 +6,10 @@ import { groupParts, nextAfter, sortProposals, stepProposal } from '../src/rende
 const proposal = { id: 'p', date: '2026-12-09', start: '14:00', end: '16:00', name: '플래너 색 설정 추가', project: 'mars', parts: [{ name: '플래너 색 설정 추가', project: 'mars' }] }
 
 test('제안의 이름들을 프로젝트별로 묶는다 — 처음 나온 순', () => {
-  const parts = [['a', 'mars'], ['히리로그', '히리로그'], ['b', 'mars'], ['c', 'blog']].map(([name, project]) => ({ name, project }))
+  const url = 'https://github.com/me/mars/pull/1'
+  const parts = [['a', 'mars'], ['히리로그', '히리로그'], ['b', 'mars', { url }], ['c', 'blog']].map(([name, project, extra]) => ({ name, project, ...extra }))
   assert.deepEqual(groupParts(parts), [
-    { project: 'mars', names: ['a', 'b'] }, { project: '히리로그', names: ['히리로그'] }, { project: 'blog', names: ['c'] },
+    { project: 'mars', works: [{ name: 'a' }, { name: 'b', url }] }, { project: '히리로그', works: [{ name: '히리로그' }] }, { project: 'blog', works: [{ name: 'c' }] },
   ])
   assert.deepEqual(groupParts([]), [])
 })

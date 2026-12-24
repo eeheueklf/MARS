@@ -39,7 +39,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 - 읽는 것: 로그인한 계정 이름, 그 계정이 연 PR 가운데 제안 기간 안에 바뀐 것의 목록, 그 PR들의 커밋 목록입니다. 그 계정이 볼 수 있는 비공개 저장소와 조직 저장소의 PR도 들어갑니다. GitHub의 응답에는 PR 본문과 커밋 메시지, 작성자 이름과 이메일도 들어 있지만, 앱은 저장소 이름, PR 번호·제목·시각, 커밋의 식별자·시각·작성 계정만 씁니다.
 - GitHub에 보내는 것: 위 목록을 요청하는 데 필요한 계정 이름, 기간, 저장소 이름과 PR 번호입니다. 일정·메모·일기나 Claude Code 대화 기록의 내용은 보내지 않습니다.
 - 같은 작업을 두 번 제안하지 않으려고, 작업 폴더의 git 설정에 적힌 원격 저장소 주소를 이 컴퓨터의 git으로 읽습니다. 이 주소는 어디로도 보내지 않습니다.
-- 읽은 내용은 앱이 켜져 있는 동안 메모리에만 있고, 끄면 바로 버립니다. 확정하거나 무시하면 그 구간에 든 커밋의 저장소 이름과 시각이 위의 확정·무시 목록에 저장되고, 확정한 블록에는 PR 제목과 저장소 이름이 남습니다.
+- 읽은 내용은 앱이 켜져 있는 동안 메모리에만 있고, 끄면 바로 버립니다. 확정하거나 무시하면 그 구간에 든 커밋의 저장소 이름과 시각이 위의 확정·무시 목록에 저장되고, 확정한 블록에는 PR 제목, 저장소 이름, PR 주소가 남습니다. PR 링크를 누르면 기본 브라우저가 GitHub의 그 페이지를 엽니다.
 - 앱을 켤 때, 제안을 새로 받을 때, 설정 화면을 열 때, 그리고 창이 보이는 동안 약 15분마다 읽습니다.
 
 광고 또는 분석 SDK는 포함하지 않으며, 앱 사용 기록을 수집하지 않습니다.
@@ -107,7 +107,7 @@ The app connects to GitHub for this only when coding work suggestions are on and
 - What it reads: the signed-in account name, the list of pull requests that account opened and that changed within the suggestion period, and the commits in those pull requests. This includes private and organization repositories the account can see. GitHub's responses also contain pull request descriptions, commit messages and author names and emails, but the app uses only the repository name, the pull request number, title and time, and each commit's identifier, time and author account.
 - What it sends to GitHub: the account name, period, repository names and pull request numbers needed to request those lists. Your events, memos, journal and Claude Code transcripts are not sent.
 - To avoid suggesting the same work twice, the app reads the remote repository addresses from the git configuration of your working folders, using the git on this computer. These addresses are not sent anywhere.
-- What it reads is held in memory only while the app is running and is discarded as soon as you turn the feature off. When you confirm or dismiss a suggestion, the repository name and time of each commit in it are stored in the confirmed/dismissed list above, and a confirmed block keeps the pull request titles and repository name.
+- What it reads is held in memory only while the app is running and is discarded as soon as you turn the feature off. When you confirm or dismiss a suggestion, the repository name and time of each commit in it are stored in the confirmed/dismissed list above, and a confirmed block keeps the pull request titles, repository name and pull request links. Clicking a link opens that GitHub page in your default browser.
 - It reads when the app starts, when suggestions are refreshed, when Settings is opened, and about every 15 minutes while the window is visible.
 
 No advertising or analytics SDKs are included, and we do not collect app usage data.

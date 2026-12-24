@@ -112,9 +112,10 @@ function buildRepo(pulls: GithubPull[], me: string, now: number, handled: Record
     const names: NamedPart[] = []
     for (const { pull } of g) {
       const name = pull.title.replace(/\s+/g, ' ').trim() || label
-      const same = names.find(n => n.name === name)
+      const url = `https://github.com/${repo}/pull/${pull.number}`
+      const same = names.find(n => n.url === url)
       if (same) same.prompts++
-      else names.push({ name, project: label, prompts: 1 })
+      else names.push({ name, project: label, prompts: 1, url })
     }
     out.push({
       id: [...new Set(g.map(p => p.id))].join('+'),

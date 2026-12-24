@@ -4,12 +4,13 @@ import type { ActivityProposal } from '../../../shared/claude'
 export const PROPOSAL_ID_PREFIX = '__proposal__:'
 
 // 제안의 이름들을 프로젝트별로 묶는다 — 프로젝트는 처음 나온 순, 이름은 나온 순
-export function groupParts(parts: ActivityProposal['parts']): { project: string; names: string[] }[] {
-  const out: { project: string; names: string[] }[] = []
-  for (const { name, project } of parts) {
+type Work = { name: string; url?: string }
+export function groupParts(parts: ActivityProposal['parts']): { project: string; works: Work[] }[] {
+  const out: { project: string; works: Work[] }[] = []
+  for (const { project, ...work } of parts) {
     const g = out.find(x => x.project === project)
-    if (g) g.names.push(name)
-    else out.push({ project, names: [name] })
+    if (g) g.works.push(work)
+    else out.push({ project, works: [work] })
   }
   return out
 }

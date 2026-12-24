@@ -1728,6 +1728,18 @@ textarea.cal-draft-input {
   color: var(--cal-muted);
 }
 
+.cal-proposal-link {
+  text-decoration: none;
+}
+
+.cal-proposal-link span {
+  color: var(--c-accent);
+}
+
+.cal-proposal-link:hover {
+  text-decoration: underline;
+}
+
 .cal-proposal-actions {
   display: flex;
   gap: var(--sp-2);

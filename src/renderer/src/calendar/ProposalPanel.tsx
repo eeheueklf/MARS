@@ -26,8 +26,11 @@ function WorkRow({ parts }: { parts: ActivityProposal['parts'] }) {
       <ul className="cal-proposal-parts">
         {groupParts(parts).map(g => (
           <li key={g.project}>
-            {!(g.names.length === 1 && g.names[0] === g.project) && <span className="cal-proposal-project">{g.project}</span>}
-            {g.names.map(name => <span key={name} className="cal-proposal-value">{name}</span>)}
+            {!(g.works.length === 1 && g.works[0].name === g.project) && <span className="cal-proposal-project">{g.project}</span>}
+            {g.works.map(({ name, url }) => url
+              // 기본 브라우저로 열린다 (main/window.ts)
+              ? <a key={url} className="cal-proposal-value cal-proposal-link" href={url} target="_blank" rel="noreferrer" title={L.proposal.openPull}>{name} <span>#{url.split('/').pop()}</span></a>
+              : <span key={name} className="cal-proposal-value">{name}</span>)}
           </li>
         ))}
       </ul>

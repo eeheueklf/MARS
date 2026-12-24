@@ -81,7 +81,7 @@ export function HoverCard({ cardOf }: { cardOf: CardOf }) {
   const { todo: t, proposal, estimated, children = [] } = card
   const color = colorKey(t)
   const work = t.work ? groupParts(t.work) : []
-  const names = work.flatMap(g => g.names.map(name => ({ name, project: g.project })))
+  const names = work.flatMap(g => g.works.map(({ name }) => ({ name, project: g.project })))
   const about = [
     proposal ? L.proposal.kicker : color && nameOf(color),
     t.every && L.repeat.every[t.every],

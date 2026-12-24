@@ -49,7 +49,7 @@ export type SegmentPart = SessionInfo & {
 }
 
 // 제안에 보여 줄 이름 하나 — 무슨 일(name)을 어느 프로젝트(project)에서 했나. prompts: 그 일에 보낸 글 수 (대표 이름을 고를 때 쓴다)
-export type NamedPart = { name: string; project: string; prompts: number }
+export type NamedPart = { name: string; project: string; prompts: number; url?: string }
 
 const LABEL_CHARS = 40  // 합친 구간의 프로젝트 이름 줄 길이
 

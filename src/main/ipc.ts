@@ -261,7 +261,7 @@ async function loadProposals(): Promise<ActivityProposal[]> {
 }
 
 function toProposal(s: Omit<Segment, 'parts'>, named: NamedPart[]): ActivityProposal {
-  const parts = named.map(({ name, project }) => ({ name, project }))
+  const parts = named.map(({ name, project, url }) => (url ? { name, project, url } : { name, project }))
   return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(named, strings().main.proposalMore), project: s.label, parts }
 }
 

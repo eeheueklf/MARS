@@ -18,7 +18,7 @@ const project = (from, to, extra = {}) => ({
 test('첫 커밋 20분 앞부터 마지막 커밋까지, 45분 넘게 떨어지면 나눈다', () => {
   const out = segs([pull(1, [commit('10:00'), commit('10:45')]), pull(2, [commit('12:00')])])
   assert.deepEqual(times(out), ['09:40-10:45', '11:40-12:00'])
-  assert.deepEqual(out[0].names, [{ name: 'PR 1', project: 'MARS', prompts: 2 }])
+  assert.deepEqual(out[0].names, [{ name: 'PR 1', project: 'MARS', prompts: 2, url: 'https://github.com/me/MARS/pull/1' }])
   assert.equal(out[0].id, `github:me/MARS@${at('10:00')}+github:me/MARS@${at('10:45')}`)
 })
 
