@@ -353,6 +353,15 @@ body {
   text-overflow: ellipsis;
 }
 
+.cal-chip-text:focus-visible {
+  outline: none;  /* 테두리는 칩 전체에 두른다 (아래 '키보드 포커스') */
+}
+
+.cal-chip-edit {
+  flex: 1;
+  min-width: 0;
+}
+
 .cal-chip-task.done .cal-chip-check {
   background: var(--c-faint);
   border-color: var(--c-faint);
@@ -1306,6 +1315,19 @@ textarea.cal-draft-input {
   background: color-mix(in srgb, var(--ev) 55%, transparent);
   outline: 2px solid var(--c-accent);
   box-shadow: 0 4px 12px var(--c-shadow);
+}
+
+/* 키보드 포커스 — 고른 것의 테두리(안쪽)와 구분되게 바깥으로 한 칸 띄운다. 제안의 점선보다 뒤에 두어야 이긴다 */
+.cal-event:focus-visible,
+.cal-chip-event:focus-visible,
+.cal-chip-task:has(.cal-chip-text:focus-visible),
+.cal-chip-check:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+.cal-event:focus-visible {
+  z-index: 4;
 }
 
 .cal-proposal-step {
