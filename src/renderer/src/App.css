@@ -659,6 +659,11 @@
   cursor: pointer;
 }
 
+.settings-backup {
+  display: flex;
+  gap: var(--sp-2);
+}
+
 .settings-btn:hover {
   border-color: var(--c-text-2);
 }

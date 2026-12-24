@@ -307,12 +307,12 @@ export function SettingsView() {
           <Row
             title={S.backup}
             desc={S.backupDesc}
-            control={backups.length === 0 ? <span className="settings-row-desc">{S.backupNone}</span> : <>
+            control={backups.length === 0 ? <span className="settings-row-desc">{S.backupNone}</span> : <div className="settings-backup">
               <select className="settings-btn" value={backup || backups[0]} onChange={e => setBackup(e.target.value)} aria-label={S.backupPick}>
                 {backups.map(b => <option key={b} value={b}>{backupLabel(b)}</option>)}
               </select>
               <button type="button" className="settings-btn" onClick={handleRestore}>{S.backupRestore}</button>
-            </>}
+            </div>}
           />
           <Row
             title={S.clearAll}
