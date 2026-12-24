@@ -238,7 +238,7 @@
 .todo-empty {
   padding: 40px 16px;
   font-size: var(--fs-base);
-  color: var(--c-faint);
+  color: var(--c-text-2);
   text-align: center;
 }
 
@@ -381,7 +381,7 @@
 }
 
 .todo-child-input::placeholder {
-  color: var(--c-faint);
+  color: var(--c-text-2);
 }
 
 /* ============ Drag & drop reorder ============ */
@@ -454,7 +454,7 @@
 }
 
 .journal-textarea::placeholder {
-  color: var(--c-line-strong);
+  color: var(--c-text-2);
 }
 
 /* ============ Settings view ============ */
@@ -679,7 +679,7 @@
 }
 
 .settings-color-name::placeholder {
-  color: var(--c-faint);
+  color: var(--c-text-2);
 }
 
 .settings-color-name.named:not(:focus)::placeholder {
@@ -976,7 +976,7 @@
 .memo-empty {
   padding: 40px 16px;
   font-size: var(--fs-base);
-  color: var(--c-faint);
+  color: var(--c-text-2);
   text-align: center;
 }
 
@@ -1052,7 +1052,7 @@
 .wiki-empty {
   padding: 40px 16px;
   font-size: var(--fs-base);
-  color: var(--c-faint);
+  color: var(--c-text-2);
   text-align: center;
 }
 
@@ -1120,7 +1120,7 @@
 }
 
 .wiki-textarea::placeholder {
-  color: var(--c-faint);
+  color: var(--c-text-2);
 }
 
 /* 노트 트리 — 폴더를 목록 안에서 펼치고 접는다 */
@@ -1244,7 +1244,7 @@
   margin: 0 6px;
   padding: 3px 0 3px 24px;
   font-size: var(--fs-md);
-  color: var(--c-faint);
+  color: var(--c-text-2);
 }
 
 /* ============ 사이드바 입력줄 (할 일·메모 공통) ============ */
@@ -1275,7 +1275,7 @@
 }
 
 .side-add-input::placeholder {
-  color: var(--c-faint);
+  color: var(--c-text-2);
 }
 
 .side-add-input:hover {

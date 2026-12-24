@@ -467,16 +467,22 @@ body {
 .cal-event.compact {
   flex-direction: row;
   gap: 6px;
-  padding-top: 1px;
+  padding-top: 0;
   padding-bottom: 0;
 }
 
+/* 늘 한 줄 — 높이를 늘리지 않고(align-self) 끝에서만 줄인다. 그러지 않으면 말줄임 아래로 둘째 줄이 비친다 */
 .cal-event.compact .cal-event-title {
+  display: block;
+  align-self: center;
   flex-shrink: 1;
   min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .cal-event.compact .cal-event-time {
+  align-self: center;
   white-space: nowrap;
 }
 
@@ -930,7 +936,7 @@ textarea.cal-draft-input {
 
 .cal-agenda-empty {
   font-size: var(--fs-md);
-  color: var(--c-faint);
+  color: var(--c-text-2);
   padding: 2px 6px;
 }
 
@@ -1278,16 +1284,14 @@ textarea.cal-draft-input {
 }
 
 /* ── 코딩 작업 제안 (확정 전 블록) ── */
+/* 테두리는 outline 으로 — 짧은 블록에서 글자 자리를 빼앗지 않게 */
 .cal-event.proposal {
   background: color-mix(in srgb, var(--ev) 30%, transparent);
-  border: 1px dashed var(--ev-bar);
-  border-left: 3px dashed var(--ev-bar);
+  outline: 1px dashed var(--ev-bar);
+  outline-offset: -1px;
   color: var(--c-text-2);
   box-shadow: none;
-}
-
-.cal-event.proposal {
-  padding-left: 6px;
+  padding-left: 7px;
 }
 
 .cal-event.proposal::before {
@@ -1296,12 +1300,11 @@ textarea.cal-draft-input {
 
 .cal-event.proposal .cal-event-title {
   font-weight: var(--fw-medium);
-  font-style: italic;
 }
 
 .cal-event.proposal.selected {
   background: color-mix(in srgb, var(--ev) 55%, transparent);
-  border-color: var(--c-text-2);
+  outline: 2px solid var(--c-accent);
   box-shadow: 0 4px 12px var(--c-shadow);
 }
 
@@ -1626,6 +1629,13 @@ textarea.cal-draft-input {
   .cal-event {
     background: oklch(from var(--ev) min(l, 0.42) min(c, 0.09) h / 0.8);
     color: oklch(from var(--ev) 0.92 min(c, 0.05) h);
+  }
+  /* 제안이 확정한 블록보다 밝아 보이지 않게 */
+  .cal-event.proposal {
+    background: color-mix(in srgb, var(--ev) 8%, transparent);
+  }
+  .cal-event.proposal.selected {
+    background: color-mix(in srgb, var(--ev) 22%, transparent);
   }
   .cal-event.selected,
   .cal-event.draft,
