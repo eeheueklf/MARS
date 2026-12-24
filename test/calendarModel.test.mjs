@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, dayItems, endTime, monthCells, moveStart, readTime, resizeEnd, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, endTime, monthCells, moveStart, readTime, resizeEnd, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -323,4 +323,21 @@ test('색별 시간 — 겹친 시간은 한 번만 세어 나누고, 정한 때
   // 맞닿은 것은 겹친 것이 아니다, 자정을 넘긴 것은 시작한 날에
   assert.deepEqual(day([ev('a', '10:00', '11:00', '#A'), ev('b', '11:00', '12:00', '#A'), ev('n', '23:00', '01:00', '#B')]),
     [{ color: '#A', event: 120, task: 0 }, { color: '#B', event: 120, task: 0 }])
+})
+
+test('월 보기에서 묶을 작업 — 시간을 잡아 끝낸 할 일. 일정, 안 끝낸 것, 시간 없는 것, 색을 따로 고른 것은 아니다', () => {
+  const t = { start: '09:00', end: '10:00', done: true }
+  assert.equal(isWorkBlock(task('a', t)), true)
+  assert.equal(isWorkBlock(task('a', { ...t, color: '#8a8a8a' })), true)  // 예전 회색
+  assert.equal(isWorkBlock(task('a', { ...t, color: '#CAE0B8' })), false)
+  assert.equal(isWorkBlock(task('a', { ...t, color: '#CAE0B8', work: [] })), true)
+  assert.equal(isWorkBlock(task('a', { ...t, done: false })), false)
+  assert.equal(isWorkBlock(task('a', { done: true })), false)
+  assert.equal(isWorkBlock(ev('a', t)), false)
+})
+
+test('묶은 작업의 시간 — 겹친 시간은 한 번만', () => {
+  const span = (from, to) => ({ from: at(from), to: at(to) })
+  assert.equal(coveredMinutes([]), 0)
+  assert.equal(coveredMinutes([span(13, 14), span(9, 11), span(10, 12), span(9, 10)]), 240)
 })
