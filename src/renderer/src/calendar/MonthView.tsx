@@ -146,9 +146,11 @@ export function MonthView({
           const draftItem = rows.find(i => i.todo.id === DRAFT_ID)
           if (draftItem && !shown.includes(draftItem)) shown.unshift(draftItem)
           const hidden = rows.filter(i => notGap(i) && !shown.includes(i)).length
-          // 묶은 작업의 개수와 시간은 날마다 되풀이되어 일정을 가린다 — 숫자에 마우스를 올리면 보이고, 누르면 목록이 뜬다
+          // 묶은 작업은 날마다 되풀이되어 일정을 가린다 — 칸 본문 대신 머리줄의 토큰 옆에 어림한 시간만 옅게 적는다.
+          // 마우스를 올리면 개수와 정확한 시간이 보이고, 누르면 목록이 뜬다
           const tokens = tokenInfo(usage[d], typical)
           const workLabel = `${L.cal.workCount(works.length)} · ${L.date.duration(minutes)}`
+          const workTime = L.date.duration(minutes < 60 ? minutes : Math.round(minutes / 60) * 60)
           const dow = new Date(d + 'T00:00:00').getDay()
           return (
             <div
@@ -169,7 +171,7 @@ export function MonthView({
                     aria-expanded={card?.day === d && card.works}
                     onClick={e => toggleCard(d, true, e.currentTarget)}
                   >
-                    {tokens?.text ?? L.date.duration(minutes)}
+                    {tokens ? <>{tokens.text}<span> · {workTime}</span></> : workTime}
                   </button>
                 ) : <TokenTag usage={usage[d]} typical={typical} quiet />}
                 <button className={`cal-month-num${d === today ? ' today' : ''}`} onClick={() => onOpenDay(d)}>

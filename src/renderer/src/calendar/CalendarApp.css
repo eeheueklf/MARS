@@ -1514,7 +1514,7 @@ textarea.cal-draft-input {
   color: var(--c-muted);
 }
 
-/* 끝낸 작업이 있는 날의 숫자 — 누르면 작업 목록이 뜬다. 평소에는 다른 날의 숫자와 똑같이 보인다 */
+/* 끝낸 작업이 있는 날의 숫자 — 토큰 옆에 작업 시간을 적는다. 누르면 작업 목록이 뜬다 */
 .cal-month-works {
   border: none;
   font-family: inherit;
@@ -1528,6 +1528,17 @@ textarea.cal-draft-input {
 .cal-month-works.selected,
 .cal-month-works[aria-expanded="true"] {
   background: var(--cal-hover);
+}
+
+/* 토큰이 빨간 날에도 시간은 옅게 */
+.cal-month-works span {
+  color: var(--c-muted);
+  font-weight: var(--fw-regular);
+}
+
+/* 칸이 좁으면 토큰만 */
+@container (max-width: 116px) {
+  .cal-month-works span { display: none; }
 }
 
 /* 월 칸 머리줄: 왼쪽 태그, 오른쪽 날짜. 빈 곳 클릭은 칸으로 흘려보내 새 일정이 만들어지게 */
