@@ -62,6 +62,14 @@ function useNarrow(ref: RefObject<HTMLElement | null>): boolean {
   return narrow
 }
 
+// 보기 이름 — 본문이 좁으면 짧은 이름으로 바꿔 보인다 (CalendarApp.css 의 @container). 줄인 이름에는 마우스를 올리면 전체 이름
+const segLabel = (full: string, short: string) => (
+  <>
+    <span className="cal-seg-full">{full}</span>
+    <span className="cal-seg-short" title={full}>{short}</span>
+  </>
+)
+
 export function CalendarApp() {
   const todoState = useTodos()
   const { allTodos: todos, addEvent, patchTodo: updateTodo, removeTodo } = todoState
@@ -386,10 +394,10 @@ ${L.cal.liveTitle(live!.start)}`}>
           )}
           <div className="cal-nav">
             <div className="cal-seg" role="tablist">
-              <button className={viewName === 'two' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 2 })}>{L.cal.viewTwo}</button>
-              <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })}>{L.cal.viewWeek}</button>
-              <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })}>{L.cal.viewMonth}</button>
-              <button className={viewName === 'year' ? 'active' : ''} onClick={() => setView({ kind: 'year' })}>{L.cal.viewYear}</button>
+              <button className={viewName === 'two' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 2 })} aria-label={L.cal.viewTwo}>{segLabel(L.cal.viewTwo, L.cal.viewShort.two)}</button>
+              <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })} aria-label={L.cal.viewWeek}>{segLabel(L.cal.viewWeek, L.cal.viewShort.week)}</button>
+              <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} aria-label={L.cal.viewMonth}>{segLabel(L.cal.viewMonth, L.cal.viewShort.month)}</button>
+              <button className={viewName === 'year' ? 'active' : ''} onClick={() => setView({ kind: 'year' })} aria-label={L.cal.viewYear}>{segLabel(L.cal.viewYear, L.cal.viewShort.year)}</button>
             </div>
             {activity.enabled && !window.api.viewFolder && (
               <>
