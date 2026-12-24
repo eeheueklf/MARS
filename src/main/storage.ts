@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import { flushPendingWritesSync, onWriteStuck, pendingData, stuckWrites, readJsonFile, scheduleWrite, setAsideCorrupt, writeJsonSync } from './jsonFile'
+import { listBackups, makeBackup, readBackup, type Records } from './backup'
 import type { UsageByDay } from '../shared/claude'
 import { Settings, sanitizeSettings, settingsFromLegacy } from '../shared/settings'
 
@@ -161,6 +162,38 @@ export function watchViewFolder(onChange: () => void): void {
   }
 }
 
+// ── 백업 ── 이 기기의 기록만 (보기 전용이면 하지 않는다)
+const backupDir = join(dataDir, 'backups')
+const RECORD_FILES = ['todos.json', 'notes.json', 'journals.json', 'wiki.json']
+const BACKUP_CHECK_MS = 60 * 60_000
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const dayName = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+// 하루에 한 번 — 켤 때, 그리고 켜 둔 채 날이 바뀌면
+export function startBackups(): void {
+  if (viewFolder) return
+  const run = () => {
+    try { makeBackup(RECORD_FILES, dataDir, backupDir, dayName(new Date())) } catch (err) { console.error('[backup] failed', err) }
+  }
+  run()
+  setInterval(run, BACKUP_CHECK_MS)
+}
+
+export const backups = {
+  list: (): string[] => (viewFolder ? [] : listBackups(backupDir)),
+  read: (name: string): Records | null => (viewFolder ? null : readBackup(RECORD_FILES, backupDir, name)),
+  // 고른 백업으로 되돌린다. 지금 기록을 먼저 백업해 두고, 그게 안 되면 던진다 (되돌린 것을 다시 무를 수 있게)
+  restore: (records: Records): void => {
+    if (viewFolder) return
+    flushPendingWritesSync()
+    if (saveFailing()) throw new Error('[backup] current records are not saved')
+    const now = new Date()
+    makeBackup(RECORD_FILES, dataDir, backupDir, `${dayName(now)}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`)
+    for (const file of RECORD_FILES) if (records[file]) scheduleWrite(join(dataDir, file), records[file])
+  },
+}
+
 export const storage = {
   loadTodos:    () => todosStore.load(),
   saveTodos:    (data: unknown[]) => todosStore.save(data),
@@ -189,6 +222,7 @@ export const storage = {
     if (viewFolder) return
     initStorage()
     for (const p of [paths.todos, paths.notes, paths.journals, paths.wiki]) scheduleWrite(p, [])
+    fs.rmSync(backupDir, { recursive: true, force: true })
     // 없앤 기능들의 예전 기록은 파일째 지운다
     for (const name of ['next-todos.json', 'inbox.json', 'period-notes.json']) {
       fs.rmSync(join(dataDir, name), { force: true })

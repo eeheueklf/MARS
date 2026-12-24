@@ -93,6 +93,8 @@ declare global {
       onUpdateDownloaded: (cb: () => void) => () => void
       installUpdate: () => Promise<void>
       clearAllData: () => Promise<boolean>
+      listBackups: () => Promise<string[]>  // 'YYYY-MM-DD', 되돌리기 직전에 만든 것은 'YYYY-MM-DD_HHMMSS' — 새것부터
+      restoreBackup: (name: string) => Promise<boolean>
       openDataFolder: () => Promise<void>  // 기록이 저장된 폴더를 탐색기로
       loadClaudeUsage: () => Promise<UsageByDay>
       loadClaudeHealth: () => Promise<ClaudeHealth>

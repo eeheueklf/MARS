@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { initStorage, flushPendingWritesSync } from './storage'
+import { initStorage, startBackups, flushPendingWritesSync } from './storage'
 import { createWindow, getMainWin } from './window'
 import { registerStorageIpc, registerDataIpc, registerAutoLaunchIpc, registerClaudeUsageIpc, registerReminders, registerViewIpc } from './ipc'
 import { setupAutoUpdater, registerUpdateIpc } from './updater'
@@ -36,6 +36,7 @@ app.whenReady().then(() => {
   })
 
   initStorage()
+  startBackups()
   registerStorageIpc()
   registerDataIpc()
   registerUpdateIpc()

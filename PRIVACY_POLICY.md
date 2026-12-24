@@ -7,7 +7,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 ## 수집하는 정보
 
 - 개인정보를 수집하지 않습니다.
-- 작성한 데이터(일정·할 일, 메모, 노트, 일기)는 사용자 PC의 앱 데이터 폴더에만 저장됩니다.
+- 작성한 데이터(일정·할 일, 메모, 노트, 일기)는 사용자 PC의 앱 데이터 폴더에만 저장됩니다. 하루에 한 번 같은 폴더 안의 `backups`에 복사해 최근 14일 치를 남깁니다.
 - 일정 시작 전 알림을 켜 두면(기본값) 일정 제목과 시각을 Windows 알림으로 띄웁니다. 띄운 알림은 Windows 알림 센터에 남을 수 있습니다.
 
 **Claude Code 대화 기록 읽기**
@@ -41,7 +41,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 ## 보관과 삭제
 
 - 데이터는 사용자가 삭제할 때까지 기기에 보관됩니다.
-- 설정의 '모든 기록 지우기'를 실행하면 일정·할 일, 메모, 노트, 일기와 저장된 날짜별 토큰 사용량, 코딩 작업 제안의 확정·무시 목록이 지워집니다. 설정과 창 위치는 남습니다.
+- 설정의 '모든 기록 지우기'를 실행하면 일정·할 일, 메모, 노트, 일기와 저장된 날짜별 토큰 사용량, 코딩 작업 제안의 확정·무시 목록, 백업이 지워집니다. 설정과 창 위치는 남습니다.
 - 토큰 사용량 표시를 켜 둔 채로 지우면, 앱은 컴퓨터에 남아 있는 Claude Code 대화 기록에서 사용량을 다시 셉니다.
 
 ## 문의
@@ -63,7 +63,7 @@ MARS has no accounts and no sign-in. The data you create and what the app reads 
 ## Information We Collect
 
 - We do not collect any personal information.
-- The data you create (events and todos, memos, notes, journal entries) is stored only in the app data folder on your PC.
+- The data you create (events and todos, memos, notes, journal entries) is stored only in the app data folder on your PC. Once a day it is copied to `backups` in the same folder, and the last 14 days are kept.
 - When event reminders are on (the default), the app shows the event title and time as a Windows notification, which may stay in the Windows notification center.
 
 **Reading Claude Code transcripts**

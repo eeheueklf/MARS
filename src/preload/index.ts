@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('api', {
   },
   installUpdate: () => ipcRenderer.invoke('update:install'),
   clearAllData: () => ipcRenderer.invoke('data:clear-all'),
+  listBackups: (): Promise<string[]> => ipcRenderer.invoke('backup:list'),
+  restoreBackup: (name: string): Promise<boolean> => ipcRenderer.invoke('backup:restore', name),
   openDataFolder: () => ipcRenderer.invoke('data:open-folder'),
   loadClaudeUsage: () => ipcRenderer.invoke('claudeUsage:load'),
   loadClaudeHealth: () => ipcRenderer.invoke('claudeUsage:health'),
