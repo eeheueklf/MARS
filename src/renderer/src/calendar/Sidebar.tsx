@@ -7,18 +7,19 @@ import type { Deleted } from '../hooks/useUndo'
 import { TodoList } from '../components/TodoList'
 import { MemoView } from '../components/MemoView'
 import { WikiView } from '../components/WikiView'
-import { SettingsView } from '../components/SettingsView'
 
-type SideTab = 'todo' | 'memo' | 'note' | 'settings'
+type SideTab = 'todo' | 'memo' | 'note'
 
 interface Props {
   todos: ReturnType<typeof useTodos>
   onOpenDate: (date: string) => void  // 캘린더 기준일 바꾸기
   onDeleted: (deleted: Deleted | null) => void  // 지운 것을 되돌릴 수 있게 알린다
+  settingsOpen: boolean
+  onSettings: () => void  // 본문 자리에 설정 열고 닫기
 }
 
-// 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트 / 설정). 일기는 2일 보기 시간표 옆에 있다.
-export function Sidebar({ todos, onOpenDate, onDeleted }: Props) {
+// 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트). 일기는 2일 보기 시간표 옆에, 설정은 본문 자리에 열린다.
+export function Sidebar({ todos, onOpenDate, onDeleted, settingsOpen, onSettings }: Props) {
   const { notes, addNote, removeNote, togglePin } = useNotes()
   const [tab, setTab] = useState<SideTab>('todo')
 
@@ -36,8 +37,8 @@ export function Sidebar({ todos, onOpenDate, onDeleted }: Props) {
   }
 
 
-  const tabButton = (id: SideTab, label: string, title?: string) => (
-    <button className={tab === id ? 'active' : ''} onClick={() => setTab(id)} title={title}>{label}</button>
+  const tabButton = (id: SideTab, label: string) => (
+    <button className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>
   )
 
   return (
@@ -46,7 +47,13 @@ export function Sidebar({ todos, onOpenDate, onDeleted }: Props) {
         {tabButton('todo', L.common.todo)}
         {tabButton('memo', L.common.memo)}
         {tabButton('note', L.common.notes)}
-        {tabButton('settings', '⚙', L.tabs.settings)}
+        <button
+          className={`cal-settings-btn${settingsOpen ? ' active' : ''}`}
+          onClick={onSettings}
+          aria-pressed={settingsOpen}
+          aria-label={L.tabs.settings}
+          title={L.tabs.settings}
+        >⚙</button>
       </div>
 
       <div className="cal-side-content">
@@ -73,7 +80,6 @@ export function Sidebar({ todos, onOpenDate, onDeleted }: Props) {
           />
         )}
         {tab === 'note' && <WikiView />}
-        {tab === 'settings' && <SettingsView />}
       </div>
     </div>
   )

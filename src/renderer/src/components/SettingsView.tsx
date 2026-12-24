@@ -23,7 +23,9 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
       if (!ref.current?.contains(e.target as Node)) setOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      e.stopPropagation()  // 말풍선만 닫고 설정은 그대로 둔다
     }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
@@ -86,15 +88,14 @@ function Row({ title, info, desc, control, children, warn }: {
   )
 }
 
-function Segmented<T extends string | number>({ label, options, value, onChange, fill }: {
+function Segmented<T extends string | number>({ label, options, value, onChange }: {
   label: string
   options: { id: T; label: string }[]
   value: T
   onChange: (id: T) => void
-  fill?: boolean
 }) {
   return (
-    <div className={`cal-seg settings-seg${fill ? ' fill' : ''}`} role="radiogroup" aria-label={label}>
+    <div className="cal-seg settings-seg" role="radiogroup" aria-label={label}>
       {options.map(o => (
         <button
           key={o.id}
@@ -165,12 +166,16 @@ export function SettingsView() {
   return (
     <div className="settings-view">
       <Group title={S.appearance}>
-        <Row title={S.theme} desc={S.themeDesc}>
-          <Segmented label={S.theme} options={themes} value={theme} onChange={chooseTheme} fill />
-        </Row>
-        <Row title={S.language} desc={S.languageDesc}>
-          <Segmented label={S.language} options={languages} value={language} onChange={language => updateSettings({ language })} fill />
-        </Row>
+        <Row
+          title={S.theme}
+          desc={S.themeDesc}
+          control={<Segmented label={S.theme} options={themes} value={theme} onChange={chooseTheme} />}
+        />
+        <Row
+          title={S.language}
+          desc={S.languageDesc}
+          control={<Segmented label={S.language} options={languages} value={language} onChange={language => updateSettings({ language })} />}
+        />
         <Row
           title={L.common.color}
           desc={S.colorsDesc}
@@ -250,7 +255,6 @@ export function SettingsView() {
               options={ACTIVITY_DAY_CHOICES.map(d => ({ id: d, label: L.date.days(d) }))}
               value={activityDays}
               onChange={chooseActivityDays}
-              fill
             />
           )}
         </Row>
