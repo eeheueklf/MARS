@@ -197,10 +197,12 @@ export function CalendarApp() {
     setDrawColor(c)
     if (focusColor) setFocusColor(c)
   }
+  // 새 일정에 담을 색 — 기본 색이면 '고르지 않음'으로 둔다
+  const newColor = drawColor === DEFAULT_EVENT_COLOR ? undefined : drawColor
   // 보기 전용이면 새 일정을 열지 않는다 (빈 칸 클릭·끌기 모두 여기를 거친다). 새 일정은 막대에서 골라 둔 색으로
   const setDraft = (d: Draft | null) => {
     if (VIEW_ONLY && d !== null) return
-    setDraftState(d && { ...d, color: drawColor === DEFAULT_EVENT_COLOR ? undefined : drawColor })
+    setDraftState(d && { ...d, color: newColor })
   }
   const { journals, saveJournal } = useJournal()
   const usage = useClaudeUsage()
@@ -538,8 +540,8 @@ export function CalendarApp() {
     onStretch: stretchEvent,
     onDropTodo: dropTodo,
   }
-  // 시간표에만 — 시간을 잡은 할 일 블록에 하위 할 일을 적는다
-  const gridProps = { ...viewProps, childrenOf: todoState.getChildren, onToggleTodo: todoState.toggleTodo }
+  // 시간표에만 — 끌어서 그리는 새 일정의 색, 시간을 잡은 할 일 블록에 적는 하위 할 일
+  const gridProps = { ...viewProps, newColor, childrenOf: todoState.getChildren, onToggleTodo: todoState.toggleTodo }
 
   return (
     <div className={`cal${VIEW_ONLY ? ' view-only' : ''}`}>
