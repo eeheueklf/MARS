@@ -100,6 +100,9 @@ declare global {
       resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
       getLiveActivity: () => Promise<LiveActivity | null>
       onLiveActivity: (cb: (live: LiveActivity | null) => void) => () => void
+      onOpenItem: (cb: (id: string) => void) => () => void                      // 시작 전 알림을 눌렀다
+      onOpenProposal: (cb: (p: ActivityProposal) => void) => () => void        // 작업이 끝났다는 알림을 눌렀다
+      onAcceptProposal: (cb: (p: ActivityProposal) => void) => () => void      // 그 알림의 '확정'을 눌렀다
       viewFolder: string | null  // 보기 전용으로 읽는 다른 PC 의 기록 폴더 (아니면 null)
       chooseViewFolder: () => Promise<void>
       clearViewFolder: () => Promise<void>

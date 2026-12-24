@@ -1,6 +1,6 @@
 # 개인정보처리방침 (Privacy Policy)
 
-**최종 수정일: 2026년 12월 10일**
+**최종 수정일: 2026년 12월 24일**
 
 MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 앱이 읽은 내용은 사용자의 기기에만 저장되며 기기 밖으로 전송되지 않습니다. 앱이 네트워크에 접속하는 것은 업데이트 확인과 다운로드뿐입니다.
 
@@ -8,6 +8,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 
 - 개인정보를 수집하지 않습니다.
 - 작성한 데이터(일정·할 일, 메모, 노트, 일기)는 사용자 PC의 앱 데이터 폴더에만 저장됩니다.
+- 일정 시작 전 알림을 켜 두면(기본값) 일정 제목과 시각을 Windows 알림으로 띄웁니다. 띄운 알림은 Windows 알림 센터에 남을 수 있습니다.
 
 **Claude Code 대화 기록 읽기**
 
@@ -24,6 +25,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 - 대화 기록에서 사용자가 Claude에게 보낸 글과 그 시각, 세션 제목, 작업 폴더 경로를 읽어 작업 시간 구간을 찾고 이름을 붙입니다.
 - 이름은 기기 안에서 정합니다. 세션 제목, 그 시간에 작업 폴더에서 만든 git 커밋의 제목(이 컴퓨터의 git으로 읽습니다), 사용자가 처음 보낸 글, 프로젝트(작업 폴더) 이름 가운데 먼저 있는 것을 씁니다.
 - 읽은 글과 제안 이름은 앱이 켜져 있는 동안 메모리에만 있고 파일로 저장하지 않습니다.
+- 작업이 끝나면 알림을 켜 두면(제안을 켰을 때의 기본값) 제안 이름과 걸린 시간을 Windows 알림으로 띄웁니다. 띄운 알림은 Windows 알림 센터에 남을 수 있습니다. 창을 닫아 트레이에 있는 동안에도 5분마다 대화 기록을 봅니다. 설정에서 끌 수 있습니다.
 - 확정하거나 무시한 구간의 목록은 기기에 저장됩니다. 이 목록에는 구간의 시작 시각과 프로젝트 기록 폴더 이름(작업 폴더 경로에서 만들어진 이름)이 들어 있습니다.
 - 사용자가 확정한 블록(이름과 시간)은 다른 할 일과 같이 기기에 저장됩니다.
 - 이 기능을 끄면 앱은 대화 기록에서 사용자가 보낸 글과 세션 제목을 읽지 않고 git도 실행하지 않습니다. 확정·무시한 구간 목록과 이미 확정한 블록은 남습니다(다시 켰을 때 같은 제안이 또 뜨지 않게 하기 위해서입니다). 목록은 '모든 기록 지우기'로 지울 수 있습니다.
@@ -54,7 +56,7 @@ MARS는 Anthropic과 제휴하지 않았으며, Claude와 Claude Code는 Anthrop
 
 # Privacy Policy
 
-**Last updated: December 22, 2026**
+**Last updated: December 24, 2026**
 
 MARS has no accounts and no sign-in. The data you create and what the app reads are stored on your device only and are never sent anywhere. The only network access the app makes is checking for and downloading updates.
 
@@ -62,6 +64,7 @@ MARS has no accounts and no sign-in. The data you create and what the app reads 
 
 - We do not collect any personal information.
 - The data you create (events and todos, memos, notes, journal entries) is stored only in the app data folder on your PC.
+- When event reminders are on (the default), the app shows the event title and time as a Windows notification, which may stay in the Windows notification center.
 
 **Reading Claude Code transcripts**
 
@@ -78,6 +81,7 @@ The app reads the Claude Code transcripts on this computer (`~/.claude/projects`
 - The app reads the messages you sent to Claude and their times, the session titles and the working folder paths from the transcripts to find the periods you worked and to name them.
 - Names are chosen on your device. The app uses the first of these that exists: the session title, the subject of a git commit made in the working folder during that time (read with the git on this computer), the first message you sent, or the project (working folder) name.
 - The messages it reads, and the suggested names until you confirm a suggestion, are held in memory only while the app is running and are not written to a file.
+- When "Notify when work ends" is on (the default once suggestions are on), the app shows the suggested name and duration as a Windows notification, which may stay in the Windows notification center. It also checks the transcripts every 5 minutes while the window is closed to the tray. You can turn this off in Settings.
 - The list of periods you confirmed or dismissed is stored on your device. It contains each period's start time and the project's transcript folder name (a name derived from the working folder path).
 - Blocks you confirm are saved on your device like any other todo: their name and time, and the list of work in that period (the names chosen as above and their project names).
 - When the feature is off, the app does not read your messages or session titles from the transcripts and does not run git. The confirmed/dismissed list and the blocks you already confirmed stay (so the same suggestions do not come back when you turn it on again). "Delete all data" removes the list.

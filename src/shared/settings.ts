@@ -5,6 +5,7 @@
 import type { LanguageSetting } from './i18n'
 
 export type ThemeSource = 'system' | 'light' | 'dark'
+export type RemindMinutes = 0 | 5 | 10 | 30
 export type WeekStartDay = 0 | 1   // 0 일요일, 1 월요일
 
 export type Settings = {
@@ -14,9 +15,11 @@ export type Settings = {
   colors: Record<string, string>   // 바꾼 색 — 팔레트의 원래 색 → 바꾼 색
   colorNames: Record<string, string>  // 색에 붙인 이름 — 팔레트의 원래 색 → 이름
   weekStart: WeekStartDay          // 한 주 시작 요일
+  remindMinutes: RemindMinutes     // 일정 시작 몇 분 전에 알리나 (0 이면 알리지 않는다)
   usageEnabled: boolean            // 날짜별 토큰 사용량 표시 (Claude Code 대화 기록을 읽는다)
   activityEnabled: boolean         // 코딩 작업 제안 (Claude Code 대화 기록을 읽는다)
   activityDays: number             // 며칠 전까지 제안하나 (1 ~ MAX_ACTIVITY_DAYS)
+  activityNotify: boolean          // 코딩 작업이 끝나면 알린다 (제안을 켰을 때만)
   viewFolder: string | null        // 보기 전용으로 읽는 다른 PC 의 기록 폴더 (바꾸면 앱을 다시 켠다)
 }
 
@@ -29,9 +32,11 @@ export const DEFAULT_SETTINGS: Settings = {
   colors: {},
   colorNames: {},
   weekStart: 0,
+  remindMinutes: 10,
   usageEnabled: true,
   activityEnabled: false,
   activityDays: 7,
+  activityNotify: true,
   viewFolder: null,
 }
 
@@ -46,9 +51,11 @@ const valid: { [K in keyof Settings]: (v: unknown) => boolean } = {
   colors: isStringRecord,
   colorNames: isStringRecord,
   weekStart: v => v === 0 || v === 1,
+  remindMinutes: v => v === 0 || v === 5 || v === 10 || v === 30,
   usageEnabled: v => typeof v === 'boolean',
   activityEnabled: v => typeof v === 'boolean',
   activityDays: v => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= MAX_ACTIVITY_DAYS,
+  activityNotify: v => typeof v === 'boolean',
   viewFolder: v => v === null || (typeof v === 'string' && v !== ''),
 }
 const KEYS = Object.keys(valid) as (keyof Settings)[]

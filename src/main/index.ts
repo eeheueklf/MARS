@@ -3,7 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initStorage, flushPendingWritesSync } from './storage'
 import { createWindow, getMainWin } from './window'
-import { registerStorageIpc, registerDataIpc, registerAutoLaunchIpc, registerClaudeUsageIpc, registerViewIpc } from './ipc'
+import { registerStorageIpc, registerDataIpc, registerAutoLaunchIpc, registerClaudeUsageIpc, registerReminders, registerViewIpc } from './ipc'
 import { setupAutoUpdater, registerUpdateIpc } from './updater'
 import { createTray } from './tray'
 import { initTheme } from './theme'
@@ -40,13 +40,14 @@ app.whenReady().then(() => {
   registerDataIpc()
   registerUpdateIpc()
   registerAutoLaunchIpc()
-  registerClaudeUsageIpc()
+  registerClaudeUsageIpc(showMainWindow)
   registerViewIpc()
   registerSettingsIpc()
   initTheme()
 
   openMainWindow()
   createTray(showMainWindow)
+  registerReminders(showMainWindow)
 
   if (!is.dev) setupAutoUpdater(getMainWin)
 

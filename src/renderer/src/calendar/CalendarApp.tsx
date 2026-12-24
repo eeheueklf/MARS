@@ -269,14 +269,45 @@ export function CalendarApp() {
     const found = findItem(records, hit.id)
     const t = records.find(p => p.id === found?.parentId) ?? found
     if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ tab: 'todo', id: hit.id })
+    if (t) return showItem(t)
+    setSettingsOpen(false)
+    openDay(hit.date!)
+  }
+
+  // 달력에 있는 일정으로 가기 — 그날의 2일 보기에서 고르고, 시각이 화면 밖이면 스크롤한다
+  const showItem = (t: Todo) => {
     setSettingsOpen(false)
     setDraftState(null)
-    openDay(t?.date ?? hit.date!)
-    if (!t) return
+    openDay(t.date!)
     setFocusColor(null)  // 걸러 보는 중이면 찾은 것이 흐릴 수 있다
     setSelectedId(t.id)
     if (t.start) setGridFocus(f => ({ min: parseTime(t.start!), n: (f?.n ?? 0) + 1 }))
   }
+
+  // Windows 알림에서 온 것 — 듣는 것은 한 번만 달고, 하는 일은 지금 화면의 것으로
+  const fromNotice = useRef({ item: (_: string) => {}, proposal: (_: ActivityProposal) => {}, accept: (_: ActivityProposal) => {} })
+  fromNotice.current = {
+    item: id => {
+      setSearchOpen(false)
+      const t = findItem(records, id)
+      if (t?.date) showItem(t)
+    },
+    // 앱에서 이미 확정·무시했으면 그날만 보인다
+    proposal: p => { setSearchOpen(false); openProposal(p) },
+    accept: p => {
+      const id = todoState.addDoneBlock({ text: p.name, date: p.date, start: p.start, end: p.end, work: p.parts })
+      activity.resolve(p.id, 'accepted')
+      if (selectedId === PROPOSAL_ID_PREFIX + p.id) setSelectedId(id)
+    },
+  }
+  useEffect(() => {
+    const offs = [
+      window.api.onOpenItem(id => fromNotice.current.item(id)),
+      window.api.onOpenProposal(p => fromNotice.current.proposal(p)),
+      window.api.onAcceptProposal(p => fromNotice.current.accept(p)),
+    ]
+    return () => offs.forEach(off => off())
+  }, [])
 
   // 확정·무시한 뒤에는 바로 다음 제안을 연다 (이름 보고 Enter 를 이어 가며 차례로 처리하게). 남은 게 없으면 false
   const advance = (ids: string[]) => {
