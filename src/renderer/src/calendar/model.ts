@@ -253,7 +253,7 @@ export function countByDate(todos: Todo[], color?: string): Map<string, number> 
   return out
 }
 
-// 기록량 → 색 농도 단계 (0: 없음, 1~4) — 한 해에서 가장 많은 날을 4로 잡고 나눈다
+// 기록량 → 망점 크기 단계 (0: 없음, 1~4) — 한 해에서 가장 많은 날을 4로 잡고 나눈다
 export function heatLevel(n: number, max: number): number {
   return n <= 0 || max <= 0 ? 0 : Math.max(1, Math.ceil((n / max) * 4))
 }

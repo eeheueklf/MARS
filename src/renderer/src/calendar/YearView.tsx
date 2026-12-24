@@ -16,20 +16,28 @@ interface Props {
   journals: Journal[]
   usage: UsageByDay
   selectedId: string | null
-  focusColor: string | null                     // 걸러 보는 색 — 달력의 농도를 이 색의 것만으로 칠한다
+  focusColor: string | null                     // 걸러 보는 색 — 달력의 망점을 이 색의 것만으로 찍는다
   onFocusColor: (color: string | null) => void
   onPick: (date: string) => void      // 한 번 누르면 고르기
   onOpenDay: (date: string) => void   // 두 번 누르면 일 보기로
   onSelect: (id: string) => void      // 목록 항목 → 상세 패널
 }
 
-// 연 보기 — 왼쪽은 12개월(날짜마다 일정·할 일 수를 색 농도로), 오른쪽은 그해 요약과 고른 날
+// 인쇄물의 십자 맞춤표 — 연 보기 요약 머리의 장식
+const REGISTRATION_MARK = (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden>
+    <circle cx="8" cy="8" r="5" />
+    <path d="M8 0v16M0 8h16" />
+  </svg>
+)
+
+// 연 보기 — 왼쪽은 12개월(날짜마다 일정·할 일 수를 망점 크기로), 오른쪽은 그해 요약과 고른 날
 export function YearView({ anchor, todos, today, journals, usage, selectedId, focusColor, onFocusColor, onPick, onOpenDay, onSelect }: Props) {
   const year = Number(anchor.slice(0, 4))
   const weekStart = useWeekStart()
   const counts = useMemo(() => countByDate(todos), [todos])
   const summary = useMemo(() => yearSummary(counts, year), [counts, year])
-  // 달력에 칠할 수 — 걸러 보는 중이면 그 색의 것만 (요약은 늘 한 해 전체)
+  // 달력에 찍을 수 — 걸러 보는 중이면 그 색의 것만 (요약은 늘 한 해 전체)
   const shown = useMemo(() => (focusColor ? countByDate(todos, focusColor) : counts), [todos, focusColor, counts])
   const busiest = focusColor ? yearSummary(shown, year).busiestDay : summary.busiestDay
   const max = busiest ? shown.get(busiest)! : 0
@@ -112,7 +120,7 @@ function YearSide({ year, day, todos, journals, usage, summary, selectedId, focu
 
   return (
     <aside className="cal-year-side">
-      <div className="cal-year-side-head">{L.date.yearTitle(year)}</div>
+      <div className="cal-year-side-head cal-year-side-title">{L.date.yearTitle(year)}{REGISTRATION_MARK}</div>
       <dl className="cal-year-stats">
         {stats.map(([k, v]) => (
           <div key={k} className="cal-year-stat">

@@ -1644,7 +1644,7 @@ textarea.cal-draft-input {
   }
 }
 
-/* ── 연 보기 — 왼쪽 12개월(날짜마다 일정·할 일 수를 색 농도로), 오른쪽 그해 요약 + 고른 날 (일 보기와 같은 두 칸) ── */
+/* ── 연 보기 — 왼쪽 12개월(날짜마다 일정·할 일 수를 망점 크기로), 오른쪽 그해 요약 + 고른 날 (일 보기와 같은 두 칸) ── */
 .cal-yearsplit {
   flex: 1;
   min-height: 0;
@@ -1683,29 +1683,53 @@ textarea.cal-draft-input {
   color: var(--cal-muted);
 }
 
+/* 연도와 십자 맞춤표 */
+.cal-year-side-title {
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  color: var(--cal-text);
+}
+
+/* 요약 — 인쇄 사양표처럼 한 줄에 이름과 값 */
 .cal-year-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 8px;
+  flex-shrink: 0;
   margin: 0 0 8px;
+  border: 1px solid var(--cal-text);
+  border-radius: var(--r-md);
+  font-family: var(--font-mono);
 }
 
 .cal-year-stat {
-  padding: 8px 10px;
-  border: 1px solid var(--cal-line);
-  border-radius: var(--r-md);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+}
+
+.cal-year-stat + .cal-year-stat {
+  border-top: 1px solid var(--cal-line-strong);
 }
 
 .cal-year-stat dt {
-  font-size: var(--fs-xs);
-  color: var(--cal-muted);
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+  text-transform: uppercase;
 }
 
 .cal-year-stat dd {
-  margin: 2px 0 0;
-  font-size: var(--fs-lg);
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--fs-base);
   font-weight: var(--fw-bold);
   color: var(--cal-text);
+  text-align: right;
+}
+
+.cal-year-color-time,
+.cal-year-color-split,
+.cal-year-side .cal-agenda-time {
+  font-family: var(--font-mono);
 }
 
 /* 색별 시간 — 색 점, 이름, 그해에 쓴 시간 */
@@ -1809,6 +1833,8 @@ textarea.cal-draft-input {
 }
 
 .cal-year-title {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
   margin: 0 0 6px;
   font-size: var(--fs-md);
   font-weight: var(--fw-bold);
@@ -1822,37 +1848,56 @@ textarea.cal-draft-input {
 }
 
 .cal-year-dow {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
   font-size: var(--fs-xs);
   color: var(--cal-muted);
   text-align: center;
   padding-bottom: 2px;
 }
 
+/* 날짜 칸 — 위에 숫자, 아래에 망점. 점이 클수록 일정·할 일이 많은 날 */
 .cal-year-day {
+  --dot: 2px;
+  --ink: var(--cal-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 34px;
+  padding: 3px 0;
   border: none;
-  font: inherit;
-  font-size: var(--fs-xs);
-  aspect-ratio: 1;
-  padding: 0;
   border-radius: var(--r-sm);
+  background: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 13px;
   color: var(--cal-text);
-  background: var(--cal-hover);
   cursor: pointer;
 }
 
-.cal-year-day.heat-0 { background: none; color: var(--cal-muted); }
-.cal-year-day.heat-1 { background: color-mix(in srgb, var(--cal-today) 22%, transparent); }
-.cal-year-day.heat-2 { background: color-mix(in srgb, var(--cal-today) 45%, transparent); }
-.cal-year-day.heat-3 { background: color-mix(in srgb, var(--cal-today) 70%, transparent); color: #fff; }
-.cal-year-day.heat-4 { background: var(--cal-today); color: #fff; }
+.cal-year-day::after {
+  content: '';
+  flex-shrink: 0;
+  width: var(--dot);
+  height: var(--dot);
+  margin: auto;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.cal-year-day.heat-0 { --ink: var(--c-faint); color: var(--cal-muted); }
+.cal-year-day.heat-1 { --dot: 4px; }
+.cal-year-day.heat-2 { --dot: 7px; }
+.cal-year-day.heat-3 { --dot: 10px; }
+.cal-year-day.heat-4 { --dot: 14px; }
 
 .cal-year-day:hover {
   outline: 1px solid var(--cal-muted);
 }
 
 .cal-year-day.today {
-  outline: 2px solid var(--cal-text);
-  outline-offset: -1px;
+  --ink: var(--cal-today);
+  color: var(--cal-today);
   font-weight: var(--fw-bold);
 }
 

@@ -18,6 +18,7 @@
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-bold: 600;
+  --font-mono: 'Cascadia Mono', Consolas, 'Pretendard', 'Malgun Gothic', monospace;  /* 연 보기의 숫자·라벨 */
   --c-bg: #ffffff;            /* 바탕 (창 바탕 — main/theme.ts 의 windowColors 와 맞출 것) */
   --c-raised: #ffffff;        /* 회색 판 위에 올라온 것 (선택된 탭·키 표시) */
   --c-text: #1c1c1c;          /* 본문 */
