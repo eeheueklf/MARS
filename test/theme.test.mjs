@@ -13,11 +13,11 @@ const cssVar = (block, name) => block.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F
 const windowColors = [...main.matchAll(/\{ bg: '(#[0-9a-fA-F]{6})', symbol: '(#[0-9a-fA-F]{6})' \}/g)]
   .map(([, bg, symbol]) => ({ bg, symbol }))
 
-test('창 바탕·창 버튼 색은 theme.css 의 --c-bg·--c-text 와 같다', () => {
+test('창 바탕·창 버튼 색은 theme.css 의 --c-sidebar·--c-text 와 같다', () => {
   assert.ok(darkAt > 0)
   const [dark, light] = windowColors   // theme.ts 는 어두운 쪽을 먼저 적는다
-  assert.deepEqual(light, { bg: cssVar(css.slice(0, darkAt), '--c-bg'), symbol: cssVar(css.slice(0, darkAt), '--c-text') })
-  assert.deepEqual(dark, { bg: cssVar(css.slice(darkAt), '--c-bg'), symbol: cssVar(css.slice(darkAt), '--c-text') })
+  assert.deepEqual(light, { bg: cssVar(css.slice(0, darkAt), '--c-sidebar'), symbol: cssVar(css.slice(0, darkAt), '--c-text') })
+  assert.deepEqual(dark, { bg: cssVar(css.slice(darkAt), '--c-sidebar'), symbol: cssVar(css.slice(darkAt), '--c-text') })
 })
 
 // 글자 대비 (WCAG AA — 일반 글자 4.5:1). 글자가 놓이는 판은 바탕·사이드바·선택된 탭의 회색
@@ -40,6 +40,12 @@ test('글자 색은 두 테마의 모든 판 위에서 4.5:1 이상이다', () =
       }
     }
   }
+})
+
+test('강조 바탕 위의 흰 글자는 4.5:1 이상이다', () => {
+  const fill = cssVar(css.slice(0, darkAt), '--c-accent-fill')
+  assert.equal(cssVar(css.slice(darkAt), '--c-accent-fill'), undefined)  // 두 테마가 같은 색을 쓴다
+  assert.ok(contrast('#ffffff', fill) >= 4.5)
 })
 
 test('--c-faint 는 글자 색으로 쓰지 않는다', () => {

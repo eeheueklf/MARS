@@ -21,7 +21,7 @@ html, body, #root {
 }
 
 body {
-  background: var(--c-bg);
+  background: var(--c-sidebar);
   color: var(--cal-text);
   font-family: 'Pretendard', -apple-system, 'Segoe UI', sans-serif;
   font-size: var(--fs-base);
@@ -43,6 +43,19 @@ body {
   display: flex;
   flex-direction: column;
   container-type: inline-size;  /* 상단 바가 본문 폭에 따라 줄어든다 (아래 @container) */
+}
+
+/* 달력 판 — 창의 회색 바탕 위에 놓인 둥근 판. 테두리 대신 바탕의 밝기 차이로 나눈다.
+   상단 바는 창 버튼(Windows 가 회색으로 칠한다)과 이어지게 판 밖에 둔다 */
+.cal-sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 var(--sp-2) var(--sp-2) 0;
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  overflow: hidden;
 }
 
 .cal-timegrid {
@@ -104,7 +117,7 @@ body {
   flex-shrink: 0;  /* 버튼 묶음은 줄이지 않는다 — 앞의 제목·칩이 먼저 양보 */
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--sp-0);
 }
 
 .cal-btn,
@@ -118,9 +131,9 @@ body {
 }
 
 .cal-btn {
-  padding: 4px 10px;
+  padding: var(--sp-1) var(--sp-2);
   border: 1px solid var(--cal-line-strong);
-  margin-right: 6px;
+  margin-right: var(--sp-2);
   white-space: nowrap;
 }
 
@@ -164,8 +177,8 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 0 8px;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0 var(--sp-2);
   color: var(--cal-muted);
   container-type: inline-size;  /* 칸이 좁으면 토큰 태그를 숨긴다 (아래 @container) */
 }
@@ -209,7 +222,7 @@ body {
 }
 
 .cal-dayhead.today .cal-dayhead-num {
-  background: var(--cal-today);
+  background: var(--c-accent-fill);
   color: #fff;
 }
 
@@ -395,6 +408,7 @@ body {
   flex: 1;
   overflow-y: scroll;
   overflow-x: hidden;
+  padding-bottom: var(--bar-space);
 }
 
 .cal-scroll::-webkit-scrollbar {
@@ -656,19 +670,20 @@ textarea.cal-draft-input {
 
 .cal-panel-title {
   border: none;
+  background: none;
   outline: none;
   font: inherit;
   font-size: var(--fs-xl);
   font-weight: var(--fw-bold);
   color: var(--cal-text);
-  padding: 4px 0 8px;
+  padding: var(--sp-1) 0 var(--sp-2);
   border-bottom: 1px solid var(--cal-line);
 }
 
 .cal-panel-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   min-height: 30px;
 }
 
@@ -723,7 +738,7 @@ textarea.cal-draft-input {
 
 .cal-swatches {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .cal-swatch {
@@ -749,8 +764,8 @@ textarea.cal-draft-input {
   display: flex;
   background: var(--c-active);
   border-radius: var(--r-md);
-  padding: 2px;
-  margin-right: 10px;
+  padding: var(--sp-0);
+  margin-right: var(--sp-2);
 }
 
 .cal-seg button {
@@ -759,7 +774,7 @@ textarea.cal-draft-input {
   font: inherit;
   font-size: var(--fs-md);
   color: var(--cal-muted);
-  padding: 3px 12px;
+  padding: var(--sp-0) var(--sp-3);
   border-radius: var(--r-md);
   cursor: pointer;
   white-space: nowrap;
@@ -779,13 +794,11 @@ textarea.cal-draft-input {
   /* 아래 탭의 할 일 입력줄(버튼 4개 + 입력칸)이 들어갈 만큼 */
   width: 280px;
   flex-shrink: 0;
-  border-right: 1px solid var(--cal-line-strong);
-  background: var(--c-sidebar);
   /* 위쪽은 제목 표시줄 높이에 맞춰 미니 달력 머리를 본문 제목과 같은 줄에 */
-  padding: 12px 12px 10px;
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--sp-4);
   min-height: 0;
   overflow-y: auto;  /* 창이 낮으면 사이드바 전체가 스크롤 */
 }
@@ -804,14 +817,13 @@ textarea.cal-draft-input {
   flex-direction: column;
   margin: 0 -12px;   /* 목록은 사이드바 끝까지 */
   border-top: 1px solid var(--cal-line-strong);
-  border-bottom: 1px solid var(--cal-line-strong);
   font-size: var(--fs-base);
 }
 
 .cal-side-tabs {
   display: flex;
-  gap: 2px;
-  padding: 8px 10px 6px;
+  gap: var(--sp-0);
+  padding: var(--sp-2) var(--sp-2) var(--sp-1);
   flex-shrink: 0;
 }
 
@@ -821,7 +833,7 @@ textarea.cal-draft-input {
   font: inherit;
   font-size: var(--fs-md);
   color: var(--cal-muted);
-  padding: 4px 10px;
+  padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-md);
   cursor: pointer;
 }
@@ -852,8 +864,8 @@ textarea.cal-draft-input {
 .cal-mini-head {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 2px 6px 6px;
+  gap: var(--sp-0);
+  padding: 0 var(--sp-0) var(--sp-1) var(--sp-2);
   -webkit-app-region: drag;
 }
 
@@ -881,14 +893,14 @@ textarea.cal-draft-input {
 .cal-mini-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  row-gap: 1px;
+  row-gap: var(--sp-0);
 }
 
 .cal-mini-dow {
   font-size: var(--fs-xs);
   color: var(--cal-muted);
   text-align: center;
-  padding-bottom: 4px;
+  padding-bottom: var(--sp-1);
 }
 
 .cal-mini-day {
@@ -924,7 +936,7 @@ textarea.cal-draft-input {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--cal-today);
+  background: var(--c-accent-fill);
   z-index: -1;
 }
 
@@ -948,7 +960,7 @@ textarea.cal-draft-input {
 .cal-agenda {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-0);
   /* 일정이 많으면 이 안에서 스크롤 — 아래 탭 자리를 남긴다 */
   max-height: 180px;
   overflow-y: auto;
@@ -958,13 +970,13 @@ textarea.cal-draft-input {
   font-size: var(--fs-md);
   font-weight: var(--fw-bold);
   color: var(--cal-muted);
-  padding: 0 6px 4px;
+  padding: 0 var(--sp-2) var(--sp-1);
 }
 
 .cal-agenda-empty {
   font-size: var(--fs-md);
   color: var(--c-text-2);
-  padding: 2px 6px;
+  padding: var(--sp-0) var(--sp-2);
 }
 
 /* 고른 날의 확인할 제안 — 누르면 그 날 첫 제안을 연다 */
@@ -975,14 +987,14 @@ textarea.cal-draft-input {
 .cal-agenda-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   border: none;
   background: none;
   font: inherit;
   font-size: var(--fs-md);
   color: var(--cal-text);
   text-align: left;
-  padding: 5px 6px;
+  padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-md);
   cursor: pointer;
   min-width: 0;
@@ -1021,7 +1033,6 @@ textarea.cal-draft-input {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--cal-line-strong);
 }
 
 .cal-month-head {
@@ -1033,7 +1044,7 @@ textarea.cal-draft-input {
 .cal-month-dow {
   font-size: var(--fs-sm);
   color: var(--cal-muted);
-  padding: 6px 8px;
+  padding: var(--sp-1) var(--sp-2);
   text-align: right;
 }
 
@@ -1065,7 +1076,7 @@ textarea.cal-draft-input {
 }
 
 .cal-month-cell.other {
-  background: var(--c-sidebar);
+  background-color: color-mix(in srgb, var(--c-sidebar) 60%, var(--c-bg));
 }
 
 .cal-month-num {
@@ -1097,7 +1108,7 @@ textarea.cal-draft-input {
 
 .cal-month-num.today,
 .cal-month-cell .cal-month-num.today {
-  background: var(--cal-today);
+  background: var(--c-accent-fill);
   color: #fff;
   font-weight: var(--fw-bold);
 }
@@ -1109,7 +1120,7 @@ textarea.cal-draft-input {
   font-size: var(--fs-sm);
   color: var(--cal-muted);
   text-align: left;
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   cursor: pointer;
   border-radius: var(--r-sm);
   flex-shrink: 0;
@@ -1294,7 +1305,7 @@ textarea.cal-draft-input {
 /* 머리줄 — 왼쪽 날짜 머리줄과 같은 높이 */
 .cal-twoday-journal .journal-nav {
   height: 40px;
-  padding: 0 24px;
+  padding: 0 var(--sp-5);
   border-bottom: none;
 }
 
@@ -1305,7 +1316,7 @@ textarea.cal-draft-input {
 }
 
 .cal-twoday-journal .journal-textarea {
-  padding: 16px 24px 24px;
+  padding: var(--sp-4) var(--sp-5) var(--bar-space);
   font-size: var(--fs-base);
   line-height: 1.8;
 }
@@ -1356,8 +1367,8 @@ textarea.cal-draft-input {
 .cal-proposal-step {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-left: 4px;
+  gap: var(--sp-0);
+  margin-left: var(--sp-1);
   font-size: 11px;
   color: var(--cal-muted);
   font-variant-numeric: tabular-nums;
@@ -1372,7 +1383,7 @@ textarea.cal-draft-input {
   text-overflow: ellipsis;
   border: none;
   background: none;
-  padding: 3px 8px;
+  padding: var(--sp-0) var(--sp-2);
   border-radius: var(--r-md);
   font: inherit;
   font-size: var(--fs-sm);
@@ -1396,12 +1407,12 @@ textarea.cal-draft-input {
   flex-shrink: 0;
   max-height: 70%;
   overflow-y: auto;
-  padding: 4px 24px 16px;
+  padding: var(--sp-1) var(--sp-5) var(--sp-4);
   border-bottom: 1px solid var(--cal-line-strong);
   background: var(--c-bg);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .cal-proposal > * {
@@ -1412,7 +1423,7 @@ textarea.cal-draft-input {
 .cal-proposal-head {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   height: 40px;
   flex-shrink: 0;
   margin-bottom: -12px;
@@ -1456,17 +1467,17 @@ textarea.cal-draft-input {
 .cal-proposal-parts {
   list-style: none;
   margin: 0;
-  padding: 6px 0;
+  padding: var(--sp-1) 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-2);
 }
 
 .cal-proposal-parts li {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-0);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -1478,14 +1489,14 @@ textarea.cal-draft-input {
 
 .cal-proposal-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
 }
 
 .cal-proposal-accept,
 .cal-proposal-dismiss {
   border-radius: var(--r-md);
-  padding: 5px 14px;
+  padding: var(--sp-1) var(--sp-3);
   font: inherit;
   font-size: var(--fs-md);
   cursor: pointer;
@@ -1493,7 +1504,7 @@ textarea.cal-draft-input {
 
 .cal-proposal-accept {
   border: none;
-  background: var(--c-accent);
+  background: var(--c-accent-fill);
   color: #fff;
 }
 
@@ -1517,13 +1528,13 @@ textarea.cal-draft-input {
 .cal-live-chip {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   flex: 0 1000 auto;  /* 좁아지면 가장 먼저 줄어든다 (점만 남을 때까지) */
   min-width: 0;
-  margin-left: 8px;
-  padding: 2px 9px;
+  margin-left: var(--sp-2);
+  padding: var(--sp-0) var(--sp-2);
   border-radius: var(--r-pill);
-  background: var(--c-sidebar);
+  background: var(--c-active);
   color: var(--c-text-2);
   font-size: var(--fs-sm);
 }
@@ -1564,8 +1575,8 @@ textarea.cal-draft-input {
 /* 보기 전용 표시 — 다른 PC 의 기록을 읽기만 하는 중 */
 .cal-view-only {
   flex-shrink: 0;
-  margin-left: 8px;
-  padding: 2px 8px;
+  margin-left: var(--sp-2);
+  padding: var(--sp-0) var(--sp-2);
   border-radius: var(--r-pill);
   border: 1px solid var(--c-line-strong);
   color: var(--c-muted);
@@ -1592,11 +1603,11 @@ textarea.cal-draft-input {
 }
 
 /* ── 아래쪽 막대 — 달력 아래쪽 가운데에 띄운다. 다음에 그릴 일정의 색, 선택한 일정의 색·종일·삭제.
-   달력 위에 겹쳐 띄운다 — 그 아래를 가려도 되므로 자리를 따로 비워 두지 않는다 ── */
+   달력 위에 겹쳐 띄운다 — 스크롤되는 화면은 끝에 막대만큼 자리를 비운다 (--bar-space) ── */
 .cal-bar {
   position: absolute;
-  left: 50%;
-  bottom: 14px;
+  left: calc(50% - 4px);  /* 판의 오른쪽 여백만큼 */
+  bottom: 22px;
   transform: translateX(-50%);
   z-index: 20;
   display: flex;
@@ -1613,8 +1624,8 @@ textarea.cal-draft-input {
 /* 방금 지운 것 되돌리기 — 막대 바로 위 */
 .cal-undo-area {
   position: absolute;
-  left: 50%;
-  bottom: 64px;
+  left: calc(50% - 4px);
+  bottom: 72px;
   transform: translateX(-50%);
   z-index: 20;
   max-width: calc(100% - 32px);
@@ -1623,8 +1634,8 @@ textarea.cal-draft-input {
 .cal-undo {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 5px 5px 14px;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3);
   border: 1px solid var(--cal-line-strong);
   border-radius: var(--r-lg);
   background: var(--c-bg);
@@ -1643,7 +1654,7 @@ textarea.cal-draft-input {
 
 .cal-undo-btn {
   height: 30px;
-  padding: 0 9px;
+  padding: 0 var(--sp-2);
   border: none;
   border-radius: var(--r-md);
   background: none;
@@ -1776,7 +1787,6 @@ textarea.cal-draft-input {
   flex: 1;
   min-height: 0;
   display: flex;
-  border-top: 1px solid var(--cal-line-strong);
 }
 
 .cal-year {
@@ -1786,8 +1796,8 @@ textarea.cal-draft-input {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   align-content: start;
-  gap: 20px 28px;
-  padding: 16px 20px 24px;
+  gap: var(--sp-4) var(--sp-5);
+  padding: var(--sp-4) var(--sp-4) var(--bar-space);
 }
 
 .cal-year-side {
@@ -1796,8 +1806,8 @@ textarea.cal-draft-input {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0 20px 24px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--bar-space);
   border-left: 1px solid var(--cal-line-strong);
 }
 
@@ -1820,7 +1830,7 @@ textarea.cal-draft-input {
 /* 요약 — 인쇄 사양표처럼 한 줄에 이름과 값 */
 .cal-year-stats {
   flex-shrink: 0;
-  margin: 0 0 8px;
+  margin: 0 0 var(--sp-2);
   border: 1px solid var(--cal-text);
   border-radius: var(--r-md);
   font-family: var(--font-mono);
@@ -1830,8 +1840,8 @@ textarea.cal-draft-input {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 6px 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-2);
 }
 
 .cal-year-stat + .cal-year-stat {
@@ -1863,8 +1873,8 @@ textarea.cal-draft-input {
 .cal-year-colors {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: 0 0 8px;
+  gap: var(--sp-0);
+  margin: 0 0 var(--sp-2);
 }
 
 .cal-year-colors,
@@ -1878,9 +1888,9 @@ textarea.cal-draft-input {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--sp-2);
   width: 100%;
-  padding: 3px 6px;
+  padding: var(--sp-0) var(--sp-2);
   border: none;
   border-radius: var(--r-md);
   background: none;
@@ -1924,7 +1934,7 @@ textarea.cal-draft-input {
 /* 일정·할 일로 나눈 줄 — 점 너비만큼 들여 쓴다 */
 .cal-year-color-split {
   flex-basis: 100%;
-  padding-left: 18px;
+  padding-left: var(--sp-4);
   font-size: var(--fs-sm);
   color: var(--cal-muted);
 }
@@ -1937,8 +1947,8 @@ textarea.cal-draft-input {
 
 /* 고른 날의 일기 앞부분 — 누르면 일 보기로 */
 .cal-year-journal {
-  margin-top: 8px;
-  padding: 10px 12px;
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px dashed var(--cal-line-strong);
   border-radius: var(--r-md);
   background: none;
@@ -1962,7 +1972,7 @@ textarea.cal-draft-input {
 .cal-year-title {
   font-family: var(--font-mono);
   text-transform: uppercase;
-  margin: 0 0 6px;
+  margin: 0 0 var(--sp-1);
   font-size: var(--fs-md);
   font-weight: var(--fw-bold);
   color: var(--cal-text);
@@ -1971,7 +1981,7 @@ textarea.cal-draft-input {
 .cal-year-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
+  gap: var(--sp-0);
 }
 
 .cal-year-dow {
@@ -1980,7 +1990,7 @@ textarea.cal-draft-input {
   font-size: var(--fs-xs);
   color: var(--cal-muted);
   text-align: center;
-  padding-bottom: 2px;
+  padding-bottom: var(--sp-0);
 }
 
 /* 날짜 칸 — 위에 숫자, 아래에 망점. 점이 클수록 일정·할 일이 많은 날 */
@@ -2054,9 +2064,9 @@ textarea.cal-draft-input {
 @container (max-width: 640px) {
   .cal-top .cal-btn-label { display: none; }  /* 제안 버튼은 숫자만 */
   .cal-nav .cal-icon-btn { width: 22px; }
-  .cal-seg { margin-right: 6px; }
-  .cal-seg button { padding: 3px 8px; }
-  .cal-btn { padding: 4px 8px; margin-right: 4px; }
+  .cal-seg { margin-right: var(--sp-2); }
+  .cal-seg button { padding: var(--sp-0) var(--sp-2); }
+  .cal-btn { padding: var(--sp-1) var(--sp-2); margin-right: var(--sp-1); }
 }
 
 @container (max-width: 600px) {
@@ -2073,7 +2083,7 @@ textarea.cal-draft-input {
 @container (max-width: 360px) {
   .cal-top { padding-left: 12px; }
   .cal-title { display: none; }
-  .cal-seg button { padding: 3px 6px; }
+  .cal-seg button { padding: var(--sp-0) var(--sp-2); }
 }
 
 /* ── 색으로 걸러 보기 — 걸러 보는 색이 아닌 것은 흐리게 (선택한 것은 빼고) ── */

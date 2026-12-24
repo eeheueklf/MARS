@@ -16,7 +16,7 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
           <button ref={closeRef} className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}>×</button>
         </div>
       </header>
-      <SettingsView />
+      <div className="cal-sheet"><SettingsView /></div>
     </>
   )
 }

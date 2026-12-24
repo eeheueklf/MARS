@@ -493,35 +493,37 @@ ${L.cal.liveTitle(live!.start)}`}>
             onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
           />
 
-          {view.kind === 'year'
-            ? <YearView
-                anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
-                focusColor={focusColor} onFocusColor={focusOn}
-                onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
-              />
-            : view.kind === 'month'
-            ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
-            : isTwoDay
-              ? <TwoDayView
-                  {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
-                  focus={proposalFocus}
-                  aside={selectedProposal ? (
-                    <ProposalPanel
-                      proposal={selectedProposal}
-                      index={proposalIndex}
-                      count={proposals.length}
-                      onStep={goProposal}
-                      onAccept={name => acceptProposal(selectedProposal, name)}
-                      onDismiss={() => dismissProposal(selectedProposal)}
-                      dayCount={proposals.filter(p => p.date === selectedProposal.date).length}
-                      onDismissDay={() => dismissDay(selectedProposal.date)}
-                      onClose={() => setSelectedId(null)}
-                    />
-                  ) : panelItem?.work && days.includes(panelItem.date!) && (
-                    <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
-                  )}
+          <div className="cal-sheet">
+            {view.kind === 'year'
+              ? <YearView
+                  anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
+                  focusColor={focusColor} onFocusColor={focusOn}
+                  onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
                 />
-              : <TimeGrid {...viewProps} nowMin={nowMin} />}
+              : view.kind === 'month'
+              ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
+              : isTwoDay
+                ? <TwoDayView
+                    {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
+                    focus={proposalFocus}
+                    aside={selectedProposal ? (
+                      <ProposalPanel
+                        proposal={selectedProposal}
+                        index={proposalIndex}
+                        count={proposals.length}
+                        onStep={goProposal}
+                        onAccept={name => acceptProposal(selectedProposal, name)}
+                        onDismiss={() => dismissProposal(selectedProposal)}
+                        dayCount={proposals.filter(p => p.date === selectedProposal.date).length}
+                        onDismissDay={() => dismissDay(selectedProposal.date)}
+                        onClose={() => setSelectedId(null)}
+                      />
+                    ) : panelItem?.work && days.includes(panelItem.date!) && (
+                      <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
+                    )}
+                  />
+                : <TimeGrid {...viewProps} nowMin={nowMin} />}
+          </div>
         </>}
       </div>
     </div>
