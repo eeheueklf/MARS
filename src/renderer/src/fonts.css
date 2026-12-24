@@ -1,0 +1,22 @@
+/* 글꼴 — 설치하지 않은 PC 에서도 같은 글자로 보이게 앱에 넣는다. 굵기는 theme.css 의 --fw-* 세 단계만.
+   이용 조건(SIL OFL 1.1)은 public/Pretendard-LICENSE.txt 로 앱에 같이 들어간다 */
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 400;
+  font-display: block;  /* 앱에 든 파일이라 바로 읽힌다 — 다른 글꼴이 잠깐 비치지 않게 */
+  src: url('./fonts/Pretendard-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 500;
+  font-display: block;
+  src: url('./fonts/Pretendard-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 600;
+  font-display: block;
+  src: url('./fonts/Pretendard-SemiBold.woff2') format('woff2');
+}
