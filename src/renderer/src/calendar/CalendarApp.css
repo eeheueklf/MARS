@@ -288,7 +288,7 @@ body {
   padding: 0 8px;
   border-radius: var(--r-md);
   background: var(--ev);
-  color: oklch(from var(--ev) clamp(0.35, (0.6 - l) * 1000, 0.97) min(c * 1.4, 0.09) h);
+  color: oklch(from var(--ev) clamp(0.27, (0.6 - l) * 1000, 0.97) min(c * 1.4, 0.08) h);
   font-weight: var(--fw-medium);
 }
 
@@ -359,7 +359,7 @@ body {
   height: 13px;
   border: 1.5px solid var(--c-faint);
   border-radius: var(--r-sm);
-  transition: border-color 0.12s, background 0.12s;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
 .cal-chip-task.done .cal-chip-check::after {
@@ -455,7 +455,7 @@ body {
   --ev-bar: oklch(from var(--ev) calc(l - 0.15 + clamp(0, (0.5 - l) * 1000, 1) * 0.4) calc(c + min(c * 10, 0.05)) h);
   --ev-on: oklch(from var(--ev) calc(l - 0.05 + clamp(0, (0.5 - l) * 1000, 1) * 0.12) c h);  /* 선택했거나 입력 중일 때의 바탕 */
   background: var(--ev);
-  color: oklch(from var(--ev) clamp(0.35, (0.6 - l) * 1000, 0.97) min(c * 1.4, 0.09) h);
+  color: oklch(from var(--ev) clamp(0.27, (0.6 - l) * 1000, 0.97) min(c * 1.4, 0.08) h);
   font-size: var(--fs-md);
   line-height: 15px;
   display: flex;
@@ -565,6 +565,18 @@ body {
   line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── 자리 잡기 — 만들거나, 옮기거나, 제안을 확정하거나, 되돌린 블록이 살짝 작은 크기에서 제자리로 (model.ts 의 landClass) ── */
+.land-0 { animation: land-0 var(--dur) var(--ease); }
+.land-1 { animation: land-1 var(--dur) var(--ease); }
+
+/* 같은 움직임을 이름만 다르게 두 번 — 잇달아 옮겨도 처음부터 다시 돌게 */
+@keyframes land-0 { from { transform: scale(0.94); opacity: 0.6; } }
+@keyframes land-1 { from { transform: scale(0.94); opacity: 0.6; } }
+
+/* 여러 칸에 걸친 띠는 칸마다 따로 줄면 끊겨 보인다 — 옅은 데서 또렷해지기만 */
+.cal-chip-event.run:is(.land-0, .land-1) { transform-origin: left; animation-name: land-run; }
+@keyframes land-run { from { opacity: 0.4; } }
 
 /* ── 조작 ── */
 .cal-event {
@@ -699,7 +711,7 @@ textarea.cal-draft-input {
   inset: 0;
   border-radius: var(--r-pill);
   background: var(--c-line-strong);
-  transition: background 0.15s;
+  transition: background var(--dur-fast) var(--ease);
 }
 
 .cal-switch span::after {
@@ -711,7 +723,7 @@ textarea.cal-draft-input {
   height: 14px;
   border-radius: 50%;
   background: #fff;
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast) var(--ease);
 }
 
 .cal-switch input:checked + span {
@@ -752,6 +764,8 @@ textarea.cal-draft-input {
   border-radius: var(--r-md);
   padding: var(--sp-0);
   margin-right: var(--sp-2);
+  position: relative;
+  anchor-scope: --seg;
 }
 
 .cal-seg button {
@@ -764,13 +778,28 @@ textarea.cal-draft-input {
   border-radius: var(--r-md);
   cursor: pointer;
   white-space: nowrap;
+  position: relative;  /* 미끄러지는 바탕보다 위에 */
 }
 
 .cal-seg button.active {
-  background: var(--c-raised);
+  anchor-name: --seg;
   color: var(--cal-text);
   font-weight: var(--fw-bold);
+}
+
+/* 고른 칸의 바탕 — 하나를 두고 고른 칸으로 미끄러진다 */
+.cal-seg::before {
+  content: '';
+  position: absolute;
+  position-anchor: --seg;
+  top: anchor(top);
+  bottom: anchor(bottom);
+  left: anchor(left);
+  right: anchor(right);
+  border-radius: var(--r-md);
+  background: var(--c-raised);
   box-shadow: 0 1px 2px var(--c-shadow);
+  transition: left var(--dur-fast) var(--ease), right var(--dur-fast) var(--ease);
 }
 
 .cal-seg-short { display: none; }
@@ -1392,6 +1421,7 @@ textarea.cal-draft-input {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
+  animation: slide-in var(--dur-fast) var(--ease);
 }
 
 .cal-proposal > * {
@@ -1530,15 +1560,6 @@ textarea.cal-draft-input {
   height: 6px;
   border-radius: 50%;
   background: var(--cal-today);
-  animation: cal-live-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes cal-live-pulse {
-  50% { opacity: 0.3; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cal-live-dot { animation: none; }
 }
 
 /* 시간표 오늘 칸 — 작업을 시작한 시각부터 지금까지 */
@@ -1622,7 +1643,12 @@ textarea.cal-draft-input {
   font-size: var(--fs-md);
   color: var(--c-text-2);
   white-space: nowrap;
+  animation: rise var(--dur-fast) var(--ease);
 }
+
+/* 알림과 제안 상세 — 8px 만 움직이며 나타난다 */
+@keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+@keyframes slide-in { from { transform: translateX(8px); opacity: 0; } }
 
 /* 잇달아 지웠을 때 — 아래로 종이가 한두 장 비친다 */
 .cal-undo.stacked::before,

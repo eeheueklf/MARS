@@ -16,6 +16,10 @@
   --sp-4: 16px;
   --sp-5: 24px;
   --bar-space: 72px;          /* 아래쪽 막대가 가리는 높이 — 스크롤되는 화면은 끝에 이만큼 비운다 */
+  /* 움직임 — 곡선 하나, 시간 두 단계. 주인공은 자리를 잡는 일정 블록이고, 나머지는 더 짧고 작게 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 0.2s;
+  --dur-fast: 0.12s;
   /* 글자 크기 여섯 단계, 굵기 세 단계 */
   --fs-xs: 10px;              /* 아주 작은 표시 (요일 머리글자·태그) */
   --fs-sm: 11px;              /* 라벨·시각 */
@@ -77,5 +81,15 @@
     --c-warn: #e5906a;
     --c-warn-strong: #f2b090;
     --c-orange-text: #f0a35e;
+  }
+}
+
+/* 움직임을 줄이도록 설정한 PC 에서는 아무것도 움직이지 않는다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -10,7 +10,7 @@ import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import { MIN_VISUAL_MINUTES } from './layout'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, chipRun, endTime, lastDayOf, resizeEnd, shortTime, stretchTo, timeRange, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, landClass, lastDayOf, resizeEnd, shortTime, stretchTo, timeRange, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -66,6 +66,7 @@ interface Props {
   onSelect: (id: string | null) => void
   onDraft: (draft: Draft | null) => void
   onCommitDraft: (text: string) => void
+  landed: Landed
   onUpdate: (id: string, patch: Partial<Todo>) => void
   onOpenDay: (date: string) => void
   onMoveDays: (t: Todo, deltaDays: number) => void
@@ -75,7 +76,7 @@ interface Props {
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, focusColor, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
-  onDropTodo, usage, proposals, liveStart, pickedDay, focus,
+  onDropTodo, usage, proposals, liveStart, landed, pickedDay, focus,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록 (자정을 넘겨 온 조각이면 id 뒤에 ':tail')
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -312,6 +313,7 @@ export function TimeGrid({
                   selected={t.id === selectedId}
                   dim={offFocus(t, focusColor)}
                   dragging={chipDrag.draggingId === t.id}
+                  landClass={landClass(landed, t.id)}
                   onSelect={() => onSelect(t.id)}
                   onGrab={e => chipDrag.start(e, t, d)}
                   onStretch={lastDayOf(t) === d ? e => chipDrag.startStretch(e, t) : undefined}
@@ -372,7 +374,7 @@ export function TimeGrid({
                 return (
                   <div
                     key={ev.id}
-                    className={`cal-event${height < 36 ? ' compact' : ''}${height < 16 ? ' tiny' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}${dim ? ' dim' : ''}${ev.tail ? ' cont-prev' : ''}${ev.more ? ' cont-next' : ''}`}
+                    className={`cal-event${height < 36 ? ' compact' : ''}${height < 16 ? ' tiny' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}${dim ? ' dim' : ''}${ev.tail ? ' cont-prev' : ''}${ev.more ? ' cont-next' : ''}${landClass(landed, ev.id)}`}
                     style={{
                       top,
                       height,
@@ -423,6 +425,7 @@ interface ChipProps {
   selected: boolean
   dim?: boolean   // 걸러 보는 색이 아니다 — 흐리게 (선택한 것은 빼고)
   dragging?: boolean
+  landClass?: string  // 방금 자리를 잡았으면 움직임을 거는 클래스
   time?: string   // 시간을 잡은 항목 (월 보기) — 점으로 표시하고 시간은 툴팁에만
   join?: { prev: boolean; next: boolean }  // 여러 날 일정 — 앞날·뒷날 칩과 이어 그린다
   run?: { k: number; n: number }           // 여러 날 일정 — 이어진 막대의 몇 번째 칸인지, 막대가 몇 칸인지 (제목을 막대 너비에 걸쳐 적는다)
@@ -436,7 +439,7 @@ interface ChipProps {
 }
 
 // 종일 칸·월 보기에서 같이 쓰는 한 줄짜리 항목 (일정 / 할 일 / 새 일정 입력)
-export function AllDayChip({ todo: t, selected, dim, dragging, time, join, run, onSelect, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
+export function AllDayChip({ todo: t, selected, dim, dragging, landClass = '', time, join, run, onSelect, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
   const [editing, setEditing] = useState(false)
   if (t.id === DRAFT_ID) {
     return (
@@ -456,7 +459,7 @@ export function AllDayChip({ todo: t, selected, dim, dragging, time, join, run, 
     onKeyDown: chipKeys(selected, onSelect, startEdit),
   }
   const editor = <DraftInput initial={t.text} onCommit={text => { onRename(text); endEdit() }} onCancel={endEdit} />
-  const drag = (dragging ? ' dragging' : '') + (dim && !selected ? ' dim' : '')
+  const drag = (dragging ? ' dragging' : '') + (dim && !selected ? ' dim' : '') + landClass
   // 일정, 그리고 시간을 잡은 할 일(일정처럼 본다 — 체크 없이 점)
   if (t.kind === 'event' || time) {
     return (
