@@ -13,11 +13,13 @@ import { useActivityProposals, useLiveActivity } from '../hooks/useActivityPropo
 import { isSampleProposal } from '../hooks/sampleProposals'
 import { PROPOSAL_ID_PREFIX, nextAfter, sortProposals, stepProposal } from '../types/activity'
 import type { ActivityProposal } from '../../../shared/claude'
-import { Sidebar } from './Sidebar'
+import { Sidebar, SideJump } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
 import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
 import { SettingsPage } from './SettingsPage'
+import { SearchDialog } from './SearchDialog'
+import type { Hit } from './search'
 import { UndoBar } from './UndoBar'
 import { TimeGrid } from './TimeGrid'
 import { TwoDayView } from './TwoDayView'
@@ -216,13 +218,13 @@ export function CalendarApp() {
 
   // 제안 열기 — 다른 날이나 화면 밖에 있어 안 보이는 제안도 찾아간다.
   // 그 날이 보이는 2일 보기로 옮겨 제안을 선택하고, 블록 시작 시각이 화면 밖이면 스크롤한다 (TimeGrid 의 focus)
-  const [proposalFocus, setProposalFocus] = useState<{ min: number; n: number }>()
+  const [gridFocus, setGridFocus] = useState<{ min: number; n: number }>()
   const openProposal = (p: ActivityProposal) => {
     setSettingsOpen(false)
     setAnchor(p.date)
     setView({ kind: 'days', count: 2 })
     setSelectedId(PROPOSAL_ID_PREFIX + p.id)
-    setProposalFocus(f => ({ min: parseTime(p.start), n: (f?.n ?? 0) + 1 }))
+    setGridFocus(f => ({ min: parseTime(p.start), n: (f?.n ?? 0) + 1 }))
   }
   const goProposal = (dir: 1 | -1) => {
     const p = stepProposal(proposals, selectedProposal?.id, dir)
@@ -233,9 +235,28 @@ export function CalendarApp() {
   useEffect(() => {
     if (isTwoDay) return
     setSelectedId(id => id?.startsWith(PROPOSAL_ID_PREFIX) ? null : id)
-    setProposalFocus(undefined)
+    setGridFocus(undefined)
   }, [isTwoDay])
   const proposalIndex = selectedProposal ? proposals.indexOf(selectedProposal) : -1
+
+  // 빠른 검색에서 고른 것으로 간다 — 날짜가 있으면 그날의 2일 보기에서 고르고, 없으면 사이드바의 그 탭을 연다
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [jump, setJump] = useState<SideJump | null>(null)
+  const openHit = (hit: Hit) => {
+    setSearchOpen(false)
+    if (hit.kind === 'memo' || hit.kind === 'note') return setJump({ tab: hit.kind, id: hit.id })
+    // 하위 할 일은 달력에 없으니 부모로
+    const found = todos.find(t => t.id === hit.id)
+    const t = todos.find(p => p.id === found?.parentId) ?? found
+    if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ tab: 'todo', id: hit.id })
+    setSettingsOpen(false)
+    setDraftState(null)
+    openDay(t?.date ?? hit.date!)
+    if (!t) return
+    setFocusColor(null)  // 걸러 보는 중이면 찾은 것이 흐릴 수 있다
+    setSelectedId(t.id)
+    if (t.start) setGridFocus(f => ({ min: parseTime(t.start!), n: (f?.n ?? 0) + 1 }))
+  }
 
   // 확정·무시한 뒤에는 바로 다음 제안을 연다 (이름 보고 Enter 를 이어 가며 차례로 처리하게). 남은 게 없으면 false
   const advance = (ids: string[]) => {
@@ -279,11 +300,17 @@ export function CalendarApp() {
     if (isTwoDay) setAnchor(draft.date)
   }
 
-  // ── 키보드 — Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지운 것 되돌리기,
+  // ── 키보드 — Ctrl+K 로 검색, Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지운 것 되돌리기,
   // 고른 블록에서 Tab 이면 막대의 시각 칸으로 (돌아올 때는 그 칸에서 Esc) ──
   const keyRef = useRef((_: KeyboardEvent) => {})
   keyRef.current = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyK') {
+      setSearchOpen(true)
+      e.preventDefault()
+      return
+    }
+    if (searchOpen) return  // 검색 창의 키는 그 창이 받는다
     // 글자(e.key)가 아니라 자리(e.code)로 본다 — 한글 자판에서는 Z 가 'ㅋ' 으로 온다.
     // 글을 쓰는 칸에서는 그 칸의 되돌리기를 쓰게 둔다 (체크박스는 글 칸이 아니다)
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ' && undo.last
@@ -453,6 +480,8 @@ export function CalendarApp() {
           todos={todoState}
           onOpenDate={goDay}
           onDeleted={undo.push}
+          jump={jump}
+          onSearch={() => setSearchOpen(true)}
           settingsOpen={settingsOpen}
           onSettings={toggleSettings}
         />
@@ -525,7 +554,7 @@ ${L.cal.liveTitle(live!.start)}`}>
               : isTwoDay
                 ? <TwoDayView
                     {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
-                    focus={proposalFocus}
+                    focus={gridFocus}
                     aside={selectedProposal ? (
                       <ProposalPanel
                         proposal={selectedProposal}
@@ -546,6 +575,7 @@ ${L.cal.liveTitle(live!.start)}`}>
           </div>
         </>}
       </div>
+      {searchOpen && <SearchDialog todos={todos} journals={journals} today={today} onPick={openHit} onClose={() => setSearchOpen(false)} />}
     </div>
   )
 }

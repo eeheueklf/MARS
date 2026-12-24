@@ -936,6 +936,10 @@
   border-radius: var(--r-md);
 }
 
+.memo-row.found {
+  background: var(--c-active);
+}
+
 .memo-row:hover {
   background: var(--c-hover);
 }

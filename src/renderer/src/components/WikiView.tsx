@@ -30,7 +30,7 @@ function loadExpanded(): Set<string> {
 type Creating = { parentId: string | null; type: WikiNode['type'] } | null
 
 // 트리 — 폴더는 목록 안에서 펼치고 접는다
-export function WikiView() {
+export function WikiView({ foundId, onFound }: { foundId?: string; onFound: () => void }) {
   const { nodes, createFolder, createDoc, renameNode, updateContent, removeNode } = useWiki()
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded)
   const [openDocId, setOpenDocId] = useState<string | null>(null)
@@ -44,6 +44,13 @@ export function WikiView() {
 
   const byId = (id: string | null) => nodes.find(n => n.id === id) ?? null
   const openDoc = openDocId ? byId(openDocId) : null
+
+  // 검색에서 고른 문서 열기 — 목록을 읽은 뒤에
+  useEffect(() => {
+    if (!foundId || !nodes.some(n => n.id === foundId)) return
+    setOpenDocId(foundId)
+    onFound()
+  }, [nodes, foundId])
 
   // 열려 있던 문서가 (다른 창에서) 삭제되면 목록으로 복귀
   useEffect(() => {

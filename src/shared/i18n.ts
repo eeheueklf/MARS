@@ -125,6 +125,13 @@ const ko = {
     note: '확정하면 완료한 할 일로 시간표에 남고, 무시하면 다시 뜨지 않아요.',
   },
   tabs: { settings: '설정' },
+  search: {
+    title: '검색',
+    open: '검색 (Ctrl+K)',
+    placeholder: '일정, 할 일, 메모, 노트, 일기 찾기',
+    empty: '찾은 것이 없어요',
+    kinds: { event: '일정', todo: '할 일', memo: '메모', note: '노트', journal: '일기' },
+  },
   tokens: {
     output: '출력',
     input: '입력',
@@ -373,6 +380,13 @@ const en: Strings = {
     note: "Confirm to keep it on your calendar as a completed to-do. Dismissed suggestions won't appear again.",
   },
   tabs: { settings: 'Settings' },
+  search: {
+    title: 'Search',
+    open: 'Search (Ctrl+K)',
+    placeholder: 'Find events, to-dos, memos, notes, journal',
+    empty: 'Nothing found',
+    kinds: { event: 'Event', todo: 'To-do', memo: 'Memo', note: 'Note', journal: 'Journal' },
+  },
   tokens: {
     output: 'Output',
     input: 'Input',

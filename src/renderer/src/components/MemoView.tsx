@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
 import { Note } from '../types/note'
@@ -6,14 +6,17 @@ import { formatDate } from '../utils/date'
 
 interface Props {
   notes: Note[]
+  foundId?: string  // 검색에서 고른 메모 — 보이게 스크롤하고 바탕을 칠한다
   onAdd: (content: string) => void
   onRemove: (id: string) => void
   onTogglePin: (id: string) => void
 }
 
-export function MemoView({ notes, onAdd, onRemove, onTogglePin }: Props) {
+export function MemoView({ notes, foundId, onAdd, onRemove, onTogglePin }: Props) {
   const [input, setInput] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const foundRef = useRef<HTMLLIElement>(null)
+  useEffect(() => foundRef.current?.scrollIntoView({ block: 'nearest' }), [foundId])
 
   const visible = notes
     .filter(n => !n.archived)
@@ -38,7 +41,7 @@ export function MemoView({ notes, onAdd, onRemove, onTogglePin }: Props) {
   }
 
   const row = (note: Note) => (
-    <li key={note.id} className="memo-row">
+    <li key={note.id} ref={note.id === foundId ? foundRef : undefined} className={`memo-row${note.id === foundId ? ' found' : ''}`}>
       <div className="memo-row-text">{note.content || note.title}</div>
       <div className="memo-row-meta">
         <span>{formatDate(note.createdAt)}</span>

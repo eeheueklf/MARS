@@ -863,11 +863,14 @@ textarea.cal-draft-input {
   font-weight: var(--fw-bold);
 }
 
-.cal-side-tabs button:last-child {
+.cal-side-tabs :is(.cal-search-btn, .cal-settings-btn) {
   display: grid;
   place-items: center;
-  margin-left: auto;
   padding: 0 var(--sp-2);
+}
+
+.cal-side-tabs .cal-search-btn {
+  margin-left: auto;
 }
 
 .cal-side-content {
@@ -1601,6 +1604,96 @@ textarea.cal-draft-input {
 }
 .view-only [draggable="true"] {
   -webkit-user-drag: none;
+}
+
+/* ── 빠른 검색 (Ctrl+K) — 창 위쪽 가운데. 제목 표시줄은 끌기용이라 그 아래에 둔다 ── */
+.cal-search {
+  width: min(560px, calc(100vw - 48px));
+  margin: calc(var(--cal-titlebar-h) + var(--sp-5)) auto auto;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  color: var(--cal-text);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  overflow: hidden;
+}
+
+.cal-search::backdrop {
+  background: var(--c-shadow);
+}
+
+.cal-search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--cal-muted);
+}
+
+.cal-search-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;  /* 이 창에서 포커스는 늘 여기 있다 */
+  background: none;
+  font: inherit;
+  font-size: var(--fs-lg);
+  color: var(--cal-text);
+}
+
+.cal-search-field input::placeholder {
+  color: var(--cal-muted);
+}
+
+.cal-search-list {
+  list-style: none;
+  max-height: min(380px, calc(100vh - 180px));
+  overflow-y: auto;
+  padding: var(--sp-1);
+  border-top: 1px solid var(--cal-line);
+}
+
+.cal-search-hit {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.cal-search-hit.active {
+  background: var(--c-active);
+}
+
+.cal-search-kind {
+  flex: 0 0 44px;
+  font-size: var(--fs-sm);
+  color: var(--cal-muted);
+}
+
+.cal-search-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-search-snippet {
+  margin-left: var(--sp-2);
+  color: var(--cal-muted);
+}
+
+.cal-search-when {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  color: var(--cal-muted);
+}
+
+.cal-search-empty {
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  color: var(--cal-muted);
 }
 
 /* ── 아래쪽 막대 — 달력 아래쪽 가운데에 띄운다. 다음에 그릴 일정의 색, 선택한 일정의 색·종일·삭제.
