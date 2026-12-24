@@ -326,41 +326,57 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
   return { total, busiestMonth, busiestDay }
 }
 
-// 이 날들(from ~ to)의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다, 일정과 할 일로 나눠 더한다. 합계가 많은 순, 같으면 팔레트 순.
-// 겹친 시간은 한 번만 센다 — 겹친 것들이 똑같이 나눠 갖는다. until 을 주면 그 시각까지만 (day 0시부터 센 분).
-// 색을 고르지 않은 것은 기본 색으로 센다 (일정은 둘째 색, 할 일은 첫 색). 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
-export function minutesByColor(todos: Todo[], from: string, to: string, palette: readonly string[], until?: { day: string; min: number }): { color: string; event: number; task: number }[] {
+// 정한 때 — 그 시각까지만 센다 (day 0시부터 센 분)
+type Until = { day: string; min: number }
+
+// 이 날들(from ~ to)에 시간을 잡은 일정·블록의 길이(분)를 keysOf 가 준 이름마다 더한다. 이름이 없으면 세지 않는다.
+// 겹친 시간은 한 번만 센다 — 겹친 것들이 똑같이 나눠 갖는다. 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
+function sumMinutes(todos: Todo[], from: string, to: string, keysOf: (t: Todo) => string[], until?: Until): Map<string, number> {
   const limit = until ? daysBetween(from, until.day) * DAY_MINUTES + until.min : Infinity
-  const edges: { at: number; open: boolean; item: { color: string; kind: 'event' | 'task' } }[] = []
+  const edges: { at: number; open: boolean; item: { key: string } }[] = []
   for (const t of todos) {
     if (!t.date || t.date < from || t.date > to || !t.start || !t.end || t.repeat || t.parentId) continue
-    const color = colorKey(t)
     const span = timeSpan({ start: t.start, end: t.end })
     const base = daysBetween(from, t.date) * DAY_MINUTES
     const start = base + span.start
     const end = Math.min(base + span.end, limit)
-    if (!color || end <= start) continue
-    const item = { color, kind: t.kind === 'event' ? 'event' as const : 'task' as const }
-    edges.push({ at: start, open: true, item }, { at: end, open: false, item })
+    if (end <= start) continue
+    for (const key of keysOf(t)) {
+      const item = { key }
+      edges.push({ at: start, open: true, item }, { at: end, open: false, item })
+    }
   }
   edges.sort((a, b) => a.at - b.at)
-  const sums = new Map<string, { event: number; task: number }>()
-  const active = new Set<(typeof edges)[number]['item']>()
+  const sums = new Map<string, number>()
+  const active = new Set<{ key: string }>()
   let last = 0
   for (const { at, open, item } of edges) {
     const share = active.size ? (at - last) / active.size : 0
-    for (const a of active) {
-      const sum = sums.get(a.color) ?? { event: 0, task: 0 }
-      sum[a.kind] += share
-      sums.set(a.color, sum)
-    }
+    for (const a of active) sums.set(a.key, (sums.get(a.key) ?? 0) + share)
     last = at
     if (open) active.add(item)
     else active.delete(item)
   }
-  return palette.filter(c => sums.has(c))
-    .map(c => ({ color: c, event: Math.round(sums.get(c)!.event), task: Math.round(sums.get(c)!.task) }))
+  return sums
+}
+
+// 색별 시간 — 색(팔레트의 원래 색)마다, 일정과 할 일로 나눠. 합계가 많은 순, 같으면 팔레트 순.
+// 색을 고르지 않은 것은 기본 색으로 센다 (일정은 둘째 색, 할 일은 첫 색).
+export function minutesByColor(todos: Todo[], from: string, to: string, palette: readonly string[], until?: Until): { color: string; event: number; task: number }[] {
+  const sums = sumMinutes(todos, from, to, t => {
+    const color = colorKey(t)
+    return color ? [`${t.kind === 'event' ? 'event' : 'task'}:${color}`] : []
+  }, until)
+  return palette.filter(c => sums.has(`event:${c}`) || sums.has(`task:${c}`))
+    .map(c => ({ color: c, event: Math.round(sums.get(`event:${c}`) ?? 0), task: Math.round(sums.get(`task:${c}`) ?? 0) }))
     .sort((a, b) => b.event + b.task - a.event - a.task)
+}
+
+// 프로젝트별 시간 — 확정한 코딩 작업 블록(work 가 있는 것)만. 많은 순, 같으면 먼저 나온 순.
+// 한 블록에 프로젝트가 여럿이면 (예전에 합쳐서 확정한 것) 그 시간을 똑같이 나눈다
+export function minutesByProject(todos: Todo[], from: string, to: string, until?: Until): { project: string; minutes: number }[] {
+  const sums = sumMinutes(todos, from, to, t => [...new Set(t.work?.map(w => w.project))], until)
+  return [...sums].map(([project, minutes]) => ({ project, minutes: Math.round(minutes) })).sort((a, b) => b.minutes - a.minutes)
 }
 
 // 월 보기에서 한 줄로 묶을 작업 — 시간을 잡아 끝낸 할 일. 확정한 코딩 작업 블록이 이 모양이다
@@ -381,7 +397,7 @@ export function coveredMinutes(spans: { from: number; to: number }[]): number {
 export const WORKS_ID_PREFIX = '__works__:'  // 주 보기에서 합쳐 그린 작업 블록 (저장된 할 일이 아니다)
 
 // 블록 하나에 든 작업들 — 작업이 하나이거나 목록이 없으면 블록 제목이 그 작업의 이름이다 (확정하면서 고쳤을 수 있다)
-const worksIn = (t: Todo): NonNullable<Todo['work']> =>
+export const worksIn = (t: Todo): NonNullable<Todo['work']> =>
   t.work && t.work.length > 1 ? t.work : [{ name: t.text, project: t.work?.[0]?.project ?? t.text, ...(t.work?.[0]?.url && { url: t.work[0].url }) }]
 
 // 주 보기 — 같은 날 겹치거나 맞닿는 작업 블록(isWorkBlock)을 한 블록으로 합쳐 그린다. 저장된 블록은 그대로다.

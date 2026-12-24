@@ -139,6 +139,14 @@ const ko = {
       return diff ? `${than}보다 ${diff} ${more ? '많아요' : '적어요'}` : `${than}${dow && !ongoing ? '과' : '와'} 같아요`
     },
     planned: (time: string) => `앞으로 잡힌 시간 ${time}`,
+    projects: '프로젝트별 코딩 시간',
+    copy: '한 일 복사',
+    copyHint: '끝낸 일을 프로젝트별로 묶어 마크다운으로 복사해요',
+    copied: '복사했어요',
+    copyFailed: '복사하지 못했어요',
+    // 복사한 글의 제목과, 프로젝트가 없는 할 일의 묶음 이름
+    copyTitle: (year: number, days: string) => `${year}년 ${days}에 한 일`,
+    otherDone: '그 밖에 끝낸 할 일',
   },
   repeat: {
     title: '반복 — 바꾸면 이 날부터 뒤로 적용돼요',
@@ -456,6 +464,13 @@ const en: Strings = {
     week: 'Week',
     empty: 'No events or to-dos with a set time',
     planned: time => `${time} still planned`,
+    projects: 'Coding time by project',
+    copy: 'Copy what I did',
+    copyHint: 'Copies finished work as Markdown, grouped by project',
+    copied: 'Copied',
+    copyFailed: "Couldn't copy",
+    copyTitle: (year, days) => `Done ${days}, ${year}`,
+    otherDone: 'Other completed to-dos',
     compare: (dow, diff, more, ongoing) => {
       const than = `${dow ? `last ${dow}` : 'last week'}${ongoing ? ' by this time' : ''}`
       return diff ? `${diff} ${more ? 'more' : 'less'} than ${than}` : `Same as ${than}`

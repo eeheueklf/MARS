@@ -22,7 +22,7 @@ The interface is available in Korean and English.
 - For all-day events, pick the first and last day on a small calendar.
 - A mini calendar with dots in each day's event colors, and an agenda for the selected day, in the sidebar.
 - Hover over a block to see its full title, time and work list.
-- Review: the time you scheduled for a day or a week by color, compared with last week.
+- Review: the time you scheduled for a day or a week by color, compared with last week. Confirmed coding work is also added up by project, and you can copy what you finished as Markdown, grouped by project with pull request links.
 - Windows notifications 5, 10 or 30 minutes before an event (10 by default, can be turned off in Settings).
 - `Ctrl+K` searches events, todos, memos, notes and the journal at once.
 - `Esc` clears the selection, `Delete` removes the selected item.
