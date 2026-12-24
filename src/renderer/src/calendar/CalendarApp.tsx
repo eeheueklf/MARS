@@ -457,7 +457,7 @@ export function CalendarApp() {
     const p = proposals.find(p => PROPOSAL_ID_PREFIX + p.id === id)
     if (p) return { proposal: true, todo: { id, text: p.name, done: false, date: p.date, start: p.start, end: p.end, work: p.parts } }
     const todo = findItem(records, id)
-    return todo && { proposal: false, todo }
+    return todo && { proposal: false, todo, children: todoState.getChildren(todo.id) }
   }
 
   // 종일 일정 칩의 오른쪽 끝을 끌어 끝 날짜를 바꾼다 — 시작일까지 줄이면 하루짜리
@@ -498,6 +498,8 @@ export function CalendarApp() {
     onStretch: stretchEvent,
     onDropTodo: dropTodo,
   }
+  // 시간표에만 — 시간을 잡은 할 일 블록에 하위 할 일을 적는다
+  const gridProps = { ...viewProps, childrenOf: todoState.getChildren, onToggleTodo: todoState.toggleTodo }
 
   return (
     <div className={`cal${VIEW_ONLY ? ' view-only' : ''}`}>
@@ -630,7 +632,7 @@ ${L.cal.liveTitle(live!.start)}`}>
               ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
               : isTwoDay
                 ? <TwoDayView
-                    {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
+                    {...gridProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
                     focus={gridFocus}
                     aside={selectedProposal ? (
                       <ProposalPanel
@@ -648,7 +650,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                       <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
                     )}
                   />
-                : <TimeGrid {...viewProps} nowMin={nowMin} />}
+                : <TimeGrid {...gridProps} nowMin={nowMin} />}
           </div>
         </>}
       </div>

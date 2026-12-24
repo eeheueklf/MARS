@@ -1223,6 +1223,49 @@ textarea.cal-draft-input {
 }
 
 /* 시간을 잡은 할 일은 일정처럼 그리고 제목 앞에 점을 찍는다 — 점이 바탕에 묻히지 않게 또렷한 색으로 */
+.cal-event-subs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cal-event-subs li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 15px;
+  font-size: var(--fs-sm);
+}
+
+.cal-event-subs .cal-chip-check {
+  width: 10px;
+  height: 10px;
+  border-width: 1px;
+  border-color: currentColor;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.cal-event-subs .done .cal-chip-check {
+  background: currentColor;
+}
+
+.cal-event-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-event-subs .done .cal-event-sub,
+.cal-card-work .done {
+  text-decoration: line-through;
+}
+
+.cal-event-subcount {
+  font-weight: var(--fw-regular);
+  font-variant-numeric: tabular-nums;
+}
+
 .cal-event.task .cal-event-dot {
   background: var(--ev-bar);
 }

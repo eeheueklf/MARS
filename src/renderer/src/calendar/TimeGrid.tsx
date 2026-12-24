@@ -72,11 +72,13 @@ interface Props {
   onMoveDays: (t: Todo, deltaDays: number) => void
   onStretch: (t: Todo, end: string) => void
   onDropTodo: (id: string, target: DropTarget) => void
+  childrenOf: (id: string) => Todo[]       // 시간을 잡은 할 일의 하위 할 일 — 블록 안에 적는다
+  onToggleTodo: (id: string) => void       // 하위 할 일 체크
 }
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, focusColor, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
-  onDropTodo, usage, proposals, liveStart, landed, pickedDay, focus,
+  onDropTodo, childrenOf, onToggleTodo, usage, proposals, liveStart, landed, pickedDay, focus,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록 (자정을 넘겨 온 조각이면 id 뒤에 ':tail')
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -371,6 +373,11 @@ export function TimeGrid({
                 const showTime = isDraft || dragged
                 // 제목이 들어갈 줄 수 — 위아래 여백 6px, 줄 높이 15px (CSS 와 맞출 것)
                 const lines = Math.max(1, Math.floor((height - 6) / 15) - (showTime && height >= 36 ? 1 : 0))
+                // 하위 할 일 — 제목 한 줄을 남기고 들어가는 만큼, 다 못 적으면 마지막 줄에 남은 수. 낮은 블록에는 끝낸 수만
+                const subs = isTask && !ev.tail ? childrenOf(ev.id) : []
+                const room = height < 36 || editing ? 0 : lines - 1
+                const subsShown = subs.length <= room ? subs : subs.slice(0, Math.max(0, room - 1))
+                const subRows = subs.length <= room ? subs.length : room
                 return (
                   <div
                     key={ev.id}
@@ -381,7 +388,7 @@ export function TimeGrid({
                       left: `calc(${(ev.col / ev.cols) * 100}% + 2px)`,
                       width: `calc(${100 / ev.cols}% - 4px)`,
                       '--ev': isTask || isProposal ? taskColor(ev.todo) : eventColor(ev.todo),  // 제안도 시간 블록의 색 (고르지 않았으니 첫 색)
-                      '--lines': lines,
+                      '--lines': lines - subRows,
                     } as CSSProperties}
                     data-card={isDraft ? undefined : ev.id}
                     aria-label={isDraft || editing ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}, ${timeRange(ev.from, ev.to)}`}
@@ -400,8 +407,32 @@ export function TimeGrid({
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
                           {ev.todo.text || (listHover ? L.cal.dropHere : L.common.newEvent)}
+                          {subs.length > 0 && subRows === 0 && <span className="cal-event-subcount"> {subs.filter(c => c.done).length}/{subs.length}</span>}
                         </span>
                       )}
+                    {subRows > 0 && (
+                      <ul className="cal-event-subs">
+                        {subsShown.map(c => (
+                          <li key={c.id} className={c.done ? 'done' : undefined}>
+                            <span
+                              className="cal-chip-check"
+                              role="checkbox"
+                              aria-checked={c.done}
+                              aria-label={c.text}
+                              aria-disabled={VIEW_ONLY || undefined}
+                              tabIndex={VIEW_ONLY ? undefined : 0}
+                              title={c.done ? L.cal.markUndone : L.cal.markDone}
+                              onPointerDown={e => e.stopPropagation()}
+                              onDoubleClick={e => e.stopPropagation()}
+                              onClick={() => onToggleTodo(c.id)}
+                              onKeyDown={chipKeys(false, () => onToggleTodo(c.id))}
+                            />
+                            <span className="cal-event-sub">{c.text}</span>
+                          </li>
+                        ))}
+                        {subsShown.length < subs.length && <li>{L.cal.more(subs.length - subsShown.length)}</li>}
+                      </ul>
+                    )}
                     {showTime && <span className="cal-event-time">{timeRange(ev.from, ev.to)}</span>}
                     {!isDraft && !isProposal && !ev.more && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
                   </div>

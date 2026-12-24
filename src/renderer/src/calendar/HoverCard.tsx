@@ -11,7 +11,7 @@ const GAP = 8
 const MAX_WORK = 5  // 작업 목록은 여기까지만 적고 나머지는 수로
 
 // data-card 에 적은 id 의 항목을 보여 준다 — 일정·할 일·제안
-export type CardOf = (id: string) => { todo: Todo; proposal: boolean } | undefined
+export type CardOf = (id: string) => { todo: Todo; proposal: boolean; children?: Todo[] } | undefined
 
 function whenText(t: Todo): string {
   const day = formatShortDate(t.date!)
@@ -78,7 +78,7 @@ export function HoverCard({ cardOf }: { cardOf: CardOf }) {
   }, [at, card])
 
   if (!card) return null
-  const { todo: t, proposal } = card
+  const { todo: t, proposal, children = [] } = card
   const color = colorKey(t)
   const work = t.work ? groupParts(t.work) : []
   const names = work.flatMap(g => g.names.map(name => ({ name, project: g.project })))
@@ -92,6 +92,11 @@ export function HoverCard({ cardOf }: { cardOf: CardOf }) {
       <div className="cal-card-title"><span className="cal-agenda-dot" />{t.text || L.common.newEvent}</div>
       <div className="cal-card-when">{whenText(t)}</div>
       {about && <div className="cal-card-when">{about}</div>}
+      {children.length > 0 && (
+        <ul className="cal-card-work">
+          {children.map(c => <li key={c.id} className={c.done ? 'done' : undefined}>{c.done ? '✓' : '·'} {c.text}</li>)}
+        </ul>
+      )}
       {names.length > 0 && (
         <ul className="cal-card-work">
           {names.slice(0, MAX_WORK).map((n, i) => (
