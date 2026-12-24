@@ -36,6 +36,7 @@ const ko = {
     monthTitle: (y: number, m: number) => `${y}년 ${m}월`,
     yearTitle: (y: number) => `${y}년`,
     monthShort: (m: number) => `${m}월`,
+    rangeShort: (from: number, to: number) => (from === to ? `${from}월` : `${from}–${to}월`),  // 좁은 상단 바의 제목 — 달만
     rangeTitle: (s: Date, e: Date) => {
       if (s.getFullYear() !== e.getFullYear()) {
         return `${s.getFullYear()}년 ${s.getMonth() + 1}월 – ${e.getFullYear()}년 ${e.getMonth() + 1}월`
@@ -281,6 +282,7 @@ const en: Strings = {
     monthTitle: (y, m) => `${EN_MONTHS[m - 1]} ${y}`,
     yearTitle: y => `${y}`,
     monthShort: m => EN_MONTHS[m - 1].slice(0, 3),
+    rangeShort: (from, to) => [...new Set([from, to])].map(m => EN_MONTHS[m - 1].slice(0, 3)).join('–'),
     rangeTitle: (s, e) => {
       if (s.getFullYear() !== e.getFullYear()) return `${mon(s)} ${s.getFullYear()} – ${mon(e)} ${e.getFullYear()}`
       if (s.getMonth() !== e.getMonth()) return `${mon(s)} – ${mon(e)} ${e.getFullYear()}`

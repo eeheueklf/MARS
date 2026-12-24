@@ -77,12 +77,26 @@ body {
   /* 좁으면 작업 중 칩 다음으로 줄어들고, 한 줄을 넘으면 말줄임 */
   flex: 0 1 auto;
   min-width: 0;
+  position: relative;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fs-xl);
   font-weight: var(--fw-bold);
   letter-spacing: -0.01em;
+}
+
+/* 짧은 제목을 보일 때 — 긴 제목은 숨긴 채 자리만 차지한다 (TopTitle) */
+.cal-title.cut .cal-title-full {
+  visibility: hidden;
+}
+
+.cal-title-short {
+  position: absolute;
+  inset: 0;
+  font-size: var(--fs-lg);  /* 창 최소 폭에서 Nov–Dec 까지 들어가게 */
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cal-nav {
@@ -153,9 +167,11 @@ body {
   gap: 6px;
   padding: 6px 0 8px;
   color: var(--cal-muted);
+  container-type: inline-size;  /* 칸이 좁으면 토큰 태그를 숨긴다 (아래 @container) */
 }
 
 .cal-dayhead-dow {
+  white-space: nowrap;
   font-size: var(--fs-md);
 }
 
@@ -1984,6 +2000,13 @@ textarea.cal-draft-input {
 
 /* ── 상단 바 — 본문이 좁을 때 단계적으로 줄이기 (창 최소 폭이면 본문은 580px, 상세 패널이 열리면 300px) ── */
 /* 영어는 글자가 길어 더 일찍 줄인다 — 안 그러면 ‹ › 가 창 버튼 자리로 밀린다 */
+/* 날짜 칸 — 요일·날짜·태그가 한 줄에 안 들어가는 폭 (영어 요일이 더 길다) */
+@container (max-width: 100px) {
+  .cal-dayhead .cal-token-tag:lang(en) { display: none; }
+}
+@container (max-width: 88px) {
+  .cal-dayhead .cal-token-tag { display: none; }
+}
 @container (max-width: 800px) {
   .cal-top .cal-btn-label:lang(en) { display: none; }
 }
