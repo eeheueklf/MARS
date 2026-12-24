@@ -6,7 +6,7 @@ A local-first desktop calendar for Windows that keeps your events, todos, time b
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-day-dark.png">
-  <img alt="Day view with overlapping coding work suggestions, the suggestion panel and the journal" src="docs/screenshots/en-day-light.png">
+  <img alt="2-day view with yesterday and today side by side, coding work suggestions, the suggestion panel and the journal" src="docs/screenshots/en-day-light.png">
 </picture>
 
 The interface is available in Korean and English.
