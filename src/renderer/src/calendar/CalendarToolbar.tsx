@@ -23,7 +23,7 @@ interface Props {
 
 // 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 시각·종일·삭제를 여기서 한다.
 // 선택한 것이 없을 때 색을 누르면 그 색으로 그리게 된다. 옆의 깔때기 버튼을 켜면 달력도 그 색만 또렷하게 걸러 본다.
-// 제목은 블록을 두 번 눌러 그 자리에서 고친다. 보기 전용이면 색 줄만 그려 걸러 보는 데 쓴다.
+// 제목은 블록을 두 번 눌러 그 자리에서 고친다 (확정한 코딩 작업은 오른쪽 '작업' 칸에서도). 보기 전용이면 색 줄만 그려 걸러 보는 데 쓴다.
 export function CalendarToolbar({ item, drawColor, focusColor, onDrawColor, onFocusColor, viewOnly, onChange, onEvery, scope, onScope, onDelete }: Props) {
   const { nameOf, labelOf } = usePalette()
   const isEvent = item?.kind === 'event'

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import type { ActivityProposal } from '../../../shared/claude'
 import { groupParts } from '../types/activity'
+import { VIEW_ONLY } from '../hooks/useRecords'
 import { formatShortDate, parseTime } from '../utils/date'
 import { timeRange } from './model'
+import { SELECTED_ITEM } from './TimeFields'
 
 interface Props {
   proposal: ActivityProposal
@@ -38,15 +40,52 @@ function WorkRow({ parts }: { parts: ActivityProposal['parts'] }) {
   )
 }
 
-// 제안을 확정한 블록의 '작업' — 블록을 고르면 제안 상세와 같은 자리에 뜬다. 보여 주기만 한다 (제목·색은 달력 막대와 블록에서 고친다)
-export function WorkPanel({ title, work, onClose }: { title: string; work: ActivityProposal['parts']; onClose: () => void }) {
+// 확정한 블록의 제목 — 누르면 그 자리에서 고친다. Enter·바깥 클릭이면 저장, Esc 나 빈 제목이면 원래대로
+function WorkTitle({ title, onRename }: { title: string; onRename: (title: string) => void }) {
+  const [text, setText] = useState<string | null>(null)  // 고치는 중인 글 (없으면 지금 제목을 보인다)
+  const latest = useRef<string | null>(null)  // 같은 글 — 다시 그려지기 전에 저장이 잇달아 불려도 최신
+  const edit = (v: string | null) => { latest.current = v; setText(v) }
+  const commit = () => {
+    const next = latest.current?.replace(/\s+/g, ' ').trim()
+    edit(null)
+    if (next && next !== title) onRename(next)
+  }
+  // 빈 칸이나 다른 블록을 누르면 blur 보다 먼저 칸이 사라질 수 있다 — 그때도 저장한다
+  const onLeave = useRef(commit)
+  onLeave.current = commit
+  useEffect(() => () => onLeave.current(), [])
+
+  return (
+    <textarea
+      className="cal-panel-title cal-proposal-title"
+      rows={1}
+      aria-label={L.event.title}
+      value={text ?? title}
+      onChange={e => edit(e.target.value)}
+      onKeyDown={e => {
+        if (e.key === 'Enter') commit()
+        else if (e.key === 'Escape') edit(null)
+        else return
+        e.preventDefault()
+        // 다 고쳤으면 포커스를 고른 블록으로 돌려준다 (스크롤해 안 보여도 화면은 움직이지 않게)
+        e.currentTarget.blur()
+        document.querySelector<HTMLElement>(SELECTED_ITEM)?.focus({ preventScroll: true })
+      }}
+      onBlur={commit}
+    />
+  )
+}
+
+// 제안을 확정한 블록의 '작업' — 블록을 고르면 제안 상세와 같은 자리에 뜬다. 제목은 여기서도 고친다 (시각·색은 달력 막대에서).
+// 블록마다 key 를 달리 줄 것 — 고치던 제목이 다른 블록으로 넘어가지 않게
+export function WorkPanel({ title, work, onRename, onClose }: { title: string; work: ActivityProposal['parts']; onRename: (title: string) => void; onClose: () => void }) {
   return (
     <section className="cal-proposal" onPointerDown={e => e.stopPropagation()}>
       <div className="cal-proposal-head">
         <span className="cal-proposal-kicker">{L.proposal.workKicker}</span>
         <button className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
       </div>
-      <div className="cal-panel-title cal-proposal-title">{title}</div>
+      {VIEW_ONLY ? <div className="cal-panel-title cal-proposal-title">{title}</div> : <WorkTitle title={title} onRename={onRename} />}
       <WorkRow parts={work} />
     </section>
   )
