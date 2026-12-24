@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Journal } from '../types/journal'
-import { Todo } from '../types/todo'
 import { todayStr } from '../utils/date'
 import { VIEW_ONLY } from '../hooks/useRecords'
 
 interface Props {
-  date: string                       // 보여 줄 날 — 일 보기의 기준일을 따라간다 (날짜 표시는 시간표 쪽에 있다)
+  date: string                       // 보여 줄 날 — 2일 보기의 고른 날을 따라간다 (날짜 표시는 시간표 쪽에 있다)
   journals: Journal[]
-  allTodos: Todo[]
   onSave: (journal: Journal) => void
 }
 
-export function JournalView({ date, journals, allTodos, onSave }: Props) {
+export function JournalView({ date, journals, onSave }: Props) {
   const [content, setContent] = useState('')
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | ''>('')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -60,7 +58,6 @@ export function JournalView({ date, journals, allTodos, onSave }: Props) {
     triggerSave(val)
   }
 
-  const completedTodos = allTodos.filter(t => t.date === date && t.done)
   const isToday = date === todayStr()
 
   return (
@@ -71,20 +68,6 @@ export function JournalView({ date, journals, allTodos, onSave }: Props) {
           <span className="journal-save-status">{saveStatus === 'saved' ? L.common.saved : '…'}</span>
         )}
       </div>
-
-      {completedTodos.length > 0 && (
-        <div className="journal-completed">
-          <div className="journal-completed-header">{isToday ? L.journal.doneToday : L.journal.doneThatDay}</div>
-          <ul className="journal-completed-list">
-            {completedTodos.map(t => (
-              <li key={t.id} className="journal-completed-item">
-                <span className="journal-check">✓</span>
-                <span>{t.text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       <textarea
         className="journal-textarea"

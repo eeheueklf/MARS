@@ -15,7 +15,7 @@ The interface is available in Korean and English.
 
 **Calendar**
 
-- Day, week, month and year views, plus any custom span of 1–7 days.
+- 2-day, week, month and year views.
 - Timed, all-day and multi-day events, each with a color.
 - Drag on the time grid to create an event; drag to move it or resize it.
 - A mini calendar and an agenda for the selected day in the sidebar.
@@ -30,12 +30,12 @@ The interface is available in Korean and English.
 
 - Memos: quick notes you can pin.
 - Notes: documents organized in folders.
-- Journal: one entry per day, shown next to the day view; days with an entry are marked in the mini calendar.
+- Journal: one entry per day, shown next to the 2-day view for the day you pick; days with an entry are marked in the mini calendar.
 
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC)
 
 - Token usage (on by default, can be turned off in Settings): shows the tokens used per day on the calendar, counted from the transcripts.
-- Coding work suggestions (off by default): proposes time blocks for the periods you worked, and shows a "working now" indicator while a session is active. Each block is named locally using the session title, a git commit subject from that time, or the first message you sent. Work that overlaps in time is merged into one block. When a block covers several sessions or projects, it lists a name for each. You can edit the name, then confirm or dismiss each suggestion. Select a confirmed block in the day view to see its list of work again.
+- Coding work suggestions (off by default): proposes time blocks for the periods you worked, and shows a "working now" indicator while a session is active. Each block is named locally using the session title, a git commit subject from that time, or the first message you sent. Work that overlaps in time is merged into one block. When a block covers several sessions or projects, it lists a name for each. You can edit the name, then confirm or dismiss each suggestion. Select a confirmed block in the 2-day view to see its list of work again.
 - MARS never runs Claude Code — it only reads the transcript folder, and nothing it reads leaves your PC. See the [privacy policy](PRIVACY_POLICY.md) for exactly what is read and stored.
 
 **App**

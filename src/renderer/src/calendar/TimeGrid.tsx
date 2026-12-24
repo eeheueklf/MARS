@@ -1,4 +1,4 @@
-import { CSSProperties, Dispatch, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, SetStateAction, useEffect, useMemo, useRef, useState } from 'react'
+import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus } from '../types/todo'
 import { addDays, formatMinutes, getCurrentMinutes } from '../utils/date'
@@ -10,7 +10,7 @@ import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import { MIN_VISUAL_MINUTES } from './layout'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, chipRun, endTime, lastDayOf, stretchTo, timeRange, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, chipRun, endTime, lastDayOf, resizeEnd, stretchTo, timeRange, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -21,19 +21,17 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h)
 // 할 일 목록에서 끌어온 것인지 (다른 글자 끌기와 구분)
 export const isTodoDrag = (e: ReactDragEvent) => e.dataTransfer.types.includes(TODO_DRAG_TYPE)
 
-export const minToPx = (m: number) => (m / 60) * HOUR_H
+const minToPx = (m: number) => (m / 60) * HOUR_H
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const nearest = (m: number) => Math.round(m / SNAP) * SNAP  // 하루 밖(음수·1440 초과)도 그대로
 const snap = (m: number) => clamp(nearest(m), 0, DAY_MINUTES)
 
-// 0시는 맨 위라 글자가 잘리니 적지 않는다 — 날을 이어 쌓은 일 보기에서는 날이 바뀌는 선에 적는다
-function hourLabel(h: number, midnight: boolean): string {
-  return h === 0 && !midnight ? '' : L.date.hour(h)
-}
+// 0시는 맨 위라 글자가 잘리니 적지 않는다
+const hourLabel = (h: number) => h === 0 ? '' : L.date.hour(h)
 
 // 끌기 — move·resize 의 start·end 는 일정이 시작하는 날(day) 0시부터 센 분 (자정을 넘기면 end 가 1440 을 넘는다).
 // tail: 자정을 넘겨 온 다음 날 조각을 잡았다 — 포인터가 있는 칸은 시작한 날의 다음 날이다
-export type Drag =
+type Drag =
   | { kind: 'create'; day: string; anchor: number; cur: number; dismissOnly: boolean }
   | { kind: 'move'; id: string; grab: number; dur: number; day: string; start: number; x0: number; y0: number; moved: boolean; tail: boolean; over: boolean }
   | { kind: 'resize'; id: string; day: string; start: number; end: number; tail: boolean }
@@ -47,12 +45,10 @@ interface Props {
   focusColor: string | null   // 걸러 보는 색 — 다른 색은 흐리게
   draft: Draft | null
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
-  proposals?: ActivityProposal[]  // 코딩 작업 제안 — 확정 전 블록 (일 보기에서만)
+  proposals?: ActivityProposal[]  // 코딩 작업 제안 — 확정 전 블록 (2일 보기에서만)
   liveStart?: number              // 지금 Claude Code 로 작업 중이면 오늘 시작한 시각(분) — 오늘 칸에 띠로 그린다
-  // 일 보기(DayStream)가 나눠 그릴 때 — 'top': 위에 고정된 날짜·종일 줄만, 'body': 자체 스크롤 없이 펼친 시간표만
-  part?: 'top' | 'body'
-  // 일 보기에서 쌓아 둔 날들이 끌기 상태를 같이 쓴다 — 자정 너머로 끌어도 이웃한 날에 이어 그려지게
-  dragState?: [Drag | null, Dispatch<SetStateAction<Drag | null>>]
+  pickedDay?: string                       // 2일 보기 — 옆 칸에 일기를 보여 주는 날. 날짜를 누르면 onOpenDay 가 이 날을 바꾼다
+  focus?: { min: number; n: number }       // n 이 바뀔 때마다 min 시각이 보이게 스크롤한다 (제안 열기). 이미 화면 안이면 그대로
   onSelect: (id: string | null) => void
   onDraft: (draft: Draft | null) => void
   onCommitDraft: (text: string) => void
@@ -65,13 +61,10 @@ interface Props {
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, focusColor, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
-  onDropTodo, usage, part, proposals, liveStart, dragState,
+  onDropTodo, usage, proposals, liveStart, pickedDay, focus,
 }: Props) {
-  const embedded = !!part
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록 (자정을 넘겨 온 조각이면 id 뒤에 ':tail')
-  const ownDrag = useState<Drag | null>(null)
-  const [drag, setDrag] = dragState ?? ownDrag
-  const owner = useRef(false)  // 이 시간표에서 시작한 끌기인가 — 같이 쓰는 끌기 상태는 시작한 쪽만 움직인다
+  const [drag, setDrag] = useState<Drag | null>(null)
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
   const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
   const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays, onStretch)
@@ -110,25 +103,24 @@ export function TimeGrid({
   const dayData = useMemo(() => buildDays(viewTodos, days), [viewTodos, days])
   const typical = useMemo(() => typicalOutput(usage), [usage])  // 평소 토큰 사용량 — 많이 쓴 날 강조의 기준
 
-  // 처음 열 때 현재 시각이 위쪽 1/3 쯤 오도록 (쌓여 있을 땐 DayStream 이 맞춘다)
+  // 처음 열 때 현재 시각이 위쪽 1/3 쯤 오도록
   useEffect(() => {
     const el = scrollRef.current
-    if (el && !embedded) el.scrollTop = Math.max(0, minToPx(getCurrentMinutes()) - el.clientHeight / 3)
+    if (el) el.scrollTop = Math.max(0, minToPx(getCurrentMinutes()) - el.clientHeight / 3)
   }, [])
 
-  // 새 일정 입력 칸이 화면 밖이면 보이게 스크롤
-  useEffect(() => {
+  // 시각이 화면 밖이면 보이게 스크롤
+  const reveal = (min: number) => {
     const el = scrollRef.current
-    if (!el || draft?.start == null) return
-    if (embedded) {
-      gridRef.current?.querySelector('.cal-event.draft')?.scrollIntoView({ block: 'nearest' })
-      return
-    }
-    const top = minToPx(draft.start)
+    if (!el) return
+    const top = minToPx(min)
     if (top < el.scrollTop || top + HOUR_H > el.scrollTop + el.clientHeight) {
       el.scrollTop = Math.max(0, top - el.clientHeight / 3)
     }
-  }, [draft?.start, draft?.date])
+  }
+  // 새 일정 입력 칸, 연 제안
+  useEffect(() => { if (draft?.start != null) reveal(draft.start) }, [draft?.start, draft?.date])
+  useEffect(() => { if (focus) reveal(focus.min) }, [focus?.n])
 
   const minutesAt = (clientY: number) => {
     const top = gridRef.current!.getBoundingClientRect().top
@@ -147,7 +139,7 @@ export function TimeGrid({
   // ── 포인터: 리스너는 window 에 한 번만 달고, 최신 상태는 ref 로 읽는다 ──
   const handlers = useRef({ move: (_: PointerEvent) => {}, up: () => {} })
   handlers.current.move = (e: PointerEvent) => {
-    if (!drag || !owner.current) return
+    if (!drag) return
     const tailOff = 'tail' in drag && drag.tail ? DAY_MINUTES : 0
     if (drag.kind === 'create') {
       if (drag.dismissOnly) return
@@ -155,25 +147,15 @@ export function TimeGrid({
     } else if (drag.kind === 'move') {
       if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_THRESHOLD) return
       const at = nearest(minutesAt(e.clientY) - drag.grab)  // 이 시간표의 날 0시부터 센 시작 시각
-      if (embedded) {
-        // 쌓인 날들은 위아래로 이어져 있으니 하루 밖으로 나간 만큼 날짜를 넘긴다
-        const shift = Math.floor(at / DAY_MINUTES)
-        setDrag({ ...drag, moved: true, start: at - shift * DAY_MINUTES, day: addDays(days[0], shift) })
-      } else {
-        // 날이 가로로 놓인 보기 — 하루 안에서만 (이미 자정을 넘기던 것은 넘긴 채로 옮길 수 있다)
-        const start = clamp(at + tailOff, 0, DAY_MINUTES - (drag.over ? SNAP : drag.dur))
-        setDrag({ ...drag, moved: true, start, day: addDays(dayAt(e.clientX), tailOff ? -1 : 0) })
-      }
+      // 하루 안에서만 (이미 자정을 넘기던 것은 넘긴 채로 옮길 수 있다)
+      const start = clamp(at + tailOff, 0, DAY_MINUTES - (drag.over ? SNAP : drag.dur))
+      setDrag({ ...drag, moved: true, start, day: addDays(dayAt(e.clientX), tailOff ? -1 : 0) })
     } else {
-      // 길이는 24시간 미만. 날이 가로로 놓인 보기에서는 잡은 조각의 날 안에서만 늘리고 줄인다
-      const lo = embedded ? drag.start + SNAP : Math.max(drag.start + SNAP, tailOff)
-      const hi = Math.min(drag.start + DAY_MINUTES - SNAP, embedded ? Infinity : tailOff + DAY_MINUTES)
-      setDrag({ ...drag, end: clamp(nearest(minutesAt(e.clientY)) + tailOff, lo, hi) })
+      setDrag({ ...drag, end: resizeEnd(drag.start, nearest(minutesAt(e.clientY)), SNAP, dayAt(e.clientX) > drag.day, drag.tail) })
     }
   }
   handlers.current.up = () => {
-    if (!drag || !owner.current) return
-    owner.current = false
+    if (!drag) return
     setDrag(null)
     if (drag.kind === 'create') {
       if (drag.dismissOnly) return
@@ -192,9 +174,6 @@ export function TimeGrid({
       onUpdate(drag.id, { end: endTime(drag.end) })
     }
   }
-  // 끌던 중에 이 시간표가 사라지면 (일 보기에서 날이 밀려남) 같이 쓰는 끌기 상태를 남기지 않는다
-  useEffect(() => () => { if (owner.current) setDrag(null) }, [])
-
   useEffect(() => {
     const move = (e: PointerEvent) => handlers.current.move(e)
     const up = () => handlers.current.up()
@@ -216,7 +195,6 @@ export function TimeGrid({
     if (somethingOpen) onSelect(null)
     if (VIEW_ONLY) return  // 새 일정을 만들지 않는다
     const m = clamp(Math.floor(minutesAt(e.clientY) / SNAP) * SNAP, 0, DAY_MINUTES - SNAP)
-    owner.current = true
     setDrag({ kind: 'create', day, anchor: m, cur: m, dismissOnly: somethingOpen })
   }
 
@@ -225,7 +203,6 @@ export function TimeGrid({
     e.stopPropagation()
     // 제안은 옮기지 않고 선택만 — 오른쪽 패널에서 이름을 고쳐 확정하거나 무시한다. 보기 전용이면 무엇이든 선택만
     if (VIEW_ONLY || ev.id.startsWith(PROPOSAL_ID_PREFIX)) { onSelect(ev.id); return }
-    owner.current = true
     setDrag({
       kind: 'move', id: ev.id, day: ev.todo.date!, start: ev.from, dur: ev.to - ev.from,
       // 다음 날 조각을 잡았으면 일정의 시작은 이 칸의 0시보다 앞이다
@@ -237,7 +214,6 @@ export function TimeGrid({
   const onResizePointerDown = (e: ReactPointerEvent, ev: TimedEvent) => {
     if (e.button !== 0) return
     e.stopPropagation()
-    owner.current = true
     setDrag({ kind: 'resize', id: ev.id, day: ev.todo.date!, start: ev.from, end: ev.to, tail: !!ev.tail })
   }
 
@@ -282,27 +258,26 @@ export function TimeGrid({
 
   const cols = { gridTemplateColumns: `var(--cal-gutter) repeat(${days.length}, minmax(0, 1fr))` }
   const dragging = drag && (drag.kind !== 'move' || drag.moved) && !(drag.kind === 'create' && drag.dismissOnly)
-  const noAllDay = days.every(d => dayData[d].allDay.length === 0)
 
   return (
-    <div className={`cal-timegrid${embedded ? ' embedded' : ''}${dragging ? ` cal-dragging-${drag!.kind}` : ''}`} onDragLeave={leaveList}>
-      {part !== 'body' && <div className="cal-daytop">
+    <div className={`cal-timegrid${dragging ? ` cal-dragging-${drag!.kind}` : ''}`} onDragLeave={leaveList}>
+      <div className="cal-daytop">
         <div className="cal-head" style={cols}>
           <div className="cal-gutter-cell" />
           {days.map(d => {
             const date = new Date(d + 'T00:00:00')
             const dow = date.getDay()
             return (
-              <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}`}>
+              <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}${d === pickedDay ? ' picked' : ''}`}>
                 <span className="cal-dayhead-dow">{L.date.weekdays[dow]}</span>
-                <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title={L.cal.openDay}>{date.getDate()}</button>
+                <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title={pickedDay ? L.cal.pickDay : L.cal.openDay} aria-pressed={pickedDay ? d === pickedDay : undefined}>{date.getDate()}</button>
                 <TokenTag usage={usage[d]} typical={typical} />
               </div>
             )
           })}
         </div>
 
-        <div className={`cal-allday${noAllDay ? ' empty' : ''}`} style={cols}>
+        <div className="cal-allday" style={cols}>
           <div className="cal-gutter-cell cal-allday-label">{L.common.allDay}</div>
           {days.map((d, di) => (
             <div
@@ -333,13 +308,13 @@ export function TimeGrid({
             </div>
           ))}
         </div>
-      </div>}
+      </div>
 
-      {part !== 'top' && <div className="cal-scroll" ref={scrollRef}>
+      <div className="cal-scroll" ref={scrollRef}>
         <div className="cal-grid" ref={gridRef} style={{ ...cols, height: minToPx(DAY_MINUTES) }}>
           <div className="cal-gutter">
             {HOURS.map(h => (
-              <span key={h} className="cal-hour-label" style={{ top: h * HOUR_H }}>{hourLabel(h, embedded)}</span>
+              <span key={h} className="cal-hour-label" style={{ top: h * HOUR_H }}>{hourLabel(h)}</span>
             ))}
           </div>
           {days.map((d, i) => (
@@ -353,8 +328,8 @@ export function TimeGrid({
               onDrop={dropList}
             >
               {dayData[d].timed.map(ev => {
-                // 자정 직전에 시작해 다음 날로 넘어가는 일정의 앞 조각도 글자가 보일 만큼은 그린다 (일 보기에서는 바로 아래에 뒤 조각이 이어진다)
-                const visual = Math.max(ev.visualEnd - ev.start, ev.more && !embedded ? MIN_VISUAL_MINUTES : 0)
+                // 자정 직전에 시작해 다음 날로 넘어가는 일정의 앞 조각도 글자가 보일 만큼은 그린다
+                const visual = Math.max(ev.visualEnd - ev.start, ev.more ? MIN_VISUAL_MINUTES : 0)
                 const height = minToPx(visual)
                 // 자정 직전의 짧은 일정은 최소 높이 때문에 하루 밖으로 삐져나가지 않게 위로 당겨 그린다
                 const top = minToPx(Math.min(ev.start, DAY_MINUTES - visual))
@@ -367,12 +342,9 @@ export function TimeGrid({
                 // 걸러 보는 색이 아니면 흐리게 (제안은 시간 블록의 색으로 본다)
                 const dim = !isDraft && !active && offFocus(ev.todo, focusColor)
                 const past = !isDraft && (d < today || (d === today && ev.end <= nowMin))
-                // 시간은 위치로 보이니 새로 만들거나 끌어 옮기는 동안만 글자로 — 칸이 넓은 일 보기에서는 늘 같이
-                // 자정을 넘겨 두 조각이 위아래로 맞닿는 일 보기에서는 제목·시간을 긴 쪽 조각에 한 번만 적는다 (같으면 앞 조각)
-                const headLonger = DAY_MINUTES - ev.from >= ev.to - DAY_MINUTES
-                const bare = embedded && (ev.tail ? headLonger : !!ev.more && !headLonger)
+                // 시간은 위치로 보이니 새로 만들거나 끌어 옮기는 동안만 글자로
                 const editing = editingId === ev.id + (ev.tail ? ':tail' : '')
-                const showTime = (isDraft || dragged || embedded) && !bare
+                const showTime = isDraft || dragged
                 // 제목이 들어갈 줄 수 — 위아래 여백 6px, 줄 높이 15px (CSS 와 맞출 것)
                 const lines = Math.max(1, Math.floor((height - 6) / 15) - (showTime && height >= 36 ? 1 : 0))
                 return (
@@ -395,7 +367,7 @@ export function TimeGrid({
                       ? <DraftInput onCommit={onCommitDraft} onCancel={() => onDraft(null)} />
                       : editing
                         ? <DraftInput multiline initial={ev.todo.text} onCommit={text => { onUpdate(ev.id, { text }); setEditingId(null) }} onCancel={() => setEditingId(null)} />
-                      : !bare && (
+                      : (
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
                           {ev.todo.text || (listHover ? L.cal.dropHere : L.common.newEvent)}
@@ -415,7 +387,7 @@ export function TimeGrid({
             </div>
           ))}
         </div>
-      </div>}
+      </div>
     </div>
   )
 }
