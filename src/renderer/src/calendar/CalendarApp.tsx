@@ -1,5 +1,6 @@
 import { CSSProperties, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
+import { Icon } from '../components/Icon'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
@@ -24,7 +25,7 @@ import { MonthView } from './MonthView'
 import { YearView } from './YearView'
 import { MiniCalendar } from './MiniCalendar'
 import { ProposalPanel, WorkPanel } from './ProposalPanel'
-import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, dayItems, endTime, monthCells, shiftMonth, showsIn, twoDayStart, timeSpan } from './model'
+import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, Landed, dayItems, endTime, monthCells, shiftMonth, showsIn, twoDayStart, timeSpan } from './model'
 
 type View = { kind: 'days'; count: 2 | 7 } | { kind: 'month' } | { kind: 'year' }
 
@@ -78,7 +79,16 @@ const segLabel = (full: string, short: string) => (
 export function CalendarApp() {
   const todoState = useTodos()
   const { allTodos: todos, addEvent, patchTodo: updateTodo } = todoState
-  const undo = useUndo()
+  // 방금 자리를 잡은 일정 — 만들거나, 옮기거나, 제안을 확정하거나, 되돌렸을 때 그 블록만 잠깐 움직인다 (앱의 주인공 움직임).
+  // 곧 비운다 — 날짜를 넘겼다 돌아와 블록이 다시 그려질 때 또 움직이지 않게
+  const [landed, setLanded] = useState<Landed>({ ids: [], n: 0 })
+  const land = (...ids: string[]) => setLanded(l => ({ ids, n: l.n + 1 }))
+  useEffect(() => {
+    if (!landed.ids.length) return
+    const id = setTimeout(() => setLanded(l => ({ ...l, ids: [] })), 400)
+    return () => clearTimeout(id)
+  }, [landed])
+  const undo = useUndo(land)
   const removeTodo = (id: string) => undo.push(todoState.removeTodo(id))
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
@@ -240,6 +250,7 @@ export function CalendarApp() {
     const id = isSampleProposal(p.id) ? null
       : todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end, work: p.parts })
     activity.resolve(p.id, 'accepted')
+    if (id) land(id)
     if (!advance([p.id])) setSelectedId(id)
   }
   // 키보드(Delete)로 무시할 때는 다음 제안으로 가지 않는다 — 길게 누르면 줄줄이 무시되므로 (무시는 되돌릴 수 없다)
@@ -264,6 +275,7 @@ export function CalendarApp() {
     })
     setDraft(null)
     setSelectedId(id)
+    land(id)
     if (isTwoDay) setAnchor(draft.date)
   }
 
@@ -335,11 +347,18 @@ export function CalendarApp() {
     : L.date.rangeShort(Number(days[0].slice(5, 7)), Number(days[days.length - 1].slice(5, 7)))
   // 끌어서 다른 날로 — 일정은 여러 날 길이를 유지, 할 일은 하위 항목과 함께
   const moveDays = (t: Todo, delta: number) => {
+    land(t.id)
     if (t.kind === 'event') {
       updateTodo(t.id, { date: addDays(t.date!, delta), endDate: t.endDate ? addDays(t.endDate, delta) : undefined })
     } else {
       todoState.moveToDate(t.id, addDays(t.date!, delta))
     }
+  }
+
+  // 블록을 끌어 옮기면 날짜까지 온다 — 끝만 늘리거나 제목을 고친 것은 자리를 옮긴 것이 아니다
+  const updateItem = (id: string, patch: Partial<Todo>) => {
+    updateTodo(id, patch)
+    if (patch.date) land(id)
   }
 
   // 종일 일정 칩의 오른쪽 끝을 끌어 끝 날짜를 바꾼다 — 시작일까지 줄이면 하루짜리
@@ -368,14 +387,15 @@ export function CalendarApp() {
       patch.endDate = addDays(target.date, daysBetween(t.date!, t.endDate))
     }
     updateTodo(id, patch)
+    land(id)
   }
 
   // 지금 작업 중 — 오늘 시작한 것이면 시간표의 오늘 칸에 시작부터 지금까지를 띠로 그린다
   const liveStart = live?.date === today ? parseTime(live.start) : undefined
 
   const viewProps = {
-    days, todos, today, selectedId, focusColor, draft, usage, liveStart,
-    onSelect: selectItem, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateTodo, onOpenDay: openDay,
+    days, todos, today, selectedId, focusColor, draft, usage, liveStart, landed,
+    onSelect: selectItem, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateItem, onOpenDay: openDay,
     onMoveDays: moveDays,
     onStretch: stretchEvent,
     onDropTodo: dropTodo,
@@ -418,7 +438,7 @@ export function CalendarApp() {
               style={{ '--ev': markColor(todo) } as CSSProperties}
               onClick={() => { setSettingsOpen(false); setSelectedId(todo.id) }}
             >
-              <span className="cal-agenda-bar" />
+              <span className="cal-agenda-dot" />
               <span className="cal-agenda-text">{todo.text}</span>
               <span className="cal-agenda-time">{time ?? L.common.allDay}</span>
             </button>
@@ -439,7 +459,7 @@ export function CalendarApp() {
       </aside>
 
       <div className="cal-main" ref={mainRef}>
-        <UndoBar name={undo.last?.name} onUndo={undo.undo} onHold={undo.hold} />
+        <UndoBar name={undo.last?.name} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
         {settingsOpen ? <SettingsPage onClose={closeSettings} /> : <>
           <header className="cal-top">
@@ -467,7 +487,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                     onClick={activity.refresh}
                     disabled={activity.loading}
                     title={activity.loading ? L.cal.proposalsLoading : L.cal.refreshTitle(getSettings().activityDays)}
-                  >↻</button>
+                  ><Icon name="refresh" /></button>
                   {proposals.length > 0 && (
                     <button className="cal-btn" onClick={() => openProposal(proposals[0])} title={L.cal.openProposals} aria-label={`${L.cal.proposals} ${proposals.length}`}>
                       {/* 좁은 창에서는 글자를 숨기고 숫자만 (설명은 title) */}
@@ -477,8 +497,8 @@ ${L.cal.liveTitle(live!.start)}`}>
                 </>
               )}
               <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
-              <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
-              <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
+              <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev} aria-label={L.cal.prev}><Icon name="left" /></button>
+              <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next} aria-label={L.cal.next}><Icon name="right" /></button>
             </div>
           </header>
 
@@ -493,35 +513,37 @@ ${L.cal.liveTitle(live!.start)}`}>
             onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
           />
 
-          {view.kind === 'year'
-            ? <YearView
-                anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
-                focusColor={focusColor} onFocusColor={focusOn}
-                onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
-              />
-            : view.kind === 'month'
-            ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
-            : isTwoDay
-              ? <TwoDayView
-                  {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
-                  focus={proposalFocus}
-                  aside={selectedProposal ? (
-                    <ProposalPanel
-                      proposal={selectedProposal}
-                      index={proposalIndex}
-                      count={proposals.length}
-                      onStep={goProposal}
-                      onAccept={name => acceptProposal(selectedProposal, name)}
-                      onDismiss={() => dismissProposal(selectedProposal)}
-                      dayCount={proposals.filter(p => p.date === selectedProposal.date).length}
-                      onDismissDay={() => dismissDay(selectedProposal.date)}
-                      onClose={() => setSelectedId(null)}
-                    />
-                  ) : panelItem?.work && days.includes(panelItem.date!) && (
-                    <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
-                  )}
+          <div className="cal-sheet">
+            {view.kind === 'year'
+              ? <YearView
+                  anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
+                  focusColor={focusColor} onFocusColor={focusOn}
+                  onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
                 />
-              : <TimeGrid {...viewProps} nowMin={nowMin} />}
+              : view.kind === 'month'
+              ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
+              : isTwoDay
+                ? <TwoDayView
+                    {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
+                    focus={proposalFocus}
+                    aside={selectedProposal ? (
+                      <ProposalPanel
+                        proposal={selectedProposal}
+                        index={proposalIndex}
+                        count={proposals.length}
+                        onStep={goProposal}
+                        onAccept={name => acceptProposal(selectedProposal, name)}
+                        onDismiss={() => dismissProposal(selectedProposal)}
+                        dayCount={proposals.filter(p => p.date === selectedProposal.date).length}
+                        onDismissDay={() => dismissDay(selectedProposal.date)}
+                        onClose={() => setSelectedId(null)}
+                      />
+                    ) : panelItem?.work && days.includes(panelItem.date!) && (
+                      <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
+                    )}
+                  />
+                : <TimeGrid {...viewProps} nowMin={nowMin} />}
+          </div>
         </>}
       </div>
     </div>

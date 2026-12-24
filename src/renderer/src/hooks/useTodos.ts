@@ -36,7 +36,7 @@ export function useTodos() {
         return ops.removeTodo(all, id)
       })
       const target = removed.find(r => r.item.id === id)
-      return target ? { name: target.item.text, restore: () => save(all => putBack(all, removed)) } : null
+      return target ? { id, name: target.item.text, restore: () => save(all => putBack(all, removed)) } : null
     },
     updateTodo: (id: string, text: string) => save(all => ops.patchTodoIn(all, id, { text })),
     patchTodo: (id: string, patch: Partial<Todo>) => save(all => ops.patchTodoIn(all, id, patch)),

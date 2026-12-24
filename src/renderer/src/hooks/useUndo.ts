@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 
 export const UNDO_MS = 8000
 
-// 방금 지운 것 하나 — name: 알림에 적을 이름, restore: 원래 자리로 되돌린다
-export type Deleted = { name: string; restore: () => void }
+// 방금 지운 것 하나 — name: 알림에 적을 이름, restore: 원래 자리로 되돌린다, id: 달력에 있던 것이면 그 일정
+export type Deleted = { name: string; restore: () => void; id?: string }
 
 // 지운 것 되돌리기 — 알림이 떠 있는 동안만 되돌릴 수 있다 (한참 뒤의 Ctrl+Z 가 잊고 있던 것을 되살리지 않게).
 // 잇달아 지우면 쌓아 두고 마지막 것부터 하나씩 되돌린다. 하나 지우거나 되돌릴 때마다 시간을 새로 센다
-export function useUndo() {
+export function useUndo(onRestored: (id: string) => void) {
   const [stack, setStack] = useState<Deleted[]>([])
   const [held, setHeld] = useState(false)  // 알림에 마우스나 포커스가 있는 동안은 사라지지 않는다
 
@@ -23,8 +23,9 @@ export function useUndo() {
   const undo = () => {
     if (!last) return
     last.restore()
+    if (last.id) onRestored(last.id)
     setStack(s => s.slice(0, -1))
     setHeld(false)  // 알림이 사라지면 마우스가 떠났다는 이벤트가 오지 않는다
   }
-  return { last, push, undo, hold: setHeld }
+  return { last, count: stack.length, push, undo, hold: setHeld }
 }

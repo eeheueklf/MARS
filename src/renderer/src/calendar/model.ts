@@ -36,6 +36,13 @@ export interface DayData {
   timed: TimedEvent[] // 시간 일정·시간 잡은 할 일, 시작 시각 순
 }
 
+// 방금 자리를 잡은 일정들 — n 은 잡을 때마다 하나씩 는다 (같은 블록을 잇달아 옮겨도 다시 움직이게)
+export interface Landed {
+  ids: string[]
+  n: number
+}
+export const landClass = (landed: Landed, id: string) => landed.ids.includes(id) ? ` land-${landed.n % 2}` : ''
+
 // 할 일 목록에서 끌어 놓은 곳 — start: 분(시간표), null(종일 줄 = 시간 빼기), 없음(월 칸 = 시간 유지)
 export interface DropTarget {
   date: string

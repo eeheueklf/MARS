@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { L } from '../i18n'
+import { Icon } from '../components/Icon'
 import { useWeekStart } from '../hooks/useSettings'
 import { weekdayHeads, monthCells, shiftMonth } from './model'
 
@@ -23,8 +24,8 @@ export function MiniCalendar({ anchor, today, markedDates, onPick }: Props) {
     <div className="cal-mini">
       <div className="cal-mini-head">
         <span className="cal-mini-title">{L.date.monthTitle(y, m)}</span>
-        <button className="cal-mini-nav" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={L.cal.prevMonth}>‹</button>
-        <button className="cal-mini-nav" onClick={() => setMonth(shiftMonth(month, 1))} aria-label={L.cal.nextMonth}>›</button>
+        <button className="cal-mini-nav" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={L.cal.prevMonth}><Icon name="left" size={14} /></button>
+        <button className="cal-mini-nav" onClick={() => setMonth(shiftMonth(month, 1))} aria-label={L.cal.nextMonth}><Icon name="right" size={14} /></button>
       </div>
       <div className="cal-mini-grid">
         {weekdayHeads(weekStart).map(w => <span key={w.dow} className="cal-mini-dow">{w.label}</span>)}

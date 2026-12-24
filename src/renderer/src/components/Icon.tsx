@@ -1,0 +1,22 @@
+// 선 아이콘 — 굵기 1.5px, 끝이 둥근 선 하나로 그린다 (글자 기호는 글꼴마다 모양과 자리가 달라서 쓰지 않는다)
+const PATHS = {
+  left: 'M9.75 4 5.75 8l4 4',
+  right: 'M6.25 4l4 4-4 4',
+  down: 'M4 6.25l4 4 4-4',
+  close: 'M4.5 4.5l7 7M11.5 4.5l-7 7',
+  plus: 'M8 3.5v9M3.5 8h9',
+  refresh: 'M12.9 8a4.9 4.9 0 1 1-1.45-3.5M12.9 2.6v2.6h-2.6',
+  repeat: 'M3.5 7V6a2 2 0 0 1 2-2h6.5M10.2 2.2 12 4l-1.8 1.8M12.5 9v1a2 2 0 0 1-2 2H4M5.8 13.8 4 12l1.8-1.8',
+  pencil: 'M3.5 12.5l.6-2.6 6.2-6.2a1.4 1.4 0 0 1 2 2L6.1 11.9z',
+  trash: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M6.8 7v3.5M9.2 7v3.5',
+  // 설정 — 톱니 대신 조절 막대 두 줄 (16px 에서도 뭉치지 않는다)
+  settings: 'M2.5 5h5.2M11.3 5h2.2M2.5 11h2.2M8.3 11h5.2M11.3 5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0M8.3 11a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0',
+}
+
+export function Icon({ name, size = 16 }: { name: keyof typeof PATHS; size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}

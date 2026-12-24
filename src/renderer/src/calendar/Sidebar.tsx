@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { L } from '../i18n'
+import { Icon } from '../components/Icon'
 import { Note } from '../types/note'
 import { useTodos } from '../hooks/useTodos'
 import { useNotes } from '../hooks/useNotes'
@@ -53,7 +54,7 @@ export function Sidebar({ todos, onOpenDate, onDeleted, settingsOpen, onSettings
           aria-pressed={settingsOpen}
           aria-label={L.tabs.settings}
           title={L.tabs.settings}
-        >⚙</button>
+        ><Icon name="settings" /></button>
       </div>
 
       <div className="cal-side-content">

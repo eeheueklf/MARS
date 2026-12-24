@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { L } from '../i18n'
+import { Icon } from '../components/Icon'
 import type { ActivityProposal } from '../../../shared/claude'
 import { groupParts } from '../types/activity'
 import { formatShortDate, parseTime } from '../utils/date'
@@ -40,7 +41,7 @@ export function WorkPanel({ title, work, onClose }: { title: string; work: Activ
     <section className="cal-proposal" onPointerDown={e => e.stopPropagation()}>
       <div className="cal-proposal-head">
         <span className="cal-proposal-kicker">{L.proposal.workKicker}</span>
-        <button className="cal-icon-btn" onClick={onClose} title={L.common.close}>×</button>
+        <button className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
       </div>
       <div className="cal-panel-title cal-proposal-title">{title}</div>
       <WorkRow parts={work} />
@@ -65,13 +66,13 @@ export function ProposalPanel({ proposal: p, index, count, onStep, onAccept, onD
         {/* 다른 날·화면 밖에 있어 안 보이는 제안으로 건너간다 */}
         {count > 1 && (
           <div className="cal-proposal-step">
-            <button className="cal-icon-btn" onClick={() => onStep(-1)} disabled={index <= 0} title={L.proposal.prev}>‹</button>
+            <button className="cal-icon-btn" onClick={() => onStep(-1)} disabled={index <= 0} title={L.proposal.prev} aria-label={L.proposal.prev}><Icon name="left" /></button>
             <span>{index + 1} / {count}</span>
-            <button className="cal-icon-btn" onClick={() => onStep(1)} disabled={index >= count - 1} title={L.proposal.next}>›</button>
+            <button className="cal-icon-btn" onClick={() => onStep(1)} disabled={index >= count - 1} title={L.proposal.next} aria-label={L.proposal.next}><Icon name="right" /></button>
           </div>
         )}
         {dayCount > 1 && <button className="cal-proposal-dismiss-day" onClick={dismissDay}>{L.proposal.dismissDay}</button>}
-        <button className="cal-icon-btn" onClick={onClose} title={L.common.close}>×</button>
+        <button className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
       </div>
 
       {/* 여러 이름을 이어 붙인 제목은 길다 — 줄을 바꿔 가며 다 보이게 */}

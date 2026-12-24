@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { L } from '../i18n'
+import { Icon } from './Icon'
 import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
 import { formatShortDate } from '../utils/date'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -17,6 +18,21 @@ function EventTimeButton({ ev, onOpen }: { ev: Todo; onOpen: (date: string) => v
   )
 }
 
+
+// 하위 할 일의 남은 개수 — 고리는 끝낸 만큼 차오른다
+function ChildRing({ items }: { items: Todo[] }) {
+  const left = items.filter(c => !c.done).length
+  const label = L.todo.childrenLeft(left)
+  return (
+    <span className="todo-ring" role="img" aria-label={label} title={label}>
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="9" cy="9" r="7.75" />
+        <circle cx="9" cy="9" r="7.75" className="done" pathLength={100} strokeDasharray={`${100 * (1 - left / items.length)} 100`} />
+      </svg>
+      {left}
+    </span>
+  )
+}
 
 type AddMode = 'today' | 'daily'
 
@@ -240,11 +256,11 @@ export function TodoList({
   // 하위 할 일 접기·펴기
   const collapse = (id: string) => (
     <button className="todo-collapse-btn" onClick={e => { e.stopPropagation(); toggleCollapse(id) }}>
-      {collapsedIds.has(id) ? '▶' : '▼'}
+      <Icon name={collapsedIds.has(id) ? 'right' : 'down'} size={14} />
     </button>
   )
 
-  const del = (id: string) => <button className="todo-del-btn" onClick={() => onRemove(id)}>×</button>
+  const del = (id: string) => <button className="todo-del-btn" onClick={() => onRemove(id)} title={L.common.delete} aria-label={L.common.delete}><Icon name="close" size={14} /></button>
 
   return (
     <div className="todo-view">
@@ -261,7 +277,8 @@ export function TodoList({
                   {/* 하위 할 일이 있으면 체크 대신 접기 */}
                   {children.length > 0 ? collapse(t.id) : check(t)}
                   {title(t, 'todo-item-text')}
-                  {t.repeat === 'daily' && <span className="todo-repeat-badge" title={L.todo.repeatsDaily}>↻</span>}
+                  {children.length > 0 && <ChildRing items={children} />}
+                  {t.repeat === 'daily' && <span className="todo-repeat-badge" title={L.todo.repeatsDaily}><Icon name="repeat" size={12} /></span>}
                   {canHaveChildren(t) && (
                     <button
                       className="todo-add-child-btn"
@@ -270,7 +287,8 @@ export function TodoList({
                         setChildInput('')
                       }}
                       title={L.todo.addChild}
-                    >+</button>
+                      aria-label={L.todo.addChild}
+                    ><Icon name="plus" size={14} /></button>
                   )}
                   {del(t.id)}
                 </div>
@@ -358,7 +376,7 @@ export function TodoList({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
         />
-        <button className="side-add-btn" onClick={handleAdd} disabled={!input.trim()} title={L.common.add}>+</button>
+        <button className="side-add-btn" onClick={handleAdd} disabled={!input.trim()} title={L.common.add} aria-label={L.common.add}><Icon name="plus" /></button>
       </div>
     </div>
   )

@@ -6,7 +6,7 @@ import { useDayDrag } from './useDayDrag'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { UsageByDay } from '../../../shared/claude'
 import { useWeekStart } from '../hooks/useSettings'
-import { DRAFT_ID, Draft, DropTarget, weekdayHeads, buildDays, chipJoin, chipRun, lastDayOf, stretchTo, timeRange, withDraft } from './model'
+import { DRAFT_ID, Draft, DropTarget, Landed, weekdayHeads, buildDays, chipJoin, chipRun, landClass, lastDayOf, stretchTo, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
 const CELL_HEAD_H = 30  // 날짜 숫자 줄
@@ -19,6 +19,7 @@ interface Props {
   selectedId: string | null
   focusColor: string | null   // 걸러 보는 색 — 다른 색은 흐리게
   draft: Draft | null
+  landed: Landed
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
   onSelect: (id: string | null) => void
   onDraft: (draft: Draft | null) => void
@@ -32,7 +33,7 @@ interface Props {
 
 export function MonthView({
   days, month, todos, today, selectedId, focusColor, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
-  onDropTodo, usage,
+  onDropTodo, usage, landed,
 }: Props) {
   // 할 일 목록에서 끌어오는 중 — 놓일 날짜 (시간은 그대로 두고 날짜만 옮긴다).
   // 오늘 칸은 받지 않는다 — 목록의 할 일은 이미 오늘 것이라 놓아도 달라지는 게 없다.
@@ -144,6 +145,7 @@ export function MonthView({
                   selected={todo.id === selectedId}
                   dim={offFocus(todo, focusColor)}
                   dragging={chipDrag.draggingId === todo.id}
+                  landClass={landClass(landed, todo.id)}
                   onSelect={() => onSelect(todo.id)}
                   onGrab={e => chipDrag.start(e, todo, d)}
                   onStretch={lastDayOf(todo) === d ? e => chipDrag.startStretch(e, todo) : undefined}
