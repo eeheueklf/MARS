@@ -60,6 +60,7 @@ interface Props {
   selectedId: string | null
   focusColor: string | null   // 걸러 보는 색 — 다른 색은 흐리게
   draft: Draft | null
+  newColor?: string           // 막대에서 골라 둔 색 — 끌어서 그리는 동안에도 이 색으로 (없으면 기본 색)
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
   proposals?: ActivityProposal[]  // 코딩 작업 제안 — 확정 전 블록 (2일 보기에서만)
   liveStart?: number              // 지금 Claude Code 로 작업 중이면 오늘 시작한 시각(분) — 오늘 칸에 띠로 그린다
@@ -79,7 +80,7 @@ interface Props {
 }
 
 export function TimeGrid({
-  days, todos, today, nowMin, selectedId, focusColor, draft, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
+  days, todos, today, nowMin, selectedId, focusColor, draft, newColor, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
   onDropTodo, childrenOf, onToggleTodo, usage, proposals, liveStart, landed, pickedDay, focus,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록 (자정을 넘겨 온 조각이면 id 뒤에 ':tail')
@@ -120,10 +121,10 @@ export function TimeGrid({
     }
     if (drag?.kind === 'create' && !drag.dismissOnly) {
       const s = Math.min(drag.anchor, drag.cur)
-      return withDraft(list, { date: drag.day, start: s, end: Math.max(drag.anchor, drag.cur, s + SNAP) })
+      return withDraft(list, { date: drag.day, start: s, end: Math.max(drag.anchor, drag.cur, s + SNAP), color: newColor })
     }
     return withDraft(list, draft)
-  }, [todos, drag, draft, listHover, proposals, chipDrag.stretchId, chipDrag.stretchEnd])
+  }, [todos, drag, draft, newColor, listHover, proposals, chipDrag.stretchId, chipDrag.stretchEnd])
 
   const dayData = useMemo(() => buildDays(viewTodos, days), [viewTodos, days])
   const typical = useMemo(() => typicalOutput(usage), [usage])  // 평소 토큰 사용량 — 많이 쓴 날 강조의 기준
