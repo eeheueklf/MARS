@@ -1460,6 +1460,7 @@ textarea.cal-draft-input {
 
 .cal-proposal-title {
   field-sizing: content;
+  overflow: hidden;  /* 내용만큼 늘어나므로 스크롤할 것이 없다 */
   resize: none;
   line-height: 1.35;
   overflow-wrap: anywhere;
