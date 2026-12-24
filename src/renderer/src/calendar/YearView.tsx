@@ -167,7 +167,7 @@ function YearSide({ year, day, todos, journals, usage, summary, selectedId, focu
             style={{ '--ev': markColor(todo) } as CSSProperties}
             onClick={() => onSelect(todo.id)}
           >
-            <span className="cal-agenda-bar" />
+            <span className="cal-agenda-dot" />
             <span className="cal-agenda-text">{todo.text}</span>
             <span className="cal-agenda-time">{time ?? L.common.allDay}</span>
           </button>

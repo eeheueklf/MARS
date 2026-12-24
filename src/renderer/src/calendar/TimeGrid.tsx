@@ -10,7 +10,7 @@ import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import { MIN_VISUAL_MINUTES } from './layout'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, chipRun, endTime, lastDayOf, resizeEnd, stretchTo, timeRange, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, TimedEvent, buildDays, chipJoin, chipRun, endTime, lastDayOf, resizeEnd, shortTime, stretchTo, timeRange, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -271,6 +271,7 @@ export function TimeGrid({
   }
 
   const cols = { gridTemplateColumns: `var(--cal-gutter) repeat(${days.length}, minmax(0, 1fr))` }
+  const showNow = days.includes(today)
   const dragging = drag && (drag.kind !== 'move' || drag.moved) && !(drag.kind === 'create' && drag.dismissOnly)
 
   return (
@@ -329,9 +330,12 @@ export function TimeGrid({
         <div className="cal-grid" ref={gridRef} style={{ ...cols, height: minToPx(DAY_MINUTES) }}>
           <div className="cal-gutter">
             {HOURS.map(h => (
-              <span key={h} className="cal-hour-label" style={{ top: h * HOUR_H }}>{hourLabel(h)}</span>
+              // 지금 시각과 겹치는 시간 글자는 비켜 준다
+              !(showNow && Math.abs(h * 60 - nowMin) < 18) && <span key={h} className="cal-hour-label" style={{ top: h * HOUR_H }}>{hourLabel(h)}</span>
             ))}
+            {showNow && <span className="cal-now-time" style={{ top: minToPx(nowMin) }}>{shortTime(nowMin)}</span>}
           </div>
+          {showNow && <div className="cal-now-week" style={{ top: minToPx(nowMin) }} />}
           {days.map((d, i) => (
             <div
               key={d}
