@@ -1818,6 +1818,16 @@ textarea.cal-draft-input {
   padding: 0 9px;
 }
 
+/* 반복·범위 고르기 — 다른 버튼처럼 보이고, 누르면 기본 목록이 뜬다 */
+.cal-bar-select {
+  appearance: none;
+  text-align: center;
+}
+
+.cal-bar-select option {
+  background: var(--c-bg);
+}
+
 .cal-bar-times {
   display: flex;
   align-items: center;

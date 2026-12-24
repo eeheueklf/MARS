@@ -112,6 +112,13 @@ const ko = {
     timeHint: (label: string) => `${label} 시각 — 930처럼 적거나 ↑·↓로 5분씩 바꿔요`,
     nextDay: '다음 날',
   },
+  repeat: {
+    title: '반복 — 바꾸면 이 날부터 뒤로 적용돼요',
+    none: '반복 안 함',
+    every: { week: '매주', month: '매월', year: '매년' },
+    scopeTitle: '고치거나 지울 범위',
+    scope: { one: '이 날만', after: '이 날부터', all: '모두' },
+  },
   proposal: {
     kicker: '코딩 작업 · 제안',
     workKicker: '코딩 작업',
@@ -366,6 +373,13 @@ const en: Strings = {
     itemColor: 'Color of the selected item',
     timeHint: label => `${label} time. Type it, like 930, or press ↑ or ↓ to change it by 5 minutes.`,
     nextDay: 'next day',
+  },
+  repeat: {
+    title: 'Repeat. Changes apply from this day on.',
+    none: 'No repeat',
+    every: { week: 'Weekly', month: 'Monthly', year: 'Yearly' },
+    scopeTitle: 'What to change or delete',
+    scope: { one: 'This day', after: 'From this day', all: 'All' },
   },
   proposal: {
     kicker: 'Suggestion',

@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { useRecords } from './useRecords'
 import type { Todo } from '../types/todo'
-import { todayStr } from '../utils/date'
+import { type Every, type Scope, editOccurrence, expandRepeats, findItem, parseOccurrence, removeOccurrence, setRepeat } from '../../../shared/repeat'
+import { addDays, todayStr } from '../utils/date'
 import { type Removed, putBack } from '../utils/restore'
 import type { Deleted } from './useUndo'
 import * as ops from './todoOps'
@@ -15,7 +16,19 @@ export function useTodos() {
   const childrenByParent = useMemo(() => ops.childrenByParent(allTodos), [allTodos])
   const todayTodos = useMemo(() => ops.todayTodos(allTodos, today), [allTodos, today])
   const scheduledTodos = useMemo(() => ops.scheduledTodos(allTodos, today), [allTodos, today])
-  const upcomingEvents = useMemo(() => ops.upcomingEvents(allTodos, today), [allTodos, today])
+  const upcomingEvents = useMemo(() => ops.upcomingEvents(expandRepeats(allTodos, addDays(today, 1), addDays(today, 366)), today), [allTodos, today])
+
+  // 고치고, 그 뒤에 이것을 가리키는 id 를 돌려준다 — 반복 일정의 회차면 scope 만큼 고치는데, 떼어 내면 id 가 바뀐다
+  const patchTodo = (id: string, patch: Partial<Todo>, scope: Scope = 'one'): string => {
+    let next = id
+    save(all => {
+      if (!parseOccurrence(id)) return ops.patchTodoIn(all, id, patch)
+      const r = editOccurrence(all, id, patch, scope, crypto.randomUUID())
+      next = r.id
+      return r.all
+    })
+    return next
+  }
 
   return {
     allTodos,
@@ -28,8 +41,29 @@ export function useTodos() {
       save(all => ops.addTodo(all, id, text, today, options))
     },
     toggleTodo: (id: string) => save(all => ops.toggleTodo(all, id, today)),
-    // 지우고, 되돌릴 방법을 돌려준다 (지운 것이 없으면 null)
-    removeTodo: (id: string): Deleted | null => {
+    // 지우고, 되돌릴 방법을 돌려준다 (지운 것이 없으면 null). 반복 일정의 회차면 scope 만큼 지운다
+    removeTodo: (id: string, scope: Scope = 'one'): Deleted | null => {
+      const at = parseOccurrence(id)
+      if (at) {
+        let gone: Todo | undefined
+        let series: Removed<Todo>[] = []
+        save(all => {
+          gone = findItem(all, id)
+          if (!gone) return all
+          series = ops.removedWith(all, at.id)
+          return removeOccurrence(all, id, scope)
+        })
+        if (!gone) return null
+        const { until, skip = [] } = series[0].item
+        // 남아 있는 일정이면 지운 회차만 다시 살린다 — 그 사이 고친 것은 그대로 둔다
+        const revive = (t: Todo): Todo => scope === 'one'
+          ? { ...t, skip: t.skip?.filter(d => d !== at.date) }
+          : { ...t, until, skip: [...new Set([...(t.skip ?? []), ...skip])] }
+        return {
+          id, name: gone.text,
+          restore: () => save(all => all.some(t => t.id === at.id) ? all.map(t => t.id === at.id ? revive(t) : t) : putBack(all, series)),
+        }
+      }
       let removed: Removed<Todo>[] = []
       save(all => {
         removed = ops.removedWith(all, id)
@@ -38,8 +72,18 @@ export function useTodos() {
       const target = removed.find(r => r.item.id === id)
       return target ? { id, name: target.item.text, restore: () => save(all => putBack(all, removed)) } : null
     },
-    updateTodo: (id: string, text: string) => save(all => ops.patchTodoIn(all, id, { text })),
-    patchTodo: (id: string, patch: Partial<Todo>) => save(all => ops.patchTodoIn(all, id, patch)),
+    updateTodo: (id: string, text: string) => { patchTodo(id, { text }) },
+    patchTodo,
+    // 반복을 켜고, 주기를 바꾸고, 끈다 — 이 회차부터 뒤로. 그 뒤에 이 일정을 가리키는 id 를 돌려준다
+    setEvery: (id: string, every: Every | undefined): string => {
+      let next = id
+      save(all => {
+        const r = setRepeat(all, id, every, crypto.randomUUID())
+        next = r.id
+        return r.all
+      })
+      return next
+    },
     // 시간까지 정한 일정 추가 — 만든 id 를 돌려준다 (캘린더가 바로 선택)
     addEvent: (fields: Omit<Todo, 'id' | 'done' | 'kind'>): string => {
       const id = crypto.randomUUID()

@@ -3,6 +3,7 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
+import { type Every, type Scope, expandRepeats, findItem } from '../../../shared/repeat'
 import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
@@ -80,7 +81,7 @@ const segLabel = (full: string, short: string) => (
 
 export function CalendarApp() {
   const todoState = useTodos()
-  const { allTodos: todos, addEvent, patchTodo: updateTodo } = todoState
+  const { allTodos: records, addEvent } = todoState
   // 방금 자리를 잡은 일정 — 만들거나, 옮기거나, 제안을 확정하거나, 되돌렸을 때 그 블록만 잠깐 움직인다 (앱의 주인공 움직임).
   // 곧 비운다 — 날짜를 넘겼다 돌아와 블록이 다시 그려질 때 또 움직이지 않게
   const [landed, setLanded] = useState<Landed>({ ids: [], n: 0 })
@@ -91,7 +92,6 @@ export function CalendarApp() {
     return () => clearTimeout(id)
   }, [landed])
   const undo = useUndo(land)
-  const removeTodo = (id: string) => undo.push(todoState.removeTodo(id))
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
@@ -113,6 +113,9 @@ export function CalendarApp() {
     setAnchorState(day)
     setFirstDay(addDays(day, -1))
   }
+  // 달력에 그릴 목록 — 반복 일정을 보는 해와 그 앞뒤 한 달까지의 회차로 펼친 것
+  const year = Number(anchor.slice(0, 4))
+  const todos = useMemo(() => expandRepeats(records, `${year - 1}-12-01`, `${year + 1}-01-31`), [records, year])
   const mainRef = useRef<HTMLDivElement>(null)
   const narrow = useNarrow(mainRef)
   const [view, setViewState] = useState<View>(loadView)
@@ -129,6 +132,23 @@ export function CalendarApp() {
   }
   const [draft, setDraftState] = useState<Draft | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // 고른 반복 일정을 고치거나 지울 범위 — 다른 것을 고르면 다시 '이 날만'
+  const [scoped, setScoped] = useState<{ id: string; scope: Scope } | null>(null)
+  const scope: Scope = scoped && scoped.id === selectedId ? scoped.scope : 'one'
+  // 고치거나 지우기 — 반복 일정이면 고른 것은 그 범위만큼, 고르지 않은 것(바로 끌어 옮기기 등)은 그 날만
+  const updateTodo = (id: string, patch: Partial<Todo>): string => {
+    const next = todoState.patchTodo(id, patch, id === selectedId ? scope : 'one')
+    if (id === selectedId && next !== id) follow(next, scope)
+    return next
+  }
+  const removeTodo = (id: string) => undo.push(todoState.removeTodo(id, id === selectedId ? scope : 'one'))
+  // 고친 뒤 id 가 바뀐 일정을 계속 골라 둔다
+  const follow = (id: string, s: Scope) => {
+    setSelectedId(id)
+    setScoped({ id, scope: s })
+  }
+  // 반복을 막 켠 뒤에는 색이나 시각을 이어 고치기 쉬우니 모두 고치게 해 둔다
+  const setEvery = (id: string, every: Every | undefined) => follow(todoState.setEvery(id, every), 'all')
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
   const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
   // 색으로 걸러 보기 — 이 색의 일정·블록만 또렷하게, 나머지는 흐리게 (없으면 모두). 켤 때 그리는 색도 맞춰 새로 그린 것이 흐려지지 않게 한다
@@ -202,14 +222,14 @@ export function CalendarApp() {
     if (!isTwoDay || !id) return
     const date = id.startsWith(PROPOSAL_ID_PREFIX)
       ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === id)?.date
-      : todos.find(t => t.id === id)?.date
+      : findItem(records, id)?.date
     if (date && days.includes(date)) setAnchor(date)
   }
 
   // 선택한 항목 (Delete 로 지우기) — 도구 막대에서 고친다 (일정·할 일 모두).
   // 보이는 날의 것만 — 날짜를 넘겨 안 보이게 된 것을 모르고 지우지 않게 (연 보기는 고른 날의 목록에 있는 것)
   const panelItem = selectedId
-    ? todos.find(t => t.id === selectedId && showsIn(t, view.kind === 'year' ? [anchor] : days))
+    ? [findItem(records, selectedId)].find(t => t && showsIn(t, view.kind === 'year' ? [anchor] : days))
     : undefined
   // 제안 상세는 2일 보기에서만 (제안 버튼은 어느 보기든 있다). 고른 날의 제안일 때만 — 아래 일기와 날이 어긋나지 않게
   const selectedProposal = isTwoDay && selectedId?.startsWith(PROPOSAL_ID_PREFIX)
@@ -246,8 +266,8 @@ export function CalendarApp() {
     setSearchOpen(false)
     if (hit.kind === 'memo' || hit.kind === 'note') return setJump({ tab: hit.kind, id: hit.id })
     // 하위 할 일은 달력에 없으니 부모로
-    const found = todos.find(t => t.id === hit.id)
-    const t = todos.find(p => p.id === found?.parentId) ?? found
+    const found = findItem(records, hit.id)
+    const t = records.find(p => p.id === found?.parentId) ?? found
     if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ tab: 'todo', id: hit.id })
     setSettingsOpen(false)
     setDraftState(null)
@@ -374,18 +394,18 @@ export function CalendarApp() {
     : L.date.rangeShort(Number(days[0].slice(5, 7)), Number(days[days.length - 1].slice(5, 7)))
   // 끌어서 다른 날로 — 일정은 여러 날 길이를 유지, 할 일은 하위 항목과 함께
   const moveDays = (t: Todo, delta: number) => {
-    land(t.id)
     if (t.kind === 'event') {
-      updateTodo(t.id, { date: addDays(t.date!, delta), endDate: t.endDate ? addDays(t.endDate, delta) : undefined })
+      land(updateTodo(t.id, { date: addDays(t.date!, delta), endDate: t.endDate ? addDays(t.endDate, delta) : undefined }))
     } else {
+      land(t.id)
       todoState.moveToDate(t.id, addDays(t.date!, delta))
     }
   }
 
   // 블록을 끌어 옮기면 날짜까지 온다 — 끝만 늘리거나 제목을 고친 것은 자리를 옮긴 것이 아니다
   const updateItem = (id: string, patch: Partial<Todo>) => {
-    updateTodo(id, patch)
-    if (patch.date) land(id)
+    const next = updateTodo(id, patch)
+    if (patch.date) land(next)
   }
 
   // 종일 일정 칩의 오른쪽 끝을 끌어 끝 날짜를 바꾼다 — 시작일까지 줄이면 하루짜리
@@ -394,7 +414,7 @@ export function CalendarApp() {
   // 할 일 목록에서 끌어다 놓기 — 시간표면 그 시각(길이는 원래대로, 없으면 1시간), 종일 줄이면 시간 빼기,
   // 월 칸이면 날짜만 (그날의 할 일이 된다 — 오늘 칸은 MonthView 가 받지 않는다).
   const dropTodo = (id: string, target: DropTarget) => {
-    const t = todos.find(x => x.id === id)
+    const t = findItem(records, id)
     // 매일 반복·하위 할 일은 날짜 개념이 달라서 옮기지 않는다
     if (!t || t.repeat === 'daily' || t.parentId) return
     const patch: Partial<Todo> = { date: target.date }
@@ -413,8 +433,7 @@ export function CalendarApp() {
     if (t.kind === 'event' && t.endDate && target.start === undefined) {
       patch.endDate = addDays(target.date, daysBetween(t.date!, t.endDate))
     }
-    updateTodo(id, patch)
-    land(id)
+    land(updateTodo(id, patch))
   }
 
   // 지금 작업 중 — 오늘 시작한 것이면 시간표의 오늘 칸에 시작부터 지금까지를 띠로 그린다
@@ -539,6 +558,9 @@ ${L.cal.liveTitle(live!.start)}`}>
             onFocusColor={focusOn}
             viewOnly={VIEW_ONLY}
             onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
+            onEvery={every => panelItem && setEvery(panelItem.id, every)}
+            scope={scope}
+            onScope={s => panelItem && setScoped({ id: panelItem.id, scope: s })}
             onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
           />
 
@@ -575,7 +597,7 @@ ${L.cal.liveTitle(live!.start)}`}>
           </div>
         </>}
       </div>
-      {searchOpen && <SearchDialog todos={todos} journals={journals} today={today} onPick={openHit} onClose={() => setSearchOpen(false)} />}
+      {searchOpen && <SearchDialog todos={records} journals={journals} today={today} onPick={openHit} onClose={() => setSearchOpen(false)} />}
     </div>
   )
 }
