@@ -54,7 +54,7 @@ MARS는 Anthropic과 제휴하지 않았으며, Claude와 Claude Code는 Anthrop
 
 # Privacy Policy
 
-**Last updated: December 10, 2026**
+**Last updated: December 22, 2026**
 
 MARS has no accounts and no sign-in. The data you create and what the app reads are stored on your device only and are never sent anywhere. The only network access the app makes is checking for and downloading updates.
 
@@ -77,9 +77,9 @@ The app reads the Claude Code transcripts on this computer (`~/.claude/projects`
 
 - The app reads the messages you sent to Claude and their times, the session titles and the working folder paths from the transcripts to find the periods you worked and to name them.
 - Names are chosen on your device. The app uses the first of these that exists: the session title, the subject of a git commit made in the working folder during that time (read with the git on this computer), the first message you sent, or the project (working folder) name.
-- The messages it reads and the suggested names are held in memory only while the app is running and are not written to a file.
+- The messages it reads, and the suggested names until you confirm a suggestion, are held in memory only while the app is running and are not written to a file.
 - The list of periods you confirmed or dismissed is stored on your device. It contains each period's start time and the project's transcript folder name (a name derived from the working folder path).
-- Blocks you confirm (their name and time) are saved on your device like any other todo.
+- Blocks you confirm are saved on your device like any other todo: their name and time, and the list of work in that period (the names chosen as above and their project names).
 - When the feature is off, the app does not read your messages or session titles from the transcripts and does not run git. The confirmed/dismissed list and the blocks you already confirmed stay (so the same suggestions do not come back when you turn it on again). "Delete all data" removes the list.
 
 No advertising or analytics SDKs are included, and we do not collect app usage data.

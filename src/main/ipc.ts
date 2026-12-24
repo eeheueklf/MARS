@@ -149,13 +149,15 @@ async function proposalNames(s: Segment): Promise<NamedPart[]> {
   return segmentNames(s, p => commits.get(p))
 }
 
-// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것. 프로젝트마다 따로 제안한다
+// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것. 겹치는 시간에 한 일은 한 제안으로 합친다
 function pendingSegments(activity: ProjectActivity[]): Segment[] {
   const fromDay = localDay(daysAgoStart(activityDays()))
   return openSegments(activity, Date.now(), storage.loadClaudeActivity().handled).filter(s => s.date >= fromDay)
 }
-// 제안들의 구간 id
-const idSet = (segments: { id: string }[]) => new Set(segments.map(s => s.id))
+// 합친 제안의 id 는 프로젝트 구간 id 들을 '+' 로 이은 것이다 (mergeSegments). 폴더 이름에도 '+' 가 있을 수 있어
+// 구간 id 의 끝(@시작 시각) 뒤에서만 나눈다. 확정·무시는 구간마다 적고, 제안이 달라졌는지도 구간으로 견준다
+const memberIds = (id: string) => id.split(/(?<=@\d+)\+/)
+const memberSet = (segments: { id: string }[]) => new Set(segments.flatMap(s => memberIds(s.id)))
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every(x => b.has(x))
 // 화면에 넘긴 제안의 구간들 — 저절로 다시 볼 때 제안할 구간이 달라졌는지 견준다.
 // 확정·무시한 구간은 여기서도 빼 둔다: 처리만 하고 새 구간이 없으면 다시 받게 하지 않는다
@@ -173,14 +175,15 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
   const more = strings().main.proposalMore
-  proposed = idSet(segments)
-  return segments
-    .filter(s => !latest.handled[s.id])  // 이름을 찾는 사이 확정·무시한 제안은 거른다
-    .map(s => {
-      const named = names.get(s.id)!
-      const parts = named.map(({ name, project }) => ({ name, project }))
-      return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(named, more), project: s.label, parts }
-    })
+  // 이름을 찾는 사이 구간을 하나라도 확정·무시한 제안은 거른다 — 처리한 시간을 다시 제안하지 않게.
+  // 거른 제안에 남은 구간은 proposed 에 없으므로 다음에 저절로 다시 볼 때 새로 제안된다
+  const open = segments.filter(s => !memberIds(s.id).some(m => latest.handled[m]))
+  proposed = memberSet(open)
+  return open.map(s => {
+    const named = names.get(s.id)!
+    const parts = named.map(({ name, project }) => ({ name, project }))
+    return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(named, more), project: s.label, parts }
+  })
 }
 
 // 지금 Claude Code 로 작업 중인 구간 — 제안 기능을 켰을 때만 본다 (같은 대화 기록 읽기를 쓴다)
@@ -231,7 +234,7 @@ export function registerClaudeUsageIpc(): void {
     const activity = (await scanTranscripts().catch(() => null))?.activity
     if (!activity || !activityOn()) return
     setLive(liveActivity(activity, Date.now()))
-    if (!proposing && proposed && !sameSet(idSet(pendingSegments(activity)), proposed)) broadcast('data:changed', 'activity')
+    if (!proposing && proposed && !sameSet(memberSet(pendingSegments(activity)), proposed)) broadcast('data:changed', 'activity')
   }
   refreshLive()
   setInterval(poll, POLL_MS)
@@ -252,10 +255,11 @@ export function registerClaudeUsageIpc(): void {
   // 확정(할 일로 추가한 뒤)·무시 — 다시 띄우지 않는다
   ipcMain.handle('activity:resolve', (_, id: string, action: 'accepted' | 'dismissed') => {
     if (typeof id !== 'string' || (action !== 'accepted' && action !== 'dismissed')) return
-    proposed?.delete(id)
+    const ids = memberIds(id)
+    ids.forEach(m => proposed?.delete(m))
     const st = storage.loadClaudeActivity()
     storage.saveClaudeActivity({
-      handled: pruneActivity({ ...st.handled, [id]: action }),
+      handled: pruneActivity({ ...st.handled, ...Object.fromEntries(ids.map(m => [m, action])) }),
     })
   })
 }

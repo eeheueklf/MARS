@@ -102,3 +102,10 @@ test('순서 바꾸기 — 하위 할 일은 같은 부모 안에서만, 옮길 
   assert.equal(ops.moveTodo(all, 'a', 'a', 'after'), all)
   assert.equal(ops.moveTodo(all, 'a', 'none', 'after'), all)
 })
+
+test('제안을 확정한 블록의 작업 목록은 고치고 옮겨도 남는다', () => {
+  const work = [{ name: '막대 정리', project: 'mars' }, { name: '글 초안', project: 'blog' }]
+  const block = { id: 'w', text: '막대 정리', done: true, date: '2026-12-09', start: '10:00', end: '11:00', work }
+  const edited = ops.patchTodoIn([block], 'w', { text: '새 이름', start: '10:30', color: undefined })
+  assert.deepEqual(ops.moveToDate(edited, 'w', '2026-12-10')[0].work, work)
+})

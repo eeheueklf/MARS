@@ -35,7 +35,7 @@ The interface is available in Korean and English.
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC)
 
 - Token usage (on by default, can be turned off in Settings): shows the tokens used per day on the calendar, counted from the transcripts.
-- Coding work suggestions (off by default): proposes time blocks for the periods you worked, and shows a "working now" indicator while a session is active. Each block is named locally using the session title, a git commit subject from that time, or the first message you sent. When a block covers several sessions, it lists a name for each. You can edit the name, then confirm or dismiss each suggestion.
+- Coding work suggestions (off by default): proposes time blocks for the periods you worked, and shows a "working now" indicator while a session is active. Each block is named locally using the session title, a git commit subject from that time, or the first message you sent. Work that overlaps in time is merged into one block. When a block covers several sessions or projects, it lists a name for each. You can edit the name, then confirm or dismiss each suggestion. Select a confirmed block in the day view to see its list of work again.
 - MARS never runs Claude Code — it only reads the transcript folder, and nothing it reads leaves your PC. See the [privacy policy](PRIVACY_POLICY.md) for exactly what is read and stored.
 
 **App**

@@ -104,6 +104,7 @@ const ko = {
   },
   proposal: {
     kicker: '코딩 작업 · 제안',
+    workKicker: '코딩 작업',
     prev: '이전 제안',
     next: '다음 제안',
     work: '작업',
@@ -340,6 +341,7 @@ const en: Strings = {
   },
   proposal: {
     kicker: 'Suggestion',
+    workKicker: 'Coding work',
     prev: 'Previous suggestion',
     next: 'Next suggestion',
     work: 'Work',
