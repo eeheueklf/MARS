@@ -332,34 +332,6 @@ test('겹친 프로젝트 구간도 따로 내고, 확정·무시한 구간은 �
   assert.deepEqual(later.map(s => [s.id, s.start, s.end]), [['B@' + at(10, 40), '10:40', '12:00']])
 })
 
-test('한 프로젝트의 세션들은 작업마다 나눈다 — 첫 글부터 그 세션의 마지막 응답까지', () => {
-  const say = (session, h, m) => ({ key: session + h + m, t: at(h, m), text: '글', session })
-  const p = {
-    folder: 'A', label: 'mars',
-    prompts: [say('a', 10, 0), say('b', 10, 15), say('c', 10, 32), say('a', 10, 30), say('b', 10, 45)],
-    replies: [at(10, 14), at(10, 29), at(10, 34), at(10, 40), at(11, 0)],
-    sessions: {
-      // b 의 10:14 응답은 b 의 첫 글보다 앞이다 (앞 대화를 복사해 둔 것)
-      a: { aiTitle: '달력', replies: [at(10, 14), at(10, 40)] },
-      b: { aiTitle: '검색', replies: [at(10, 14), at(10, 29), at(11, 0)] },
-      c: { aiTitle: '질문', replies: [at(10, 34)] },  // 5분이 안 된다
-    },
-  }
-  const show = segs => segs.map(s => [s.id, s.start, s.end, s.parts.map(x => x.aiTitle)])
-  const tasks = openSegments([p], LATER, {})
-  assert.deepEqual(show(tasks), [
-    ['A#@' + at(10, 0), '10:00', '10:40', ['달력', '질문']],
-    ['A#@' + at(10, 15), '10:15', '11:00', ['검색']],
-  ])
-  // 하나를 처리해도 나머지는 남는다 — 첫 작업의 id 는 덩어리의 것과 다르다
-  assert.deepEqual(openSegments([p], LATER, { [tasks[0].id]: 'accepted' }).map(s => s.id), [tasks[1].id])
-  // 예전에 덩어리째 확정·무시한 것은 작업으로 나뉘어 되살아나지 않는다
-  assert.deepEqual(openSegments([p], LATER, { ['A@' + at(10, 0)]: 'dismissed' }), [])
-  // 제대로 된 작업이 하나뿐이면 나누지 않는다
-  const one = { ...p, prompts: p.prompts.filter(x => x.session !== 'b') }
-  assert.deepEqual(show(openSegments([one], LATER, {})), [['A@' + at(10, 0), '10:00', '11:00', ['달력', '질문']]])
-})
-
 test('되풀이되는 지시문 — 길고, 서로 다른 날에 똑같이 나온 글만', () => {
   const routine = '매일 아침 채용공고 브리핑 자동 실행입니다. '.repeat(5)  // 100자 넘음
   const other = '오늘 할 일: 로그인 버그를 고치고 테스트를 붙인다. '.repeat(4)

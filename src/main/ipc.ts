@@ -181,7 +181,7 @@ async function proposalNames(s: Segment): Promise<NamedPart[]> {
   return segmentNames(s, p => commits.get(p))
 }
 
-// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것. 겹치는 시간에 한 일도 작업마다 따로 낸다
+// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것. 겹치는 시간에 한 일도 프로젝트마다 따로 낸다
 function pendingSegments(activity: ProjectActivity[]): Segment[] {
   const fromDay = localDay(daysAgoStart(activityDays()))
   return openSegments(activity, Date.now(), storage.loadClaudeActivity().handled).filter(s => s.date >= fromDay)
@@ -237,7 +237,7 @@ const JUST_ENDED_MS = GAP_MS + 2 * POLL_MS
 const announced = new Set<string>()  // 이미 알린 구간
 async function announceEnded(segments: Segment[], show: (channel: string, payload: unknown) => void): Promise<void> {
   const L = strings()
-  // 함께 이어진 작업은 알림 하나로 — 확정하면 안의 작업마다 블록을 남긴다
+  // 함께 이어진 작업은 알림 하나로 — 확정하면 프로젝트마다 블록을 남긴다
   for (const s of mergeSegments(segments)) {
     const ids = memberIds(s.id)
     if (Date.now() - s.endMs > JUST_ENDED_MS || ids.every(m => announced.has(m))) continue

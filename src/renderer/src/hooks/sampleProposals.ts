@@ -19,7 +19,7 @@ export function sampleProposals(today: string): ActivityProposal[] {
       name: '제안 패널을 일기 칸 위로', project: 'mars',
       parts: [{ name: '제안 패널을 일기 칸 위로', project: 'mars' }],
     },
-    // 시간이 겹친 작업 둘 — 따로 나란히 놓인다. 뒤의 것에는 짧은 세션이 하나 붙어 있다
+    // 시간이 겹친 두 프로젝트 — 따로 나란히 놓인다. 뒤의 것에는 세션이 둘 들어 있다
     {
       id: `${SAMPLE_ID_PREFIX}2`, date: today, start: '13:00', end: '14:40',
       name: '달력 아래 막대 정리', project: 'mars',

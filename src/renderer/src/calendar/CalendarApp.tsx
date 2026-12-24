@@ -240,7 +240,7 @@ export function CalendarApp() {
     return Array.from({ length: view.count }, (_, i) => addDays(start, i))
   }, [anchor, first, narrow, view, weekStart])
 
-  // 주 보기에서는 겹치거나 맞닿는 작업 블록을 합쳐 그린다 (2일 보기는 작업마다 따로). 기록은 그대로다
+  // 주 보기에서는 겹치거나 맞닿는 작업 블록을 합쳐 그린다 (2일 보기는 프로젝트마다 따로). 기록은 그대로다
   const isWeek = view.kind === 'days' && view.count === 7
   const week = useMemo(
     () => isWeek ? mergeWorks(todos, id => todoState.getChildren(id).length > 0, L.main.proposalMore) : null,
