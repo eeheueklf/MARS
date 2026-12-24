@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import { useRecords } from './useRecords'
 import type { Todo } from '../types/todo'
 import { todayStr } from '../utils/date'
+import { type Removed, putBack } from '../utils/restore'
+import type { Deleted } from './useUndo'
 import * as ops from './todoOps'
 
 // 할 일·일정 목록 — 불러오고 저장하는 것만 여기서 하고, 고르고 바꾸는 규칙은 todoOps.ts 에 있다.
@@ -26,7 +28,16 @@ export function useTodos() {
       save(all => ops.addTodo(all, id, text, today, options))
     },
     toggleTodo: (id: string) => save(all => ops.toggleTodo(all, id, today)),
-    removeTodo: (id: string) => save(all => ops.removeTodo(all, id)),
+    // 지우고, 되돌릴 방법을 돌려준다 (지운 것이 없으면 null)
+    removeTodo: (id: string): Deleted | null => {
+      let removed: Removed<Todo>[] = []
+      save(all => {
+        removed = ops.removedWith(all, id)
+        return ops.removeTodo(all, id)
+      })
+      const target = removed.find(r => r.item.id === id)
+      return target ? { name: target.item.text, restore: () => save(all => putBack(all, removed)) } : null
+    },
     updateTodo: (id: string, text: string) => save(all => ops.patchTodoIn(all, id, { text })),
     patchTodo: (id: string, patch: Partial<Todo>) => save(all => ops.patchTodoIn(all, id, patch)),
     // 시간까지 정한 일정 추가 — 만든 id 를 돌려준다 (캘린더가 바로 선택)

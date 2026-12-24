@@ -6,6 +6,7 @@ import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
+import { useUndo } from '../hooks/useUndo'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
 import { isSampleProposal } from '../hooks/sampleProposals'
@@ -13,6 +14,7 @@ import { PROPOSAL_ID_PREFIX, nextAfter, sortProposals, stepProposal } from '../t
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
+import { UndoBar } from './UndoBar'
 import { TimeGrid } from './TimeGrid'
 import { TwoDayView } from './TwoDayView'
 import { MonthView } from './MonthView'
@@ -72,7 +74,9 @@ const segLabel = (full: string, short: string) => (
 
 export function CalendarApp() {
   const todoState = useTodos()
-  const { allTodos: todos, addEvent, patchTodo: updateTodo, removeTodo } = todoState
+  const { allTodos: todos, addEvent, patchTodo: updateTodo } = todoState
+  const undo = useUndo()
+  const removeTodo = (id: string) => undo.push(todoState.removeTodo(id))
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
@@ -243,11 +247,19 @@ export function CalendarApp() {
     if (isTwoDay) setAnchor(draft.date)
   }
 
-  // ── 키보드 — Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기 ──
+  // ── 키보드 — Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지운 것 되돌리기 ──
   const keyRef = useRef((_: KeyboardEvent) => {})
   keyRef.current = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return
     const target = e.target as HTMLElement
+    // 글자(e.key)가 아니라 자리(e.code)로 본다 — 한글 자판에서는 Z 가 'ㅋ' 으로 온다.
+    // 글을 쓰는 칸에서는 그 칸의 되돌리기를 쓰게 둔다 (체크박스는 글 칸이 아니다)
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ' && undo.last
+      && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
+      undo.undo()
+      e.preventDefault()
+      return
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return
     if (target.closest('input, textarea, [contenteditable="true"]')) return
     const k = e.key.toLowerCase()
     if (k === 'escape') selectedId ? setSelectedId(null) : setFocusColor(null)
@@ -377,6 +389,7 @@ export function CalendarApp() {
         <Sidebar
           todos={todoState}
           onOpenDate={setAnchor}
+          onDeleted={undo.push}
         />
       </aside>
 
@@ -431,6 +444,7 @@ ${L.cal.liveTitle(live!.start)}`}>
           onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
           onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
         />
+        <UndoBar name={undo.last?.name} onUndo={undo.undo} onHold={undo.hold} />
 
         {view.kind === 'year'
           ? <YearView

@@ -101,6 +101,8 @@ const ko = {
     deleteEvent: '일정 삭제',
     deleteTodo: '할 일 삭제',
   },
+  // 방금 지운 것 되돌리기 — 앞에 지운 것의 이름이 붙는다
+  undo: { deleted: '지웠어요', undo: '되돌리기' },
   // 달력 아래쪽에 띄운 막대
   toolbar: {
     drawColor: '다음에 그릴 일정의 색 — 누르면 그 색만 또렷하게 보여요. 다시 누르면 모두 보여요.',
@@ -341,6 +343,7 @@ const en: Strings = {
     deleteEvent: 'Delete event',
     deleteTodo: 'Delete to-do',
   },
+  undo: { deleted: 'deleted', undo: 'Undo' },
   toolbar: {
     drawColor: 'Color for the next event. Click to show only that color; click again to show everything.',
     itemColor: 'Color of the selected item',
