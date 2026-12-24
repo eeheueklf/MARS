@@ -37,6 +37,7 @@ import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, Landed, dayItems, end
 type View = { kind: 'days'; count: 2 | 7 } | { kind: 'month' } | { kind: 'year' }
 
 const VIEW_KEY = 'cal-view'
+const AGENDA_KEY = 'cal-agenda-open'
 const NARROW = 640  // 본문이 이보다 좁으면 2일 보기는 고른 날 한 칸만 (px)
 
 function loadView(): View {
@@ -150,6 +151,12 @@ export function CalendarApp() {
     document.querySelector<HTMLElement>('.cal-settings-btn')?.focus()
   }
   const [draft, setDraftState] = useState<Draft | null>(null)
+  // 사이드바의 일정 목록을 접었나
+  const [agendaOpen, setAgendaOpen] = useState(() => localStorage.getItem(AGENDA_KEY) !== '0')
+  const toggleAgenda = () => {
+    setAgendaOpen(!agendaOpen)
+    try { localStorage.setItem(AGENDA_KEY, agendaOpen ? '0' : '1') } catch { /* 저장 못 해도 동작엔 지장 없음 */ }
+  }
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // 고른 반복 일정을 고치거나 지울 범위 — 다른 것을 고르면 다시 '이 날만'
   const [scoped, setScoped] = useState<{ id: string; scope: Scope } | null>(null)
@@ -184,6 +191,11 @@ export function CalendarApp() {
   const focusOn = (c: string | null) => {
     setFocusColor(c)
     if (c) setDrawColor(c)
+  }
+  // 그릴 색 고르기 — 걸러 보는 중이면 거르는 색도 따라간다
+  const pickDrawColor = (c: string) => {
+    setDrawColor(c)
+    if (focusColor) setFocusColor(c)
   }
   // 보기 전용이면 새 일정을 열지 않는다 (빈 칸 클릭·끌기 모두 여기를 거친다). 새 일정은 막대에서 골라 둔 색으로
   const setDraft = (d: Draft | null) => {
@@ -553,7 +565,12 @@ export function CalendarApp() {
           </div>
         )}
         <div className="cal-agenda">
-          <div className="cal-agenda-title">{anchor === today ? L.common.today : formatShortDate(anchor)}</div>
+          <button className="cal-agenda-title" onClick={toggleAgenda} aria-expanded={agendaOpen}>
+            {anchor === today ? L.common.today : formatShortDate(anchor)}
+            {!agendaOpen && agenda.length > 0 && <span className="cal-agenda-count">{agenda.length}</span>}
+            <Icon name={agendaOpen ? 'down' : 'right'} size={12} />
+          </button>
+          {agendaOpen && <div className="cal-agenda-list">
           {agenda.length === 0 && dayProposals.length === 0 && (
             <div className="cal-agenda-empty">
               {L.cal.noEvents}
@@ -578,6 +595,7 @@ export function CalendarApp() {
               {L.cal.dayProposals(dayProposals.length)}
             </button>
           )}
+          </div>}
         </div>
         <Sidebar
           todos={todoState}
@@ -653,6 +671,7 @@ ${L.cal.liveTitle(live!.start)}`}>
             item={panelItem}
             drawColor={drawColor}
             focusColor={focusColor}
+            onDrawColor={pickDrawColor}
             onFocusColor={focusOn}
             viewOnly={VIEW_ONLY}
             onChange={changeItem}

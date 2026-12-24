@@ -1173,7 +1173,7 @@
   /* 글줄은 읽기 좋은 폭으로 가운데에 — 스크롤바는 판 오른쪽 끝에 남는다 */
   padding: var(--sp-5) max(var(--sp-5), calc(50% - 340px));
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   line-height: 1.75;
   color: var(--c-text);
   background: transparent;

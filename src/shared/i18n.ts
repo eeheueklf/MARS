@@ -96,6 +96,7 @@ const ko = {
     prevMonth: '이전 달',
     nextMonth: '다음 달',
     more: (n: number) => `+${n}개`,
+    taskCount: (n: number, done: number) => (done ? `할 일 ${done}/${n}` : `할 일 ${n}개`),
     openDay: '이 날을 2일 보기로',
     pickDay: '이 날 일기 보기',
     proposalPrefix: '제안 · ',
@@ -114,7 +115,8 @@ const ko = {
   undo: { deleted: '지웠어요', changed: '바꿨어요', undo: '되돌리기', more: (n: number) => `외 ${n}개` },
   // 달력 아래쪽에 띄운 막대
   toolbar: {
-    drawColor: '다음에 그릴 일정의 색 — 누르면 그 색만 또렷하게 보여요. 다시 누르면 모두 보여요.',
+    drawColor: '다음에 그릴 일정의 색',
+    focusColor: '이 색만 또렷하게 보기',
     itemColor: '선택한 항목의 색',
     timeHint: (label: string) => `${label} 시각 — 930처럼 적거나 ↑·↓로 5분씩 바꿔요`,
     nextDay: '다음 날',
@@ -407,6 +409,7 @@ const en: Strings = {
     prevMonth: 'Previous month',
     nextMonth: 'Next month',
     more: n => `+${n} more`,
+    taskCount: (n, done) => (done ? `To-dos ${done}/${n}` : `${n} to-dos`),
     openDay: 'Open in 2-day view',
     pickDay: 'Show journal for this day',
     proposalPrefix: 'Suggestion · ',
@@ -423,7 +426,8 @@ const en: Strings = {
   },
   undo: { deleted: 'deleted', changed: 'changed', undo: 'Undo', more: n => `+${n} more` },
   toolbar: {
-    drawColor: 'Color for the next event. Click to show only that color; click again to show everything.',
+    drawColor: 'Color for the next event',
+    focusColor: 'Show only this color',
     itemColor: 'Color of the selected item',
     timeHint: label => `${label} time. Type it, like 930, or press ↑ or ↓ to change it by 5 minutes.`,
     nextDay: 'next day',

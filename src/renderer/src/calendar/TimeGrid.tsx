@@ -2,6 +2,7 @@ import { CSSProperties, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeybo
 import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus } from '../types/todo'
 import { addDays, formatMinutes, getCurrentMinutes } from '../utils/date'
+import { Icon } from '../components/Icon'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -16,6 +17,7 @@ import {
 const HOUR_H = 48
 const SNAP = 15
 const DRAG_THRESHOLD = 4
+const TASKS_OPEN_KEY = 'cal-allday-tasks'
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 
 // 할 일 목록에서 끌어온 것인지 (다른 글자 끌기와 구분)
@@ -82,6 +84,12 @@ export function TimeGrid({
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록 (자정을 넘겨 온 조각이면 id 뒤에 ':tail')
   const [drag, setDrag] = useState<Drag | null>(null)
+  // 종일 줄의 할 일을 펼쳤나 — 둘 이상인 날은 '할 일 N개' 한 줄로 접어 시간표 자리를 남긴다 (사이드바에 같은 목록이 있다)
+  const [tasksOpen, setTasksOpen] = useState(() => localStorage.getItem(TASKS_OPEN_KEY) === '1')
+  const toggleTasks = () => {
+    setTasksOpen(!tasksOpen)
+    try { localStorage.setItem(TASKS_OPEN_KEY, tasksOpen ? '0' : '1') } catch { /* 저장 못 해도 동작엔 지장 없음 */ }
+  }
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
   const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
   const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays, onStretch)
@@ -306,7 +314,12 @@ export function TimeGrid({
               onDragOver={e => hoverList(e, d, null)}
               onDrop={dropList}
             >
-              {dayData[d].allDay.map(t => (
+              {allDayRows(dayData[d].allDay, tasksOpen, selectedId).map(t => Array.isArray(t) ? (
+                <button key="tasks" className="cal-chip cal-chip-fold" onClick={toggleTasks} aria-expanded={tasksOpen}>
+                  <Icon name={tasksOpen ? 'down' : 'right'} size={12} />
+                  <span className="cal-chip-text">{L.cal.taskCount(t.length, t.filter(x => x.done).length)}</span>
+                </button>
+              ) : (
                 <AllDayChip
                   key={t.id}
                   todo={t}
@@ -450,6 +463,14 @@ export function TimeGrid({
       </div>
     </div>
   )
+}
+
+// 종일 칸에 그릴 줄 — 할 일이 둘 이상이면 그 앞에 묶음 한 줄(배열)을 두고, 접었으면 할 일은 뺀다.
+// 고른 할 일은 접어도 남긴다 (검색으로 찾아온 것이 안 보이지 않게)
+function allDayRows(items: Todo[], open: boolean, selectedId: string | null): (Todo | Todo[])[] {
+  const tasks = items.filter(t => t.kind !== 'event')
+  if (tasks.length < 2) return items
+  return [...items.filter(t => t.kind === 'event'), tasks, ...(open ? tasks : tasks.filter(t => t.id === selectedId))]
 }
 
 interface ChipProps {
