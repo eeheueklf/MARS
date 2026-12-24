@@ -1272,34 +1272,6 @@ textarea.cal-draft-input {
   background: var(--cal-hover);
 }
 
-/* 끝낸 작업을 묶은 한 줄 — 일정보다 흐리게, '+N개'와 같은 곳에서 시작한다 */
-.cal-month-works {
-  flex-shrink: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-md);
-  line-height: 20px;
-  color: var(--cal-muted);
-  text-align: left;
-  padding: 0 var(--sp-2);
-  border-radius: var(--r-md);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.cal-month-works:hover,
-.cal-month-works.selected {
-  background: var(--cal-hover);
-}
-
-/* 칸이 좁으면 개수만 */
-@container (max-width: 116px) {
-  .cal-month-works span { display: none; }
-}
-
 /* 하루짜리 종일 일정 — 옅은 바탕에 진한 글자. 꽉 찬 색은 여러 날 일정만 쓴다. 진한 색은 바탕도 조금 더 진하게 (회색끼리 구분되게) */
 :is(.cal-month, .cal-daycard) .cal-chip-event:not(.timed, .run, .draft) {
   background: oklch(from var(--ev) calc(0.95 - (1 - l) * 0.1) min(c, 0.045) h);
@@ -1540,6 +1512,22 @@ textarea.cal-draft-input {
 
 .cal-token-tag.quiet:not(.very-high) {
   color: var(--c-muted);
+}
+
+/* 끝낸 작업이 있는 날의 숫자 — 누르면 작업 목록이 뜬다. 평소에는 다른 날의 숫자와 똑같이 보인다 */
+.cal-month-works {
+  border: none;
+  font-family: inherit;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.cal-month-works:hover,
+.cal-month-works.selected,
+.cal-month-works[aria-expanded="true"] {
+  background: var(--cal-hover);
 }
 
 /* 월 칸 머리줄: 왼쪽 태그, 오른쪽 날짜. 빈 곳 클릭은 칸으로 흘려보내 새 일정이 만들어지게 */
