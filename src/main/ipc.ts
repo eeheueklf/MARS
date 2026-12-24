@@ -4,7 +4,7 @@ import { backups, storage, dataDir, getSettings, onCorruptRecord, onSaveFailing,
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { GAP_MS, joinNames, liveActivity, localDay, NamedPart, openSegments, ProjectActivity, REPEAT_SCAN_DAYS, Segment, segmentNames, SegmentPart } from './claudeActivity'
+import { GAP_MS, joinNames, liveActivity, localDay, mergeSegments, NamedPart, openSegments, ProjectActivity, REPEAT_SCAN_DAYS, Segment, segmentNames, SegmentPart } from './claudeActivity'
 import type { ActivityProposal, LiveActivity } from '../shared/claude'
 import { commitSubject } from './gitSubject'
 import { setTrayTooltip } from './tray'
@@ -181,12 +181,12 @@ async function proposalNames(s: Segment): Promise<NamedPart[]> {
   return segmentNames(s, p => commits.get(p))
 }
 
-// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것. 겹치는 시간에 한 일은 한 제안으로 합친다
+// 제안할 구간 — 끝났고, 확정·무시하지 않았고, 기간 안의 것. 겹치는 시간에 한 일도 프로젝트마다 따로 낸다
 function pendingSegments(activity: ProjectActivity[]): Segment[] {
   const fromDay = localDay(daysAgoStart(activityDays()))
   return openSegments(activity, Date.now(), storage.loadClaudeActivity().handled).filter(s => s.date >= fromDay)
 }
-// 합친 제안의 id 는 프로젝트 구간 id 들을 '+' 로 이은 것이다 (mergeSegments). 폴더 이름에도 '+' 가 있을 수 있어
+// 합친 구간의 id 는 구간 id 들을 '+' 로 이은 것이다 (mergeSegments). 폴더 이름에도 '+' 가 있을 수 있어
 // 구간 id 의 끝(@시작 시각) 뒤에서만 나눈다. 확정·무시는 구간마다 적고, 제안이 달라졌는지도 구간으로 견준다
 const memberIds = (id: string) => id.split(/(?<=@\d+)\+/)
 const memberSet = (segments: { id: string }[]) => new Set(segments.flatMap(s => memberIds(s.id)))
@@ -237,22 +237,25 @@ const JUST_ENDED_MS = GAP_MS + 2 * POLL_MS
 const announced = new Set<string>()  // 이미 알린 구간
 async function announceEnded(segments: Segment[], show: (channel: string, payload: unknown) => void): Promise<void> {
   const L = strings()
-  for (const s of segments) {
+  // 함께 이어진 작업은 알림 하나로 — 확정하면 프로젝트마다 블록을 남긴다
+  for (const s of mergeSegments(segments)) {
     const ids = memberIds(s.id)
     if (Date.now() - s.endMs > JUST_ENDED_MS || ids.every(m => announced.has(m))) continue
     ids.forEach(m => announced.add(m))
-    const proposal = toProposal(s, await proposalNames(s))
+    const all = toProposal(s, await proposalNames(s))
+    const proposals: ActivityProposal[] = []
+    for (const m of segments.filter(m => ids.includes(m.id))) proposals.push(toProposal(m, await proposalNames(m)))
     if (!notifyOn()) return
     notify({
       title: L.main.workEnded,
-      body: `${proposal.name} · ${L.date.duration(Math.round((s.endMs - s.startMs) / 60_000))}`,
-      onClick: () => show('open:proposal', proposal),
+      body: `${all.name} · ${L.date.duration(Math.round((s.endMs - s.startMs) / 60_000))}`,
+      onClick: () => show('open:proposal', proposals[0]),
       action: {
         text: L.proposal.confirm,
         // 그 사이 앱에서 확정·무시했으면 두 번 남기지 않는다. 창은 띄우지 않고 화면이 할 일로 남긴다
         run: () => {
           const { handled } = storage.loadClaudeActivity()
-          if (!ids.some(m => handled[m])) broadcast('proposal:accept', proposal)
+          for (const p of proposals) if (!handled[p.id]) broadcast('proposal:accept', p)
         },
       },
     })

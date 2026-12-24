@@ -19,15 +19,16 @@ export function sampleProposals(today: string): ActivityProposal[] {
       name: '제안 패널을 일기 칸 위로', project: 'mars',
       parts: [{ name: '제안 패널을 일기 칸 위로', project: 'mars' }],
     },
-    // 여러 프로젝트에 걸친 긴 제안 — 이름이 셋 이상이면 대표 이름 하나와 '외 N건'
+    // 시간이 겹친 두 프로젝트 — 따로 나란히 놓인다. 뒤의 것에는 세션이 둘 들어 있다
     {
-      id: `${SAMPLE_ID_PREFIX}2`, date: today, start: '13:00', end: '15:20',
-      name: '달력 아래 막대 정리 외 2건', project: 'mars, blog',
-      parts: [
-        { name: '달력 아래 막대 정리', project: 'mars' },
-        { name: '릴리스 규칙 문서 고치기', project: 'mars' },
-        { name: '블로그 글 초안', project: 'blog' },
-      ],
+      id: `${SAMPLE_ID_PREFIX}2`, date: today, start: '13:00', end: '14:40',
+      name: '달력 아래 막대 정리', project: 'mars',
+      parts: [{ name: '달력 아래 막대 정리', project: 'mars' }],
+    },
+    {
+      id: `${SAMPLE_ID_PREFIX}5`, date: today, start: '13:50', end: '15:20',
+      name: '블로그 글 초안 · 맞춤법 고치기', project: 'blog',
+      parts: [{ name: '블로그 글 초안', project: 'blog' }, { name: '맞춤법 고치기', project: 'blog' }],
     },
     // 짧은 제안
     {

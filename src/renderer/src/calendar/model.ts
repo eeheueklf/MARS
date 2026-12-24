@@ -362,6 +362,54 @@ export function coveredMinutes(spans: { from: number; to: number }[]): number {
   return sum
 }
 
+export const WORKS_ID_PREFIX = '__works__:'  // 주 보기에서 합쳐 그린 작업 블록 (저장된 할 일이 아니다)
+
+// 블록 하나에 든 작업들 — 작업이 하나이거나 목록이 없으면 블록 제목이 그 작업의 이름이다 (확정하면서 고쳤을 수 있다)
+const worksIn = (t: Todo): NonNullable<Todo['work']> =>
+  t.work && t.work.length > 1 ? t.work : [{ name: t.text, project: t.work?.[0]?.project ?? t.text }]
+
+// 주 보기 — 같은 날 겹치거나 맞닿는 작업 블록(isWorkBlock)을 한 블록으로 합쳐 그린다. 저장된 블록은 그대로다.
+// 제목은 가장 긴 블록의 것에 나머지 작업 수를 붙인다 (more: '이름 외 N건').
+// 하위 할 일이 있는 블록(hasChildren)은 그것이 안 보이게 되므로, 자정을 넘기는 블록은 두 날에 걸치므로 합치지 않는다.
+// groups: 합친 블록의 id → 그 안의 블록들 (시작 시각 순)
+export function mergeWorks(todos: Todo[], hasChildren: (id: string) => boolean, more: (name: string, rest: number) => string): { todos: Todo[]; groups: Map<string, Todo[]> } {
+  const spans = todos
+    .filter(t => t.date && !t.repeat && !t.parentId && isWorkBlock(t) && !hasChildren(t.id))
+    .map(todo => ({ todo, ...timeSpan({ start: todo.start!, end: todo.end }) }))
+    .filter(s => s.end <= DAY_MINUTES)
+    .sort((a, b) => a.todo.date!.localeCompare(b.todo.date!) || a.start - b.start)
+  const runs: (typeof spans)[] = []
+  let reach = 0  // 지금 묶음이 자리를 차지하는 끝 — 아주 짧은 블록은 실제 끝보다 늦다 (나란히 놓일 것은 합친다)
+  for (const s of spans) {
+    const run = runs[runs.length - 1]
+    if (run && run[0].todo.date === s.todo.date && s.start <= reach) {
+      run.push(s)
+      reach = Math.max(reach, slotEnd(s))
+    } else {
+      runs.push([s])
+      reach = slotEnd(s)
+    }
+  }
+
+  const groups = new Map<string, Todo[]>()
+  const merged: Todo[] = []
+  for (const run of runs) {
+    if (run.length < 2) continue
+    const lead = run.reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a)).todo
+    // 여러 작업을 이어 적은 제목('A · B', 'A 외 2건')이면 맨 앞의 작업 이름만
+    const title = worksIn(lead).find(w => lead.text.startsWith(w.name))?.name ?? lead.text
+    const work = [...new Map(run.flatMap(s => worksIn(s.todo)).map(w => [`${w.project}\n${w.name}`, w])).values()]
+    const id = WORKS_ID_PREFIX + run[0].todo.id
+    groups.set(id, run.map(s => s.todo))
+    merged.push({
+      id, text: work.length > 1 ? more(title, work.length - 1) : title, done: true, date: lead.date, work,
+      start: formatMinutes(run[0].start), end: endTime(Math.max(...run.map(s => s.end))),
+    })
+  }
+  const inside = new Set([...groups.values()].flat())
+  return { todos: [...todos.filter(t => !inside.has(t)), ...merged], groups }
+}
+
 // 날마다 찍을 색 점 — 그날의 일정·시간 블록의 색을 겹치지 않게 max 개까지 (종일 → 시간 순). 시간 없는 할 일은 빼고
 export function dayColors(todos: Todo[], days: string[], max = 3): Map<string, string[]> {
   const data = buildDays(todos, days)

@@ -314,7 +314,7 @@ test('한 구간에 세션이 여럿이면 모든 세션의 이름을 낸다 —
   assert.equal(joinNames(names.slice(0, 1), more), 'planner-to-calendar-migration')
 })
 
-test('겹친 프로젝트 구간은 합치고, 확정·무시한 구간은 나중에 끝난 구간과 다시 합쳐지지 않는다', () => {
+test('겹친 프로젝트 구간도 따로 내고, 확정·무시한 구간은 다시 내지 않는다', () => {
   const proj = (folder, times) => ({
     folder, label: folder, replies: [],
     prompts: times.map((t, i) => ({ key: folder + i, t, text: '작업 ' + i })),
@@ -324,9 +324,9 @@ test('겹친 프로젝트 구간은 합치고, 확정·무시한 구간은 나�
   // 11:30 — A 는 끝났고 B 는 아직 진행 중이라 A 만 뜬다
   const early = openSegments([A, B], at(11, 30), {})
   assert.deepEqual(early.map(s => [s.start, s.end]), [['10:00', '11:00']])
-  // 처리한 것이 없으면 겹친 두 구간은 하나로 합쳐진다
+  // 둘 다 끝나면 겹쳐도 따로 — 합쳐 보이는 것은 주 보기가 한다
   const both = openSegments([A, B], at(13, 0), {})
-  assert.deepEqual(both.map(s => [s.id, s.start, s.end]), [['A@' + at(10, 0) + '+B@' + at(10, 40), '10:00', '12:00']])
+  assert.deepEqual(both.map(s => [s.id, s.start, s.end]), [['A@' + at(10, 0), '10:00', '11:00'], ['B@' + at(10, 40), '10:40', '12:00']])
   // A 를 확정한 뒤에는 B 만 뜬다 — A 의 시간을 다시 제안하지 않는다
   const later = openSegments([A, B], at(13, 0), { [early[0].id]: 'accepted' })
   assert.deepEqual(later.map(s => [s.id, s.start, s.end]), [['B@' + at(10, 40), '10:40', '12:00']])

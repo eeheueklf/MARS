@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, endTime, monthCells, moveStart, readTime, resizeEnd, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, endTime, mergeWorks, monthCells, moveStart, readTime, resizeEnd, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -340,4 +340,35 @@ test('묶은 작업의 시간 — 겹친 시간은 한 번만', () => {
   const span = (from, to) => ({ from: at(from), to: at(to) })
   assert.equal(coveredMinutes([]), 0)
   assert.equal(coveredMinutes([span(13, 14), span(9, 11), span(10, 12), span(9, 10)]), 240)
+})
+
+test('주 보기 — 겹치거나 맞닿는 작업 블록을 한 블록으로 합친다', () => {
+  const more = (name, rest) => `${name} 외 ${rest}건`
+  const work = (id, start, end, extra) => task(id, { done: true, start, end, ...extra })
+  const merge = (todos, parents = []) => mergeWorks(todos, id => parents.includes(id), more)
+  const spans = r => r.todos.map(t => [t.text, t.start, t.end])
+
+  const event = ev('회의', { start: '10:30', end: '11:30' })
+  const a = work('가', '10:00', '11:00')
+  const b = work('나', '10:40', '12:00')
+  const c = work('다', '12:00', '12:30')   // 나의 끝에 맞닿음
+  const d = work('라', '14:00', '15:00')   // 떨어져 있음
+  const r = merge([c, event, a, d, b])
+  assert.deepEqual(spans(r), [['회의', '10:30', '11:30'], ['라', '14:00', '15:00'], ['나 외 2건', '10:00', '12:30']])
+  assert.deepEqual([...r.groups.values()], [[a, b, c]])  // 안의 블록은 저장된 그대로
+  assert.deepEqual(r.todos[2].work.map(w => w.name), ['가', '나', '다'])
+
+  // 다른 날, 안 끝낸 할 일, 하위 할 일이 있는 블록, 자정을 넘기는 블록은 합치지 않는다
+  assert.equal(merge([a, { ...b, date: D2 }]).groups.size, 0)
+  assert.equal(merge([a, { ...b, done: false }]).groups.size, 0)
+  assert.equal(merge([a, b], ['나']).groups.size, 0)
+  assert.equal(merge([work('밤', '23:00', '01:00'), work('밤2', '23:10', '23:50')]).groups.size, 0)
+
+  // 예전에 합쳐서 확정한 블록 — 작업 수는 안에 든 것까지, 이름은 맨 앞의 것만. 고친 제목은 그대로 쓴다
+  const old = work('old', '09:00', '12:00', { text: '막대 외 1건', work: [{ name: '글', project: 'p' }, { name: '막대', project: 'p' }] })
+  assert.equal(merge([old, a]).todos[0].text, '막대 외 2건')
+  assert.equal(merge([{ ...old, text: '릴리스' }, a]).todos[0].text, '릴리스 외 2건')
+  // 같은 작업이 나뉘어 있으면 한 번만 센다
+  const w = { work: [{ name: '가', project: 'p' }] }
+  assert.equal(merge([work('1', '10:00', '11:00', { ...w, text: '가' }), work('2', '11:00', '11:30', { ...w, text: '가' })]).todos[0].text, '가')
 })

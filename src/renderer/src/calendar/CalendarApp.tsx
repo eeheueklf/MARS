@@ -32,7 +32,7 @@ import { MonthView } from './MonthView'
 import { YearView } from './YearView'
 import { MiniCalendar } from './MiniCalendar'
 import { ProposalPanel, WorkPanel } from './ProposalPanel'
-import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, Landed, dayItems, endTime, monthCells, shiftMonth, showsIn, twoDayStart, timeSpan } from './model'
+import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, Landed, dayItems, endTime, mergeWorks, monthCells, shiftMonth, showsIn, twoDayStart, timeSpan } from './model'
 
 type View = { kind: 'days'; count: 2 | 7 } | { kind: 'month' } | { kind: 'year' }
 
@@ -239,6 +239,13 @@ export function CalendarApp() {
     const start = isTwoDay ? first : weekStartStr(anchor)
     return Array.from({ length: view.count }, (_, i) => addDays(start, i))
   }, [anchor, first, narrow, view, weekStart])
+
+  // 주 보기에서는 겹치거나 맞닿는 작업 블록을 합쳐 그린다 (2일 보기는 프로젝트마다 따로). 기록은 그대로다
+  const isWeek = view.kind === 'days' && view.count === 7
+  const week = useMemo(
+    () => isWeek ? mergeWorks(todos, id => todoState.getChildren(id).length > 0, L.main.proposalMore) : null,
+    [isWeek, todos]
+  )
 
   const shift = (dir: 1 | -1) => {
     if (view.kind === 'year') return setAnchor(shiftMonth(anchor, dir * 12))
@@ -498,6 +505,8 @@ export function CalendarApp() {
   const cardOf: CardOf = id => {
     const p = proposals.find(p => PROPOSAL_ID_PREFIX + p.id === id)
     if (p) return { proposal: true, todo: { id, text: p.name, done: false, date: p.date, start: p.start, end: p.end, work: p.parts } }
+    const works = week?.todos.find(t => t.id === id && week.groups.has(id))
+    if (works) return { proposal: false, todo: works }
     const todo = findItem(records, id)
     return todo && { proposal: false, todo, children: todoState.getChildren(todo.id) }
   }
@@ -712,7 +721,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                       <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
                     )}
                   />
-                : <TimeGrid {...gridProps} nowMin={nowMin} />}
+                : <TimeGrid {...gridProps} todos={week!.todos} works={week!.groups} nowMin={nowMin} />}
           </div>
         </>}
       </div>

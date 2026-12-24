@@ -362,7 +362,7 @@ export function liveActivity(projects: ProjectActivity[], now: number): LiveActi
   return { project: lead.label, date: localDay(startMs), start: localHM(startMs), startMs }
 }
 
-// 여러 프로젝트를 동시에 오가며 한 일은 한 제안으로 — 같은 날 시간이 겹치거나 맞닿는 구간을 합친다.
+// 같은 날 시간이 겹치거나 맞닿는 구간을 합친다 — 함께 이어진 작업을 알림 하나로 알릴 때 쓴다.
 // 시작은 가장 이른 시각, 끝은 가장 늦은 시각. 세션들(이름 재료)은 먼저 시작한 프로젝트의 것부터 모두 둔다.
 export function mergeSegments(segments: Segment[]): Segment[] {
   const sorted = [...segments].sort((a, b) => a.startMs - b.startMs)
@@ -394,12 +394,11 @@ export function mergeSegments(segments: Segment[]): Segment[] {
   })
 }
 
-// 확정·무시하지 않은 끝난 구간들 — 겹치는 구간은 합친다. 처리한 구간(handled 의 키)은 합치기 전에 뺀다:
-// 합친 뒤에 거르면 처리한 구간이 나중에 끝난 다른 프로젝트 구간과 다시 합쳐져 되살아난다.
+// 확정·무시하지 않은(handled 에 없는) 끝난 구간들 — 겹쳐도 프로젝트마다 따로 낸다 (합쳐 보이는 것은 주 보기가 한다).
 // 되풀이되는 지시문(repeatedPrompts)은 사람 글로 치지 않고 구간을 묶는다 — 그것만으로 이어진 구간은 생기지 않는다
 export function openSegments(projects: ProjectActivity[], now: number, handled: Record<string, unknown>): Segment[] {
   const auto = repeatedPrompts(projects)
-  return mergeSegments(projects
+  return projects
     .flatMap(p => buildSegments(auto.size ? { ...p, prompts: p.prompts.filter(x => !auto.has(x.text)) } : p, now))
-    .filter(s => !handled[s.id]))
+    .filter(s => !handled[s.id])
 }
