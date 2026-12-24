@@ -14,6 +14,7 @@ import { PROPOSAL_ID_PREFIX, nextAfter, sortProposals, stepProposal } from '../t
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
+import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
 import { UndoBar } from './UndoBar'
 import { TimeGrid } from './TimeGrid'
@@ -248,7 +249,8 @@ export function CalendarApp() {
     if (isTwoDay) setAnchor(draft.date)
   }
 
-  // ── 키보드 — Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지운 것 되돌리기 ──
+  // ── 키보드 — Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지운 것 되돌리기,
+  // 고른 블록에서 Tab 이면 막대의 시각 칸으로 (돌아올 때는 그 칸에서 Esc) ──
   const keyRef = useRef((_: KeyboardEvent) => {})
   keyRef.current = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement
@@ -263,6 +265,13 @@ export function CalendarApp() {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (target.closest('input, textarea, [contenteditable="true"]')) return
     const k = e.key.toLowerCase()
+    if (k === 'tab') {
+      const field = !e.shiftKey && target.matches(SELECTED_ITEM) && mainRef.current!.querySelector<HTMLElement>('.cal-bar-time')
+      if (!field) return
+      field.focus()
+      e.preventDefault()
+      return
+    }
     if (k === 'escape') selectedId ? setSelectedId(null) : setFocusColor(null)
     else if ((k === 'delete' || k === 'backspace') && panelItem && !VIEW_ONLY) {
       removeTodo(panelItem.id)
