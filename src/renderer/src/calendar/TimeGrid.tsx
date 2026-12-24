@@ -383,7 +383,8 @@ export function TimeGrid({
                       '--ev': isTask || isProposal ? taskColor(ev.todo) : eventColor(ev.todo),  // 제안도 시간 블록의 색 (고르지 않았으니 첫 색)
                       '--lines': lines,
                     } as CSSProperties}
-                    title={isDraft ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}\n${timeRange(ev.from, ev.to)}`}
+                    data-card={isDraft ? undefined : ev.id}
+                    aria-label={isDraft || editing ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}, ${timeRange(ev.from, ev.to)}`}
                     onPointerDown={e => onEventPointerDown(e, ev)}
                     onDoubleClick={startEdit}
                     tabIndex={isDraft ? undefined : 0}
@@ -466,7 +467,8 @@ export function AllDayChip({ todo: t, selected, dim, dragging, landClass = '', t
       <div
         className={`cal-chip cal-chip-event${time ? ' timed' : ''}${join?.prev ? ' join-prev' : ''}${join?.next ? ' join-next' : ''}${run ? ' run' : ''}${selected ? ' selected' : ''}${drag}`}
         style={{ '--ev': markColor(t) } as CSSProperties}
-        title={time ? `${t.text}\n${time}` : t.text}
+        data-card={t.id}
+        aria-label={editing || !time ? undefined : `${t.text}, ${time}`}
         onPointerDown={onGrab}
         onDoubleClick={startEdit}
         {...keyProps}
@@ -478,7 +480,7 @@ export function AllDayChip({ todo: t, selected, dim, dragging, landClass = '', t
     )
   }
   return (
-    <div className={`cal-chip cal-chip-task${t.done ? ' done' : ''}${selected ? ' selected' : ''}${drag}`} title={t.text} onPointerDown={onGrab} onDoubleClick={startEdit}>
+    <div className={`cal-chip cal-chip-task${t.done ? ' done' : ''}${selected ? ' selected' : ''}${drag}`} data-card={t.id} onPointerDown={onGrab} onDoubleClick={startEdit}>
       <span
         className="cal-chip-check"
         onPointerDown={e => e.stopPropagation()}

@@ -1,0 +1,78 @@
+import { CSSProperties, useMemo, useRef, useState } from 'react'
+import { L } from '../i18n'
+import { Icon } from '../components/Icon'
+import { Todo, EVENT_COLORS, shownColor } from '../types/todo'
+import { usePalette } from '../hooks/usePalette'
+import { useDismiss } from '../hooks/useDismiss'
+import { addDays, formatShortDate, weekStartStr } from '../utils/date'
+import { minutesByColor } from './model'
+
+type Span = 'day' | 'week'
+
+const sum = (rows: { event: number; task: number }[]) => rows.reduce((n, r) => n + r.event + r.task, 0)
+
+// 하루·주간 돌아보기 — 상단 바의 버튼으로 여는 카드. 고른 날(또는 그 주)에 시간을 잡은 일정과 블록을 색별로 더하고,
+// 하루는 지난주 같은 요일과, 한 주는 지난주와 견준다
+export function ReviewCard({ todos, day }: { todos: Todo[]; day: string }) {
+  const [open, setOpen] = useState(false)
+  const [span, setSpan] = useState<Span>('week')
+  const ref = useRef<HTMLDivElement>(null)
+  const close = () => setOpen(false)
+  useDismiss(ref, open, close)
+  const { nameOf, labelOf } = usePalette()
+
+  const from = span === 'week' ? weekStartStr(day) : day
+  const to = span === 'week' ? addDays(from, 6) : day
+  const { rows, total, before } = useMemo(() => {
+    if (!open) return { rows: [], total: 0, before: 0 }
+    const rows = minutesByColor(todos, from, to, EVENT_COLORS)
+    return { rows, total: sum(rows), before: sum(minutesByColor(todos, addDays(from, -7), addDays(to, -7), EVENT_COLORS)) }
+  }, [open, todos, from, to])
+  const diff = total - before
+  const dow = L.date.weekdayLong(new Date(day + 'T00:00:00').getDay())
+
+  return (
+    <div className="cal-review" ref={ref}>
+      <button
+        className={`cal-icon-btn${open ? ' active' : ''}`}
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-label={L.review.title}
+        title={L.review.title}
+      ><Icon name="chart" /></button>
+      {open && (
+        <section className="cal-review-card" aria-label={L.review.title}>
+          <div className="cal-review-head">
+            <span className="cal-review-range">{span === 'week' ? L.date.span(new Date(from + 'T00:00:00'), new Date(to + 'T00:00:00')) : formatShortDate(day)}</span>
+            <div className="cal-seg" role="radiogroup" aria-label={L.review.title}>
+              {(['day', 'week'] as const).map(s => (
+                <button key={s} role="radio" aria-checked={span === s} className={span === s ? 'active' : ''} onClick={() => setSpan(s)}>{L.review[s]}</button>
+              ))}
+            </div>
+          </div>
+          {total === 0 && before === 0 ? <div className="cal-review-note">{L.review.empty}</div> : <>
+            <div className="cal-review-total">{L.date.duration(total)}</div>
+            <div className="cal-review-note">
+              {L.review.compare(span === 'week' ? null : dow, diff === 0 ? null : L.date.duration(Math.abs(diff)), diff > 0)}
+            </div>
+            {rows.length > 0 && <>
+              <div className="cal-review-share" aria-hidden>
+                {rows.map(r => <span key={r.color} style={{ flexGrow: r.event + r.task, background: shownColor(r.color) }} />)}
+              </div>
+              <ul className="cal-review-colors">
+                {rows.map(r => (
+                  <li key={r.color} style={{ '--ev': shownColor(r.color) } as CSSProperties}>
+                    <span className="cal-agenda-dot" />
+                    <span className="cal-review-name">{nameOf(r.color) || labelOf(r.color)}</span>
+                    <span>{L.date.duration(r.event + r.task)}</span>
+                    <span className="cal-review-percent">{Math.round(((r.event + r.task) / total) * 100)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </>}
+          </>}
+        </section>
+      )}
+    </div>
+  )
+}

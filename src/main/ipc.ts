@@ -1,13 +1,14 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { basename } from 'path'
-import { storage, dataDir, getSettings, onCorruptRecord, setViewFolder, watchViewFolder } from './storage'
+import { storage, dataDir, getSettings, onCorruptRecord, setViewFolder, viewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
-import { joinNames, liveActivity, localDay, NamedPart, openSegments, ProjectActivity, REPEAT_SCAN_DAYS, Segment, segmentNames, SegmentPart } from './claudeActivity'
+import { GAP_MS, joinNames, liveActivity, localDay, NamedPart, openSegments, ProjectActivity, REPEAT_SCAN_DAYS, Segment, segmentNames, SegmentPart } from './claudeActivity'
 import type { ActivityProposal, LiveActivity } from '../shared/claude'
 import { commitSubject } from './gitSubject'
 import { setTrayTooltip } from './tray'
+import { notify, startReminders } from './notify'
 
 // 기록·상태가 바뀌면 열려 있는 화면에 알린다
 function broadcast(channel: string, payload: unknown): void {
@@ -94,6 +95,7 @@ const POLL_MS = 5 * 60_000
 
 const activityOn = (): boolean => getSettings().activityEnabled
 const usageOn = (): boolean => getSettings().usageEnabled
+const notifyOn = (): boolean => activityOn() && getSettings().activityNotify
 const activityDays = (): number => getSettings().activityDays  // 오늘 포함 며칠 전까지의 구간을 제안하나
 
 function daysAgoStart(n: number): number {
@@ -174,16 +176,16 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   for (const s of segments) names.set(s.id, await proposalNames(s))
   const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
-  const more = strings().main.proposalMore
   // 이름을 찾는 사이 구간을 하나라도 확정·무시한 제안은 거른다 — 처리한 시간을 다시 제안하지 않게.
   // 거른 제안에 남은 구간은 proposed 에 없으므로 다음에 저절로 다시 볼 때 새로 제안된다
   const open = segments.filter(s => !memberIds(s.id).some(m => latest.handled[m]))
   proposed = memberSet(open)
-  return open.map(s => {
-    const named = names.get(s.id)!
-    const parts = named.map(({ name, project }) => ({ name, project }))
-    return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(named, more), project: s.label, parts }
-  })
+  return open.map(s => toProposal(s, names.get(s.id)!))
+}
+
+function toProposal(s: Segment, named: NamedPart[]): ActivityProposal {
+  const parts = named.map(({ name, project }) => ({ name, project }))
+  return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(named, strings().main.proposalMore), project: s.label, parts }
 }
 
 // 지금 Claude Code 로 작업 중인 구간 — 제안 기능을 켰을 때만 본다 (같은 대화 기록 읽기를 쓴다)
@@ -199,7 +201,45 @@ function pruneActivity<T>(rec: Record<string, T>): Record<string, T> {
   return Object.fromEntries(Object.entries(rec).filter(([id]) => Number(id.slice(id.lastIndexOf('@') + 1)) >= cutoff))
 }
 
-export function registerClaudeUsageIpc(): void {
+// 방금 끝난 것만 알린다 — 그보다 앞서 끝난 구간은 앱을 켜거나 제안 기간을 늘려 새로 보인 것이다.
+// 구간은 마지막 활동에서 GAP_MS 가 지나야 끝난 것으로 보므로, 거기에 다시 보는 간격 두 번만큼 여유를 둔다
+const JUST_ENDED_MS = GAP_MS + 2 * POLL_MS
+const announced = new Set<string>()  // 이미 알린 구간
+async function announceEnded(segments: Segment[], show: (channel: string, payload: unknown) => void): Promise<void> {
+  const L = strings()
+  for (const s of segments) {
+    const ids = memberIds(s.id)
+    if (Date.now() - s.endMs > JUST_ENDED_MS || ids.every(m => announced.has(m))) continue
+    ids.forEach(m => announced.add(m))
+    const proposal = toProposal(s, await proposalNames(s))
+    if (!notifyOn()) return
+    notify({
+      title: L.main.workEnded,
+      body: `${proposal.name} · ${L.date.duration(Math.round((s.endMs - s.startMs) / 60_000))}`,
+      onClick: () => show('open:proposal', proposal),
+      action: {
+        text: L.proposal.confirm,
+        // 그 사이 앱에서 확정·무시했으면 두 번 남기지 않는다. 창은 띄우지 않고 화면이 할 일로 남긴다
+        run: () => {
+          const { handled } = storage.loadClaudeActivity()
+          if (!ids.some(m => handled[m])) broadcast('proposal:accept', proposal)
+        },
+      },
+    })
+  }
+}
+
+// 창을 띄우고 화면에 알린다 — 알림을 눌렀을 때. 숨어 있던 창도 화면은 살아 있어 바로 받는다
+const opener = (showWindow: () => void) => (channel: string, payload: unknown): void => {
+  showWindow()
+  broadcast(channel, payload)
+}
+
+export function registerReminders(showWindow: () => void): void {
+  startReminders(id => opener(showWindow)('open:item', id))
+}
+
+export function registerClaudeUsageIpc(showWindow: () => void): void {
   storage.loadClaudeActivity()  // 예전 버전이 남긴 요약 이름을 지운다
   ipcMain.handle('claudeUsage:load', async () => (usageOn() ? (await scanTranscripts()).usage : {}))
   // 대화 기록을 제대로 읽고 있나 — 설정 화면이 열릴 때 묻는다
@@ -226,21 +266,23 @@ export function registerClaudeUsageIpc(): void {
 
   // 저절로 다시 보기 — 한 번 읽어 지금 작업 중을 고치고, 제안할 구간이 화면에 넘긴 것과 달라졌으면
   // (작업이 끝나 새 구간이 생김 등) 화면이 제안을 다시 받게 알린다.
-  // 트레이에 숨어 있는 동안은 보지 않고 (기록 폴더를 훑지 않는다), 창을 다시 열 때 바로 한 번 본다
+  // 트레이에 숨어 있는 동안은 작업이 끝나면 알리기를 켰을 때만 본다 (껐으면 기록 폴더를 훑지 않는다). 창을 다시 열 때 바로 한 번 본다
   const shown = () => BrowserWindow.getAllWindows().some(w => w.isVisible())
   const poll = async () => {
-    if (!shown()) return
+    if (!shown() && !notifyOn()) return
     if (!activityOn()) return setLive(null)
     const activity = (await scanTranscripts().catch(() => null))?.activity
     if (!activity || !activityOn()) return
     setLive(liveActivity(activity, Date.now()))
-    if (!proposing && proposed && !sameSet(memberSet(pendingSegments(activity)), proposed)) broadcast('data:changed', 'activity')
+    const pending = pendingSegments(activity)
+    if (!proposing && proposed && !sameSet(memberSet(pending), proposed)) broadcast('data:changed', 'activity')
+    if (notifyOn() && !viewFolder) await announceEnded(pending, opener(showWindow))
   }
   refreshLive()
   setInterval(poll, POLL_MS)
   app.on('browser-window-created', (_, win) => {
     win.on('show', poll)
-    win.on('hide', () => setLive(null))  // 숨어 있는 동안은 알 수 없다 — 트레이에 지난 '작업 중'을 남기지 않는다
+    win.on('hide', () => { if (!notifyOn()) setLive(null) })  // 보지 않는 동안은 알 수 없다 — 트레이에 지난 '작업 중'을 남기지 않는다
   })
 
   // 설정에서 켜고 끄거나 기간을 바꾸면 — 제안을 다시 받게 알린다

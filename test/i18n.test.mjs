@@ -45,3 +45,13 @@ test('날짜·시간 글', () => {
   assert.deepEqual([45, 60, 80].map(en.date.duration), ['45m', '1h', '1h 20m'])
   assert.deepEqual([1, 7].map(en.date.days), ['1 day', '7 days'])
 })
+
+test('며칠에 걸친 날과 지난주 견주기', () => {
+  const { ko, en } = STRINGS
+  const d = (m, day) => new Date(2026, m - 1, day)
+  assert.deepEqual([ko.date.span(d(12, 24), d(12, 24)), ko.date.span(d(12, 24), d(12, 26)), ko.date.span(d(11, 30), d(12, 2))], ['12월 24일', '12월 24일 – 26일', '11월 30일 – 12월 2일'])
+  assert.deepEqual([en.date.span(d(12, 24), d(12, 26)), en.date.span(d(11, 30), d(12, 2))], ['Dec 24 – 26', 'Nov 30 – Dec 2'])
+  assert.equal(ko.review.compare(null, '2시간', true), '지난주보다 2시간 많아요')
+  assert.equal(ko.review.compare('목요일', null, false), '지난주 목요일과 같아요')
+  assert.equal(en.review.compare('Thursday', '2h', false), '2h less than last Thursday')
+})

@@ -106,7 +106,7 @@ function YearSide({ year, day, todos, journals, usage, summary, selectedId, focu
     [usage, prefix]
   )
   const items = useMemo(() => dayItems(todos, day), [todos, day])
-  const colorTimes = useMemo(() => minutesByColor(todos, year, EVENT_COLORS), [todos, year])
+  const colorTimes = useMemo(() => minutesByColor(todos, `${year}-01-01`, `${year}-12-31`, EVENT_COLORS), [todos, year])
   const { nameOf, labelOf } = usePalette()
   const journal = journals.find(j => j.date === day && j.content.trim())
 

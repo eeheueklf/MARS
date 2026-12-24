@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Note } from '../types/note'
@@ -9,20 +9,30 @@ import { TodoList } from '../components/TodoList'
 import { MemoView } from '../components/MemoView'
 import { WikiView } from '../components/WikiView'
 
+// 검색에서 고른 것 — 그 탭을 열고 거기 있는 id 를 보여 준다
+export type SideJump = { tab: SideTab; id: string }
 type SideTab = 'todo' | 'memo' | 'note'
 
 interface Props {
   todos: ReturnType<typeof useTodos>
   onOpenDate: (date: string) => void  // 캘린더 기준일 바꾸기
   onDeleted: (deleted: Deleted | null) => void  // 지운 것을 되돌릴 수 있게 알린다
+  jump: SideJump | null
+  onSearch: () => void
   settingsOpen: boolean
   onSettings: () => void  // 본문 자리에 설정 열고 닫기
 }
 
 // 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트). 일기는 2일 보기 시간표 옆에, 설정은 본문 자리에 열린다.
-export function Sidebar({ todos, onOpenDate, onDeleted, settingsOpen, onSettings }: Props) {
+export function Sidebar({ todos, onOpenDate, onDeleted, jump, onSearch, settingsOpen, onSettings }: Props) {
   const { notes, addNote, removeNote, togglePin } = useNotes()
   const [tab, setTab] = useState<SideTab>('todo')
+  const [found, setFound] = useState<SideJump | null>(null)  // 검색으로 온 것 — 탭을 직접 누르면 잊는다
+  useEffect(() => {
+    if (!jump) return
+    setTab(jump.tab)
+    setFound(jump)
+  }, [jump])
 
   const handleAddMemo = (content: string) => {
     const now = new Date().toISOString()
@@ -39,7 +49,7 @@ export function Sidebar({ todos, onOpenDate, onDeleted, settingsOpen, onSettings
 
 
   const tabButton = (id: SideTab, label: string) => (
-    <button className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>
+    <button className={tab === id ? 'active' : ''} onClick={() => { setTab(id); setFound(null) }}>{label}</button>
   )
 
   return (
@@ -48,6 +58,7 @@ export function Sidebar({ todos, onOpenDate, onDeleted, settingsOpen, onSettings
         {tabButton('todo', L.common.todo)}
         {tabButton('memo', L.common.memo)}
         {tabButton('note', L.common.notes)}
+        <button className="cal-search-btn" onClick={onSearch} aria-label={L.search.open} title={L.search.open}><Icon name="search" /></button>
         <button
           className={`cal-settings-btn${settingsOpen ? ' active' : ''}`}
           onClick={onSettings}
@@ -75,12 +86,13 @@ export function Sidebar({ todos, onOpenDate, onDeleted, settingsOpen, onSettings
         {tab === 'memo' && (
           <MemoView
             notes={notes}
+            foundId={found?.tab === 'memo' ? found.id : undefined}
             onAdd={handleAddMemo}
             onRemove={id => onDeleted(removeNote(id))}
             onTogglePin={togglePin}
           />
         )}
-        {tab === 'note' && <WikiView />}
+        {tab === 'note' && <WikiView foundId={found?.tab === 'note' ? found.id : undefined} onFound={() => setFound(null)} />}
       </div>
     </div>
   )

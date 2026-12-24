@@ -190,7 +190,7 @@ test('색별 시간 — 그해에 시간을 잡은 것만 색마다 더해 많�
     { id: 'e', text: '', done: false, kind: 'event', date: '2026-03-05', color: '#B' },                                       // 종일
     { id: 'f', text: '', done: false, kind: 'event', date: '2025-12-31', start: '09:00', end: '10:00', color: '#B' },        // 다른 해
   ]
-  assert.deepEqual(minutesByColor(todos, 2026, ['#BBC9E2', '#B', '#F2C4A0', '#D9D9D9']), [
+  assert.deepEqual(minutesByColor(todos, '2026-01-01', '2026-12-31', ['#BBC9E2', '#B', '#F2C4A0', '#D9D9D9']), [
     { color: '#B', event: 0, task: 150 },
     { color: '#BBC9E2', event: 60, task: 0 },
     { color: '#D9D9D9', event: 0, task: 60 },
@@ -198,7 +198,7 @@ test('색별 시간 — 그해에 시간을 잡은 것만 색마다 더해 많�
   ])
   // 같은 색의 일정과 할 일은 한 줄에 나눠 센다
   const mixed = [...todos, { id: 'g', text: '', done: false, kind: 'event', date: '2026-03-06', start: '09:00', end: '09:45', color: '#B' }]
-  assert.deepEqual(minutesByColor(mixed, 2026, ['#B'])[0], { color: '#B', event: 45, task: 150 })
+  assert.deepEqual(minutesByColor(mixed, '2026-01-01', '2026-12-31', ['#B'])[0], { color: '#B', event: 45, task: 150 })
 })
 
 test('여러 날 막대 — 그 줄에서 몇 번째 칸인지와 칸 수, 줄 밖으로 나간 부분은 뺀다', async () => {
@@ -298,4 +298,15 @@ test('막대에서 시작을 바꾸면 길이를 지키고, 끝을 바꾸면 길
   assert.deepEqual([withEnd(at(9), 0), withEnd(0, 0)].map(t => t.end), ['24:00', '24:00'])
   assert.deepEqual(withEnd(at(22), at(25)), { start: '22:00', end: '01:00' })
   assert.equal(withEnd(at(9), at(9)), null)
+})
+
+test('미니 캘린더의 색 점 — 겹치지 않게 셋까지, 시간 없는 할 일은 빼고 여러 날 일정은 날마다', async () => {
+  const { dayColors } = await import('../src/renderer/src/calendar/model.ts')
+  const todos = [
+    ev('trip', { endDate: D2, color: '#CAE0B8' }),
+    ev('a', { start: '09:00', end: '10:00' }), ev('b', { start: '11:00', end: '12:00' }),
+    ev('c', { start: '13:00', end: '14:00', color: '#F7A3A7' }), ev('d', { start: '15:00', end: '16:00', color: '#EEDC9A' }),
+    task('t', { date: D3 }), task('block', { date: D3, start: '09:00', end: '10:00' }),
+  ]
+  assert.deepEqual([...dayColors(todos, [D1, D2, D3])], [[D1, ['#CAE0B8', '#BBC9E2', '#F7A3A7']], [D2, ['#CAE0B8']], [D3, ['#D9D9D9']]])
 })

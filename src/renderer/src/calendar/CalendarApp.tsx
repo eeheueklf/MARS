@@ -3,6 +3,7 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
+import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
 import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
@@ -13,11 +14,15 @@ import { useActivityProposals, useLiveActivity } from '../hooks/useActivityPropo
 import { isSampleProposal } from '../hooks/sampleProposals'
 import { PROPOSAL_ID_PREFIX, nextAfter, sortProposals, stepProposal } from '../types/activity'
 import type { ActivityProposal } from '../../../shared/claude'
-import { Sidebar } from './Sidebar'
+import { Sidebar, SideJump } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
 import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
 import { SettingsPage } from './SettingsPage'
+import { HoverCard, CardOf } from './HoverCard'
+import { ReviewCard } from './ReviewCard'
+import { SearchDialog } from './SearchDialog'
+import type { Hit } from './search'
 import { UndoBar } from './UndoBar'
 import { TimeGrid } from './TimeGrid'
 import { TwoDayView } from './TwoDayView'
@@ -78,7 +83,7 @@ const segLabel = (full: string, short: string) => (
 
 export function CalendarApp() {
   const todoState = useTodos()
-  const { allTodos: todos, addEvent, patchTodo: updateTodo } = todoState
+  const { allTodos: records, addEvent } = todoState
   // 방금 자리를 잡은 일정 — 만들거나, 옮기거나, 제안을 확정하거나, 되돌렸을 때 그 블록만 잠깐 움직인다 (앱의 주인공 움직임).
   // 곧 비운다 — 날짜를 넘겼다 돌아와 블록이 다시 그려질 때 또 움직이지 않게
   const [landed, setLanded] = useState<Landed>({ ids: [], n: 0 })
@@ -89,7 +94,6 @@ export function CalendarApp() {
     return () => clearTimeout(id)
   }, [landed])
   const undo = useUndo(land)
-  const removeTodo = (id: string) => undo.push(todoState.removeTodo(id))
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
@@ -111,6 +115,9 @@ export function CalendarApp() {
     setAnchorState(day)
     setFirstDay(addDays(day, -1))
   }
+  // 달력에 그릴 목록 — 반복 일정을 보는 해와 그 앞뒤 한 달까지의 회차로 펼친 것
+  const year = Number(anchor.slice(0, 4))
+  const todos = useMemo(() => expandRepeats(records, `${year - 1}-12-01`, `${year + 1}-01-31`), [records, year])
   const mainRef = useRef<HTMLDivElement>(null)
   const narrow = useNarrow(mainRef)
   const [view, setViewState] = useState<View>(loadView)
@@ -127,6 +134,23 @@ export function CalendarApp() {
   }
   const [draft, setDraftState] = useState<Draft | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // 고른 반복 일정을 고치거나 지울 범위 — 다른 것을 고르면 다시 '이 날만'
+  const [scoped, setScoped] = useState<{ id: string; scope: Scope } | null>(null)
+  const scope: Scope = scoped && scoped.id === selectedId ? scoped.scope : 'one'
+  // 고치거나 지우기 — 반복 일정이면 고른 것은 그 범위만큼, 고르지 않은 것(바로 끌어 옮기기 등)은 그 날만
+  const updateTodo = (id: string, patch: Partial<Todo>): string => {
+    const next = todoState.patchTodo(id, patch, id === selectedId ? scope : 'one')
+    if (id === selectedId && next !== id) follow(next, scope)
+    return next
+  }
+  const removeTodo = (id: string) => undo.push(todoState.removeTodo(id, id === selectedId ? scope : 'one'))
+  // 고친 뒤 id 가 바뀐 일정을 계속 골라 둔다
+  const follow = (id: string, s: Scope) => {
+    setSelectedId(id)
+    setScoped({ id, scope: s })
+  }
+  // 반복을 막 켠 뒤에는 색이나 시각을 이어 고치기 쉬우니 모두 고치게 해 둔다
+  const setEvery = (id: string, every: Every | undefined) => follow(todoState.setEvery(id, every), 'all')
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
   const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
   // 색으로 걸러 보기 — 이 색의 일정·블록만 또렷하게, 나머지는 흐리게 (없으면 모두). 켤 때 그리는 색도 맞춰 새로 그린 것이 흐려지지 않게 한다
@@ -200,14 +224,14 @@ export function CalendarApp() {
     if (!isTwoDay || !id) return
     const date = id.startsWith(PROPOSAL_ID_PREFIX)
       ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === id)?.date
-      : todos.find(t => t.id === id)?.date
+      : findItem(records, id)?.date
     if (date && days.includes(date)) setAnchor(date)
   }
 
   // 선택한 항목 (Delete 로 지우기) — 도구 막대에서 고친다 (일정·할 일 모두).
   // 보이는 날의 것만 — 날짜를 넘겨 안 보이게 된 것을 모르고 지우지 않게 (연 보기는 고른 날의 목록에 있는 것)
   const panelItem = selectedId
-    ? todos.find(t => t.id === selectedId && showsIn(t, view.kind === 'year' ? [anchor] : days))
+    ? [findItem(records, selectedId)].find(t => t && showsIn(t, view.kind === 'year' ? [anchor] : days))
     : undefined
   // 제안 상세는 2일 보기에서만 (제안 버튼은 어느 보기든 있다). 고른 날의 제안일 때만 — 아래 일기와 날이 어긋나지 않게
   const selectedProposal = isTwoDay && selectedId?.startsWith(PROPOSAL_ID_PREFIX)
@@ -216,13 +240,13 @@ export function CalendarApp() {
 
   // 제안 열기 — 다른 날이나 화면 밖에 있어 안 보이는 제안도 찾아간다.
   // 그 날이 보이는 2일 보기로 옮겨 제안을 선택하고, 블록 시작 시각이 화면 밖이면 스크롤한다 (TimeGrid 의 focus)
-  const [proposalFocus, setProposalFocus] = useState<{ min: number; n: number }>()
+  const [gridFocus, setGridFocus] = useState<{ min: number; n: number }>()
   const openProposal = (p: ActivityProposal) => {
     setSettingsOpen(false)
     setAnchor(p.date)
     setView({ kind: 'days', count: 2 })
     setSelectedId(PROPOSAL_ID_PREFIX + p.id)
-    setProposalFocus(f => ({ min: parseTime(p.start), n: (f?.n ?? 0) + 1 }))
+    setGridFocus(f => ({ min: parseTime(p.start), n: (f?.n ?? 0) + 1 }))
   }
   const goProposal = (dir: 1 | -1) => {
     const p = stepProposal(proposals, selectedProposal?.id, dir)
@@ -233,9 +257,61 @@ export function CalendarApp() {
   useEffect(() => {
     if (isTwoDay) return
     setSelectedId(id => id?.startsWith(PROPOSAL_ID_PREFIX) ? null : id)
-    setProposalFocus(undefined)
+    setGridFocus(undefined)
   }, [isTwoDay])
   const proposalIndex = selectedProposal ? proposals.indexOf(selectedProposal) : -1
+
+  // 빠른 검색에서 고른 것으로 간다 — 날짜가 있으면 그날의 2일 보기에서 고르고, 없으면 사이드바의 그 탭을 연다
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [jump, setJump] = useState<SideJump | null>(null)
+  const openHit = (hit: Hit) => {
+    setSearchOpen(false)
+    if (hit.kind === 'memo' || hit.kind === 'note') return setJump({ tab: hit.kind, id: hit.id })
+    // 하위 할 일은 달력에 없으니 부모로
+    const found = findItem(records, hit.id)
+    const t = records.find(p => p.id === found?.parentId) ?? found
+    if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ tab: 'todo', id: hit.id })
+    if (t) return showItem(t)
+    setSettingsOpen(false)
+    openDay(hit.date!)
+  }
+
+  // 달력에 있는 일정으로 가기 — 그날의 2일 보기에서 고르고, 시각이 화면 밖이면 스크롤한다
+  const showItem = (t: Todo) => {
+    setSettingsOpen(false)
+    setDraftState(null)
+    openDay(t.date!)
+    setFocusColor(null)  // 걸러 보는 중이면 찾은 것이 흐릴 수 있다
+    setSelectedId(t.id)
+    if (t.start) setGridFocus(f => ({ min: parseTime(t.start!), n: (f?.n ?? 0) + 1 }))
+  }
+
+  // Windows 알림에서 온 것 — 듣는 것은 한 번만 달고, 하는 일은 지금 화면의 것으로
+  const fromNotice = useRef({ item: (_: string) => {}, proposal: (_: ActivityProposal) => {}, accept: (_: ActivityProposal) => {} })
+  fromNotice.current = {
+    item: id => {
+      setSearchOpen(false)
+      const found = findItem(records, id)
+      // 알림이 뜬 뒤에 반복을 켰으면 가까운 회차로
+      const t = found && (!parseOccurrence(id) ? nearestOccurrence(found, today) : found)
+      if (t?.date) showItem(t)
+    },
+    // 앱에서 이미 확정·무시했으면 그날만 보인다
+    proposal: p => { setSearchOpen(false); openProposal(p) },
+    accept: p => {
+      const id = todoState.addDoneBlock({ text: p.name, date: p.date, start: p.start, end: p.end, work: p.parts })
+      activity.resolve(p.id, 'accepted')
+      if (selectedId === PROPOSAL_ID_PREFIX + p.id) setSelectedId(id)
+    },
+  }
+  useEffect(() => {
+    const offs = [
+      window.api.onOpenItem(id => fromNotice.current.item(id)),
+      window.api.onOpenProposal(p => fromNotice.current.proposal(p)),
+      window.api.onAcceptProposal(p => fromNotice.current.accept(p)),
+    ]
+    return () => offs.forEach(off => off())
+  }, [])
 
   // 확정·무시한 뒤에는 바로 다음 제안을 연다 (이름 보고 Enter 를 이어 가며 차례로 처리하게). 남은 게 없으면 false
   const advance = (ids: string[]) => {
@@ -279,11 +355,17 @@ export function CalendarApp() {
     if (isTwoDay) setAnchor(draft.date)
   }
 
-  // ── 키보드 — Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지운 것 되돌리기,
+  // ── 키보드 — Ctrl+K 로 검색, Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지운 것 되돌리기,
   // 고른 블록에서 Tab 이면 막대의 시각 칸으로 (돌아올 때는 그 칸에서 Esc) ──
   const keyRef = useRef((_: KeyboardEvent) => {})
   keyRef.current = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyK') {
+      setSearchOpen(true)
+      e.preventDefault()
+      return
+    }
+    if (searchOpen) return  // 검색 창의 키는 그 창이 받는다
     // 글자(e.key)가 아니라 자리(e.code)로 본다 — 한글 자판에서는 Z 가 'ㅋ' 으로 온다.
     // 글을 쓰는 칸에서는 그 칸의 되돌리기를 쓰게 둔다 (체크박스는 글 칸이 아니다)
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ' && undo.last
@@ -347,18 +429,35 @@ export function CalendarApp() {
     : L.date.rangeShort(Number(days[0].slice(5, 7)), Number(days[days.length - 1].slice(5, 7)))
   // 끌어서 다른 날로 — 일정은 여러 날 길이를 유지, 할 일은 하위 항목과 함께
   const moveDays = (t: Todo, delta: number) => {
-    land(t.id)
     if (t.kind === 'event') {
-      updateTodo(t.id, { date: addDays(t.date!, delta), endDate: t.endDate ? addDays(t.endDate, delta) : undefined })
+      land(updateTodo(t.id, { date: addDays(t.date!, delta), endDate: t.endDate ? addDays(t.endDate, delta) : undefined }))
     } else {
+      land(t.id)
       todoState.moveToDate(t.id, addDays(t.date!, delta))
     }
   }
 
   // 블록을 끌어 옮기면 날짜까지 온다 — 끝만 늘리거나 제목을 고친 것은 자리를 옮긴 것이 아니다
   const updateItem = (id: string, patch: Partial<Todo>) => {
-    updateTodo(id, patch)
-    if (patch.date) land(id)
+    const next = updateTodo(id, patch)
+    if (patch.date) land(next)
+  }
+
+  // 막대에서 고친 것 — 날짜를 바꿔 화면 밖으로 나가면 따라간다
+  const changeItem = (patch: Partial<Todo>) => {
+    if (!panelItem) return
+    const next = updateTodo(panelItem.id, patch)
+    if (!patch.date) return
+    land(next)
+    if (!showsIn({ ...panelItem, ...patch }, days)) setAnchor(patch.date)
+  }
+
+  // 마우스를 올린 블록의 요약 카드에 적을 것
+  const cardOf: CardOf = id => {
+    const p = proposals.find(p => PROPOSAL_ID_PREFIX + p.id === id)
+    if (p) return { proposal: true, todo: { id, text: p.name, done: false, date: p.date, start: p.start, end: p.end, work: p.parts } }
+    const todo = findItem(records, id)
+    return todo && { proposal: false, todo }
   }
 
   // 종일 일정 칩의 오른쪽 끝을 끌어 끝 날짜를 바꾼다 — 시작일까지 줄이면 하루짜리
@@ -367,7 +466,7 @@ export function CalendarApp() {
   // 할 일 목록에서 끌어다 놓기 — 시간표면 그 시각(길이는 원래대로, 없으면 1시간), 종일 줄이면 시간 빼기,
   // 월 칸이면 날짜만 (그날의 할 일이 된다 — 오늘 칸은 MonthView 가 받지 않는다).
   const dropTodo = (id: string, target: DropTarget) => {
-    const t = todos.find(x => x.id === id)
+    const t = findItem(records, id)
     // 매일 반복·하위 할 일은 날짜 개념이 달라서 옮기지 않는다
     if (!t || t.repeat === 'daily' || t.parentId) return
     const patch: Partial<Todo> = { date: target.date }
@@ -386,8 +485,7 @@ export function CalendarApp() {
     if (t.kind === 'event' && t.endDate && target.start === undefined) {
       patch.endDate = addDays(target.date, daysBetween(t.date!, t.endDate))
     }
-    updateTodo(id, patch)
-    land(id)
+    land(updateTodo(id, patch))
   }
 
   // 지금 작업 중 — 오늘 시작한 것이면 시간표의 오늘 칸에 시작부터 지금까지를 띠로 그린다
@@ -407,6 +505,7 @@ export function CalendarApp() {
         <MiniCalendar
           anchor={anchor}
           today={today}
+          todos={records}
           markedDates={markedDates}
           onPick={goDay}
         />
@@ -453,6 +552,8 @@ export function CalendarApp() {
           todos={todoState}
           onOpenDate={goDay}
           onDeleted={undo.push}
+          jump={jump}
+          onSearch={() => setSearchOpen(true)}
           settingsOpen={settingsOpen}
           onSettings={toggleSettings}
         />
@@ -496,6 +597,8 @@ ${L.cal.liveTitle(live!.start)}`}>
                   )}
                 </>
               )}
+              {/* 연 보기에는 옆에 한 해의 색별 시간이 있다 */}
+              {view.kind !== 'year' && <ReviewCard todos={todos} day={anchor} />}
               <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
               <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev} aria-label={L.cal.prev}><Icon name="left" /></button>
               <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next} aria-label={L.cal.next}><Icon name="right" /></button>
@@ -509,7 +612,10 @@ ${L.cal.liveTitle(live!.start)}`}>
             focusColor={focusColor}
             onFocusColor={focusOn}
             viewOnly={VIEW_ONLY}
-            onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
+            onChange={changeItem}
+            onEvery={every => panelItem && setEvery(panelItem.id, every)}
+            scope={scope}
+            onScope={s => panelItem && setScoped({ id: panelItem.id, scope: s })}
             onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
           />
 
@@ -525,7 +631,7 @@ ${L.cal.liveTitle(live!.start)}`}>
               : isTwoDay
                 ? <TwoDayView
                     {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
-                    focus={proposalFocus}
+                    focus={gridFocus}
                     aside={selectedProposal ? (
                       <ProposalPanel
                         proposal={selectedProposal}
@@ -546,6 +652,8 @@ ${L.cal.liveTitle(live!.start)}`}>
           </div>
         </>}
       </div>
+      <HoverCard cardOf={cardOf} />
+      {searchOpen && <SearchDialog todos={records} journals={journals} today={today} onPick={openHit} onClose={() => setSearchOpen(false)} />}
     </div>
   )
 }

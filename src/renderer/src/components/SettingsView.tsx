@@ -1,9 +1,10 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { EVENT_COLORS } from '../types/todo'
-import type { ThemeSource, WeekStartDay } from '../../../shared/settings'
+import type { RemindMinutes, ThemeSource, WeekStartDay } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
 import { usePalette } from '../hooks/usePalette'
+import { useDismiss } from '../hooks/useDismiss'
 import { updateSettings, useSettings } from '../hooks/useSettings'
 import type { ClaudeHealth } from '../../../shared/claude'
 
@@ -17,23 +18,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null)
   const id = useId()
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setOpen(false)
-      e.stopPropagation()  // 말풍선만 닫고 설정은 그대로 둔다
-    }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(ref, open, () => setOpen(false))
 
   return (
     <span className="settings-info" ref={ref}>
@@ -123,7 +108,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 
 export function SettingsView() {
   const [autoLaunch, setAutoLaunch] = useState(false)
-  const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays } = useSettings()
+  const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays, activityNotify, remindMinutes } = useSettings()
   const S = L.settings
   const themes: { id: ThemeSource; label: string }[] = [
     { id: 'system', label: S.system },
@@ -139,6 +124,10 @@ export function SettingsView() {
   const weekStarts: { id: WeekStartDay; label: string }[] = [
     { id: 0, label: S.sunday },
     { id: 1, label: S.monday },
+  ]
+  const reminds: { id: RemindMinutes; label: string }[] = [
+    { id: 0, label: S.off },
+    ...([5, 10, 30] as const).map(id => ({ id, label: L.date.duration(id) })),
   ]
   const palette = usePalette()
   const viewFolder = window.api.viewFolder
@@ -224,6 +213,11 @@ export function SettingsView() {
           title={S.weekStart}
           control={<Segmented label={S.weekStartLabel} options={weekStarts} value={weekStart} onChange={weekStart => updateSettings({ weekStart })} />}
         />
+        <Row
+          title={S.remind}
+          desc={S.remindDesc}
+          control={<Segmented label={S.remind} options={reminds} value={remindMinutes} onChange={remindMinutes => updateSettings({ remindMinutes })} />}
+        />
       </Group>
 
       <Group title={S.coding}>
@@ -258,6 +252,13 @@ export function SettingsView() {
             />
           )}
         </Row>
+        {activityOn && (
+          <Row
+            title={S.activityNotify}
+            desc={S.activityNotifyDesc}
+            control={<Switch label={S.activityNotify} checked={activityNotify} onChange={activityNotify => updateSettings({ activityNotify })} />}
+          />
+        )}
       </Group>
 
       <Group title={S.app}>

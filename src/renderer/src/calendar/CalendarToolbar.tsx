@@ -1,7 +1,10 @@
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { usePalette } from '../hooks/usePalette'
+import type { Every, Scope } from '../../../shared/repeat'
+import { RangePicker } from './RangePicker'
 import { TimeFields } from './TimeFields'
+import { lastDayOf } from './model'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, shownColor } from '../types/todo'
 
 interface Props {
@@ -11,13 +14,16 @@ interface Props {
   onFocusColor: (color: string | null) => void  // 켜면 그리는 색도 그 색이 된다
   viewOnly: boolean                 // 보기 전용 — 색 줄만 그린다 (걸러 보기)
   onChange: (patch: Partial<Todo>) => void
+  onEvery: (every: Every | undefined) => void
+  scope: Scope                      // 반복 일정이면 고치고 지울 범위
+  onScope: (scope: Scope) => void
   onDelete: () => void
 }
 
 // 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 시각·종일·삭제를 여기서 한다.
 // 선택한 것이 없을 때 색을 누르면 그 색으로 그리게 되고, 달력도 그 색만 또렷하게 걸러 본다 — 같은 색을 다시 누르면 모두 보인다.
 // 제목은 블록을 두 번 눌러 그 자리에서 고친다. 보기 전용이면 색 줄만 그려 걸러 보는 데 쓴다.
-export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, viewOnly, onChange, onDelete }: Props) {
+export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, viewOnly, onChange, onEvery, scope, onScope, onDelete }: Props) {
   const { nameOf, labelOf } = usePalette()
   const isEvent = item?.kind === 'event'
   const allDay = !!item && !item.start
@@ -60,6 +66,10 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
 
       {item.start && <TimeFields key={item.id} item={{ start: item.start, end: item.end }} onChange={onChange} />}
 
+      {isEvent && allDay && (
+        <RangePicker key={item.id} start={item.date!} end={lastDayOf(item)!} onChange={(date, end) => onChange({ date, endDate: end > date ? end : undefined })} />
+      )}
+
       <button
         className={`cal-bar-btn cal-bar-text${allDay ? ' active' : ''}`}
         onClick={toggleAllDay}
@@ -67,6 +77,30 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
       >
         {L.common.allDay}
       </button>
+
+      {isEvent && (
+        <select
+          className={`cal-bar-btn cal-bar-text cal-bar-select${item.every ? ' active' : ''}`}
+          value={item.every ?? ''}
+          onChange={e => onEvery((e.target.value || undefined) as Every | undefined)}
+          title={L.repeat.title}
+          aria-label={L.repeat.title}
+        >
+          <option value="">{L.repeat.none}</option>
+          {(['week', 'month', 'year'] as const).map(v => <option key={v} value={v}>{L.repeat.every[v]}</option>)}
+        </select>
+      )}
+      {item.every && (
+        <select
+          className="cal-bar-btn cal-bar-text cal-bar-select"
+          value={scope}
+          onChange={e => onScope(e.target.value as Scope)}
+          title={L.repeat.scopeTitle}
+          aria-label={L.repeat.scopeTitle}
+        >
+          {(['one', 'after', 'all'] as const).map(v => <option key={v} value={v}>{L.repeat.scope[v]}</option>)}
+        </select>
+      )}
 
       <button className="cal-bar-btn cal-bar-delete" onClick={onDelete} title={isEvent ? L.event.deleteEvent : L.event.deleteTodo} aria-label={isEvent ? L.event.deleteEvent : L.event.deleteTodo}>
         <Icon name="trash" />

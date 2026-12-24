@@ -1,9 +1,16 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Settings, SettingsPatch } from '../shared/settings'
-import type { LiveActivity } from '../shared/claude'
+import type { ActivityProposal, LiveActivity } from '../shared/claude'
 
 // 설정은 켤 때 한 번, 기다리지 않고 받는다 — 첫 화면부터 테마·색·한 주 시작이 맞게 그려진다
 const settings = ipcRenderer.sendSync('settings:get') as Settings
+
+// 메인이 보내는 것을 받는다 — 그만 받는 함수를 돌려준다
+const listen = <T>(channel: string) => (cb: (payload: T) => void) => {
+  const handler = (_: unknown, payload: T) => cb(payload)
+  ipcRenderer.on(channel, handler)
+  return () => { ipcRenderer.removeListener(channel, handler) }
+}
 
 contextBridge.exposeInMainWorld('api', {
   loadTodos:     () => ipcRenderer.invoke('todos:load'),
@@ -44,6 +51,10 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('activity:live', handler)
     return () => ipcRenderer.removeListener('activity:live', handler)
   },
+  // 알림을 눌렀을 때
+  onOpenItem: listen<string>('open:item'),
+  onOpenProposal: listen<ActivityProposal>('open:proposal'),
+  onAcceptProposal: listen<ActivityProposal>('proposal:accept'),
   viewFolder: settings.viewFolder,
   chooseViewFolder: () => ipcRenderer.invoke('view:choose'),
   clearViewFolder: () => ipcRenderer.invoke('view:clear'),

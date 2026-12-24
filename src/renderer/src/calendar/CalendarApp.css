@@ -863,11 +863,14 @@ textarea.cal-draft-input {
   font-weight: var(--fw-bold);
 }
 
-.cal-side-tabs button:last-child {
+.cal-side-tabs :is(.cal-search-btn, .cal-settings-btn) {
   display: grid;
   place-items: center;
-  margin-left: auto;
   padding: 0 var(--sp-2);
+}
+
+.cal-side-tabs .cal-search-btn {
+  margin-left: auto;
 }
 
 .cal-side-content {
@@ -930,7 +933,7 @@ textarea.cal-draft-input {
   font: inherit;
   font-size: var(--fs-sm);
   height: 28px;
-  padding-bottom: 4px;  /* 아래는 일기 쓴 날의 점 자리 */
+  padding-bottom: 4px;  /* 아래는 일정 색 점의 자리 */
   color: var(--cal-text);
   cursor: pointer;
   border-radius: var(--r-md);
@@ -966,16 +969,32 @@ textarea.cal-draft-input {
   z-index: 0;
 }
 
+/* 일기 쓴 날 — 날짜 오른쪽 위에 회색 점 */
 .cal-mini-day.marked::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: 1px;
+  top: 3px;
+  left: calc(50% + 11px);
   width: 3px;
   height: 3px;
-  margin-left: -1.5px;
   border-radius: 50%;
   background: var(--c-muted);
+}
+
+/* 그날 일정의 색 — 날짜 아래에 셋까지. 파스텔이 회색 바탕에 묻히지 않게 한 톤 진하게 */
+.cal-mini-dots {
+  position: absolute;
+  inset: auto 0 1px;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.cal-mini-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--ev) 78%, var(--c-text));
 }
 
 
@@ -1603,6 +1622,234 @@ textarea.cal-draft-input {
   -webkit-user-drag: none;
 }
 
+/* ── 돌아보기 — 상단 바의 버튼 아래에 뜨는 카드 ── */
+.cal-review {
+  position: relative;
+}
+
+.cal-icon-btn.active {
+  background: var(--c-active);
+}
+
+.cal-review-card {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: -72px;
+  z-index: 30;
+  width: 296px;
+  padding: var(--sp-4);
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+.cal-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-review-head .cal-seg {
+  margin: 0;
+}
+
+.cal-review-range {
+  font-size: var(--fs-md);
+  color: var(--c-text-2);
+}
+
+.cal-review-total {
+  margin-top: var(--sp-3);
+  font-size: 26px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-review-note {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-md);
+  color: var(--cal-muted);
+}
+
+.cal-review-share {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: var(--sp-4);
+}
+
+.cal-review-share span {
+  min-width: 3px;
+  border-radius: var(--r-sm);
+}
+
+.cal-review-colors {
+  list-style: none;
+  margin-top: var(--sp-3);
+}
+
+.cal-review-colors li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 24px;
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-review-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-review-percent {
+  width: 34px;
+  text-align: right;
+  color: var(--cal-muted);
+}
+
+/* ── 블록 요약 카드 (HoverCard) — 자리는 스크립트가 정한다 ── */
+.cal-card {
+  position: fixed;
+  z-index: 40;
+  max-width: 280px;
+  padding: var(--sp-3);
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.cal-card-title {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cal-card-title .cal-agenda-dot {
+  display: inline-block;
+  margin-right: var(--sp-2);
+}
+
+.cal-card-when {
+  margin-top: var(--sp-0);
+  color: var(--c-text-2);
+}
+
+.cal-card-work {
+  list-style: none;
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--cal-line);
+}
+
+.cal-card-work span {
+  color: var(--cal-muted);
+}
+
+/* ── 빠른 검색 (Ctrl+K) — 창 위쪽 가운데. 제목 표시줄은 끌기용이라 그 아래에 둔다 ── */
+.cal-search {
+  width: min(560px, calc(100vw - 48px));
+  margin: calc(var(--cal-titlebar-h) + var(--sp-5)) auto auto;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  color: var(--cal-text);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  overflow: hidden;
+}
+
+.cal-search::backdrop {
+  background: var(--c-shadow);
+}
+
+.cal-search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--cal-muted);
+}
+
+.cal-search-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;  /* 이 창에서 포커스는 늘 여기 있다 */
+  background: none;
+  font: inherit;
+  font-size: var(--fs-lg);
+  color: var(--cal-text);
+}
+
+.cal-search-field input::placeholder {
+  color: var(--cal-muted);
+}
+
+.cal-search-list {
+  list-style: none;
+  max-height: min(380px, calc(100vh - 180px));
+  overflow-y: auto;
+  padding: var(--sp-1);
+  border-top: 1px solid var(--cal-line);
+}
+
+.cal-search-hit {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.cal-search-hit.active {
+  background: var(--c-active);
+}
+
+.cal-search-kind {
+  flex: 0 0 44px;
+  font-size: var(--fs-sm);
+  color: var(--cal-muted);
+}
+
+.cal-search-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-search-snippet {
+  margin-left: var(--sp-2);
+  color: var(--cal-muted);
+}
+
+.cal-search-when {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  color: var(--cal-muted);
+}
+
+.cal-search-empty {
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  color: var(--cal-muted);
+}
+
 /* ── 아래쪽 막대 — 달력 아래쪽 가운데에 띄운다. 다음에 그릴 일정의 색, 선택한 일정의 색·종일·삭제.
    달력 위에 겹쳐 띄운다 — 스크롤되는 화면은 끝에 막대만큼 자리를 비운다 (--bar-space) ── */
 .cal-bar {
@@ -1723,6 +1970,99 @@ textarea.cal-draft-input {
 
 .cal-bar-text {
   padding: 0 9px;
+}
+
+/* 반복·범위 고르기 — 다른 버튼처럼 보이고, 누르면 기본 목록이 뜬다 */
+.cal-bar-select {
+  appearance: none;
+  field-sizing: content;  /* 가장 긴 항목이 아니라 고른 항목의 폭만큼 */
+  text-align: center;
+}
+
+.cal-bar-select option {
+  background: var(--c-bg);
+}
+
+/* 종일 일정의 기간 고르기 — 막대 위로 뜬다 */
+.cal-range {
+  position: relative;
+}
+
+.cal-range-pop {
+  position: absolute;
+  bottom: calc(100% + var(--sp-3));
+  left: 50%;
+  translate: -50%;
+  width: 244px;
+  padding: var(--sp-3);
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+}
+
+.cal-range-day {
+  height: 28px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--cal-text);
+  cursor: pointer;
+  border-radius: var(--r-md);
+}
+
+.cal-range-day.other {
+  color: var(--c-muted);
+}
+
+.cal-range-day:hover {
+  background: var(--cal-hover);
+}
+
+.cal-range-day.in {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--c-accent) 14%, transparent);
+}
+
+.cal-range-day.from { border-radius: var(--r-md) 0 0 var(--r-md); }
+.cal-range-day.to { border-radius: 0 var(--r-md) var(--r-md) 0; }
+.cal-range-day.from.to { border-radius: var(--r-md); }
+
+.cal-range-day:is(.from, .to) {
+  background: var(--c-accent-fill);
+  color: #fff;
+  font-weight: var(--fw-bold);
+}
+
+.cal-range-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 26px;
+  margin-top: var(--sp-2);
+}
+
+.cal-range-preset {
+  flex: 1;
+  height: 26px;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--cal-text);
+  cursor: pointer;
+}
+
+.cal-range-preset:hover,
+.cal-range-preset.active {
+  background: var(--c-active);
+}
+
+.cal-range-hint {
+  font-size: var(--fs-sm);
+  color: var(--cal-muted);
 }
 
 .cal-bar-times {
@@ -2112,7 +2452,12 @@ textarea.cal-draft-input {
 }
 
 @container (max-width: 600px) {
-  .cal-bar-color-name { max-width: 5em; }  /* 시각까지 보이면 막대가 본문을 넘친다 */
+  /* 시각·반복까지 보이면 막대가 본문을 넘친다 */
+  .cal-bar-color-name { max-width: 5em; }
+  .cal-bar:has(.cal-bar-select) :is(.cal-bar-color-name, .cal-bar-sep) { display: none; }
+  .cal-bar:has(.cal-bar-select) .cal-swatches { gap: 5px; margin-right: var(--sp-1); }
+  .cal-bar:has(.cal-bar-select) .cal-swatch { width: 16px; height: 16px; }
+  .cal-bar-text { padding: 0 6px; }
 }
 
 @container (max-width: 460px) {

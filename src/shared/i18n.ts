@@ -44,6 +44,12 @@ const ko = {
       if (s.getMonth() !== e.getMonth()) return `${s.getFullYear()}년 ${s.getMonth() + 1}월 – ${e.getMonth() + 1}월`
       return `${s.getFullYear()}년 ${s.getMonth() + 1}월`
     },
+    // 며칠에 걸친 날들 — 같은 달이면 달은 한 번만
+    span: (s: Date, e: Date): string => {
+      const from = `${s.getMonth() + 1}월 ${s.getDate()}일`
+      if (s.getTime() === e.getTime()) return from
+      return `${from} – ${s.getMonth() === e.getMonth() ? '' : `${e.getMonth() + 1}월 `}${e.getDate()}일`
+    },
     hour: (h: number) => (h < 12 ? `오전 ${h || 12}시` : h === 12 ? '오후 12시' : `오후 ${h - 12}시`),
     // 45 → '45분', 80 → '1시간 20분'
     duration: (mins: number) => {
@@ -112,6 +118,29 @@ const ko = {
     timeHint: (label: string) => `${label} 시각 — 930처럼 적거나 ↑·↓로 5분씩 바꿔요`,
     nextDay: '다음 날',
   },
+  range: {
+    title: '기간 고르기',
+    pickEnd: '마지막 날을 누르세요',
+    preset: (n: number) => (n % 7 ? `${n}일` : `${n / 7}주`),
+  },
+  // 하루·주간 돌아보기 — compare: dow 가 있으면 지난주 같은 요일, 없으면 지난주와. diff 가 없으면 같다
+  review: {
+    title: '돌아보기',
+    day: '하루',
+    week: '주',
+    empty: '시간을 정한 일정이나 할 일이 없어요',
+    compare: (dow: string | null, diff: string | null, more: boolean): string => {
+      const than = dow ? `지난주 ${dow}` : '지난주'
+      return diff ? `${than}보다 ${diff} ${more ? '많아요' : '적어요'}` : `${than}${dow ? '과' : '와'} 같아요`
+    },
+  },
+  repeat: {
+    title: '반복 — 바꾸면 이 날부터 뒤로 적용돼요',
+    none: '반복 안 함',
+    every: { week: '매주', month: '매월', year: '매년' },
+    scopeTitle: '고치거나 지울 범위',
+    scope: { one: '이 날만', after: '이 날부터', all: '모두' },
+  },
   proposal: {
     kicker: '코딩 작업 · 제안',
     workKicker: '코딩 작업',
@@ -125,6 +154,13 @@ const ko = {
     note: '확정하면 완료한 할 일로 시간표에 남고, 무시하면 다시 뜨지 않아요.',
   },
   tabs: { settings: '설정' },
+  search: {
+    title: '검색',
+    open: '검색 (Ctrl+K)',
+    placeholder: '일정, 할 일, 메모, 노트, 일기 찾기',
+    empty: '찾은 것이 없어요',
+    kinds: { event: '일정', todo: '할 일', memo: '메모', note: '노트', journal: '일기' },
+  },
   tokens: {
     output: '출력',
     input: '입력',
@@ -206,6 +242,9 @@ const ko = {
     weekStartLabel: '한 주 시작 요일',
     sunday: '일요일',
     monday: '월요일',
+    remind: '일정 시작 전 알림',
+    remindDesc: '시간이 정해진 일정을 Windows 알림으로 미리 알려요. 창을 닫아 두어도 울려요.',
+    off: '끔',
     coding: '코딩 기록',
     usage: '토큰 사용량',
     usageDesc: '이 컴퓨터의 Claude Code 대화 기록에서 날짜별 토큰 수를 세어 달력에 보여 줘요.',
@@ -216,6 +255,8 @@ const ko = {
     activityDesc: '작업한 시간을 블록으로 제안해요. 이 컴퓨터의 Claude Code 대화 기록을 읽어요.',
     activitySwitch: '코딩 작업 제안',
     activityPeriod: '제안 기간',
+    activityNotify: '작업이 끝나면 알림',
+    activityNotifyDesc: '마지막 활동에서 20분쯤 지나면 알려요. 켜 두면 창을 닫아 둔 동안에도 5분마다 대화 기록을 봐요.',
     claudeHealthTitle: 'Claude Code 기록을 읽지 못해요',
     claudeMissingDesc: '이 폴더에서 대화 기록을 찾지 못했어요:',
     claudeUnreadableDesc: '대화 기록의 형식이 MARS가 아는 것과 달라요. 토큰 사용량과 한 일 제안이 빠질 수 있어요.',
@@ -254,6 +295,8 @@ const ko = {
     trayOpen: '열기',
     trayQuit: '종료',
     trayWorking: (project: string, start: string) => `MARS — 코딩 작업 중 · ${project} (${start}~)`,
+    remindBody: (mins: number, time: string) => `${mins}분 뒤 시작 · ${time}`,
+    workEnded: '코딩 작업이 끝났어요',
     proposalMore: (name: string, rest: number) => `${name} 외 ${rest}건`,
   },
 }
@@ -294,6 +337,11 @@ const en: Strings = {
       if (s.getFullYear() !== e.getFullYear()) return `${mon(s)} ${s.getFullYear()} – ${mon(e)} ${e.getFullYear()}`
       if (s.getMonth() !== e.getMonth()) return `${mon(s)} – ${mon(e)} ${e.getFullYear()}`
       return `${EN_MONTHS[s.getMonth()]} ${s.getFullYear()}`
+    },
+    span: (s, e) => {
+      const from = `${mon(s)} ${s.getDate()}`
+      if (s.getTime() === e.getTime()) return from
+      return `${from} – ${s.getMonth() === e.getMonth() ? '' : `${mon(e)} `}${e.getDate()}`
     },
     hour: h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`,
     duration: mins => {
@@ -360,6 +408,28 @@ const en: Strings = {
     timeHint: label => `${label} time. Type it, like 930, or press ↑ or ↓ to change it by 5 minutes.`,
     nextDay: 'next day',
   },
+  range: {
+    title: 'Choose dates',
+    pickEnd: 'Pick the last day',
+    preset: n => (n % 7 ? `${n} ${n === 1 ? 'day' : 'days'}` : `${n / 7} wk`),
+  },
+  review: {
+    title: 'Review',
+    day: 'Day',
+    week: 'Week',
+    empty: 'No events or to-dos with a set time',
+    compare: (dow, diff, more) => {
+      const than = dow ? `last ${dow}` : 'last week'
+      return diff ? `${diff} ${more ? 'more' : 'less'} than ${than}` : `Same as ${than}`
+    },
+  },
+  repeat: {
+    title: 'Repeat. Changes apply from this day on.',
+    none: 'No repeat',
+    every: { week: 'Weekly', month: 'Monthly', year: 'Yearly' },
+    scopeTitle: 'What to change or delete',
+    scope: { one: 'This day', after: 'From here', all: 'All' },
+  },
   proposal: {
     kicker: 'Suggestion',
     workKicker: 'Coding work',
@@ -373,6 +443,13 @@ const en: Strings = {
     note: "Confirm to keep it on your calendar as a completed to-do. Dismissed suggestions won't appear again.",
   },
   tabs: { settings: 'Settings' },
+  search: {
+    title: 'Search',
+    open: 'Search (Ctrl+K)',
+    placeholder: 'Find events, to-dos, memos, notes, journal',
+    empty: 'Nothing found',
+    kinds: { event: 'Event', todo: 'To-do', memo: 'Memo', note: 'Note', journal: 'Journal' },
+  },
   tokens: {
     output: 'Output',
     input: 'Input',
@@ -452,6 +529,9 @@ const en: Strings = {
     weekStartLabel: 'First day of the week',
     sunday: 'Sunday',
     monday: 'Monday',
+    remind: 'Event reminders',
+    remindDesc: 'Shows a Windows notification before events with a set time, even when the window is closed.',
+    off: 'Off',
     coding: 'Coding activity',
     usage: 'Token usage',
     usageDesc: "Counts tokens per day from this computer's Claude Code transcripts and shows them on the calendar.",
@@ -462,6 +542,8 @@ const en: Strings = {
     activityDesc: "Suggests the time you worked as blocks. Reads this computer's Claude Code transcripts.",
     activitySwitch: 'Coding work suggestions',
     activityPeriod: 'Suggestion period',
+    activityNotify: 'Notify when work ends',
+    activityNotifyDesc: 'Tells you about 20 minutes after the last activity. When on, MARS also checks the transcripts every 5 minutes while the window is closed.',
     claudeHealthTitle: "Can't read Claude Code transcripts",
     claudeMissingDesc: 'No transcripts found in this folder:',
     claudeUnreadableDesc: "The transcript format differs from what MARS knows. Token usage and work suggestions may be missing.",
@@ -498,6 +580,8 @@ const en: Strings = {
     trayOpen: 'Open',
     trayQuit: 'Quit',
     trayWorking: (project, start) => `MARS — Coding · ${project} (since ${start})`,
+    remindBody: (mins, time) => `Starts in ${mins} min · ${time}`,
+    workEnded: 'Coding work ended',
     proposalMore: (name, rest) => `${name} and ${rest} more`,
   },
 }

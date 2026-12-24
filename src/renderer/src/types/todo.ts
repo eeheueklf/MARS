@@ -1,6 +1,7 @@
 import type { Note } from './note'
 import type { Journal } from './journal'
 import type { WikiNode } from './wiki'
+import type { Every } from '../../../shared/repeat'
 import type { ActivityProposal, ClaudeHealth, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
 
@@ -17,6 +18,9 @@ export interface Todo {
   start?: string    // 'HH:MM'
   end?: string      // 'HH:MM'
   endDate?: string  // 일정 전용: 여러 날 일정의 마지막 날 'YYYY-MM-DD' (date 부터 이어짐)
+  every?: Every     // 일정 전용: 매주·매월·매년 반복 — 회차는 보일 때 펼친다 (shared/repeat.ts)
+  until?: string    // 반복이 끝나는 날 'YYYY-MM-DD' (없으면 끝없이)
+  skip?: string[]   // 건너뛰는 회차의 날짜들
   color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 둘째 색, 할 일은 첫 색)
   work?: ActivityProposal['parts']  // 코딩 작업 제안을 확정한 블록 — 그 시간에 한 일들 (이름과 프로젝트)
 }
@@ -96,6 +100,9 @@ declare global {
       resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
       getLiveActivity: () => Promise<LiveActivity | null>
       onLiveActivity: (cb: (live: LiveActivity | null) => void) => () => void
+      onOpenItem: (cb: (id: string) => void) => () => void                      // 시작 전 알림을 눌렀다
+      onOpenProposal: (cb: (p: ActivityProposal) => void) => () => void        // 작업이 끝났다는 알림을 눌렀다
+      onAcceptProposal: (cb: (p: ActivityProposal) => void) => () => void      // 그 알림의 '확정'을 눌렀다
       viewFolder: string | null  // 보기 전용으로 읽는 다른 PC 의 기록 폴더 (아니면 null)
       chooseViewFolder: () => Promise<void>
       clearViewFolder: () => Promise<void>
