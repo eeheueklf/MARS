@@ -44,6 +44,12 @@ const ko = {
       if (s.getMonth() !== e.getMonth()) return `${s.getFullYear()}년 ${s.getMonth() + 1}월 – ${e.getMonth() + 1}월`
       return `${s.getFullYear()}년 ${s.getMonth() + 1}월`
     },
+    // 며칠에 걸친 날들 — 같은 달이면 달은 한 번만
+    span: (s: Date, e: Date): string => {
+      const from = `${s.getMonth() + 1}월 ${s.getDate()}일`
+      if (s.getTime() === e.getTime()) return from
+      return `${from} – ${s.getMonth() === e.getMonth() ? '' : `${e.getMonth() + 1}월 `}${e.getDate()}일`
+    },
     hour: (h: number) => (h < 12 ? `오전 ${h || 12}시` : h === 12 ? '오후 12시' : `오후 ${h - 12}시`),
     // 45 → '45분', 80 → '1시간 20분'
     duration: (mins: number) => {
@@ -111,6 +117,22 @@ const ko = {
     itemColor: '선택한 항목의 색',
     timeHint: (label: string) => `${label} 시각 — 930처럼 적거나 ↑·↓로 5분씩 바꿔요`,
     nextDay: '다음 날',
+  },
+  range: {
+    title: '기간 고르기',
+    pickEnd: '마지막 날을 누르세요',
+    preset: (n: number) => (n % 7 ? `${n}일` : `${n / 7}주`),
+  },
+  // 하루·주간 돌아보기 — compare: dow 가 있으면 지난주 같은 요일, 없으면 지난주와. diff 가 없으면 같다
+  review: {
+    title: '돌아보기',
+    day: '하루',
+    week: '주',
+    empty: '시간을 정한 일정이나 할 일이 없어요',
+    compare: (dow: string | null, diff: string | null, more: boolean): string => {
+      const than = dow ? `지난주 ${dow}` : '지난주'
+      return diff ? `${than}보다 ${diff} ${more ? '많아요' : '적어요'}` : `${than}${dow ? '과' : '와'} 같아요`
+    },
   },
   repeat: {
     title: '반복 — 바꾸면 이 날부터 뒤로 적용돼요',
@@ -316,6 +338,11 @@ const en: Strings = {
       if (s.getMonth() !== e.getMonth()) return `${mon(s)} – ${mon(e)} ${e.getFullYear()}`
       return `${EN_MONTHS[s.getMonth()]} ${s.getFullYear()}`
     },
+    span: (s, e) => {
+      const from = `${mon(s)} ${s.getDate()}`
+      if (s.getTime() === e.getTime()) return from
+      return `${from} – ${s.getMonth() === e.getMonth() ? '' : `${mon(e)} `}${e.getDate()}`
+    },
     hour: h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`,
     duration: mins => {
       const h = Math.floor(mins / 60)
@@ -381,12 +408,27 @@ const en: Strings = {
     timeHint: label => `${label} time. Type it, like 930, or press ↑ or ↓ to change it by 5 minutes.`,
     nextDay: 'next day',
   },
+  range: {
+    title: 'Choose dates',
+    pickEnd: 'Pick the last day',
+    preset: n => (n % 7 ? `${n} ${n === 1 ? 'day' : 'days'}` : `${n / 7} wk`),
+  },
+  review: {
+    title: 'Review',
+    day: 'Day',
+    week: 'Week',
+    empty: 'No events or to-dos with a set time',
+    compare: (dow, diff, more) => {
+      const than = dow ? `last ${dow}` : 'last week'
+      return diff ? `${diff} ${more ? 'more' : 'less'} than ${than}` : `Same as ${than}`
+    },
+  },
   repeat: {
     title: 'Repeat. Changes apply from this day on.',
     none: 'No repeat',
     every: { week: 'Weekly', month: 'Monthly', year: 'Yearly' },
     scopeTitle: 'What to change or delete',
-    scope: { one: 'This day', after: 'From this day', all: 'All' },
+    scope: { one: 'This day', after: 'From here', all: 'All' },
   },
   proposal: {
     kicker: 'Suggestion',

@@ -2,7 +2,9 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { usePalette } from '../hooks/usePalette'
 import type { Every, Scope } from '../../../shared/repeat'
+import { RangePicker } from './RangePicker'
 import { TimeFields } from './TimeFields'
+import { lastDayOf } from './model'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, shownColor } from '../types/todo'
 
 interface Props {
@@ -63,6 +65,10 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
       <span className="cal-bar-sep" />
 
       {item.start && <TimeFields key={item.id} item={{ start: item.start, end: item.end }} onChange={onChange} />}
+
+      {isEvent && allDay && (
+        <RangePicker key={item.id} start={item.date!} end={lastDayOf(item)!} onChange={(date, end) => onChange({ date, endDate: end > date ? end : undefined })} />
+      )}
 
       <button
         className={`cal-bar-btn cal-bar-text${allDay ? ' active' : ''}`}

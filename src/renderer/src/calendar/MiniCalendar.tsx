@@ -1,23 +1,27 @@
-import { useEffect, useMemo, useState } from 'react'
+import { CSSProperties, useEffect, useMemo, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { useWeekStart } from '../hooks/useSettings'
-import { weekdayHeads, monthCells, shiftMonth } from './model'
+import { expandRepeats } from '../../../shared/repeat'
+import { Todo, shownColor } from '../types/todo'
+import { weekdayHeads, dayColors, monthCells, shiftMonth } from './model'
 
 interface Props {
   anchor: string
   today: string
-  markedDates: Set<string>  // 점을 찍을 날 (일기를 쓴 날)
+  todos: Todo[]             // 날짜 아래에 그날 일정의 색을 점으로 찍는다 (반복 일정은 여기서 펼친다)
+  markedDates: Set<string>  // 일기를 쓴 날 — 날짜 오른쪽 위에 회색 점
   onPick: (date: string) => void
 }
 
-export function MiniCalendar({ anchor, today, markedDates, onPick }: Props) {
+export function MiniCalendar({ anchor, today, todos, markedDates, onPick }: Props) {
   const [month, setMonth] = useState(anchor.slice(0, 7) + '-01')
   // 본문에서 다른 달로 넘어가면 미니 달력도 따라간다
   useEffect(() => setMonth(anchor.slice(0, 7) + '-01'), [anchor.slice(0, 7)])
 
   const weekStart = useWeekStart()
   const cells = useMemo(() => monthCells(month), [month, weekStart])
+  const colors = useMemo(() => dayColors(expandRepeats(todos, cells[0], cells[cells.length - 1]), cells), [todos, cells])
   const [y, m] = month.split('-').map(Number)
 
   return (
@@ -39,6 +43,11 @@ export function MiniCalendar({ anchor, today, markedDates, onPick }: Props) {
           return (
             <button key={d} className={cls} onClick={() => onPick(d)}>
               {Number(d.slice(8))}
+              {colors.get(d)!.length > 0 && (
+                <span className="cal-mini-dots" aria-hidden>
+                  {colors.get(d)!.map(c => <span key={c} style={{ '--ev': shownColor(c) } as CSSProperties} />)}
+                </span>
+              )}
             </button>
           )
         })}

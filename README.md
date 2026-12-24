@@ -17,8 +17,14 @@ The interface is available in Korean and English.
 
 - 2-day, week, month and year views.
 - Timed, all-day and multi-day events, each with a color.
+- Events that repeat weekly, monthly or yearly. Change or delete just one, everything from that day on, or all of them.
 - Drag on the time grid to create an event; drag to move it or resize it.
-- A mini calendar and an agenda for the selected day in the sidebar.
+- For all-day events, pick the first and last day on a small calendar.
+- A mini calendar with dots in each day's event colors, and an agenda for the selected day, in the sidebar.
+- Hover over a block to see its full title, time and work list.
+- Review: the time you scheduled for a day or a week by color, compared with last week.
+- Windows notifications 5, 10 or 30 minutes before an event (10 by default, can be turned off in Settings).
+- `Ctrl+K` searches events, todos, memos, notes and the journal at once.
 - `Esc` clears the selection, `Delete` removes the selected item.
 
 **Todos and time blocking**
@@ -36,6 +42,7 @@ The interface is available in Korean and English.
 
 - Token usage (on by default, can be turned off in Settings): shows the tokens used per day on the calendar, counted from the transcripts.
 - Coding work suggestions (off by default): proposes time blocks for the periods you worked, and shows a "working now" indicator while a session is active. Each block is named locally using the session title, a git commit subject from that time, or the first message you sent. Work that overlaps in time is merged into one block. When a block covers several sessions or projects, it lists a name for each. You can edit the name, then confirm or dismiss each suggestion. Select a confirmed block in the 2-day view to see its list of work again.
+- When a period of work ends, a Windows notification shows how long it took, and you can confirm it right there (can be turned off in Settings).
 - MARS never runs Claude Code — it only reads the transcript folder, and nothing it reads leaves your PC. See the [privacy policy](PRIVACY_POLICY.md) for exactly what is read and stored.
 
 **App**

@@ -3,7 +3,7 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
-import { type Every, type Scope, expandRepeats, findItem } from '../../../shared/repeat'
+import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
 import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
@@ -19,6 +19,8 @@ import { CalendarToolbar } from './CalendarToolbar'
 import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
 import { SettingsPage } from './SettingsPage'
+import { HoverCard, CardOf } from './HoverCard'
+import { ReviewCard } from './ReviewCard'
 import { SearchDialog } from './SearchDialog'
 import type { Hit } from './search'
 import { UndoBar } from './UndoBar'
@@ -289,7 +291,9 @@ export function CalendarApp() {
   fromNotice.current = {
     item: id => {
       setSearchOpen(false)
-      const t = findItem(records, id)
+      const found = findItem(records, id)
+      // 알림이 뜬 뒤에 반복을 켰으면 가까운 회차로
+      const t = found && (!parseOccurrence(id) ? nearestOccurrence(found, today) : found)
       if (t?.date) showItem(t)
     },
     // 앱에서 이미 확정·무시했으면 그날만 보인다
@@ -439,6 +443,23 @@ export function CalendarApp() {
     if (patch.date) land(next)
   }
 
+  // 막대에서 고친 것 — 날짜를 바꿔 화면 밖으로 나가면 따라간다
+  const changeItem = (patch: Partial<Todo>) => {
+    if (!panelItem) return
+    const next = updateTodo(panelItem.id, patch)
+    if (!patch.date) return
+    land(next)
+    if (!showsIn({ ...panelItem, ...patch }, days)) setAnchor(patch.date)
+  }
+
+  // 마우스를 올린 블록의 요약 카드에 적을 것
+  const cardOf: CardOf = id => {
+    const p = proposals.find(p => PROPOSAL_ID_PREFIX + p.id === id)
+    if (p) return { proposal: true, todo: { id, text: p.name, done: false, date: p.date, start: p.start, end: p.end, work: p.parts } }
+    const todo = findItem(records, id)
+    return todo && { proposal: false, todo }
+  }
+
   // 종일 일정 칩의 오른쪽 끝을 끌어 끝 날짜를 바꾼다 — 시작일까지 줄이면 하루짜리
   const stretchEvent = (t: Todo, end: string) => updateTodo(t.id, { endDate: end > t.date! ? end : undefined })
 
@@ -484,6 +505,7 @@ export function CalendarApp() {
         <MiniCalendar
           anchor={anchor}
           today={today}
+          todos={records}
           markedDates={markedDates}
           onPick={goDay}
         />
@@ -575,6 +597,8 @@ ${L.cal.liveTitle(live!.start)}`}>
                   )}
                 </>
               )}
+              {/* 연 보기에는 옆에 한 해의 색별 시간이 있다 */}
+              {view.kind !== 'year' && <ReviewCard todos={todos} day={anchor} />}
               <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
               <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev} aria-label={L.cal.prev}><Icon name="left" /></button>
               <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next} aria-label={L.cal.next}><Icon name="right" /></button>
@@ -588,7 +612,7 @@ ${L.cal.liveTitle(live!.start)}`}>
             focusColor={focusColor}
             onFocusColor={focusOn}
             viewOnly={VIEW_ONLY}
-            onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
+            onChange={changeItem}
             onEvery={every => panelItem && setEvery(panelItem.id, every)}
             scope={scope}
             onScope={s => panelItem && setScoped({ id: panelItem.id, scope: s })}
@@ -628,6 +652,7 @@ ${L.cal.liveTitle(live!.start)}`}>
           </div>
         </>}
       </div>
+      <HoverCard cardOf={cardOf} />
       {searchOpen && <SearchDialog todos={records} journals={journals} today={today} onPick={openHit} onClose={() => setSearchOpen(false)} />}
     </div>
   )

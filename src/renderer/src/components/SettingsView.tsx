@@ -4,6 +4,7 @@ import { EVENT_COLORS } from '../types/todo'
 import type { RemindMinutes, ThemeSource, WeekStartDay } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
 import { usePalette } from '../hooks/usePalette'
+import { useDismiss } from '../hooks/useDismiss'
 import { updateSettings, useSettings } from '../hooks/useSettings'
 import type { ClaudeHealth } from '../../../shared/claude'
 
@@ -17,23 +18,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null)
   const id = useId()
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setOpen(false)
-      e.stopPropagation()  // 말풍선만 닫고 설정은 그대로 둔다
-    }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(ref, open, () => setOpen(false))
 
   return (
     <span className="settings-info" ref={ref}>

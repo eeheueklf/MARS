@@ -310,13 +310,12 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
   return { total, busiestMonth, busiestDay }
 }
 
-// 한 해의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다, 일정과 할 일로 나눠 더한다. 합계가 많은 순, 같으면 팔레트 순.
+// 이 날들(from ~ to)의 색별 시간 — 시간을 잡은 일정·블록의 길이(분)를 색(팔레트의 원래 색)마다, 일정과 할 일로 나눠 더한다. 합계가 많은 순, 같으면 팔레트 순.
 // 색을 고르지 않은 것은 기본 색으로 센다 (일정은 둘째 색, 할 일은 첫 색). 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
-export function minutesByColor(todos: Todo[], year: number, palette: readonly string[]): { color: string; event: number; task: number }[] {
-  const prefix = `${year}-`
+export function minutesByColor(todos: Todo[], from: string, to: string, palette: readonly string[]): { color: string; event: number; task: number }[] {
   const sums = new Map<string, { event: number; task: number }>()
   for (const t of todos) {
-    if (!t.date?.startsWith(prefix) || !t.start || !t.end || t.repeat || t.parentId) continue
+    if (!t.date || t.date < from || t.date > to || !t.start || !t.end || t.repeat || t.parentId) continue
     const c = colorKey(t)
     const span = timeSpan({ start: t.start, end: t.end })
     const mins = span.end - span.start
@@ -326,6 +325,15 @@ export function minutesByColor(todos: Todo[], year: number, palette: readonly st
     sums.set(c, sum)
   }
   return palette.filter(c => sums.has(c)).map(c => ({ color: c, ...sums.get(c)! })).sort((a, b) => b.event + b.task - a.event - a.task)
+}
+
+// 날마다 찍을 색 점 — 그날의 일정·시간 블록의 색을 겹치지 않게 max 개까지 (종일 → 시간 순). 시간 없는 할 일은 빼고
+export function dayColors(todos: Todo[], days: string[], max = 3): Map<string, string[]> {
+  const data = buildDays(todos, days)
+  return new Map(days.map(d => {
+    const items = [...data[d].allDay.filter(t => t.kind === 'event' && !t.id.startsWith(GAP_ID)), ...data[d].timed.filter(ev => !ev.tail).map(ev => ev.todo)]
+    return [d, [...new Set(items.map(t => colorKey(t)!))].slice(0, max)]
+  }))
 }
 
 // 하루의 목록 — 종일(일정 → 할 일) 다음 시간 순. 자정을 넘겨 온 것은 시작한 날에만 적는다. time 은 'H:MM' 또는 종일이면 null.
