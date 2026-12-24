@@ -2,7 +2,7 @@
 
 **최종 수정일: 2026년 12월 24일**
 
-MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 앱이 읽은 내용은 사용자의 기기에만 저장되며 기기 밖으로 전송되지 않습니다. 앱이 네트워크에 접속하는 것은 업데이트 확인과 다운로드뿐입니다.
+MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 앱이 읽은 대화 기록은 사용자의 기기에만 있으며 기기 밖으로 전송되지 않습니다. 앱이 네트워크에 접속하는 것은 업데이트 확인과 다운로드, 그리고 사용자가 'GitHub 활동도 제안'을 켰을 때(기본은 꺼짐) GitHub에서 활동을 읽는 것뿐입니다.
 
 ## 수집하는 정보
 
@@ -28,7 +28,19 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 - 작업이 끝나면 알림을 켜 두면(제안을 켰을 때의 기본값) 제안 이름과 걸린 시간을 Windows 알림으로 띄웁니다. 띄운 알림은 Windows 알림 센터에 남을 수 있습니다. 창을 닫아 트레이에 있는 동안에도 5분마다 대화 기록을 봅니다. 설정에서 끌 수 있습니다.
 - 확정하거나 무시한 구간의 목록은 기기에 저장됩니다. 이 목록에는 구간의 시작 시각과 프로젝트 기록 폴더 이름(작업 폴더 경로에서 만들어진 이름)이 들어 있습니다.
 - 사용자가 확정한 블록(이름과 시간)은 다른 할 일과 같이 기기에 저장됩니다.
+- 이 기능을 끄면 아래의 'GitHub 활동도 제안'도 함께 멈춥니다.
 - 이 기능을 끄면 앱은 대화 기록에서 사용자가 보낸 글과 세션 제목을 읽지 않고 git도 실행하지 않습니다. 확정·무시한 구간 목록과 이미 확정한 블록은 남습니다(다시 켰을 때 같은 제안이 또 뜨지 않게 하기 위해서입니다). 목록은 '모든 기록 지우기'로 지울 수 있습니다.
+
+**GitHub 활동 읽기 (선택, 기본은 꺼짐)**
+
+코딩 작업 제안을 켠 뒤 'GitHub 활동도 제안'을 따로 켰을 때만 GitHub에 접속합니다. 꺼져 있으면 이 기능을 위한 요청을 보내지 않습니다.
+
+- 이 컴퓨터에 설치된 GitHub CLI(`gh`)를 실행해, 거기에 로그인된 계정으로 읽습니다. 읽기만 하며, MARS는 로그인 토큰을 읽거나 저장하거나 로그에 남기지 않습니다.
+- 읽는 것: 로그인한 계정 이름, 그 계정이 연 PR 가운데 제안 기간 안에 바뀐 것의 목록, 그 PR들의 커밋 목록입니다. 그 계정이 볼 수 있는 비공개 저장소와 조직 저장소의 PR도 들어갑니다. GitHub의 응답에는 PR 본문과 커밋 메시지, 작성자 이름과 이메일도 들어 있지만, 앱은 저장소 이름, PR 번호·제목·시각, 커밋의 식별자·시각·작성 계정만 씁니다.
+- GitHub에 보내는 것: 위 목록을 요청하는 데 필요한 계정 이름, 기간, 저장소 이름과 PR 번호입니다. 일정·메모·일기나 Claude Code 대화 기록의 내용은 보내지 않습니다.
+- 같은 작업을 두 번 제안하지 않으려고, 작업 폴더의 git 설정에 적힌 원격 저장소 주소를 이 컴퓨터의 git으로 읽습니다. 이 주소는 어디로도 보내지 않습니다.
+- 읽은 내용은 앱이 켜져 있는 동안 메모리에만 있고, 끄면 바로 버립니다. 확정하거나 무시하면 그 구간에 든 커밋의 저장소 이름과 시각이 위의 확정·무시 목록에 저장되고, 확정한 블록에는 PR 제목, 저장소 이름, PR 주소가 남습니다. PR 링크를 누르면 기본 브라우저가 GitHub의 그 페이지를 엽니다.
+- 앱을 켤 때, 제안을 새로 받을 때, 설정 화면을 열 때, 그리고 창이 보이는 동안 약 15분마다 읽습니다.
 
 광고 또는 분석 SDK는 포함하지 않으며, 앱 사용 기록을 수집하지 않습니다.
 
@@ -36,7 +48,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 
 수집하는 정보가 없으므로 판매하거나 제3자에게 제공하는 정보도 없습니다. 다만 아래 서비스를 이용합니다.
 
-- GitHub: 자동 업데이트 확인과 다운로드. 이 과정에서 IP 주소 등 접속 정보가 GitHub에 전달될 수 있습니다.
+- GitHub: 자동 업데이트 확인과 다운로드, 그리고 'GitHub 활동도 제안'을 켰을 때 활동 읽기. 이 과정에서 IP 주소 등 접속 정보가 GitHub에 전달될 수 있습니다.
 
 ## 보관과 삭제
 
@@ -58,7 +70,7 @@ MARS는 Anthropic과 제휴하지 않았으며, Claude와 Claude Code는 Anthrop
 
 **Last updated: December 24, 2026**
 
-MARS has no accounts and no sign-in. The data you create and what the app reads are stored on your device only and are never sent anywhere. The only network access the app makes is checking for and downloading updates.
+MARS has no accounts and no sign-in. The data you create and the transcripts the app reads stay on your device and are never sent anywhere. The only network access the app makes is checking for and downloading updates and, when you turn on "Suggest from GitHub activity" (off by default), reading your activity from GitHub.
 
 ## Information We Collect
 
@@ -84,7 +96,19 @@ The app reads the Claude Code transcripts on this computer (`~/.claude/projects`
 - When "Notify when work ends" is on (the default once suggestions are on), the app shows the suggested name and duration as a Windows notification, which may stay in the Windows notification center. It also checks the transcripts every 5 minutes while the window is closed to the tray. You can turn this off in Settings.
 - The list of periods you confirmed or dismissed is stored on your device. It contains each period's start time and the project's transcript folder name (a name derived from the working folder path).
 - Blocks you confirm are saved on your device like any other todo: their name and time, and the list of work in that period (the names chosen as above and their project names).
+- Turning this feature off also stops "Suggest from GitHub activity" below.
 - When the feature is off, the app does not read your messages or session titles from the transcripts and does not run git. The confirmed/dismissed list and the blocks you already confirmed stay (so the same suggestions do not come back when you turn it on again). "Delete all data" removes the list.
+
+**Reading GitHub activity (optional, off by default)**
+
+The app connects to GitHub for this only when coding work suggestions are on and you separately turn on "Suggest from GitHub activity". While it is off, the app makes no requests for this feature.
+
+- The app runs the GitHub CLI (`gh`) installed on this computer and reads as the account signed in there. It only reads. MARS never reads, stores or logs the sign-in token.
+- What it reads: the signed-in account name, the list of pull requests that account opened and that changed within the suggestion period, and the commits in those pull requests. This includes private and organization repositories the account can see. GitHub's responses also contain pull request descriptions, commit messages and author names and emails, but the app uses only the repository name, the pull request number, title and time, and each commit's identifier, time and author account.
+- What it sends to GitHub: the account name, period, repository names and pull request numbers needed to request those lists. Your events, memos, journal and Claude Code transcripts are not sent.
+- To avoid suggesting the same work twice, the app reads the remote repository addresses from the git configuration of your working folders, using the git on this computer. These addresses are not sent anywhere.
+- What it reads is held in memory only while the app is running and is discarded as soon as you turn the feature off. When you confirm or dismiss a suggestion, the repository name and time of each commit in it are stored in the confirmed/dismissed list above, and a confirmed block keeps the pull request titles, repository name and pull request links. Clicking a link opens that GitHub page in your default browser.
+- It reads when the app starts, when suggestions are refreshed, when Settings is opened, and about every 15 minutes while the window is visible.
 
 No advertising or analytics SDKs are included, and we do not collect app usage data.
 
@@ -92,7 +116,7 @@ No advertising or analytics SDKs are included, and we do not collect app usage d
 
 Since nothing is collected, nothing is sold or shared. The app does use the following services.
 
-- GitHub: checking for and downloading updates. GitHub may receive connection information such as your IP address.
+- GitHub: checking for and downloading updates, and reading activity when "Suggest from GitHub activity" is on. GitHub may receive connection information such as your IP address.
 
 ## Retention and Deletion
 

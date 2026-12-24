@@ -20,6 +20,7 @@ export type Settings = {
   activityEnabled: boolean         // 코딩 작업 제안 (Claude Code 대화 기록을 읽는다)
   activityDays: number             // 며칠 전까지 제안하나 (1 ~ MAX_ACTIVITY_DAYS)
   activityNotify: boolean          // 코딩 작업이 끝나면 알린다 (제안을 켰을 때만)
+  githubEnabled: boolean           // GitHub 의 내 PR 에서도 작업 시간을 어림해 제안한다 (제안을 켰을 때만, 인터넷에 접속한다)
   viewFolder: string | null        // 보기 전용으로 읽는 다른 PC 의 기록 폴더 (바꾸면 앱을 다시 켠다)
 }
 
@@ -37,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activityEnabled: false,
   activityDays: 7,
   activityNotify: true,
+  githubEnabled: false,
   viewFolder: null,
 }
 
@@ -56,6 +58,7 @@ const valid: { [K in keyof Settings]: (v: unknown) => boolean } = {
   activityEnabled: v => typeof v === 'boolean',
   activityDays: v => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= MAX_ACTIVITY_DAYS,
   activityNotify: v => typeof v === 'boolean',
+  githubEnabled: v => typeof v === 'boolean',
   viewFolder: v => v === null || (typeof v === 'string' && v !== ''),
 }
 const KEYS = Object.keys(valid) as (keyof Settings)[]

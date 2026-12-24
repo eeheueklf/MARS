@@ -1655,6 +1655,7 @@ textarea.cal-draft-input {
 }
 
 .cal-proposal > * {
+  flex-shrink: 0;  /* 작업 목록이 길면 눌러 겹치지 않고 스크롤한다 */
   max-width: 880px;
 }
 
@@ -1727,6 +1728,18 @@ textarea.cal-draft-input {
   color: var(--cal-muted);
 }
 
+.cal-proposal-link {
+  text-decoration: none;
+}
+
+.cal-proposal-link span {
+  color: var(--c-accent);
+}
+
+.cal-proposal-link:hover {
+  text-decoration: underline;
+}
+
 .cal-proposal-actions {
   display: flex;
   gap: var(--sp-2);
@@ -1756,6 +1769,11 @@ textarea.cal-draft-input {
 
 .cal-proposal-dismiss:hover {
   background: var(--c-active);
+}
+
+.cal-proposal-estimated {
+  margin-left: var(--sp-2);
+  color: var(--cal-muted);
 }
 
 .cal-proposal-note {

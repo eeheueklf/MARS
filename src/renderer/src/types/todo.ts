@@ -2,7 +2,7 @@ import type { Note } from './note'
 import type { Journal } from './journal'
 import type { WikiNode } from './wiki'
 import type { Every } from '../../../shared/repeat'
-import type { ActivityProposal, ClaudeHealth, LiveActivity, UsageByDay } from '../../../shared/claude'
+import type { ActivityProposal, ClaudeHealth, GithubStatus, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
 
 export interface Todo {
@@ -98,6 +98,7 @@ declare global {
       openDataFolder: () => Promise<void>  // 기록이 저장된 폴더를 탐색기로
       loadClaudeUsage: () => Promise<UsageByDay>
       loadClaudeHealth: () => Promise<ClaudeHealth>
+      loadGithubStatus: () => Promise<GithubStatus>
       loadActivityProposals: () => Promise<ActivityProposal[]>
       resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
       getLiveActivity: () => Promise<LiveActivity | null>

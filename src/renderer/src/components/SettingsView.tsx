@@ -7,7 +7,7 @@ import { usePalette } from '../hooks/usePalette'
 import { useDismiss } from '../hooks/useDismiss'
 import { formatShortDate } from '../utils/date'
 import { updateSettings, useSettings } from '../hooks/useSettings'
-import type { ClaudeHealth } from '../../../shared/claude'
+import type { ClaudeHealth, GithubStatus } from '../../../shared/claude'
 
 // 코딩 작업 제안 기간(일) — main/ipc.ts 가 1~30일만 받는다
 const ACTIVITY_DAY_CHOICES = [3, 7, 14, 30]
@@ -109,7 +109,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 
 export function SettingsView() {
   const [autoLaunch, setAutoLaunch] = useState(false)
-  const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays, activityNotify, remindMinutes } = useSettings()
+  const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays, activityNotify, githubEnabled, remindMinutes } = useSettings()
   const S = L.settings
   const themes: { id: ThemeSource; label: string }[] = [
     { id: 'system', label: S.system },
@@ -144,6 +144,21 @@ export function SettingsView() {
     window.api.loadClaudeHealth().then(h => { if (alive) setClaudeHealth(h) }).catch(() => {})
     return () => { alive = false }
   }, [])
+
+  // GitHub 을 읽고 있나 — 열 때와 켰을 때. 읽는 동안은 null
+  const [github, setGithub] = useState<GithubStatus | null>(null)
+  const githubOn = activityOn && githubEnabled && !viewFolder
+  useEffect(() => {
+    setGithub(null)
+    if (!githubOn) return
+    let alive = true
+    window.api.loadGithubStatus().then(s => { if (alive) setGithub(s) }).catch(() => {})
+    return () => { alive = false }
+  }, [githubOn, activityDays])
+  const githubState = !githubOn ? null
+    : !github || github.status === 'off' ? S.githubReading
+    : github.status === 'ok' ? S.githubOk(github.login ?? '', github.repos.map(r => r.split('/')[1]))
+    : { 'no-cli': S.githubNoCli, 'signed-out': S.githubSignedOut, failed: S.githubFailed }[github.status]
 
   // 백업 — 고르지 않으면 가장 최근 것
   const [backups, setBackups] = useState<string[]>([])
@@ -274,6 +289,14 @@ export function SettingsView() {
             title={S.activityNotify}
             desc={S.activityNotifyDesc}
             control={<Switch label={S.activityNotify} checked={activityNotify} onChange={activityNotify => updateSettings({ activityNotify })} />}
+          />
+        )}
+        {activityOn && !viewFolder && (
+          <Row
+            title={S.github}
+            info={S.githubInfo}
+            desc={<>{S.githubDesc}{githubState && <span className="settings-status" role="status">{githubState}</span>}</>}
+            control={<Switch label={S.github} checked={githubEnabled} onChange={githubEnabled => updateSettings({ githubEnabled })} />}
           />
         )}
       </Group>

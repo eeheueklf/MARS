@@ -11,7 +11,7 @@ const GAP = 8
 const MAX_WORK = 5  // 작업 목록은 여기까지만 적고 나머지는 수로
 
 // data-card 에 적은 id 의 항목을 보여 준다 — 일정·할 일·제안
-export type CardOf = (id: string) => { todo: Todo; proposal: boolean; children?: Todo[] } | undefined
+export type CardOf = (id: string) => { todo: Todo; proposal: boolean; estimated?: boolean; children?: Todo[] } | undefined
 
 function whenText(t: Todo): string {
   const day = formatShortDate(t.date!)
@@ -78,13 +78,14 @@ export function HoverCard({ cardOf }: { cardOf: CardOf }) {
   }, [at, card])
 
   if (!card) return null
-  const { todo: t, proposal, children = [] } = card
+  const { todo: t, proposal, estimated, children = [] } = card
   const color = colorKey(t)
   const work = t.work ? groupParts(t.work) : []
-  const names = work.flatMap(g => g.names.map(name => ({ name, project: g.project })))
+  const names = work.flatMap(g => g.works.map(({ name }) => ({ name, project: g.project })))
   const about = [
     proposal ? L.proposal.kicker : color && nameOf(color),
     t.every && L.repeat.every[t.every],
+    estimated && L.proposal.estimated,
   ].filter(Boolean).join(' · ')
 
   return (

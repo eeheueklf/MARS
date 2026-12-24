@@ -366,7 +366,7 @@ export const WORKS_ID_PREFIX = '__works__:'  // 주 보기에서 합쳐 그린 �
 
 // 블록 하나에 든 작업들 — 작업이 하나이거나 목록이 없으면 블록 제목이 그 작업의 이름이다 (확정하면서 고쳤을 수 있다)
 const worksIn = (t: Todo): NonNullable<Todo['work']> =>
-  t.work && t.work.length > 1 ? t.work : [{ name: t.text, project: t.work?.[0]?.project ?? t.text }]
+  t.work && t.work.length > 1 ? t.work : [{ name: t.text, project: t.work?.[0]?.project ?? t.text, ...(t.work?.[0]?.url && { url: t.work[0].url }) }]
 
 // 주 보기 — 같은 날 겹치거나 맞닿는 작업 블록(isWorkBlock)을 한 블록으로 합쳐 그린다. 저장된 블록은 그대로다.
 // 제목은 가장 긴 블록의 것에 나머지 작업 수를 붙인다 (more: '이름 외 N건').

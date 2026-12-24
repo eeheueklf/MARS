@@ -6,7 +6,9 @@ import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
 import { GAP_MS, joinNames, liveActivity, localDay, mergeSegments, NamedPart, openSegments, ProjectActivity, REPEAT_SCAN_DAYS, Segment, segmentNames, SegmentPart } from './claudeActivity'
 import type { ActivityProposal, LiveActivity } from '../shared/claude'
-import { commitSubject } from './gitSubject'
+import { commitSubject, remoteUrls } from './gitSubject'
+import { createGithub } from './github'
+import { githubRepo, GithubSegment, githubSegments } from './githubActivity'
 import { setTrayTooltip } from './tray'
 import { notify, startReminders } from './notify'
 
@@ -126,6 +128,8 @@ const POLL_MS = 5 * 60_000
 const activityOn = (): boolean => getSettings().activityEnabled
 const usageOn = (): boolean => getSettings().usageEnabled
 const notifyOn = (): boolean => activityOn() && getSettings().activityNotify
+// GitHub 도 보나 — 제안을 켰을 때만. 보기 전용이면 제안하지 않으므로 접속하지 않는다
+const githubOn = (): boolean => activityOn() && getSettings().githubEnabled && !viewFolder
 const activityDays = (): number => getSettings().activityDays  // 오늘 포함 며칠 전까지의 구간을 제안하나
 
 function daysAgoStart(n: number): number {
@@ -186,6 +190,42 @@ function pendingSegments(activity: ProjectActivity[]): Segment[] {
   const fromDay = localDay(daysAgoStart(activityDays()))
   return openSegments(activity, Date.now(), storage.loadClaudeActivity().handled).filter(s => s.date >= fromDay)
 }
+
+// GitHub 은 이보다 자주 다시 읽지 않는다 — 저절로 볼 때는 띄엄띄엄, 켜거나 새로 받기를 눌렀을 때는 바로
+const GITHUB_POLL_MS = 15 * 60_000
+const GITHUB_LOAD_MS = 60_000
+const github = createGithub(githubOn)
+const refreshGithub = (maxAge: number): Promise<void> => github.refresh(daysAgoStart(activityDays()), maxAge)
+
+// 작업 폴더가 어느 GitHub 저장소의 것인가 — 같은 일을 두 번 제안하지 않으려고 본다. 앱이 켜져 있는 동안 기억한다
+const repoCache = new Map<string, string[]>()
+async function reposAt(cwd: string): Promise<string[]> {
+  let repos = repoCache.get(cwd)
+  if (!repos) {
+    repos = (await remoteUrls(cwd)).flatMap(url => githubRepo(url) ?? [])
+    repoCache.set(cwd, repos)
+  }
+  return repos
+}
+
+// GitHub 에서 어림한 구간 — 확정·무시하지 않았고, 이 컴퓨터의 대화 기록에 없는 것
+async function pendingGithub(activity: ProjectActivity[]): Promise<GithubSegment[]> {
+  const pulls = github.pulls()
+  const login = github.status().login
+  if (!githubOn() || !pulls.length || !login) return []
+  const repos = new Map<ProjectActivity, string[]>()
+  for (const p of activity) {
+    const cwds = new Set(Object.values(p.sessions ?? {}).flatMap(s => s.cwd ?? []))
+    const found: string[] = []
+    for (const cwd of cwds) found.push(...await reposAt(cwd))
+    repos.set(p, found)
+  }
+  if (!githubOn()) return []  // 저장소를 찾는 사이 껐다
+  const fromDay = localDay(daysAgoStart(activityDays()))
+  return githubSegments(pulls, login, Date.now(), storage.loadClaudeActivity().handled, activity, p => repos.get(p) ?? [])
+    .filter(s => s.date >= fromDay)
+}
+
 // 합친 구간의 id 는 구간 id 들을 '+' 로 이은 것이다 (mergeSegments). 폴더 이름에도 '+' 가 있을 수 있어
 // 구간 id 의 끝(@시작 시각) 뒤에서만 나눈다. 확정·무시는 구간마다 적고, 제안이 달라졌는지도 구간으로 견준다
 const memberIds = (id: string) => id.split(/(?<=@\d+)\+/)
@@ -196,7 +236,8 @@ const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].
 // null 이면 화면이 아직 제안을 받은 적이 없다 (보기 전용 등) — 다시 받으라고 알리지 않는다
 let proposed: Set<string> | null = null
 
-// 확정·무시하지 않은 최근 구간. 이름은 이 컴퓨터에서 정한다 (segmentName) — 밖으로 보내는 것이 없다
+// 확정·무시하지 않은 최근 구간. 이름은 이 컴퓨터에서 정한다 (segmentName) — 밖으로 보내는 것이 없다.
+// GitHub 은 읽어 둔 것만 쓴다 — 접속을 기다리지 않고, 새로 읽으면 화면이 다시 받게 한다 (registerClaudeUsageIpc)
 async function loadProposals(): Promise<ActivityProposal[]> {
   if (!activityOn()) return []
   const { activity } = await scanTranscripts()
@@ -204,17 +245,23 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   const segments = pendingSegments(activity)
   const names = new Map<string, NamedPart[]>()
   for (const s of segments) names.set(s.id, await proposalNames(s))
+  const estimated = await pendingGithub(activity)
   const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
   // 이름을 찾는 사이 구간을 하나라도 확정·무시한 제안은 거른다 — 처리한 시간을 다시 제안하지 않게.
   // 거른 제안에 남은 구간은 proposed 에 없으므로 다음에 저절로 다시 볼 때 새로 제안된다
-  const open = segments.filter(s => !memberIds(s.id).some(m => latest.handled[m]))
-  proposed = memberSet(open)
-  return open.map(s => toProposal(s, names.get(s.id)!))
+  const isOpen = (s: { id: string }) => !memberIds(s.id).some(m => latest.handled[m])
+  const open = segments.filter(isOpen)
+  const openGithub = githubOn() ? estimated.filter(isOpen) : []
+  proposed = memberSet([...open, ...openGithub])
+  return [
+    ...open.map(s => toProposal(s, names.get(s.id)!)),
+    ...openGithub.map(s => ({ ...toProposal(s, s.names), estimated: true })),
+  ]
 }
 
-function toProposal(s: Segment, named: NamedPart[]): ActivityProposal {
-  const parts = named.map(({ name, project }) => ({ name, project }))
+function toProposal(s: Omit<Segment, 'parts'>, named: NamedPart[]): ActivityProposal {
+  const parts = named.map(({ name, project, url }) => (url ? { name, project, url } : { name, project }))
   return { id: s.id, date: s.date, start: s.start, end: s.end, name: joinNames(named, strings().main.proposalMore), project: s.label, parts }
 }
 
@@ -283,9 +330,29 @@ export function registerClaudeUsageIpc(showWindow: () => void): void {
     if (!proposing) {
       proposing = loadProposals().finally(() => { proposing = null })
       refreshLive()  // 같은 대화 기록 읽기를 같이 쓴다
+      syncGithub(GITHUB_LOAD_MS)
     }
     return proposing
   })
+  // 제안할 구간이 화면에 넘긴 것과 달라졌으면 화면이 제안을 다시 받게 알린다
+  const checkPending = async (activity: ProjectActivity[]) => {
+    const pending = memberSet([...pendingSegments(activity), ...await pendingGithub(activity)])
+    if (!proposing && proposed && !sameSet(pending, proposed)) broadcast('data:changed', 'activity')
+  }
+  // GitHub 을 다시 읽고, 끝나면 달라진 제안이 있는지 본다
+  const syncGithub = async (maxAge: number) => {
+    if (!githubOn()) return
+    await refreshGithub(maxAge)
+    await proposing?.catch(() => {})
+    const activity = githubOn() ? (await scanTranscripts().catch(() => null))?.activity : null
+    if (activity) await checkPending(activity)
+  }
+  // GitHub 을 읽고 있나 — 설정 화면이 열려 있을 때 묻는다. 읽는 중이면 끝날 때까지 기다린다
+  ipcMain.handle('github:status', async () => {
+    await refreshGithub(GITHUB_LOAD_MS)
+    return github.status()
+  })
+
   // 지금 작업 중 — 저절로 다시 볼 때와 제안을 새로 받을 때 보고, 바뀌면 열린 화면과 트레이에 알린다. 보여 주기만 하고 기록으로 남기지 않는다
   let live: LiveActivity | null = null
   const setLive = (next: LiveActivity | null) => {
@@ -307,9 +374,10 @@ export function registerClaudeUsageIpc(showWindow: () => void): void {
     const activity = (await scanTranscripts().catch(() => null))?.activity
     if (!activity || !activityOn()) return
     setLive(liveActivity(activity, Date.now()))
-    const pending = pendingSegments(activity)
-    if (!proposing && proposed && !sameSet(memberSet(pending), proposed)) broadcast('data:changed', 'activity')
-    if (notifyOn() && !viewFolder) await announceEnded(pending, opener(showWindow))
+    await checkPending(activity)
+    // GitHub 에서 어림한 구간은 알리지 않는다 — 끝난 지 한참 뒤에야 안다. 창을 숨긴 동안에는 접속하지도 않는다
+    if (shown()) syncGithub(GITHUB_POLL_MS)
+    if (notifyOn() && !viewFolder) await announceEnded(pendingSegments(activity), opener(showWindow))
   }
   refreshLive()
   setInterval(poll, POLL_MS)
@@ -321,7 +389,9 @@ export function registerClaudeUsageIpc(showWindow: () => void): void {
   // 설정에서 켜고 끄거나 기간을 바꾸면 — 제안을 다시 받게 알린다
   onSettingsChange((next, prev) => {
     const toggled = next.activityEnabled !== prev.activityEnabled
-    if (!toggled && next.activityDays === prev.activityDays) return
+    // 껐으면 GitHub 에서 읽어 둔 것을 버리고, 더 접속하지 않는다
+    if (!githubOn()) { github.clear(); repoCache.clear() }
+    if (!toggled && next.activityDays === prev.activityDays && next.githubEnabled === prev.githubEnabled) return
     // 끄면 찾아 둔 커밋 제목도 버린다. 확정·무시한 기록은 남긴다 (다시 켰을 때 같은 제안이 또 뜨지 않게)
     if (toggled && !next.activityEnabled) commitCache.clear()
     broadcast('data:changed', 'activity')

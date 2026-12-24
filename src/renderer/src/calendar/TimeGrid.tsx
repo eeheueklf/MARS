@@ -384,6 +384,7 @@ export function TimeGrid({
                 const top = minToPx(Math.min(ev.start, DAY_MINUTES - visual))
                 const isDraft = ev.id === DRAFT_ID
                 const isProposal = ev.id.startsWith(PROPOSAL_ID_PREFIX)
+                const estimated = isProposal && proposals?.some(p => p.estimated && PROPOSAL_ID_PREFIX + p.id === ev.id)
                 const isTask = !isDraft && !isProposal && ev.todo.kind !== 'event'
                 const dragged = !!drag && 'id' in drag && drag.id === ev.id
                 const group = works?.get(ev.id)  // 합쳐 그린 작업들
@@ -418,7 +419,7 @@ export function TimeGrid({
                       '--lines': lines - subRows,
                     } as CSSProperties}
                     data-card={isDraft ? undefined : ev.id}
-                    aria-label={isDraft || editing ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}, ${timeRange(ev.from, ev.to)}`}
+                    aria-label={isDraft || editing ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}, ${timeRange(ev.from, ev.to)}${estimated ? `, ${L.proposal.estimated}` : ''}`}
                     onPointerDown={e => onEventPointerDown(e, ev)}
                     onClick={group && (e => toggleCard(ev.id, d, e.currentTarget))}
                     onDoubleClick={startEdit}
@@ -437,6 +438,7 @@ export function TimeGrid({
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
                           {ev.todo.text || (listHover ? L.cal.dropHere : L.common.newEvent)}
+                          {estimated && <span className="cal-event-subcount"> · {L.proposal.estimated}</span>}
                           {subs.length > 0 && subRows === 0 && <span className="cal-event-subcount"> {subs.filter(c => c.done).length}/{subs.length}</span>}
                         </span>
                       )}

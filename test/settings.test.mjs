@@ -46,3 +46,10 @@ test('언어 설정 — 시스템·한국어·영어만 받는다', () => {
   assert.equal(sanitizeSettings({ language: 'fr' }).language, 'system')
   assert.equal(patchSettings(DEFAULT_SETTINGS, { language: 'ko' }).language, 'ko')
 })
+
+test('GitHub 활동 제안 — 기본은 꺼짐, 켜고 끄기만 받는다', () => {
+  assert.equal(DEFAULT_SETTINGS.githubEnabled, false)
+  assert.equal(sanitizeSettings({ activityEnabled: true }).githubEnabled, false)
+  assert.equal(patchSettings(DEFAULT_SETTINGS, { githubEnabled: 'yes' }).githubEnabled, false)
+  assert.equal(patchSettings(DEFAULT_SETTINGS, { githubEnabled: true }).githubEnabled, true)
+})
