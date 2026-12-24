@@ -22,6 +22,9 @@ export function MiniCalendar({ anchor, today, todos, markedDates, onPick }: Prop
   const weekStart = useWeekStart()
   const cells = useMemo(() => monthCells(month), [month, weekStart])
   const colors = useMemo(() => dayColors(expandRepeats(todos, cells[0], cells[cells.length - 1]), cells), [todos, cells])
+  // 고른 날의 동그라미 — 다른 날을 고르면 그 칸으로 튀어 간다. n 이 바뀌면 처음부터 다시 튄다 (앱을 켤 때는 튀지 않는다)
+  const [ball, setBall] = useState({ day: anchor, n: 0 })
+  if (ball.day !== anchor) setBall({ day: anchor, n: ball.n + 1 })
   const [y, m] = month.split('-').map(Number)
 
   return (
@@ -33,15 +36,19 @@ export function MiniCalendar({ anchor, today, todos, markedDates, onPick }: Prop
       </div>
       <div className="cal-mini-grid">
         {weekdayHeads(weekStart).map(w => <span key={w.dow} className="cal-mini-dow">{w.label}</span>)}
+        {cells.includes(anchor) && (
+          <span className="cal-mini-ball" aria-hidden><span key={ball.n} className={ball.n ? 'hop' : undefined} /></span>
+        )}
         {cells.map(d => {
           const cls = [
             'cal-mini-day',
             d.slice(0, 7) !== month.slice(0, 7) && 'other',
             d === today && 'today',
+            d === anchor && 'picked',
             markedDates.has(d) && 'marked',
           ].filter(Boolean).join(' ')
           return (
-            <button key={d} className={cls} onClick={() => onPick(d)}>
+            <button key={d} className={cls} onClick={() => onPick(d)} aria-pressed={d === anchor} aria-current={d === today ? 'date' : undefined}>
               {Number(d.slice(8))}
               {colors.get(d)!.length > 0 && (
                 <span className="cal-mini-dots" aria-hidden>

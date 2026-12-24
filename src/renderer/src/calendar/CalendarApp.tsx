@@ -1,6 +1,7 @@
 import { CSSProperties, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
+import type { PlanetMood } from '../components/Planet'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
@@ -50,6 +51,9 @@ function loadView(): View {
   return { kind: 'days', count: 7 }
 }
 
+// 보기 탭에서의 차례
+const viewOrder = (v: View) => v.kind === 'year' ? 3 : v.kind === 'month' ? 2 : v.count === 7 ? 1 : 0
+
 function rangeLabel(days: string[]): string {
   return L.date.rangeTitle(new Date(days[0] + 'T00:00:00'), new Date(days[days.length - 1] + 'T00:00:00'))
 }
@@ -96,6 +100,14 @@ export function CalendarApp() {
     const id = setTimeout(() => setLanded(l => ({ ...l, ids: [] })), 400)
     return () => clearTimeout(id)
   }, [landed])
+  // 할 일을 끝내면 지금 시각의 행성이 폴짝 뛰고 잠깐 웃는다
+  const [cheer, setCheer] = useState({ on: false, n: 0 })
+  const cheerUp = () => setCheer(c => ({ on: true, n: c.n + 1 }))
+  useEffect(() => {
+    if (!cheer.on) return
+    const id = setTimeout(() => setCheer(c => ({ ...c, on: false })), 1500)
+    return () => clearTimeout(id)
+  }, [cheer])
   const undo = useUndo(land)
   const wiki = useWiki()
   const nowMin = useNowMinutes()
@@ -215,8 +227,11 @@ export function CalendarApp() {
   const saveFailing = useSaveFailing()
   const loadFailed = useLoadFailed()  // 기록 파일을 못 읽는 중 — 다시 읽힐 때까지 저장되지 않는다
 
+  // 보기 탭의 바탕이 왼쪽으로 가는 중인가 — 늘어나는 쪽이 달라진다
+  const [toLeft, setToLeft] = useState(false)
   // 보기를 바꾸면 선택을 푼다 — 월 보기의 '+N개'에 접혀 안 보이는 것을 모르고 지우지 않게
   const setView = (v: View) => {
+    if (viewOrder(v) !== viewOrder(view)) setToLeft(viewOrder(v) < viewOrder(view))
     setViewState(v)
     setSelectedId(null)
     try { localStorage.setItem(VIEW_KEY, JSON.stringify(v)) } catch { /* 저장 못 해도 동작엔 지장 없음 */ }
@@ -490,6 +505,14 @@ export function CalendarApp() {
   const updateItem = (id: string, patch: Partial<Todo>) => {
     const next = updateTodo(id, patch)
     if (patch.date) land(next)
+    if (patch.done) cheerUp()
+  }
+
+  // 할 일 체크 — 사이드바와 시간표 블록의 하위 할 일
+  const toggleTodo = (id: string) => {
+    const t = records.find(t => t.id === id)
+    todoState.toggleTodo(id)
+    if (t && !(t.repeat === 'daily' ? t.completedDates?.includes(today) : t.done)) cheerUp()
   }
 
   // 막대에서 고친 것 — 날짜를 바꿔 화면 밖으로 나가면 따라간다
@@ -542,6 +565,13 @@ export function CalendarApp() {
   // 지금 작업 중 — 오늘 시작한 것이면 시간표의 오늘 칸에 시작부터 지금까지를 띠로 그린다
   const liveStart = live?.date === today ? parseTime(live.start) : undefined
 
+  // 행성의 표정 — 앞의 것이 먼저다
+  const mood: PlanetMood = cheer.on ? 'happy'
+    : live ? 'work'
+    : todoState.todayTodos.length === 0 ? 'nap'
+    : nowMin >= 23 * 60 || nowMin < 5 * 60 ? 'late'
+    : 'calm'
+
   const viewProps = {
     days, todos, today, selectedId, focusColor, draft, usage, liveStart, landed,
     onSelect: selectItem, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateItem, onOpenDay: openDay,
@@ -550,7 +580,7 @@ export function CalendarApp() {
     onDropTodo: dropTodo,
   }
   // 시간표에만 — 끌어서 그리는 새 일정의 색, 시간을 잡은 할 일 블록에 적는 하위 할 일
-  const gridProps = { ...viewProps, newColor, childrenOf: todoState.getChildren, onToggleTodo: todoState.toggleTodo }
+  const gridProps = { ...viewProps, newColor, childrenOf: todoState.getChildren, onToggleTodo: toggleTodo, planet: { mood, hops: cheer.n } }
 
   return (
     <div className={`cal${VIEW_ONLY ? ' view-only' : ''}`}>
@@ -609,7 +639,7 @@ export function CalendarApp() {
           </div>}
         </div>
         <Sidebar
-          todos={todoState}
+          todos={{ ...todoState, toggleTodo }}
           wiki={wiki}
           openNoteId={note?.id ?? null}
           onOpenNote={openNote}
@@ -647,7 +677,7 @@ ${L.cal.liveTitle(live!.start)}`}>
               </span>
             )}
             <div className="cal-nav">
-              <div className="cal-seg" role="tablist">
+              <div className={`cal-seg${toLeft ? ' to-left' : ''}`} role="tablist">
                 <button className={viewName === 'two' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 2 })} aria-label={L.cal.viewTwo}>{segLabel(L.cal.viewTwo, L.cal.viewShort.two)}</button>
                 <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })} aria-label={L.cal.viewWeek}>{segLabel(L.cal.viewWeek, L.cal.viewShort.week)}</button>
                 <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} aria-label={L.cal.viewMonth}>{segLabel(L.cal.viewMonth, L.cal.viewShort.month)}</button>

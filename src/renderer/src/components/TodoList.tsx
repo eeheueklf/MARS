@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
+import { Planet } from './Planet'
 import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
 import { addDays, formatShortDate, todayStr } from '../utils/date'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -33,6 +34,8 @@ function ChildRing({ items }: { items: Todo[] }) {
     </span>
   )
 }
+
+const BITS = Array.from({ length: 8 }, (_, i) => i)  // 체크할 때 튀는 방울
 
 const LATER_DAYS = 30  // '다음에'를 펼쳤을 때 며칠 뒤까지
 
@@ -77,6 +80,9 @@ export function TodoList({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set())
+
+  // 방금 체크한 할 일 — 그 칸에서만 방울이 튄다 (n 이 바뀌면 처음부터 다시)
+  const [popped, setPopped] = useState({ id: '', n: 0 })
 
   const [overdueOpen, setOverdueOpen] = useState(false)
   const [laterOpen, setLaterOpen] = useState(false)
@@ -254,12 +260,17 @@ export function TodoList({
 
   const check = (t: Todo) => (
     <label className="check-round" onClick={e => e.stopPropagation()}>
-      <input type="checkbox" checked={t.done} onChange={() => onToggle(t.id)} />
+      <input type="checkbox" checked={t.done} onChange={() => { setPopped(p => ({ id: t.done ? '' : t.id, n: p.n + 1 })); onToggle(t.id) }} />
       <span className="check-round-box">
         <svg className="check-round-mark" viewBox="0 0 16 16" aria-hidden="true">
           <polyline points="4,8.5 7,11.5 12,5" pathLength={100} />
         </svg>
       </span>
+      {popped.id === t.id && t.done && (
+        <span key={popped.n} className="check-burst" aria-hidden="true">
+          {BITS.map(i => <span key={i} style={{ '--turn': `${i * 45}deg` } as React.CSSProperties} />)}
+        </span>
+      )}
     </label>
   )
 
@@ -348,7 +359,7 @@ export function TodoList({
             )
           })}
           {rootToday.length === 0 && (
-            <li className="todo-empty">{L.todo.empty}<div className="empty-hint">{L.todo.emptyHint}</div></li>
+            <li className="todo-empty"><Planet mood="nap" size={64} />{L.todo.empty}<div className="empty-hint">{L.todo.emptyHint}</div></li>
           )}
 
           {upcomingDateKeys.length > 0 && (
