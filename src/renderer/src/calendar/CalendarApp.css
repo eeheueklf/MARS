@@ -1391,6 +1391,15 @@ textarea.cal-draft-input {
   font-weight: var(--fw-bold);
 }
 
+/* 월 보기 — 바탕 없이, 아주 많이 쓴 날만 빨간 글씨 */
+.cal-token-tag.quiet {
+  background: none;
+}
+
+.cal-token-tag.quiet:not(.very-high) {
+  color: var(--c-muted);
+}
+
 /* 월 칸 머리줄: 왼쪽 태그, 오른쪽 날짜. 빈 곳 클릭은 칸으로 흘려보내 새 일정이 만들어지게 */
 .cal-month-cellhead {
   display: flex;
