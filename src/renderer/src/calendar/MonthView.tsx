@@ -144,6 +144,7 @@ export function MonthView({
                   selected={todo.id === selectedId}
                   dim={offFocus(todo, focusColor)}
                   dragging={chipDrag.draggingId === todo.id}
+                  onSelect={() => onSelect(todo.id)}
                   onGrab={e => chipDrag.start(e, todo, d)}
                   onStretch={lastDayOf(todo) === d ? e => chipDrag.startStretch(e, todo) : undefined}
                   onToggle={() => onUpdate(todo.id, { done: !todo.done })}

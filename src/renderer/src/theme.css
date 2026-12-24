@@ -23,8 +23,8 @@
   --c-raised: #ffffff;        /* 회색 판 위에 올라온 것 (선택된 탭·키 표시) */
   --c-text: #1c1c1c;          /* 본문 */
   --c-text-2: #5c5c5c;        /* 보조 글자 */
-  --c-muted: #8a8a8a;         /* 흐린 글자·아이콘 */
-  --c-faint: #c4c4c4;         /* 아주 흐린 글자·빈 상태 */
+  --c-muted: #666666;         /* 흐린 글자·아이콘 — 가장 진한 회색 판(--c-active) 위에서도 4.5:1 이상 */
+  --c-faint: #c4c4c4;         /* 체크 테두리·취소선·꾸밈 — 대비가 낮으니 글자에는 쓰지 않는다 */
   --c-line: #ececec;          /* 구분선 */
   --c-line-strong: #e0e0e0;   /* 진한 구분선·테두리 */
   --c-active: #e8e8e8;        /* 선택된 탭·버튼 배경 */
@@ -35,13 +35,13 @@
   --c-scroll: rgba(0, 0, 0, 0.15);        /* 스크롤바 */
   --c-scroll-hover: rgba(0, 0, 0, 0.3);
   --c-shadow: rgba(0, 0, 0, 0.12);        /* 떠 있는 것의 그림자 */
-  --c-red: #e5484d;           /* 일요일·지난 날짜·삭제 */
+  --c-red: #bc2329;           /* 일요일·지난 날짜·삭제 */
   --c-accent: #3565dc;        /* 강조 색 — 궤도 블루. 켜짐(스위치)·포커스·놓을 자리·확정 버튼 */
   --c-today: var(--c-accent); /* 오늘·지금 시각 — 강조 색과 같다 */
   --c-info: #1a6fa8;          /* 업데이트 알림 */
   --c-warn: #b8532e;          /* '나중에'로 미루기 */
   --c-warn-strong: #8a3a1e;
-  --c-orange-text: #b85c12;   /* 평소보다 많이 쓴 날 */
+  --c-orange-text: #9c4a08;   /* 평소보다 많이 쓴 날 */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -50,7 +50,7 @@
     --c-raised: #3a3a3a;
     --c-text: #e6e6e6;
     --c-text-2: #b4b4b4;
-    --c-muted: #8c8c8c;
+    --c-muted: #999999;
     --c-faint: #5c5c5c;
     --c-line: #2a2a2a;
     --c-line-strong: #383838;

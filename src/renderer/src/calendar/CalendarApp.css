@@ -353,6 +353,15 @@ body {
   text-overflow: ellipsis;
 }
 
+.cal-chip-text:focus-visible {
+  outline: none;  /* 테두리는 칩 전체에 두른다 (아래 '키보드 포커스') */
+}
+
+.cal-chip-edit {
+  flex: 1;
+  min-width: 0;
+}
+
 .cal-chip-task.done .cal-chip-check {
   background: var(--c-faint);
   border-color: var(--c-faint);
@@ -460,7 +469,7 @@ body {
 
 .cal-event-time {
   font-size: var(--fs-sm);
-  opacity: 0.65;
+  opacity: 0.8;
 }
 
 /* 30분 이하 일정은 한 줄에 제목과 (끄는 동안) 시간 */
@@ -626,7 +635,7 @@ textarea.cal-draft-input {
 
 .cal-draft-input::placeholder {
   color: inherit;
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .cal-panel-title {
@@ -881,7 +890,7 @@ textarea.cal-draft-input {
 }
 
 .cal-mini-day.other {
-  color: var(--c-faint);
+  color: var(--c-muted);
 }
 
 .cal-mini-day.today {
@@ -1065,7 +1074,7 @@ textarea.cal-draft-input {
 }
 
 .cal-month-cell.other .cal-month-num {
-  color: var(--c-faint);
+  color: var(--c-muted);
 }
 
 .cal-month-num.today,
@@ -1158,7 +1167,12 @@ textarea.cal-draft-input {
 
 /* 지난 일정 — 고르거나 끄는 동안은 또렷하게 */
 .cal-event.past:not(.selected) {
-  opacity: 0.75;
+  opacity: 0.8;
+}
+
+/* 지난 제안은 블록째 흐려지므로 글자는 본문 색에서 시작한다 (보조 글자색이면 대비가 모자란다) */
+.cal-event.proposal.past:not(.selected) {
+  color: var(--c-text);
 }
 
 .cal-event-dot {
@@ -1306,6 +1320,19 @@ textarea.cal-draft-input {
   background: color-mix(in srgb, var(--ev) 55%, transparent);
   outline: 2px solid var(--c-accent);
   box-shadow: 0 4px 12px var(--c-shadow);
+}
+
+/* 키보드 포커스 — 고른 것의 테두리(안쪽)와 구분되게 바깥으로 한 칸 띄운다. 제안의 점선보다 뒤에 두어야 이긴다 */
+.cal-event:focus-visible,
+.cal-chip-event:focus-visible,
+.cal-chip-task:has(.cal-chip-text:focus-visible),
+.cal-chip-check:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+.cal-event:focus-visible {
+  z-index: 4;
 }
 
 .cal-proposal-step {

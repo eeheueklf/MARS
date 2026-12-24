@@ -1,4 +1,4 @@
-import { CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { CSSProperties, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus } from '../types/todo'
 import { addDays, formatMinutes, getCurrentMinutes } from '../utils/date'
@@ -28,6 +28,20 @@ const snap = (m: number) => clamp(nearest(m), 0, DAY_MINUTES)
 
 // 0시는 맨 위라 글자가 잘리니 적지 않는다
 const hourLabel = (h: number) => h === 0 ? '' : L.date.hour(h)
+
+// 칩·블록의 키보드 — Enter·Space 로 고르고, 이미 고른 것에서 Enter 면 제목을 고친다 (두 번 누르기와 같다).
+// 안에 든 입력칸에서 올라온 키는 받지 않는다
+const chipKeys = (selected: boolean, onSelect: () => void, onEdit?: () => void) => (e: ReactKeyboardEvent) => {
+  if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  e.preventDefault()
+  if (e.repeat) return
+  if (selected && onEdit && e.key === 'Enter') onEdit()
+  else onSelect()
+}
+
+// 제목 고치기를 키보드로 끝냈으면 포커스를 고치던 칩으로 돌려준다 (바깥을 눌러 끝냈으면 포커스가 이미 입력칸을 떠났다)
+const refocusChip = () => document.activeElement?.closest<HTMLElement>('[tabindex]')?.focus()
 
 // 끌기 — move·resize 의 start·end 는 일정이 시작하는 날(day) 0시부터 센 분 (자정을 넘기면 end 가 1440 을 넘는다).
 // tail: 자정을 넘겨 온 다음 날 조각을 잡았다 — 포인터가 있는 칸은 시작한 날의 다음 날이다
@@ -297,6 +311,7 @@ export function TimeGrid({
                   selected={t.id === selectedId}
                   dim={offFocus(t, focusColor)}
                   dragging={chipDrag.draggingId === t.id}
+                  onSelect={() => onSelect(t.id)}
                   onGrab={e => chipDrag.start(e, t, d)}
                   onStretch={lastDayOf(t) === d ? e => chipDrag.startStretch(e, t) : undefined}
                   onToggle={() => onUpdate(t.id, { done: !t.done })}
@@ -343,7 +358,10 @@ export function TimeGrid({
                 const dim = !isDraft && !active && offFocus(ev.todo, focusColor)
                 const past = !isDraft && (d < today || (d === today && ev.end <= nowMin))
                 // 시간은 위치로 보이니 새로 만들거나 끌어 옮기는 동안만 글자로
-                const editing = editingId === ev.id + (ev.tail ? ':tail' : '')
+                const editKey = ev.id + (ev.tail ? ':tail' : '')
+                const editing = editingId === editKey
+                const startEdit = VIEW_ONLY || isDraft || isProposal ? undefined : () => setEditingId(editKey)
+                const endEdit = () => { refocusChip(); setEditingId(null) }
                 const showTime = isDraft || dragged
                 // 제목이 들어갈 줄 수 — 위아래 여백 6px, 줄 높이 15px (CSS 와 맞출 것)
                 const lines = Math.max(1, Math.floor((height - 6) / 15) - (showTime && height >= 36 ? 1 : 0))
@@ -361,12 +379,16 @@ export function TimeGrid({
                     } as CSSProperties}
                     title={isDraft ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}\n${timeRange(ev.from, ev.to)}`}
                     onPointerDown={e => onEventPointerDown(e, ev)}
-                    onDoubleClick={() => { if (!VIEW_ONLY && !isDraft && !isProposal) setEditingId(ev.id + (ev.tail ? ':tail' : '')) }}
+                    onDoubleClick={startEdit}
+                    tabIndex={isDraft ? undefined : 0}
+                    role={isDraft || editing ? undefined : 'button'}
+                    aria-pressed={isDraft || editing ? undefined : ev.id === selectedId}
+                    onKeyDown={isDraft ? undefined : chipKeys(ev.id === selectedId, () => onSelect(ev.id), startEdit)}
                   >
                     {isDraft && draft && !listHover
                       ? <DraftInput onCommit={onCommitDraft} onCancel={() => onDraft(null)} />
                       : editing
-                        ? <DraftInput multiline initial={ev.todo.text} onCommit={text => { onUpdate(ev.id, { text }); setEditingId(null) }} onCancel={() => setEditingId(null)} />
+                        ? <DraftInput multiline initial={ev.todo.text} onCommit={text => { onUpdate(ev.id, { text }); endEdit() }} onCancel={endEdit} />
                       : (
                         <span className="cal-event-title">
                           {isTask && <span className="cal-event-dot" />}
@@ -400,6 +422,7 @@ interface ChipProps {
   time?: string   // 시간을 잡은 항목 (월 보기) — 점으로 표시하고 시간은 툴팁에만
   join?: { prev: boolean; next: boolean }  // 여러 날 일정 — 앞날·뒷날 칩과 이어 그린다
   run?: { k: number; n: number }           // 여러 날 일정 — 이어진 막대의 몇 번째 칸인지, 막대가 몇 칸인지 (제목을 막대 너비에 걸쳐 적는다)
+  onSelect: () => void                    // 키보드로 고르기 (마우스는 onGrab 이 맡는다)
   onGrab: (e: ReactPointerEvent) => void  // 끌기 시작 — 그냥 떼면 선택 (상세 패널)
   onStretch?: (e: ReactPointerEvent) => void  // 종일 일정의 마지막 날 칩 — 오른쪽 끝을 끌어 끝 날짜를 바꾼다
   onToggle: () => void                    // 할 일 체크
@@ -409,7 +432,7 @@ interface ChipProps {
 }
 
 // 종일 칸·월 보기에서 같이 쓰는 한 줄짜리 항목 (일정 / 할 일 / 새 일정 입력)
-export function AllDayChip({ todo: t, selected, dim, dragging, time, join, run, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
+export function AllDayChip({ todo: t, selected, dim, dragging, time, join, run, onSelect, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
   const [editing, setEditing] = useState(false)
   if (t.id === DRAFT_ID) {
     return (
@@ -419,8 +442,16 @@ export function AllDayChip({ todo: t, selected, dim, dragging, time, join, run, 
     )
   }
   if (t.id.startsWith(GAP_ID)) return <div className="cal-chip cal-chip-gap" />
-  const startEdit = () => { if (!VIEW_ONLY) setEditing(true) }
-  const editor = <DraftInput initial={t.text} onCommit={text => { onRename(text); setEditing(false) }} onCancel={() => setEditing(false)} />
+  const startEdit = VIEW_ONLY ? undefined : () => setEditing(true)
+  const endEdit = () => { refocusChip(); setEditing(false) }
+  // 여러 날 일정은 이어진 막대의 첫 칸에서만 Tab 이 멈춘다
+  const keyProps = run && run.k > 0 ? {} : {
+    tabIndex: 0,
+    role: editing ? undefined : 'button',
+    'aria-pressed': editing ? undefined : selected,
+    onKeyDown: chipKeys(selected, onSelect, startEdit),
+  }
+  const editor = <DraftInput initial={t.text} onCommit={text => { onRename(text); endEdit() }} onCancel={endEdit} />
   const drag = (dragging ? ' dragging' : '') + (dim && !selected ? ' dim' : '')
   // 일정, 그리고 시간을 잡은 할 일(일정처럼 본다 — 체크 없이 점)
   if (t.kind === 'event' || time) {
@@ -431,6 +462,7 @@ export function AllDayChip({ todo: t, selected, dim, dragging, time, join, run, 
         title={time ? `${t.text}\n${time}` : t.text}
         onPointerDown={onGrab}
         onDoubleClick={startEdit}
+        {...keyProps}
       >
         {/* 여러 날 일정은 칸마다 같은 제목을 그 칸만큼 밀어 적는다 — 칸마다 제 몫만 보여, 이어 붙이면 막대 전체에 걸친 한 줄이 된다 */}
         {editing ? editor : run ? <span className="cal-chip-run" style={{ '--k': run.k, '--n': run.n } as CSSProperties}>{t.text}</span> : t.text}
@@ -445,8 +477,15 @@ export function AllDayChip({ todo: t, selected, dim, dragging, time, join, run, 
         onPointerDown={e => e.stopPropagation()}
         onClick={onToggle}
         title={t.done ? L.cal.markUndone : L.cal.markDone}
+        role="checkbox"
+        aria-checked={t.done}
+        aria-label={t.text}
+        aria-disabled={VIEW_ONLY || undefined}
+        tabIndex={VIEW_ONLY ? undefined : 0}
+        onKeyDown={chipKeys(false, onToggle)}
       />
-      {editing ? editor : <span className="cal-chip-text">{t.text}</span>}
+      {/* 체크가 버튼 안에 들지 않게 글자만 버튼으로 */}
+      <span className={editing ? 'cal-chip-edit' : 'cal-chip-text'} {...keyProps}>{editing ? editor : t.text}</span>
     </div>
   )
 }
