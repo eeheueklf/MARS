@@ -472,11 +472,20 @@
 /* 묶음 제목 + 카드 한 장, 카드 안은 구분선으로 나뉜 줄들 (이름·설명 왼쪽, 짧은 조작 오른쪽) */
 .settings-view {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 16px 14px 20px;
+  padding: 8px 24px 24px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 18px;
+}
+
+/* 넓은 창에서도 이름과 조작이 너무 멀어지지 않게 */
+.settings-view > * {
+  width: 100%;
+  max-width: 640px;
+  flex-shrink: 0;
 }
 
 .settings-group {
@@ -493,7 +502,7 @@
   color: var(--c-muted);
 }
 
-/* 사이드바(--c-sidebar) 위에 떠 보이게 — 밝을 땐 흰색, 어두울 땐 사이드바보다 조금 밝게 */
+/* 본문(--c-bg) 위에 놓인다 — 어두울 땐 본문보다 조금 밝게 */
 .settings-card {
   background: color-mix(in srgb, var(--c-bg) 60%, var(--c-raised));
   border: 1px solid var(--c-line);
@@ -553,18 +562,9 @@
   text-align: left;
 }
 
-.settings-seg {
+.settings-view .settings-seg {
   width: fit-content;
-  margin-right: 0;
-}
-
-.settings-seg.fill {
-  width: auto;
-}
-
-.settings-seg.fill button {
-  flex: 1;
-  padding-inline: 0;
+  margin-right: 0;  /* 스위치·버튼과 오른쪽 끝을 맞춘다 */
 }
 
 .settings-seg button:focus-visible,

@@ -16,6 +16,7 @@ import { Sidebar } from './Sidebar'
 import { CalendarToolbar } from './CalendarToolbar'
 import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
+import { SettingsPage } from './SettingsPage'
 import { UndoBar } from './UndoBar'
 import { TimeGrid } from './TimeGrid'
 import { TwoDayView } from './TwoDayView'
@@ -90,6 +91,11 @@ export function CalendarApp() {
     setAnchorState(day)
     setFirstDay(twoDayStart(first, day))
   }
+  // 사이드바에서 날짜로 가기
+  const goDay = (day: string) => {
+    setSettingsOpen(false)
+    setAnchor(day)
+  }
   // 그날을 오른쪽 칸(일기 옆)에 놓고 전날과 함께 보인다
   const showDay = (day: string) => {
     setAnchorState(day)
@@ -98,6 +104,17 @@ export function CalendarApp() {
   const mainRef = useRef<HTMLDivElement>(null)
   const narrow = useNarrow(mainRef)
   const [view, setViewState] = useState<View>(loadView)
+  // 본문 자리에 설정을 열었나 — 날짜나 일정으로 가는 동작을 하면 닫혀 달력이 보인다
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const toggleSettings = () => {
+    setSettingsOpen(!settingsOpen)
+    setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
+    setDraftState(null)
+  }
+  const closeSettings = () => {
+    setSettingsOpen(false)
+    document.querySelector<HTMLElement>('.cal-settings-btn')?.focus()
+  }
   const [draft, setDraftState] = useState<Draft | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
@@ -191,6 +208,7 @@ export function CalendarApp() {
   // 그 날이 보이는 2일 보기로 옮겨 제안을 선택하고, 블록 시작 시각이 화면 밖이면 스크롤한다 (TimeGrid 의 focus)
   const [proposalFocus, setProposalFocus] = useState<{ min: number; n: number }>()
   const openProposal = (p: ActivityProposal) => {
+    setSettingsOpen(false)
     setAnchor(p.date)
     setView({ kind: 'days', count: 2 })
     setSelectedId(PROPOSAL_ID_PREFIX + p.id)
@@ -263,6 +281,11 @@ export function CalendarApp() {
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (settingsOpen && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
+      closeSettings()
+      e.preventDefault()
+      return
+    }
     if (target.closest('input, textarea, [contenteditable="true"]')) return
     const k = e.key.toLowerCase()
     if (k === 'tab') {
@@ -365,7 +388,7 @@ export function CalendarApp() {
           anchor={anchor}
           today={today}
           markedDates={markedDates}
-          onPick={setAnchor}
+          onPick={goDay}
         />
         {loadFailed && <div className="update-banner warn" role="alert">{L.cal.loadFailed}</div>}
         {updateState !== 'idle' && (
@@ -393,7 +416,7 @@ export function CalendarApp() {
               key={todo.id}
               className={`cal-agenda-item${todo.id === selectedId ? ' selected' : offFocus(todo, focusColor) ? ' dim' : ''}`}
               style={{ '--ev': markColor(todo) } as CSSProperties}
-              onClick={() => setSelectedId(todo.id)}
+              onClick={() => { setSettingsOpen(false); setSelectedId(todo.id) }}
             >
               <span className="cal-agenda-bar" />
               <span className="cal-agenda-text">{todo.text}</span>
@@ -408,93 +431,98 @@ export function CalendarApp() {
         </div>
         <Sidebar
           todos={todoState}
-          onOpenDate={setAnchor}
+          onOpenDate={goDay}
           onDeleted={undo.push}
+          settingsOpen={settingsOpen}
+          onSettings={toggleSettings}
         />
       </aside>
 
       <div className="cal-main" ref={mainRef}>
-        <header className="cal-top">
-          <TopTitle full={title} short={shortTitle} />
-          {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}
-          {liveText && (
-            // 좁으면 글이 줄어 점만 남는다 — 마우스를 올리면 전체 문구
-            <span className="cal-live-chip" title={`${liveText}
-${L.cal.liveTitle(live!.start)}`}>
-              <span className="cal-live-dot" />
-              <span className="cal-live-text">{liveText}</span>
-            </span>
-          )}
-          <div className="cal-nav">
-            <div className="cal-seg" role="tablist">
-              <button className={viewName === 'two' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 2 })} aria-label={L.cal.viewTwo}>{segLabel(L.cal.viewTwo, L.cal.viewShort.two)}</button>
-              <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })} aria-label={L.cal.viewWeek}>{segLabel(L.cal.viewWeek, L.cal.viewShort.week)}</button>
-              <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} aria-label={L.cal.viewMonth}>{segLabel(L.cal.viewMonth, L.cal.viewShort.month)}</button>
-              <button className={viewName === 'year' ? 'active' : ''} onClick={() => setView({ kind: 'year' })} aria-label={L.cal.viewYear}>{segLabel(L.cal.viewYear, L.cal.viewShort.year)}</button>
-            </div>
-            {activity.enabled && !window.api.viewFolder && (
-              <>
-                <button
-                  className="cal-icon-btn cal-refresh"
-                  onClick={activity.refresh}
-                  disabled={activity.loading}
-                  title={activity.loading ? L.cal.proposalsLoading : L.cal.refreshTitle(getSettings().activityDays)}
-                >↻</button>
-                {proposals.length > 0 && (
-                  <button className="cal-btn" onClick={() => openProposal(proposals[0])} title={L.cal.openProposals} aria-label={`${L.cal.proposals} ${proposals.length}`}>
-                    {/* 좁은 창에서는 글자를 숨기고 숫자만 (설명은 title) */}
-                    <span className="cal-btn-label">{L.cal.proposals} </span>{proposals.length}
-                  </button>
-                )}
-              </>
-            )}
-            <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
-            <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
-            <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
-          </div>
-        </header>
-
-        {/* 보기 전용이면 고칠 것이 없으니 막대에 색 줄만 둔다 (색으로 걸러 보기) */}
-        <CalendarToolbar
-          item={panelItem}
-          drawColor={drawColor}
-          focusColor={focusColor}
-          onFocusColor={focusOn}
-          viewOnly={VIEW_ONLY}
-          onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
-          onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
-        />
         <UndoBar name={undo.last?.name} onUndo={undo.undo} onHold={undo.hold} />
 
-        {view.kind === 'year'
-          ? <YearView
-              anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
-              focusColor={focusColor} onFocusColor={focusOn}
-              onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
-            />
-          : view.kind === 'month'
-          ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
-          : isTwoDay
-            ? <TwoDayView
-                {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
-                focus={proposalFocus}
-                aside={selectedProposal ? (
-                  <ProposalPanel
-                    proposal={selectedProposal}
-                    index={proposalIndex}
-                    count={proposals.length}
-                    onStep={goProposal}
-                    onAccept={name => acceptProposal(selectedProposal, name)}
-                    onDismiss={() => dismissProposal(selectedProposal)}
-                    dayCount={proposals.filter(p => p.date === selectedProposal.date).length}
-                    onDismissDay={() => dismissDay(selectedProposal.date)}
-                    onClose={() => setSelectedId(null)}
-                  />
-                ) : panelItem?.work && days.includes(panelItem.date!) && (
-                  <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
-                )}
+        {settingsOpen ? <SettingsPage onClose={closeSettings} /> : <>
+          <header className="cal-top">
+            <TopTitle full={title} short={shortTitle} />
+            {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}
+            {liveText && (
+              // 좁으면 글이 줄어 점만 남는다 — 마우스를 올리면 전체 문구
+              <span className="cal-live-chip" title={`${liveText}
+${L.cal.liveTitle(live!.start)}`}>
+                <span className="cal-live-dot" />
+                <span className="cal-live-text">{liveText}</span>
+              </span>
+            )}
+            <div className="cal-nav">
+              <div className="cal-seg" role="tablist">
+                <button className={viewName === 'two' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 2 })} aria-label={L.cal.viewTwo}>{segLabel(L.cal.viewTwo, L.cal.viewShort.two)}</button>
+                <button className={viewName === 'week' ? 'active' : ''} onClick={() => setView({ kind: 'days', count: 7 })} aria-label={L.cal.viewWeek}>{segLabel(L.cal.viewWeek, L.cal.viewShort.week)}</button>
+                <button className={viewName === 'month' ? 'active' : ''} onClick={() => setView({ kind: 'month' })} aria-label={L.cal.viewMonth}>{segLabel(L.cal.viewMonth, L.cal.viewShort.month)}</button>
+                <button className={viewName === 'year' ? 'active' : ''} onClick={() => setView({ kind: 'year' })} aria-label={L.cal.viewYear}>{segLabel(L.cal.viewYear, L.cal.viewShort.year)}</button>
+              </div>
+              {activity.enabled && !window.api.viewFolder && (
+                <>
+                  <button
+                    className="cal-icon-btn cal-refresh"
+                    onClick={activity.refresh}
+                    disabled={activity.loading}
+                    title={activity.loading ? L.cal.proposalsLoading : L.cal.refreshTitle(getSettings().activityDays)}
+                  >↻</button>
+                  {proposals.length > 0 && (
+                    <button className="cal-btn" onClick={() => openProposal(proposals[0])} title={L.cal.openProposals} aria-label={`${L.cal.proposals} ${proposals.length}`}>
+                      {/* 좁은 창에서는 글자를 숨기고 숫자만 (설명은 title) */}
+                      <span className="cal-btn-label">{L.cal.proposals} </span>{proposals.length}
+                    </button>
+                  )}
+                </>
+              )}
+              <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
+              <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
+              <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
+            </div>
+          </header>
+
+          {/* 보기 전용이면 고칠 것이 없으니 막대에 색 줄만 둔다 (색으로 걸러 보기) */}
+          <CalendarToolbar
+            item={panelItem}
+            drawColor={drawColor}
+            focusColor={focusColor}
+            onFocusColor={focusOn}
+            viewOnly={VIEW_ONLY}
+            onChange={patch => panelItem && updateTodo(panelItem.id, patch)}
+            onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
+          />
+
+          {view.kind === 'year'
+            ? <YearView
+                anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
+                focusColor={focusColor} onFocusColor={focusOn}
+                onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
               />
-            : <TimeGrid {...viewProps} nowMin={nowMin} />}
+            : view.kind === 'month'
+            ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
+            : isTwoDay
+              ? <TwoDayView
+                  {...viewProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
+                  focus={proposalFocus}
+                  aside={selectedProposal ? (
+                    <ProposalPanel
+                      proposal={selectedProposal}
+                      index={proposalIndex}
+                      count={proposals.length}
+                      onStep={goProposal}
+                      onAccept={name => acceptProposal(selectedProposal, name)}
+                      onDismiss={() => dismissProposal(selectedProposal)}
+                      dayCount={proposals.filter(p => p.date === selectedProposal.date).length}
+                      onDismissDay={() => dismissDay(selectedProposal.date)}
+                      onClose={() => setSelectedId(null)}
+                    />
+                  ) : panelItem?.work && days.includes(panelItem.date!) && (
+                    <WorkPanel title={panelItem.text} work={panelItem.work} onClose={() => setSelectedId(null)} />
+                  )}
+                />
+              : <TimeGrid {...viewProps} nowMin={nowMin} />}
+        </>}
       </div>
     </div>
   )
