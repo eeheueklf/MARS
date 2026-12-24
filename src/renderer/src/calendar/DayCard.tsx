@@ -24,7 +24,7 @@ interface Props {
   onClose: () => void
 }
 
-// 월 보기의 칸에 다 못 적은 그날 목록 — 달력을 떠나지 않고 칸 옆에 펼친다.
+// 월 보기의 칸에 다 못 적은 그날 목록, 주 보기에서 합친 작업 블록 안의 목록 — 달력을 떠나지 않고 칸(블록) 옆에 펼친다.
 // 여기서 고르면 아래 막대에서 바로 고친다. 날짜를 누르면 2일 보기로
 export function DayCard({ day, opener, items, selectedId, focusColor, onSelect, onUpdate, onOpenDay, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)

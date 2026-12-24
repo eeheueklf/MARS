@@ -6,12 +6,13 @@ import { Icon } from '../components/Icon'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
 import { VIEW_ONLY } from '../hooks/useRecords'
+import { DayCard } from './DayCard'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import { MIN_VISUAL_MINUTES } from './layout'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, landClass, lastDayOf, resizeEnd, shortTime, stretchTo, timeRange, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, landClass, lastDayOf, resizeEnd, shortTime, stretchTo, timeRange, timeSpan, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -63,6 +64,7 @@ interface Props {
   newColor?: string           // 막대에서 골라 둔 색 — 끌어서 그리는 동안에도 이 색으로 (없으면 기본 색)
   usage: UsageByDay   // Claude Code 날짜별 토큰 사용량
   proposals?: ActivityProposal[]  // 코딩 작업 제안 — 확정 전 블록 (2일 보기에서만)
+  works?: Map<string, Todo[]>     // 합쳐 그린 작업 블록의 id → 그 안의 블록들 (주 보기에서만, mergeWorks)
   liveStart?: number              // 지금 Claude Code 로 작업 중이면 오늘 시작한 시각(분) — 오늘 칸에 띠로 그린다
   pickedDay?: string                       // 2일 보기 — 옆 칸에 일기를 보여 주는 날. 날짜를 누르면 onOpenDay 가 이 날을 바꾼다
   focus?: { min: number; n: number }       // n 이 바뀔 때마다 min 시각이 보이게 스크롤한다 (제안 열기). 이미 화면 안이면 그대로
@@ -81,7 +83,7 @@ interface Props {
 
 export function TimeGrid({
   days, todos, today, nowMin, selectedId, focusColor, draft, newColor, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
-  onDropTodo, childrenOf, onToggleTodo, usage, proposals, liveStart, landed, pickedDay, focus,
+  onDropTodo, childrenOf, onToggleTodo, usage, proposals, works, liveStart, landed, pickedDay, focus,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록 (자정을 넘겨 온 조각이면 id 뒤에 ':tail')
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -93,6 +95,15 @@ export function TimeGrid({
   }
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
   const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
+  // 합친 작업 블록을 눌러 옆에 펼친 목록 — 그 안의 블록은 여기서 고른다
+  const [card, setCard] = useState<{ id: string; day: string; opener: HTMLElement } | null>(null)
+  const toggleCard = (id: string, day: string, opener: HTMLElement) => setCard(c => c?.id === id ? null : { id, day, opener })
+  const cardWorks = card && works?.get(card.id)
+  useEffect(() => { if (card && !cardWorks) setCard(null) }, [card, cardWorks])  // 날을 옮기거나 지워 더는 합쳐지지 않는다
+  useEffect(() => setCard(null), [days])
+  // 목록을 닫으려고 누른 것이 그 자리에 새 일정을 만들지 않게, 닫은 누름을 적어 둔다
+  const closedBy = useRef<number | undefined>(undefined)
+  const closeCard = () => { closedBy.current = window.event?.timeStamp; setCard(null) }
   const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays, onStretch)
   const scrollRef = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
@@ -217,7 +228,7 @@ export function TimeGrid({
   const somethingOpen = !!selectedId || !!draft
 
   const onColPointerDown = (e: ReactPointerEvent, day: string) => {
-    if (e.button !== 0) return
+    if (e.button !== 0 || closedBy.current === e.timeStamp) return
     if (somethingOpen) onSelect(null)
     if (VIEW_ONLY) return  // 새 일정을 만들지 않는다
     const m = clamp(Math.floor(minutesAt(e.clientY) / SNAP) * SNAP, 0, DAY_MINUTES - SNAP)
@@ -227,6 +238,7 @@ export function TimeGrid({
   const onEventPointerDown = (e: ReactPointerEvent, ev: TimedEvent) => {
     if (e.button !== 0 || ev.id === DRAFT_ID) return
     e.stopPropagation()
+    if (works?.has(ev.id)) return  // 합친 블록은 끌지 않는다 — 누르면 목록이 펼쳐진다 (onClick)
     // 제안은 옮기지 않고 선택만 — 오른쪽 패널에서 이름을 고쳐 확정하거나 무시한다. 보기 전용이면 무엇이든 선택만
     if (VIEW_ONLY || ev.id.startsWith(PROPOSAL_ID_PREFIX)) { onSelect(ev.id); return }
     setDrag({
@@ -244,7 +256,7 @@ export function TimeGrid({
   }
 
   const onAllDayPointerDown = (e: ReactPointerEvent, day: string) => {
-    if (e.button !== 0 || e.target !== e.currentTarget) return
+    if (e.button !== 0 || e.target !== e.currentTarget || closedBy.current === e.timeStamp) return
     if (somethingOpen) { onSelect(null); return }
     // 뒤이은 mousedown 이 방금 뜬 제목 입력칸의 포커스를 빼앗아 바로 취소되지 않게
     e.preventDefault()
@@ -344,7 +356,7 @@ export function TimeGrid({
         </div>
       </div>
 
-      <div className="cal-scroll" ref={scrollRef}>
+      <div className="cal-scroll" ref={scrollRef} onScroll={() => card && setCard(null)}>
         <div className="cal-grid" ref={gridRef} style={{ ...cols, height: minToPx(DAY_MINUTES) }}>
           <div className="cal-gutter">
             {HOURS.map(h => (
@@ -374,7 +386,8 @@ export function TimeGrid({
                 const isProposal = ev.id.startsWith(PROPOSAL_ID_PREFIX)
                 const isTask = !isDraft && !isProposal && ev.todo.kind !== 'event'
                 const dragged = !!drag && 'id' in drag && drag.id === ev.id
-                const active = ev.id === selectedId || dragged
+                const group = works?.get(ev.id)  // 합쳐 그린 작업들
+                const active = (group ? group.some(t => t.id === selectedId) : ev.id === selectedId) || dragged
                 // 이미 끝난 것(지금 시각보다 앞)은 흐리게
                 // 걸러 보는 색이 아니면 흐리게 (제안은 시간 블록의 색으로 본다)
                 const dim = !isDraft && !active && offFocus(ev.todo, focusColor)
@@ -382,7 +395,7 @@ export function TimeGrid({
                 // 시간은 위치로 보이니 새로 만들거나 끌어 옮기는 동안만 글자로
                 const editKey = ev.id + (ev.tail ? ':tail' : '')
                 const editing = editingId === editKey
-                const startEdit = VIEW_ONLY || isDraft || isProposal ? undefined : () => setEditingId(editKey)
+                const startEdit = VIEW_ONLY || isDraft || isProposal || group ? undefined : () => setEditingId(editKey)
                 const endEdit = () => { refocusChip(); setEditingId(null) }
                 const showTime = isDraft || dragged
                 // 제목이 들어갈 줄 수 — 위아래 여백 6px, 줄 높이 15px (CSS 와 맞출 것)
@@ -395,7 +408,7 @@ export function TimeGrid({
                 return (
                   <div
                     key={ev.id}
-                    className={`cal-event${height < 36 ? ' compact' : ''}${height < 16 ? ' tiny' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}${dim ? ' dim' : ''}${ev.tail ? ' cont-prev' : ''}${ev.more ? ' cont-next' : ''}${landClass(landed, ev.id)}`}
+                    className={`cal-event${height < 36 ? ' compact' : ''}${height < 16 ? ' tiny' : ''}${active ? ' selected' : ''}${isDraft ? ' draft' : ''}${isTask ? ' task' : ''}${isProposal ? ' proposal' : ''}${past ? ' past' : ''}${dim ? ' dim' : ''}${ev.tail ? ' cont-prev' : ''}${ev.more ? ' cont-next' : ''}${group ? group.map(t => landClass(landed, t.id)).find(Boolean) ?? '' : landClass(landed, ev.id)}`}
                     style={{
                       top,
                       height,
@@ -407,11 +420,14 @@ export function TimeGrid({
                     data-card={isDraft ? undefined : ev.id}
                     aria-label={isDraft || editing ? undefined : `${isProposal ? L.cal.proposalPrefix : ''}${ev.todo.text}, ${timeRange(ev.from, ev.to)}`}
                     onPointerDown={e => onEventPointerDown(e, ev)}
+                    onClick={group && (e => toggleCard(ev.id, d, e.currentTarget))}
                     onDoubleClick={startEdit}
                     tabIndex={isDraft ? undefined : 0}
                     role={isDraft || editing ? undefined : 'button'}
-                    aria-pressed={isDraft || editing ? undefined : ev.id === selectedId}
-                    onKeyDown={isDraft ? undefined : chipKeys(ev.id === selectedId, () => onSelect(ev.id), startEdit)}
+                    aria-pressed={isDraft || editing || group ? undefined : ev.id === selectedId}
+                    aria-haspopup={group && 'dialog'}
+                    aria-expanded={group && card?.id === ev.id}
+                    onKeyDown={isDraft ? undefined : group ? e => chipKeys(false, () => toggleCard(ev.id, d, e.currentTarget))(e) : chipKeys(ev.id === selectedId, () => onSelect(ev.id), startEdit)}
                   >
                     {isDraft && draft && !listHover
                       ? <DraftInput onCommit={onCommitDraft} onCancel={() => onDraft(null)} />
@@ -448,7 +464,7 @@ export function TimeGrid({
                       </ul>
                     )}
                     {showTime && <span className="cal-event-time">{timeRange(ev.from, ev.to)}</span>}
-                    {!isDraft && !isProposal && !ev.more && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
+                    {!isDraft && !isProposal && !group && !ev.more && <div className="cal-event-resize" onPointerDown={e => onResizePointerDown(e, ev)} />}
                   </div>
                 )
               })}
@@ -462,6 +478,23 @@ export function TimeGrid({
           ))}
         </div>
       </div>
+      {card && cardWorks && (
+        <DayCard
+          key={card.id}
+          day={card.day}
+          opener={card.opener}
+          items={cardWorks.map(todo => {
+            const { start, end } = timeSpan({ start: todo.start!, end: todo.end })
+            return { todo, time: timeRange(start, end) }
+          })}
+          selectedId={selectedId}
+          focusColor={focusColor}
+          onSelect={onSelect}
+          onUpdate={onUpdate}
+          onOpenDay={onOpenDay}
+          onClose={closeCard}
+        />
+      )}
     </div>
   )
 }
