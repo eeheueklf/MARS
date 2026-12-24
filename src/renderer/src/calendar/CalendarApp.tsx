@@ -8,6 +8,7 @@ import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
+import { isSampleProposal } from '../hooks/sampleProposals'
 import { PROPOSAL_ID_PREFIX, nextAfter, sortProposals, stepProposal } from '../types/activity'
 import type { ActivityProposal } from '../../../shared/claude'
 import { Sidebar } from './Sidebar'
@@ -203,7 +204,9 @@ export function CalendarApp() {
 
   // 제안 확정 — 완료한 시간 블록으로 남긴다 (색은 고르지 않은 시간 블록의 색 — 팔레트의 첫 색). 마지막 제안이었으면 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게)
   const acceptProposal = (p: ActivityProposal, name: string) => {
-    const id = todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end, work: p.parts })
+    // 개발 모드의 예시는 기록에 남기지 않는다
+    const id = isSampleProposal(p.id) ? null
+      : todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end, work: p.parts })
     activity.resolve(p.id, 'accepted')
     if (!advance([p.id])) setSelectedId(id)
   }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ActivityProposal, LiveActivity } from '../../../shared/claude'
 import { useSettings } from './useSettings'
-import { SAMPLE_ID_PREFIX, markSampleHandled, sampleProposals } from './sampleProposals'
+import { isSampleProposal, markSampleHandled, sampleProposals } from './sampleProposals'
 
 // 코딩 작업 제안 — 켤 때와 날짜가 바뀔 때(today), 설정을 바꿨을 때, 그리고 refresh 를 부를 때 다시 받는다.
 // 대화 기록 읽기와 이름 짓기는 main 프로세스가 하므로 화면은 기다리지 않는다. 설정이 꺼져 있으면 빈 목록.
@@ -30,7 +30,7 @@ export function useActivityProposals(today: string) {
   // 확정(할 일로 추가한 뒤)·무시 — 화면에서 바로 빼고 다시 뜨지 않게 기록한다
   const resolve = (id: string, action: 'accepted' | 'dismissed') => {
     setProposals(ps => ps.filter(p => p.id !== id))
-    if (id.startsWith(SAMPLE_ID_PREFIX)) markSampleHandled(id)  // 예시는 파일에 기록하지 않는다
+    if (isSampleProposal(id)) markSampleHandled(id)  // 예시는 파일에 기록하지 않는다
     else window.api.resolveActivityProposal(id, action)
   }
 

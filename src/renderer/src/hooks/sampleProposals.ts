@@ -3,8 +3,9 @@ import { addDays } from '../utils/date'
 
 // 개발 모드(npm run dev)에서만 쓰는 예시 제안 — Claude Code 기록이 없어도 제안 화면을 볼 수 있게.
 // 확정·무시는 파일에 기록하지 않고 앱을 켜 둔 동안만 기억한다 — 다시 켜면 다시 뜬다.
-// (확정하면 만들어지는 완료 블록은 진짜 데이터에 남는다)
-export const SAMPLE_ID_PREFIX = 'sample:'
+// 확정해도 완료 블록을 만들지 않는다 — 개발 모드도 진짜 기록 폴더를 쓰므로, 하지 않은 일이 기록에 남는다.
+const SAMPLE_ID_PREFIX = 'sample:'
+export const isSampleProposal = (id: string) => id.startsWith(SAMPLE_ID_PREFIX)
 
 const handled = new Set<string>()
 export const markSampleHandled = (id: string) => { handled.add(id) }
