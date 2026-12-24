@@ -3,10 +3,11 @@ import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, offFocus } from '../types/todo'
 import { AllDayChip, isTodoDrag } from './TimeGrid'
 import { useDayDrag } from './useDayDrag'
+import { DayCard, DayCardItem } from './DayCard'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { UsageByDay } from '../../../shared/claude'
 import { useWeekStart } from '../hooks/useSettings'
-import { DRAFT_ID, Draft, DropTarget, Landed, weekdayHeads, buildDays, chipJoin, chipRun, landClass, lastDayOf, stretchTo, timeRange, withDraft } from './model'
+import { DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, weekdayHeads, buildDays, chipJoin, chipRun, coveredMinutes, isWorkBlock, landClass, lastDayOf, stretchTo, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
 const CELL_HEAD_H = 30  // 날짜 숫자 줄
@@ -87,9 +88,44 @@ export function MonthView({
   }, [todos, draft, days, stretchId, stretchEnd])
   const typical = useMemo(() => typicalOutput(usage), [usage])  // 평소 토큰 사용량 — 많이 쓴 날 강조의 기준
 
+  // 칸 옆에 펼친 그날 목록 — '+N개'는 그날 전부, 묶은 작업 줄은 작업만
+  const [card, setCard] = useState<{ day: string; works: boolean; opener: HTMLElement } | null>(null)
+  const toggleCard = (day: string, works: boolean, opener: HTMLElement) =>
+    setCard(c => c?.day === day && c.works === works ? null : { day, works, opener })
+  useEffect(() => setCard(null), [days])
+  // 카드를 닫으려고 누른 것이 그 자리에 새 일정을 만들지 않게, 닫은 누름을 적어 둔다
+  const closedBy = useRef<number | undefined>(undefined)
+  const closeCard = () => { closedBy.current = window.event?.timeStamp; setCard(null) }
+
+  // 종일 일정 → 시간 일정 → 할 일 → 시간표에 올려 둔 할 일. 끝낸 작업이 둘 이상이면 따로 모은다
+  const itemsOf = (d: string) => {
+    const { allDay, timed } = dayData[d]
+    const isEvent = (t: Todo) => t.kind === 'event'
+    // 자정을 넘기는 일정은 시작한 날에만 적는다
+    const own = timed.filter(ev => !ev.tail)
+    const timedItems = own.map(ev => ({ todo: ev.todo, time: timeRange(ev.from, ev.to) }))
+    const items: DayCardItem[] = [
+      ...allDay.filter(isEvent).map(todo => ({ todo })),
+      ...timedItems.filter(i => isEvent(i.todo)),
+      ...allDay.filter(t => !isEvent(t)).map(todo => ({ todo })),
+      ...timedItems.filter(i => !isEvent(i.todo)),
+    ]
+    const works = own.filter(ev => isWorkBlock(ev.todo))
+    if (works.length < 2) return { items, rows: items, works: [], minutes: 0 }
+    const workIds = new Set(works.map(w => w.todo.id))
+    return {
+      items,
+      rows: items.filter(i => !workIds.has(i.todo.id)),
+      works: items.filter(i => workIds.has(i.todo.id)),
+      minutes: coveredMinutes(works),
+    }
+  }
+  const notGap = (i: DayCardItem) => !i.todo.id.startsWith(GAP_ID)
+
   const somethingOpen = !!selectedId || !!draft
   const onCellPointerDown = (e: ReactPointerEvent, day: string) => {
     if (e.button !== 0 || e.target !== e.currentTarget) return
+    if (closedBy.current === e.timeStamp) return
     if (somethingOpen) { onSelect(null); return }
     // 뒤이은 mousedown 이 방금 뜬 제목 입력칸의 포커스를 빼앗아 바로 취소되지 않게
     e.preventDefault()
@@ -103,22 +139,13 @@ export function MonthView({
       </div>
       <div className="cal-month-body" ref={bodyRef} style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
         {days.map((d, di) => {
-          const { allDay, timed } = dayData[d]
-          // 종일 일정 → 시간 일정 → 할 일 → 시간표에 올려 둔 할 일
-          const isEvent = (t: Todo) => t.kind === 'event'
-          // 자정을 넘기는 일정은 시작한 날에만 적는다
-          const timedItems = timed.filter(ev => !ev.tail).map(ev => ({ todo: ev.todo, time: timeRange(ev.from, ev.to) }))
-          const items: Array<{ todo: Todo; time?: string }> = [
-            ...allDay.filter(isEvent).map(todo => ({ todo })),
-            ...timedItems.filter(i => isEvent(i.todo)),
-            ...allDay.filter(t => !isEvent(t)).map(todo => ({ todo })),
-            ...timedItems.filter(i => !isEvent(i.todo)),
-          ]
-          const overflow = items.length > fit
-          const shown = overflow ? items.slice(0, fit - 1) : items
+          const { rows, works, minutes } = itemsOf(d)
+          const overflow = rows.length + (works.length ? 1 : 0) > fit
+          const shown = overflow ? rows.slice(0, fit - 1) : [...rows]
           // 입력 중인 새 일정은 잘리지 않게
-          const draftItem = items.find(i => i.todo.id === DRAFT_ID)
+          const draftItem = rows.find(i => i.todo.id === DRAFT_ID)
           if (draftItem && !shown.includes(draftItem)) shown.unshift(draftItem)
+          const hidden = rows.filter(i => notGap(i) && !shown.includes(i)).length + (overflow ? works.length : 0)
           const dow = new Date(d + 'T00:00:00').getDay()
           return (
             <div
@@ -130,7 +157,7 @@ export function MonthView({
               onPointerDown={e => onCellPointerDown(e, d)}
             >
               <div className="cal-month-cellhead">
-                <TokenTag usage={usage[d]} typical={typical} />
+                <TokenTag usage={usage[d]} typical={typical} quiet />
                 <button className={`cal-month-num${d === today ? ' today' : ''}`} onClick={() => onOpenDay(d)}>
                   {Number(d.slice(8))}
                 </button>
@@ -155,15 +182,42 @@ export function MonthView({
                   onCancelDraft={() => onDraft(null)}
                 />
               ))}
-              {overflow && (
-                <button className="cal-month-more" onClick={() => onOpenDay(d)}>
-                  {L.cal.more(items.length - shown.length)}
+              {!overflow && works.length > 0 && (
+                <button
+                  className={`cal-month-works${works.some(w => w.todo.id === selectedId) ? ' selected' : ''}${works.every(w => offFocus(w.todo, focusColor)) ? ' dim' : ''}`}
+                  aria-haspopup="dialog"
+                  aria-expanded={card?.day === d}
+                  onClick={e => toggleCard(d, true, e.currentTarget)}
+                >
+                  {L.cal.workCount(works.length)}<span> · {L.date.duration(minutes)}</span>
+                </button>
+              )}
+              {hidden > 0 && (
+                <button className="cal-month-more" aria-haspopup="dialog" aria-expanded={card?.day === d} onClick={e => toggleCard(d, false, e.currentTarget)}>
+                  {L.cal.more(hidden)}
                 </button>
               )}
             </div>
           )
         })}
       </div>
+      {card && dayData[card.day] && (() => {
+        const { items, works } = itemsOf(card.day)
+        return (
+          <DayCard
+            key={`${card.day}-${card.works}`}
+            day={card.day}
+            opener={card.opener}
+            items={card.works && works.length ? works : items.filter(notGap)}
+            selectedId={selectedId}
+            focusColor={focusColor}
+            onSelect={onSelect}
+            onUpdate={onUpdate}
+            onOpenDay={onOpenDay}
+            onClose={closeCard}
+          />
+        )
+      })()}
     </div>
   )
 }

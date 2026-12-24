@@ -1173,6 +1173,112 @@ textarea.cal-draft-input {
   background: var(--cal-hover);
 }
 
+/* 끝낸 작업을 묶은 한 줄 — 일정보다 흐리게, '+N개'와 같은 곳에서 시작한다 */
+.cal-month-works {
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 20px;
+  color: var(--cal-muted);
+  text-align: left;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-md);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.cal-month-works:hover,
+.cal-month-works.selected {
+  background: var(--cal-hover);
+}
+
+/* 칸이 좁으면 개수만 */
+@container (max-width: 116px) {
+  .cal-month-works span { display: none; }
+}
+
+/* 하루짜리 종일 일정 — 옅은 바탕에 진한 글자. 꽉 찬 색은 여러 날 일정만 쓴다. 진한 색은 바탕도 조금 더 진하게 (회색끼리 구분되게) */
+:is(.cal-month, .cal-daycard) .cal-chip-event:not(.timed, .run, .draft) {
+  background: oklch(from var(--ev) calc(0.95 - (1 - l) * 0.1) min(c, 0.045) h);
+  color: oklch(from var(--ev) 0.32 min(c * 1.4, 0.08) h);
+}
+
+:is(.cal-month, .cal-daycard) .cal-chip-event.selected:not(.timed, .run, .draft) {
+  background: oklch(from var(--ev) calc(0.87 - (1 - l) * 0.1) min(c, 0.07) h);
+}
+
+/* ── 월 보기에서 칸 옆에 펼친 그날 목록 (DayCard) — 자리는 스크립트가 정한다 ── */
+.cal-daycard {
+  position: fixed;
+  z-index: 30;
+  width: 288px;
+  max-height: min(420px, calc(100vh - 80px));
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2);
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  color: var(--cal-text);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  outline: none;
+  -webkit-app-region: no-drag;
+}
+
+.cal-daycard-head {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: inherit;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.cal-daycard-head:hover {
+  background: var(--cal-hover);
+}
+
+.cal-daycard-list {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--sp-1);
+}
+
+.cal-daycard-row {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.cal-daycard-row .cal-chip {
+  flex: 1;
+  min-width: 0;
+  line-height: 24px;
+}
+
+.cal-daycard-time {
+  flex-shrink: 0;
+  padding-right: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--cal-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .cal-chip {
   flex-shrink: 0;
 }
@@ -1285,6 +1391,15 @@ textarea.cal-draft-input {
   font-weight: var(--fw-bold);
 }
 
+/* 월 보기 — 바탕 없이, 아주 많이 쓴 날만 빨간 글씨 */
+.cal-token-tag.quiet {
+  background: none;
+}
+
+.cal-token-tag.quiet:not(.very-high) {
+  color: var(--c-muted);
+}
+
 /* 월 칸 머리줄: 왼쪽 태그, 오른쪽 날짜. 빈 곳 클릭은 칸으로 흘려보내 새 일정이 만들어지게 */
 .cal-month-cellhead {
   display: flex;
@@ -1382,7 +1497,9 @@ textarea.cal-draft-input {
 .cal-event:focus-visible,
 .cal-chip-event:focus-visible,
 .cal-chip-task:has(.cal-chip-text:focus-visible),
-.cal-chip-check:focus-visible {
+.cal-chip-check:focus-visible,
+.cal-month-works:focus-visible,
+.cal-month-more:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 1px;
 }
@@ -2135,6 +2252,14 @@ textarea.cal-draft-input {
   .cal-event {
     background: oklch(from var(--ev) min(l, 0.42) min(c, 0.09) h / 0.8);
     color: oklch(from var(--ev) 0.92 min(c, 0.07) h);
+  }
+  /* 월 보기의 하루짜리 종일 일정 — 바탕을 더 가라앉힌다 */
+  :is(.cal-month, .cal-daycard) .cal-chip-event:not(.timed, .run, .draft) {
+    background: oklch(from var(--ev) calc(0.36 - (1 - l) * 0.08) min(c, 0.04) h);
+    color: oklch(from var(--ev) 0.88 min(c, 0.06) h);
+  }
+  :is(.cal-month, .cal-daycard) .cal-chip-event.selected:not(.timed, .run, .draft) {
+    background: oklch(from var(--ev) calc(0.46 - (1 - l) * 0.08) min(c, 0.07) h);
   }
   /* 제안이 확정한 블록보다 밝아 보이지 않게 */
   .cal-event.proposal {
