@@ -1,4 +1,4 @@
-import { colorKey, type Todo } from '../types/todo'
+import { colorKey, type Todo, TASK_COLOR } from '../types/todo'
 import { L } from '../i18n'
 import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
@@ -325,6 +325,21 @@ export function minutesByColor(todos: Todo[], from: string, to: string, palette:
     sums.set(c, sum)
   }
   return palette.filter(c => sums.has(c)).map(c => ({ color: c, ...sums.get(c)! })).sort((a, b) => b.event + b.task - a.event - a.task)
+}
+
+// 월 보기에서 한 줄로 묶을 작업 — 시간을 잡아 끝낸 할 일. 확정한 코딩 작업 블록이 이 모양이다
+// (예전에 확정한 블록에는 work 가 없어서 모양으로 가린다). 따로 색을 고른 것은 눈에 띄게 둔 것이니 묶지 않는다
+export const isWorkBlock = (t: Todo): boolean =>
+  t.kind !== 'event' && t.done && !!t.start && (!!t.work || !t.color || colorKey(t) === TASK_COLOR)
+
+// 여러 구간이 차지하는 시간(분) — 겹친 시간은 한 번만 센다
+export function coveredMinutes(spans: { from: number; to: number }[]): number {
+  let sum = 0, reach = 0
+  for (const { from, to } of [...spans].sort((a, b) => a.from - b.from)) {
+    sum += Math.max(0, to - Math.max(from, reach))
+    reach = Math.max(reach, to)
+  }
+  return sum
 }
 
 // 날마다 찍을 색 점 — 그날의 일정·시간 블록의 색을 겹치지 않게 max 개까지 (종일 → 시간 순). 시간 없는 할 일은 빼고
