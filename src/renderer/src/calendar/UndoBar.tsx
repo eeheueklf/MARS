@@ -1,0 +1,29 @@
+import { L } from '../i18n'
+
+interface Props {
+  name: string | undefined         // 방금 지운 것의 이름 — 없으면 알림을 감춘다
+  onUndo: () => void
+  onHold: (held: boolean) => void  // 마우스나 포커스가 있는 동안 사라지지 않게
+}
+
+// 방금 지운 것을 되돌리는 알림 — 달력 막대 바로 위. 바깥 칸은 늘 두어 화면 낭독기가 새 글을 읽게 한다
+export function UndoBar({ name, onUndo, onHold }: Props) {
+  return (
+    <div className="cal-undo-area" role="status">
+      {name !== undefined && (
+        <div
+          className="cal-undo"
+          onPointerDown={e => e.stopPropagation()}
+          onMouseEnter={() => onHold(true)}
+          onMouseLeave={() => onHold(false)}
+          onFocus={() => onHold(true)}
+          onBlur={() => onHold(false)}
+        >
+          {name && <span className="cal-undo-name">{name}</span>}
+          <span>{L.undo.deleted}</span>
+          <button className="cal-undo-btn" onClick={onUndo} title="Ctrl+Z">{L.undo.undo}</button>
+        </div>
+      )}
+    </div>
+  )
+}

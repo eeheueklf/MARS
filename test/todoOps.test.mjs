@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as ops from '../src/renderer/src/hooks/todoOps.ts'
+import { putBack } from '../src/renderer/src/utils/restore.ts'
 
 const TODAY = '2026-12-10'
 const TOMORROW = '2026-12-11'
@@ -108,4 +109,25 @@ test('제안을 확정한 블록의 작업 목록은 고치고 옮겨도 남는�
   const block = { id: 'w', text: '막대 정리', done: true, date: '2026-12-09', start: '10:00', end: '11:00', work }
   const edited = ops.patchTodoIn([block], 'w', { text: '새 이름', start: '10:30', color: undefined })
   assert.deepEqual(ops.moveToDate(edited, 'w', '2026-12-10')[0].work, work)
+})
+
+test('지운 것 되돌리기 — 하위 할 일까지 원래 자리로', () => {
+  const all = [todo('a'), todo('p'), todo('b'), todo('c', { parentId: 'p' }), todo('d')]
+  const removed = ops.removedWith(all, 'p')
+  const left = ops.removeTodo(all, 'p')
+  assert.deepEqual(ids(left), ['a', 'b', 'd'])
+  assert.deepEqual(putBack(left, removed), all)
+  // 맨 앞에 있던 것
+  assert.deepEqual(putBack(ops.removeTodo(all, 'a'), ops.removedWith(all, 'a')), all)
+  // 이미 있으면 두 번 넣지 않는다
+  assert.deepEqual(putBack(all, removed), all)
+})
+
+test('지운 것 되돌리기 — 그 사이 목록이 바뀌었어도', () => {
+  const all = [todo('a'), todo('b'), todo('c')]
+  const removed = ops.removedWith(all, 'b')
+  // 순서가 바뀌면 앞에 있던 항목 뒤로
+  assert.deepEqual(ids(putBack([todo('c'), todo('a'), todo('new')], removed)), ['c', 'a', 'b', 'new'])
+  // 앞에 있던 항목이 없어졌으면 원래 순번에
+  assert.deepEqual(ids(putBack([todo('c'), todo('new')], removed)), ['c', 'b', 'new'])
 })

@@ -3,6 +3,7 @@ import { L } from '../i18n'
 import { Note } from '../types/note'
 import { useTodos } from '../hooks/useTodos'
 import { useNotes } from '../hooks/useNotes'
+import type { Deleted } from '../hooks/useUndo'
 import { TodoList } from '../components/TodoList'
 import { MemoView } from '../components/MemoView'
 import { WikiView } from '../components/WikiView'
@@ -13,10 +14,11 @@ type SideTab = 'todo' | 'memo' | 'note' | 'settings'
 interface Props {
   todos: ReturnType<typeof useTodos>
   onOpenDate: (date: string) => void  // 캘린더 기준일 바꾸기
+  onDeleted: (deleted: Deleted | null) => void  // 지운 것을 되돌릴 수 있게 알린다
 }
 
 // 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트 / 설정). 일기는 2일 보기 시간표 옆에 있다.
-export function Sidebar({ todos, onOpenDate }: Props) {
+export function Sidebar({ todos, onOpenDate, onDeleted }: Props) {
   const { notes, addNote, removeNote, togglePin } = useNotes()
   const [tab, setTab] = useState<SideTab>('todo')
 
@@ -54,7 +56,7 @@ export function Sidebar({ todos, onOpenDate }: Props) {
             upcomingEvents={todos.upcomingEvents}
             scheduledTodos={todos.scheduledTodos}
             onToggle={todos.toggleTodo}
-            onRemove={todos.removeTodo}
+            onRemove={id => onDeleted(todos.removeTodo(id))}
             onAdd={todos.addTodo}
             getChildren={todos.getChildren}
             onMoveTodo={todos.moveTodo}
@@ -66,7 +68,7 @@ export function Sidebar({ todos, onOpenDate }: Props) {
           <MemoView
             notes={notes}
             onAdd={handleAddMemo}
-            onRemove={removeNote}
+            onRemove={id => onDeleted(removeNote(id))}
             onTogglePin={togglePin}
           />
         )}

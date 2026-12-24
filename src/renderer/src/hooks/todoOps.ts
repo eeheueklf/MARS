@@ -1,4 +1,5 @@
 import { type Todo, withDate, patchTodo } from '../types/todo'
+import { type Removed, pickRemoved } from '../utils/restore'
 
 // 할 일 목록을 고르고 바꾸는 순수 함수 — useTodos 가 쓴다 (React 없이 test/ 에서 바로 시험).
 // 바꾸는 함수는 새 목록을 돌려주고, 바꿀 것이 없으면 받은 목록을 그대로 돌려준다 (그러면 저장하지 않는다).
@@ -70,9 +71,12 @@ export function toggleTodo(all: Todo[], id: string, today: string): Todo[] {
 }
 
 // 지우기 — 하위 할 일도 같이
+const goesWith = (id: string) => (t: Todo) => t.id === id || t.parentId === id
 export function removeTodo(all: Todo[], id: string): Todo[] {
-  return all.filter(t => t.id !== id && t.parentId !== id)
+  return all.filter(t => !goesWith(id)(t))
 }
+// 지울 때 함께 없어지는 것들 — 되돌릴 때 쓴다
+export const removedWith = (all: Todo[], id: string): Removed<Todo>[] => pickRemoved(all, goesWith(id))
 
 // 여러 필드 수정 — undefined 로 준 필드는 지운다 (캘린더의 시간·색·종일 전환, 끌어다 놓기).
 // 할 일의 날짜가 바뀌면 하위 할 일도 같은 날로 (moveToDate 와 같은 규칙)

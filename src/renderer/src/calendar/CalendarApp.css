@@ -1594,6 +1594,53 @@ textarea.cal-draft-input {
   white-space: nowrap;
 }
 
+/* 방금 지운 것 되돌리기 — 막대 바로 위 */
+.cal-undo-area {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: calc(100% - 32px);
+}
+
+.cal-undo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 14px;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  font-size: var(--fs-md);
+  color: var(--c-text-2);
+  white-space: nowrap;
+}
+
+.cal-undo-name {
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--cal-text);
+}
+
+.cal-undo-btn {
+  height: 30px;
+  padding: 0 9px;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--cal-text);
+  font: inherit;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+
+.cal-undo-btn:hover {
+  background: var(--cal-hover);
+}
+
 .cal-bar-btn {
   display: flex;
   align-items: center;
