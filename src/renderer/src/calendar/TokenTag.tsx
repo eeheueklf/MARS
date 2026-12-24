@@ -24,8 +24,11 @@ const VERY_HIGH = 5
 // 날짜 옆 작은 태그 — 그 날 Claude Code 출력 토큰 (합계는 캐시 읽기가 대부분이라 일한 양이 안 보인다).
 // 평소(typical)보다 많이 쓴 날은 색으로 강조한다. 마우스를 올리면 나머지 내역.
 // quiet: 바탕 없이 숫자만, 아주 많이 쓴 날만 빨간 글씨 — 월 보기는 서른 날이 한꺼번에 보여 바탕색이 일정보다 튄다
-export function TokenTag({ usage, typical, quiet }: { usage?: DayUsage; typical: number; quiet?: boolean }) {
-  if (!usage || usage.output === 0) return null
+// workMinutes: 그 날 묶은 작업의 시간 — 숫자 옆에 시간 단위로 어림해 옅게 적고, 정확한 시간은 마우스를 올리면 보인다
+export function TokenTag({ usage, typical, quiet, workMinutes = 0 }: { usage?: DayUsage; typical: number; quiet?: boolean; workMinutes?: number }) {
+  const workTime = workMinutes > 0 && L.date.duration(workMinutes < 60 ? workMinutes : Math.round(workMinutes / 60) * 60)
+  const workTitle = workTime && L.cal.workTime(L.date.duration(workMinutes))
+  if (!usage || usage.output === 0) return workTime ? <span className="cal-token-tag quiet" title={workTitle || undefined}>{workTime}</span> : null
   const times = typical > 0 ? usage.output / typical : 0
   const level = times >= VERY_HIGH ? ' very-high' : times >= HIGH ? ' high' : ''
   const detail = [
@@ -36,5 +39,9 @@ export function TokenTag({ usage, typical, quiet }: { usage?: DayUsage; typical:
     L.tokens.responses(usage.messages.toLocaleString()),
   ].join(' · ')
   const title = `Claude Code — ${detail}${level ? `\n${L.tokens.timesUsual(times.toFixed(1))}` : ''}`
-  return <span className={`cal-token-tag${level}${quiet ? ' quiet' : ''}`} title={title}>{formatTokens(usage.output)}</span>
+  return (
+    <span className={`cal-token-tag${level}${quiet ? ' quiet' : ''}`} title={workTitle ? `${workTitle}\n${title}` : title}>
+      {formatTokens(usage.output)}{workTime && <span className="cal-token-work"> · {workTime}</span>}
+    </span>
+  )
 }

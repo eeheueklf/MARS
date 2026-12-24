@@ -1272,7 +1272,7 @@ textarea.cal-draft-input {
   background: var(--cal-hover);
 }
 
-/* 끝낸 작업을 묶은 한 줄 — 일정보다 흐리게, '+N개'와 같은 곳에서 시작한다 */
+/* 끝낸 작업을 묶은 한 줄 (개수만, 시간은 머리줄의 토큰 옆) — 일정보다 흐리게, '+N개'와 같은 곳에서 시작한다 */
 .cal-month-works {
   flex-shrink: 0;
   border: none;
@@ -1293,11 +1293,6 @@ textarea.cal-draft-input {
 .cal-month-works:hover,
 .cal-month-works.selected {
   background: var(--cal-hover);
-}
-
-/* 칸이 좁으면 개수만 */
-@container (max-width: 116px) {
-  .cal-month-works span { display: none; }
 }
 
 /* 하루짜리 종일 일정 — 옅은 바탕에 진한 글자. 꽉 찬 색은 여러 날 일정만 쓴다. 진한 색은 바탕도 조금 더 진하게 (회색끼리 구분되게) */
@@ -1540,6 +1535,16 @@ textarea.cal-draft-input {
 
 .cal-token-tag.quiet:not(.very-high) {
   color: var(--c-muted);
+}
+
+/* 토큰 옆에 적는 작업 시간 — 토큰이 빨간 날에도 옅게, 칸이 좁으면 숨긴다 */
+.cal-token-work {
+  color: var(--c-muted);
+  font-weight: var(--fw-regular);
+}
+
+@container (max-width: 116px) {
+  .cal-token-work { display: none; }
 }
 
 /* 월 칸 머리줄: 왼쪽 태그, 오른쪽 날짜. 빈 곳 클릭은 칸으로 흘려보내 새 일정이 만들어지게 */

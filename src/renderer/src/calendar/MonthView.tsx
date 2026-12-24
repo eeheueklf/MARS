@@ -157,7 +157,7 @@ export function MonthView({
               onPointerDown={e => onCellPointerDown(e, d)}
             >
               <div className="cal-month-cellhead">
-                <TokenTag usage={usage[d]} typical={typical} quiet />
+                <TokenTag usage={usage[d]} typical={typical} quiet workMinutes={minutes} />
                 <button className={`cal-month-num${d === today ? ' today' : ''}`} onClick={() => onOpenDay(d)}>
                   {Number(d.slice(8))}
                 </button>
@@ -189,7 +189,7 @@ export function MonthView({
                   aria-expanded={card?.day === d}
                   onClick={e => toggleCard(d, true, e.currentTarget)}
                 >
-                  {L.cal.workCount(works.length)}<span> · {L.date.duration(minutes)}</span>
+                  {L.cal.workCount(works.length)}
                 </button>
               )}
               {hidden > 0 && (
