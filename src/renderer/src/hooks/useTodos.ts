@@ -3,7 +3,7 @@ import { useRecords } from './useRecords'
 import type { Todo } from '../types/todo'
 import { type Every, type Scope, editOccurrence, expandRepeats, findItem, parseOccurrence, removeOccurrence, setRepeat } from '../../../shared/repeat'
 import { addDays, todayStr } from '../utils/date'
-import { type Removed, putBack } from '../utils/restore'
+import { type Removed, putBack, revert } from '../utils/restore'
 import type { Deleted } from './useUndo'
 import * as ops from './todoOps'
 
@@ -31,8 +31,19 @@ export function useTodos() {
     return next
   }
 
+  // run 이 바꾼 것을 무르는 함수를 돌려준다 (바뀐 것이 없으면 null)
+  const track = (run: () => void): (() => void) | null => {
+    let before: Todo[] = [], after = before
+    save(all => { before = after = all; return all })
+    run()
+    save(all => { after = all; return all })
+    const undo = revert(before, after)
+    return undo && (() => save(undo))
+  }
+
   return {
     allTodos,
+    track,
     todayTodos,
     upcomingEvents,
     scheduledTodos,

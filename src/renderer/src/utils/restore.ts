@@ -17,3 +17,30 @@ export function putBack<T extends { id: string }>(all: T[], removed: Removed<T>[
     return [...list.slice(0, at), item, ...list.slice(at)]
   }, all)
 }
+
+// before 에서 after 로 바뀐 것을 무르는 함수 — 바뀐 칸만 되돌리므로 그 사이 고친 다른 항목·다른 칸은 그대로 남는다.
+// 달라진 것이 없으면 null
+export function revert<T extends { id: string }>(before: T[], after: T[]): ((now: T[]) => T[]) | null {
+  if (before === after) return null
+  const then = new Map(before.map(t => [t.id, t]))
+  const kept = new Set(after.map(t => t.id))
+  const removed = pickRemoved(before, t => !kept.has(t.id))
+  const added = new Set(after.filter(t => !then.has(t.id)).map(t => t.id))
+  const changed = new Map<string, (t: T) => T>()
+  for (const b of after) {
+    const a = then.get(b.id)
+    if (!a || a === b) continue
+    const keys = ([...new Set([...Object.keys(a), ...Object.keys(b)])] as (keyof T)[]).filter(k => a[k] !== b[k])
+    if (!keys.length) continue
+    changed.set(b.id, t => {
+      const next = { ...t }
+      for (const k of keys) {
+        if (k in a) next[k] = a[k]
+        else delete next[k]
+      }
+      return next
+    })
+  }
+  if (!removed.length && !added.size && !changed.size) return null
+  return now => putBack(now.filter(t => !added.has(t.id)).map(t => changed.get(t.id)?.(t) ?? t), removed)
+}

@@ -111,7 +111,7 @@ const ko = {
     deleteTodo: '할 일 삭제',
   },
   // 방금 지운 것 되돌리기 — 앞에 지운 것의 이름이 붙는다
-  undo: { deleted: '지웠어요', undo: '되돌리기', more: (n: number) => `외 ${n}개` },
+  undo: { deleted: '지웠어요', changed: '바꿨어요', undo: '되돌리기', more: (n: number) => `외 ${n}개` },
   // 달력 아래쪽에 띄운 막대
   toolbar: {
     drawColor: '다음에 그릴 일정의 색 — 누르면 그 색만 또렷하게 보여요. 다시 누르면 모두 보여요.',
@@ -205,8 +205,6 @@ const ko = {
     daily: '매일',
   },
   wiki: {
-    confirmDeleteFolder: (title: string) => `'${title}' 폴더와 그 안의 모든 문서를 삭제할까요?`,
-    confirmDeleteDoc: (title: string) => `'${title}' 문서를 삭제할까요?`,
     folderNamePlaceholder: '폴더 이름',
     docTitlePlaceholder: '문서 제목',
     newDocHere: '이 폴더에 새 글',
@@ -421,7 +419,7 @@ const en: Strings = {
     deleteEvent: 'Delete event',
     deleteTodo: 'Delete to-do',
   },
-  undo: { deleted: 'deleted', undo: 'Undo', more: n => `+${n} more` },
+  undo: { deleted: 'deleted', changed: 'changed', undo: 'Undo', more: n => `+${n} more` },
   toolbar: {
     drawColor: 'Color for the next event. Click to show only that color; click again to show everything.',
     itemColor: 'Color of the selected item',
@@ -513,8 +511,6 @@ const en: Strings = {
     daily: 'Daily',
   },
   wiki: {
-    confirmDeleteFolder: title => `Delete the folder '${title}' and every document in it?`,
-    confirmDeleteDoc: title => `Delete the document '${title}'?`,
     folderNamePlaceholder: 'Folder name',
     docTitlePlaceholder: 'Document title',
     newDocHere: 'New document in this folder',

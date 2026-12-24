@@ -9,6 +9,7 @@ import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useUndo } from '../hooks/useUndo'
+import { useWiki } from '../hooks/useWiki'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
 import { isSampleProposal } from '../hooks/sampleProposals'
@@ -94,6 +95,7 @@ export function CalendarApp() {
     return () => clearTimeout(id)
   }, [landed])
   const undo = useUndo(land)
+  const wiki = useWiki()
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
@@ -137,9 +139,18 @@ export function CalendarApp() {
   // 고른 반복 일정을 고치거나 지울 범위 — 다른 것을 고르면 다시 '이 날만'
   const [scoped, setScoped] = useState<{ id: string; scope: Scope } | null>(null)
   const scope: Scope = scoped && scoped.id === selectedId ? scoped.scope : 'one'
+  // 바꾸고, 되돌릴 수 있게 알린다 — id 는 바꾸기 전의 것 (되돌리면 그 일정이 다시 자리를 잡는다)
+  const undoable = <R,>(id: string, run: () => R, merge?: string): R => {
+    let out!: R
+    const restore = todoState.track(() => { out = run() })
+    if (restore) undo.push({ name: findItem(records, id)?.text ?? '', restore, id, changed: true, merge })
+    return out
+  }
   // 고치거나 지우기 — 반복 일정이면 고른 것은 그 범위만큼, 고르지 않은 것(바로 끌어 옮기기 등)은 그 날만
-  const updateTodo = (id: string, patch: Partial<Todo>): string => {
-    const next = todoState.patchTodo(id, patch, id === selectedId ? scope : 'one')
+  const updateTodo = (id: string, patch: Partial<Todo>, merge?: string): string => {
+    const run = () => todoState.patchTodo(id, patch, id === selectedId ? scope : 'one')
+    // 제목과 체크는 그 자리에서 다시 고치면 되니 알리지 않는다
+    const next = 'text' in patch || 'done' in patch ? run() : undoable(id, run, merge)
     if (id === selectedId && next !== id) follow(next, scope)
     return next
   }
@@ -150,7 +161,7 @@ export function CalendarApp() {
     setScoped({ id, scope: s })
   }
   // 반복을 막 켠 뒤에는 색이나 시각을 이어 고치기 쉬우니 모두 고치게 해 둔다
-  const setEvery = (id: string, every: Every | undefined) => follow(todoState.setEvery(id, every), 'all')
+  const setEvery = (id: string, every: Every | undefined) => follow(undoable(id, () => todoState.setEvery(id, every)), 'all')
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
   const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
   // 색으로 걸러 보기 — 이 색의 일정·블록만 또렷하게, 나머지는 흐리게 (없으면 모두). 켤 때 그리는 색도 맞춰 새로 그린 것이 흐려지지 않게 한다
@@ -356,7 +367,7 @@ export function CalendarApp() {
     if (isTwoDay) setAnchor(draft.date)
   }
 
-  // ── 키보드 — Ctrl+K 로 검색, Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지운 것 되돌리기,
+  // ── 키보드 — Ctrl+K 로 검색, Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지우거나 바꾼 것 되돌리기,
   // 고른 블록에서 Tab 이면 막대의 시각 칸으로 (돌아올 때는 그 칸에서 Esc) ──
   const keyRef = useRef((_: KeyboardEvent) => {})
   keyRef.current = (e: KeyboardEvent) => {
@@ -434,7 +445,7 @@ export function CalendarApp() {
       land(updateTodo(t.id, { date: addDays(t.date!, delta), endDate: t.endDate ? addDays(t.endDate, delta) : undefined }))
     } else {
       land(t.id)
-      todoState.moveToDate(t.id, addDays(t.date!, delta))
+      undoable(t.id, () => todoState.moveToDate(t.id, addDays(t.date!, delta)))
     }
   }
 
@@ -447,7 +458,7 @@ export function CalendarApp() {
   // 막대에서 고친 것 — 날짜를 바꿔 화면 밖으로 나가면 따라간다
   const changeItem = (patch: Partial<Todo>) => {
     if (!panelItem) return
-    const next = updateTodo(panelItem.id, patch)
+    const next = updateTodo(panelItem.id, patch, `bar:${panelItem.id}`)
     if (!patch.date) return
     land(next)
     if (!showsIn({ ...panelItem, ...patch }, days)) setAnchor(patch.date)
@@ -554,6 +565,8 @@ export function CalendarApp() {
         </div>
         <Sidebar
           todos={todoState}
+          wiki={wiki}
+          onMoveToToday={ids => undoable(ids[0], () => ids.forEach(id => todoState.moveToDate(id, today)))}
           onOpenDate={goDay}
           onDeleted={undo.push}
           jump={jump}
@@ -564,7 +577,7 @@ export function CalendarApp() {
       </aside>
 
       <div className="cal-main" ref={mainRef}>
-        <UndoBar name={undo.last?.name} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
+        <UndoBar name={undo.last?.name} changed={undo.last?.changed} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
         {settingsOpen ? <SettingsPage onClose={closeSettings} /> : <>
           <header className="cal-top">

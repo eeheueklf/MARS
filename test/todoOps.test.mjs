@@ -142,3 +142,15 @@ test('못 끝낸 지난 할 일 — 정한 날부터 어제까지, 시간 없는
   ]
   assert.deepEqual(overdueTodos(all, '2026-12-24', '2026-12-17').map(x => x.id), ['어제', '그제'])
 })
+
+test('바꾼 것 무르기 — 바뀐 칸만 되돌리고, 그 사이 고친 것은 남긴다', async () => {
+  const { revert } = await import('../src/renderer/src/utils/restore.ts')
+  const a = { id: 'a', text: '회의', date: '2026-12-24' }
+  const b = { id: 'b', text: '그대로' }
+  const moved = { ...a, date: '2026-12-25', start: '10:00' }
+  const undo = revert([a, b], [moved, b])
+  assert.deepEqual(undo([{ ...moved, text: '새 이름' }, b, { id: 'c' }]), [{ ...a, text: '새 이름' }, b, { id: 'c' }])
+  // 새로 생긴 것은 없애고, 없어진 것은 제자리에
+  assert.deepEqual(revert([a, b], [b, { id: 'n' }])([b, { id: 'n' }]), [a, b])
+  assert.equal(revert([a, b], [{ ...a }, b]), null)
+})

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
 import { WikiNode } from '../types/wiki'
-import { useWiki } from '../hooks/useWiki'
+import type { useWiki } from '../hooks/useWiki'
+import type { Deleted } from '../hooks/useUndo'
 import { VIEW_ONLY } from '../hooks/useRecords'
 
 // 얇은 선 아이콘 (이모지 대신)
@@ -30,8 +31,13 @@ function loadExpanded(): Set<string> {
 type Creating = { parentId: string | null; type: WikiNode['type'] } | null
 
 // 트리 — 폴더는 목록 안에서 펼치고 접는다
-export function WikiView({ foundId, onFound }: { foundId?: string; onFound: () => void }) {
-  const { nodes, createFolder, createDoc, renameNode, updateContent, removeNode } = useWiki()
+export function WikiView({ wiki, foundId, onFound, onDeleted }: {
+  wiki: ReturnType<typeof useWiki>
+  foundId?: string
+  onFound: () => void
+  onDeleted: (deleted: Deleted | null) => void
+}) {
+  const { nodes, createFolder, createDoc, renameNode, updateContent, removeNode } = wiki
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded)
   const [openDocId, setOpenDocId] = useState<string | null>(null)
   const [creating, setCreating] = useState<Creating>(null)
@@ -109,13 +115,6 @@ export function WikiView({ foundId, onFound }: { foundId?: string; onFound: () =
     }
     setRenamingId(null)
     setRenameTitle('')
-  }
-
-  const handleRemove = (node: WikiNode) => {
-    const msg = node.type === 'folder'
-      ? L.wiki.confirmDeleteFolder(node.title)
-      : L.wiki.confirmDeleteDoc(node.title)
-    if (window.confirm(msg)) removeNode(node.id)
   }
 
   // ===== 문서 편집 화면 =====
@@ -200,7 +199,7 @@ export function WikiView({ foundId, onFound }: { foundId?: string; onFound: () =
               aria-label={L.wiki.rename}
               onClick={() => { renameLock.current = false; setRenamingId(node.id); setRenameTitle(node.title) }}
             ><Icon name="pencil" size={14} /></button>
-            <button className="wiki-row-btn wiki-row-del" title={L.common.delete} aria-label={L.common.delete} onClick={() => handleRemove(node)}><Icon name="close" size={14} /></button>
+            <button className="wiki-row-btn wiki-row-del" title={L.common.delete} aria-label={L.common.delete} onClick={() => onDeleted(removeNode(node.id))}><Icon name="close" size={14} /></button>
           </span>
         </li>
       )

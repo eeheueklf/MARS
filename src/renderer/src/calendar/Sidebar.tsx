@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Note } from '../types/note'
-import { todayStr } from '../utils/date'
 import { useTodos } from '../hooks/useTodos'
 import { useNotes } from '../hooks/useNotes'
+import type { useWiki } from '../hooks/useWiki'
 import type { Deleted } from '../hooks/useUndo'
 import { TodoList } from '../components/TodoList'
 import { MemoView } from '../components/MemoView'
@@ -16,6 +16,8 @@ type SideTab = 'todo' | 'memo' | 'note'
 
 interface Props {
   todos: ReturnType<typeof useTodos>
+  wiki: ReturnType<typeof useWiki>
+  onMoveToToday: (ids: string[]) => void  // 지난 할 일을 오늘로
   onOpenDate: (date: string) => void  // 캘린더 기준일 바꾸기
   onDeleted: (deleted: Deleted | null) => void  // 지운 것을 되돌릴 수 있게 알린다
   jump: SideJump | null
@@ -25,7 +27,7 @@ interface Props {
 }
 
 // 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트). 일기는 2일 보기 시간표 옆에, 설정은 본문 자리에 열린다.
-export function Sidebar({ todos, onOpenDate, onDeleted, jump, onSearch, settingsOpen, onSettings }: Props) {
+export function Sidebar({ todos, wiki, onMoveToToday, onOpenDate, onDeleted, jump, onSearch, settingsOpen, onSettings }: Props) {
   const { notes, addNote, updateNote, removeNote, togglePin } = useNotes()
   const [memoDraft, setMemoDraft] = useState('')  // 쓰던 메모 — 다른 탭에 다녀와도 남게 여기 둔다
   const [tab, setTab] = useState<SideTab>('todo')
@@ -77,7 +79,7 @@ export function Sidebar({ todos, onOpenDate, onDeleted, jump, onSearch, settings
             upcomingEvents={todos.upcomingEvents}
             scheduledTodos={todos.scheduledTodos}
             overdueTodos={todos.overdueTodos}
-            onMoveToToday={ids => ids.forEach(id => todos.moveToDate(id, todayStr()))}
+            onMoveToToday={onMoveToToday}
             onToggle={todos.toggleTodo}
             onRemove={id => onDeleted(todos.removeTodo(id))}
             onAdd={todos.addTodo}
@@ -99,7 +101,7 @@ export function Sidebar({ todos, onOpenDate, onDeleted, jump, onSearch, settings
             onTogglePin={togglePin}
           />
         )}
-        {tab === 'note' && <WikiView foundId={found?.tab === 'note' ? found.id : undefined} onFound={() => setFound(null)} />}
+        {tab === 'note' && <WikiView wiki={wiki} onDeleted={onDeleted} foundId={found?.tab === 'note' ? found.id : undefined} onFound={() => setFound(null)} />}
       </div>
     </div>
   )
