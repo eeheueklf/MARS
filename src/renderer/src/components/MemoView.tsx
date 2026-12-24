@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { L } from '../i18n'
+import { Icon } from './Icon'
 import { Note } from '../types/note'
 import { formatDate } from '../utils/date'
 
@@ -77,7 +78,7 @@ export function MemoView({ notes, onAdd, onRemove, onTogglePin }: Props) {
           placeholder={L.memo.placeholder}
           rows={1}
         />
-        <button className="side-add-btn" onClick={handleSubmit} disabled={!input.trim()} title={L.common.add}>+</button>
+        <button className="side-add-btn" onClick={handleSubmit} disabled={!input.trim()} title={L.common.add} aria-label={L.common.add}><Icon name="plus" /></button>
       </div>
     </div>
   )

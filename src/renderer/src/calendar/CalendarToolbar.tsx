@@ -1,4 +1,5 @@
 import { L } from '../i18n'
+import { Icon } from '../components/Icon'
 import { usePalette } from '../hooks/usePalette'
 import { TimeFields } from './TimeFields'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, shownColor } from '../types/todo'
@@ -12,12 +13,6 @@ interface Props {
   onChange: (patch: Partial<Todo>) => void
   onDelete: () => void
 }
-
-const TRASH = (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M6.8 7v3.5M9.2 7v3.5" />
-  </svg>
-)
 
 // 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 시각·종일·삭제를 여기서 한다.
 // 선택한 것이 없을 때 색을 누르면 그 색으로 그리게 되고, 달력도 그 색만 또렷하게 걸러 본다 — 같은 색을 다시 누르면 모두 보인다.
@@ -73,8 +68,8 @@ export function CalendarToolbar({ item, drawColor, focusColor, onFocusColor, vie
         {L.common.allDay}
       </button>
 
-      <button className="cal-bar-btn cal-bar-delete" onClick={onDelete} title={isEvent ? L.event.deleteEvent : L.event.deleteTodo}>
-        {TRASH}
+      <button className="cal-bar-btn cal-bar-delete" onClick={onDelete} title={isEvent ? L.event.deleteEvent : L.event.deleteTodo} aria-label={isEvent ? L.event.deleteEvent : L.event.deleteTodo}>
+        <Icon name="trash" />
       </button>
       </>}
     </div>

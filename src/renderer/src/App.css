@@ -17,6 +17,69 @@
   background: var(--c-scroll-hover);
 }
 
+/* ============ 아이콘 (components/Icon.tsx) ============ */
+.icon {
+  display: block;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 목록 줄의 버튼 — 24px. 자리는 늘 비워 두고, 그 줄에 마우스나 키보드 포커스가 오면 보인다 (글자가 밀리지 않는다) */
+.todo-del-btn,
+.todo-add-child-btn,
+.wiki-row-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.todo-del-btn,
+.todo-add-child-btn,
+.wiki-row-actions,
+.memo-row-actions {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.todo-item:is(:hover, :focus-within) :is(.todo-del-btn, .todo-add-child-btn),
+.todo-later-item:is(:hover, :focus-within) .todo-del-btn,
+.wiki-row:is(:hover, :focus-within) .wiki-row-actions,
+.memo-row:is(:hover, :focus-within) .memo-row-actions {
+  opacity: 1;
+}
+
+.todo-add-child-btn:hover,
+.wiki-row-btn:hover {
+  background: var(--c-hover-strong);
+  color: var(--c-text);
+}
+
+.todo-del-btn:hover,
+.wiki-row-del:hover {
+  background: var(--c-hover-strong);
+  color: var(--c-red);
+}
+
+.todo-del-btn:focus-visible,
+.todo-add-child-btn:focus-visible,
+.wiki-row-btn:focus-visible,
+.memo-row-actions button:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
 /* ============ Update banner ============ */
 .update-banner {
   display: flex;
@@ -92,8 +155,9 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+  min-height: 28px;
   margin: 0 var(--sp-2);
-  padding: var(--sp-1) var(--sp-2);
+  padding: var(--sp-0) var(--sp-1) var(--sp-0) var(--sp-2);
   border-radius: var(--r-md);
   transition: background 0.1s;
 }
@@ -215,26 +279,6 @@
   min-width: 0;
 }
 
-.todo-del-btn {
-  border: none;
-  background: none;
-  color: var(--c-muted);
-  font-size: var(--fs-lg);
-  cursor: pointer;
-  padding: 0 var(--sp-0);
-  line-height: 1;
-  opacity: 0;
-  transition: opacity 0.1s;
-}
-
-.todo-item:hover .todo-del-btn {
-  opacity: 1;
-}
-
-.todo-del-btn:hover {
-  color: var(--c-red);
-}
-
 .todo-empty {
   padding: var(--sp-5) var(--sp-4);
   font-size: var(--fs-base);
@@ -299,7 +343,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-1) 0;
+  padding: 0;
 }
 
 .todo-later-text {
@@ -311,10 +355,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.todo-later-item:hover .todo-del-btn {
-  opacity: 1;
 }
 
 /* ============ Todo hierarchy (parent / child) ============ */
@@ -339,27 +379,6 @@
 }
 
 .todo-collapse-btn:hover {
-  color: var(--c-text);
-}
-
-.todo-add-child-btn {
-  border: none;
-  background: none;
-  color: var(--c-muted);
-  font-size: var(--fs-lg);
-  cursor: pointer;
-  padding: 0 var(--sp-0);
-  line-height: 1;
-  opacity: 0;
-  transition: opacity 0.1s, color 0.1s;
-  flex-shrink: 0;
-}
-
-.todo-item:hover .todo-add-child-btn {
-  opacity: 1;
-}
-
-.todo-add-child-btn:hover {
   color: var(--c-text);
 }
 
@@ -956,12 +975,8 @@
 
 .memo-row-actions {
   margin-left: auto;
-  display: none;
-  gap: var(--sp-0);
-}
-
-.memo-row:hover .memo-row-actions {
   display: flex;
+  gap: var(--sp-0);
 }
 
 .memo-row-actions button {
@@ -970,7 +985,9 @@
   font: inherit;
   font-size: var(--fs-sm);
   color: var(--c-muted);
-  padding: var(--sp-0) var(--sp-2);
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--sp-2);
   border-radius: var(--r-sm);
   cursor: pointer;
 }
@@ -1091,6 +1108,9 @@
   padding: var(--sp-0) var(--sp-2);
   border-radius: var(--r-md);
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-0);
   max-width: 70%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1207,42 +1227,15 @@
 }
 
 .wiki-row-actions {
-  display: none;
+  display: flex;
   align-items: center;
   gap: var(--sp-0);
   flex-shrink: 0;
 }
 
-.wiki-row:hover .wiki-row-actions {
-  display: flex;
-}
-
-.wiki-row-btn {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: none;
-  color: var(--c-muted);
-  font-size: var(--fs-base);
-  border-radius: var(--r-sm);
-  cursor: pointer;
-}
-
-.wiki-row-btn:hover {
-  background: var(--c-hover-strong);
-  color: var(--c-text);
-}
-
 .wiki-row-btn .wiki-item-icon {
   width: 13px;
   height: 13px;
-}
-
-.wiki-row-del:hover {
-  color: var(--c-red);
 }
 
 .wiki-row-editing {
@@ -1314,8 +1307,8 @@
 
 .side-add-btn {
   width: 26px;
-  font-size: var(--fs-xl);
-  line-height: 1;
+  display: grid;
+  place-items: center;
 }
 
 .side-add-toggle {

@@ -138,15 +138,12 @@ body {
 }
 
 .cal-icon-btn {
+  display: grid;
+  place-items: center;
   width: 28px;
   height: 28px;
-  font-size: var(--fs-xl);
-  line-height: 1;
+  padding: 0;
   color: var(--cal-muted);
-}
-
-.cal-refresh {
-  font-size: var(--fs-base);
 }
 
 .cal-btn:hover,
@@ -838,7 +835,10 @@ textarea.cal-draft-input {
 }
 
 .cal-side-tabs button:last-child {
+  display: grid;
+  place-items: center;
   margin-left: auto;
+  padding: 0 var(--sp-2);
 }
 
 .cal-side-content {
@@ -867,10 +867,12 @@ textarea.cal-draft-input {
 .cal-mini-nav {
   border: none;
   background: none;
-  width: 22px;
-  height: 22px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border-radius: var(--r-md);
-  font-size: var(--fs-lg);
   color: var(--cal-muted);
   cursor: pointer;
 }
@@ -1210,14 +1212,13 @@ textarea.cal-draft-input {
   background: var(--cal-hover);
 }
 
-/* 날짜 옆 Claude Code 토큰 태그 — 일정보다 눈에 덜 띄게 */
+/* 날짜 옆 Claude Code 토큰 태그 — 평소 수준이면 바탕 없이 숫자만 (날짜가 먼저 보이게) */
 .cal-token-tag {
   font-size: var(--fs-xs);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-regular);
   line-height: 16px;
   padding: 0 5px;
   border-radius: var(--r-pill);
-  background: var(--c-hover);
   color: var(--c-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

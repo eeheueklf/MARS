@@ -1,5 +1,6 @@
 import { CSSProperties, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
+import { Icon } from '../components/Icon'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { useTodos } from '../hooks/useTodos'
@@ -467,7 +468,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                     onClick={activity.refresh}
                     disabled={activity.loading}
                     title={activity.loading ? L.cal.proposalsLoading : L.cal.refreshTitle(getSettings().activityDays)}
-                  >↻</button>
+                  ><Icon name="refresh" /></button>
                   {proposals.length > 0 && (
                     <button className="cal-btn" onClick={() => openProposal(proposals[0])} title={L.cal.openProposals} aria-label={`${L.cal.proposals} ${proposals.length}`}>
                       {/* 좁은 창에서는 글자를 숨기고 숫자만 (설명은 title) */}
@@ -477,8 +478,8 @@ ${L.cal.liveTitle(live!.start)}`}>
                 </>
               )}
               <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
-              <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
-              <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next}>›</button>
+              <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev} aria-label={L.cal.prev}><Icon name="left" /></button>
+              <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next} aria-label={L.cal.next}><Icon name="right" /></button>
             </div>
           </header>
 

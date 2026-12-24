@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { L } from '../i18n'
+import { Icon } from './Icon'
 import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
 import { formatShortDate } from '../utils/date'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -240,11 +241,11 @@ export function TodoList({
   // 하위 할 일 접기·펴기
   const collapse = (id: string) => (
     <button className="todo-collapse-btn" onClick={e => { e.stopPropagation(); toggleCollapse(id) }}>
-      {collapsedIds.has(id) ? '▶' : '▼'}
+      <Icon name={collapsedIds.has(id) ? 'right' : 'down'} size={14} />
     </button>
   )
 
-  const del = (id: string) => <button className="todo-del-btn" onClick={() => onRemove(id)}>×</button>
+  const del = (id: string) => <button className="todo-del-btn" onClick={() => onRemove(id)} title={L.common.delete} aria-label={L.common.delete}><Icon name="close" size={14} /></button>
 
   return (
     <div className="todo-view">
@@ -261,7 +262,7 @@ export function TodoList({
                   {/* 하위 할 일이 있으면 체크 대신 접기 */}
                   {children.length > 0 ? collapse(t.id) : check(t)}
                   {title(t, 'todo-item-text')}
-                  {t.repeat === 'daily' && <span className="todo-repeat-badge" title={L.todo.repeatsDaily}>↻</span>}
+                  {t.repeat === 'daily' && <span className="todo-repeat-badge" title={L.todo.repeatsDaily}><Icon name="repeat" size={12} /></span>}
                   {canHaveChildren(t) && (
                     <button
                       className="todo-add-child-btn"
@@ -270,7 +271,8 @@ export function TodoList({
                         setChildInput('')
                       }}
                       title={L.todo.addChild}
-                    >+</button>
+                      aria-label={L.todo.addChild}
+                    ><Icon name="plus" size={14} /></button>
                   )}
                   {del(t.id)}
                 </div>
@@ -358,7 +360,7 @@ export function TodoList({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
         />
-        <button className="side-add-btn" onClick={handleAdd} disabled={!input.trim()} title={L.common.add}>+</button>
+        <button className="side-add-btn" onClick={handleAdd} disabled={!input.trim()} title={L.common.add} aria-label={L.common.add}><Icon name="plus" /></button>
       </div>
     </div>
   )

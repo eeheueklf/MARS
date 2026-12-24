@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
+import { Icon } from './Icon'
 import { WikiNode } from '../types/wiki'
 import { useWiki } from '../hooks/useWiki'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -172,7 +173,7 @@ export function WikiView() {
             onClick={() => isFolder ? toggle(node.id) : setOpenDocId(node.id)}
           >
             {isFolder
-              ? <span className={`wiki-chevron${isOpen ? ' open' : ''}`} aria-hidden="true">›</span>
+              ? <span className={`wiki-chevron${isOpen ? ' open' : ''}`} aria-hidden="true"><Icon name="right" size={12} /></span>
               : <span className="wiki-chevron-space" />}
             <NodeIcon type={node.type} />
             <span className="wiki-row-title">{node.title}</span>
@@ -180,8 +181,8 @@ export function WikiView() {
           <span className="wiki-row-actions">
             {isFolder && (
               <>
-                <button className="wiki-row-btn" title={L.wiki.newDocHere} onClick={() => startCreate(node.id, 'doc')}>+</button>
-                <button className="wiki-row-btn" title={L.wiki.newFolderHere} onClick={() => startCreate(node.id, 'folder')}>
+                <button className="wiki-row-btn" title={L.wiki.newDocHere} aria-label={L.wiki.newDocHere} onClick={() => startCreate(node.id, 'doc')}><Icon name="plus" size={14} /></button>
+                <button className="wiki-row-btn" title={L.wiki.newFolderHere} aria-label={L.wiki.newFolderHere} onClick={() => startCreate(node.id, 'folder')}>
                   <NodeIcon type="folder" />
                 </button>
               </>
@@ -189,9 +190,10 @@ export function WikiView() {
             <button
               className="wiki-row-btn"
               title={L.wiki.rename}
+              aria-label={L.wiki.rename}
               onClick={() => { renameLock.current = false; setRenamingId(node.id); setRenameTitle(node.title) }}
-            >✎</button>
-            <button className="wiki-row-btn wiki-row-del" title={L.common.delete} onClick={() => handleRemove(node)}>×</button>
+            ><Icon name="pencil" size={14} /></button>
+            <button className="wiki-row-btn wiki-row-del" title={L.common.delete} aria-label={L.common.delete} onClick={() => handleRemove(node)}><Icon name="close" size={14} /></button>
           </span>
         </li>
       )
@@ -269,7 +271,7 @@ function DocEditor({ node, parentTitle, onBack, onSave }: EditorProps) {
   return (
     <div className="wiki-editor">
       <div className="wiki-editor-bar">
-        <button className="wiki-back" onClick={onBack}>‹ {parentTitle}</button>
+        <button className="wiki-back" onClick={onBack}><Icon name="left" size={12} /> {parentTitle}</button>
         {saveStatus && (
           <span className="wiki-save-status">{saveStatus === 'saved' ? L.common.saved : '…'}</span>
         )}
