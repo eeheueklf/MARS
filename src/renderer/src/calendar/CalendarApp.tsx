@@ -167,7 +167,7 @@ export function CalendarApp() {
   const panelItem = selectedId
     ? todos.find(t => t.id === selectedId && showsIn(t, view.kind === 'year' ? [anchor] : days))
     : undefined
-  // 제안 상세는 2일 보기에서만 (↻ 제안 버튼은 어느 보기든 있다). 고른 날의 제안일 때만 — 아래 일기와 날이 어긋나지 않게
+  // 제안 상세는 2일 보기에서만 (제안 버튼은 어느 보기든 있다). 고른 날의 제안일 때만 — 아래 일기와 날이 어긋나지 않게
   const selectedProposal = isTwoDay && selectedId?.startsWith(PROPOSAL_ID_PREFIX)
     ? proposals.find(p => PROPOSAL_ID_PREFIX + p.id === selectedId && p.date === anchor)
     : undefined
@@ -256,6 +256,7 @@ export function CalendarApp() {
 
   // 사이드바: 기준일의 일정
   const agenda = useMemo(() => dayItems(todos, anchor, true), [todos, anchor])
+  const dayProposals = proposals.filter(p => p.date === anchor)
 
   // 미니 달력의 점 — 일기를 쓴 날
   const markedDates = useMemo(
@@ -343,7 +344,7 @@ export function CalendarApp() {
         )}
         <div className="cal-agenda">
           <div className="cal-agenda-title">{anchor === today ? L.common.today : formatShortDate(anchor)}</div>
-          {agenda.length === 0 && <div className="cal-agenda-empty">{L.cal.noEvents}</div>}
+          {agenda.length === 0 && dayProposals.length === 0 && <div className="cal-agenda-empty">{L.cal.noEvents}</div>}
           {agenda.map(({ todo, time }) => (
             <button
               key={todo.id}
@@ -356,6 +357,11 @@ export function CalendarApp() {
               <span className="cal-agenda-time">{time ?? L.common.allDay}</span>
             </button>
           ))}
+          {dayProposals.length > 0 && (
+            <button className="cal-agenda-item cal-agenda-proposals" onClick={() => openProposal(dayProposals[0])}>
+              {L.cal.dayProposals(dayProposals.length)}
+            </button>
+          )}
         </div>
         <Sidebar
           todos={todoState}
@@ -383,16 +389,20 @@ ${L.cal.liveTitle(live!.start)}`}>
               <button className={viewName === 'year' ? 'active' : ''} onClick={() => setView({ kind: 'year' })}>{L.cal.viewYear}</button>
             </div>
             {activity.enabled && !window.api.viewFolder && (
-              <button
-                className="cal-btn"
-                onClick={activity.refresh}
-                disabled={activity.loading}
-                title={L.cal.refreshTitle(getSettings().activityDays)}
-              >
-                {/* 좁은 창에서는 글자를 숨기고 ↻ 와 숫자만 (전체 설명은 title) */}
-                ↻ <span className="cal-btn-label">{activity.loading ? L.cal.proposalsLoading : L.cal.proposals}</span>
-                {!activity.loading && proposals.length > 0 && ` ${proposals.length}`}
-              </button>
+              <>
+                <button
+                  className="cal-icon-btn cal-refresh"
+                  onClick={activity.refresh}
+                  disabled={activity.loading}
+                  title={activity.loading ? L.cal.proposalsLoading : L.cal.refreshTitle(getSettings().activityDays)}
+                >↻</button>
+                {proposals.length > 0 && (
+                  <button className="cal-btn" onClick={() => openProposal(proposals[0])} title={L.cal.openProposals} aria-label={`${L.cal.proposals} ${proposals.length}`}>
+                    {/* 좁은 창에서는 글자를 숨기고 숫자만 (설명은 title) */}
+                    <span className="cal-btn-label">{L.cal.proposals} </span>{proposals.length}
+                  </button>
+                )}
+              </>
             )}
             <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
             <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev}>‹</button>
