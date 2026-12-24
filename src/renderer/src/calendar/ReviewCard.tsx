@@ -10,19 +10,15 @@ import type { ReviewSpan } from '../../../shared/i18n'
 import { minutesByColor, minutesByProject, reviewRange } from './model'
 import { doneSummary } from './doneSummary'
 
-const SPANS = ['day', 'week', 'month', 'year'] as const
-
 const sum = (rows: { event: number; task: number }[]) => rows.reduce((n, r) => n + r.event + r.task, 0)
 
 // 돌아보기 — 상단 바의 버튼으로 여는 카드. 고른 날이 든 하루·주·달·해에 시간을 잡은 일정과 블록을 색별로 더하고,
-// 하루는 지난주 같은 요일과, 나머지는 바로 앞 주·달·해와 견준다. 보기를 바꾸면 그 보기의 기간(viewSpan)으로 맞춘다.
+// 하루는 지난주 같은 요일과, 나머지는 바로 앞 주·달·해와 견준다. 기간(span)은 지금 보는 보기를 따른다 (2일 보기는 고른 하루).
 // 확정한 코딩 작업은 프로젝트별로도 더하고, 끝낸 일을 마크다운으로 복사할 수 있다.
 // 이미 지나간 시간만 센다 — 아직 오지 않은 것은 '앞으로 잡힌 시간'으로 따로 적고, 앞 기간도 같은 때까지만 센다.
 // records: 반복 일정을 펼치지 않은 것 — 지난해까지 견주려면 달력에 그리는 것보다 넓게 펼쳐야 한다
-export function ReviewCard({ records, day, today, nowMin, viewSpan }: { records: Todo[]; day: string; today: string; nowMin: number; viewSpan: ReviewSpan }) {
+export function ReviewCard({ records, day, today, nowMin, span }: { records: Todo[]; day: string; today: string; nowMin: number; span: ReviewSpan }) {
   const [open, setOpen] = useState(false)
-  const [span, setSpan] = useState(viewSpan)
-  useEffect(() => setSpan(viewSpan), [viewSpan])
   const ref = useRef<HTMLDivElement>(null)
   const close = () => setOpen(false)
   useDismiss(ref, open, close)
@@ -75,11 +71,6 @@ export function ReviewCard({ records, day, today, nowMin, viewSpan }: { records:
       ><Icon name="chart" /></button>
       {open && (
         <section className="cal-review-card" aria-label={L.review.title}>
-          <div className="cal-seg" role="radiogroup" aria-label={L.review.title}>
-            {SPANS.map(s => (
-              <button key={s} role="radio" aria-checked={span === s} className={span === s ? 'active' : ''} onClick={() => setSpan(s)}>{L.review[s]}</button>
-            ))}
-          </div>
           <div className="cal-review-range">{period}</div>
           {total === 0 && before === 0 && planned === 0 ? <div className="cal-review-note">{L.review.empty}</div> : <>
             <div className="cal-review-total">{L.date.duration(total)}</div>

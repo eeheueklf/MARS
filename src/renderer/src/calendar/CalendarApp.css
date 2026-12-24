@@ -1882,16 +1882,7 @@ textarea.cal-draft-input {
   -webkit-app-region: no-drag;
 }
 
-.cal-review-card .cal-seg {
-  margin: 0;
-}
-
-.cal-review-card .cal-seg button {
-  flex: 1;
-}
-
 .cal-review-range {
-  margin-top: var(--sp-4);
   font-size: var(--fs-md);
   color: var(--c-text-2);
 }

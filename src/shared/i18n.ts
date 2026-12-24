@@ -133,10 +133,6 @@ const ko = {
   // 돌아보기 — compare: 하루는 지난주 같은 요일(dow)과, 나머지는 바로 앞 주·달·해와. diff 가 없으면 같다
   review: {
     title: '돌아보기',
-    day: '하루',
-    week: '주',
-    month: '월',
-    year: '연',
     empty: '시간을 정한 일정이나 할 일이 없어요',
     // ongoing: 아직 끝나지 않은 날·주라 지난주도 같은 때까지만 센 것
     compare: (span: ReviewSpan, dow: string, diff: string | null, more: boolean, ongoing: boolean): string => {
@@ -466,10 +462,6 @@ const en: Strings = {
   },
   review: {
     title: 'Review',
-    day: 'Day',
-    week: 'Week',
-    month: 'Month',
-    year: 'Year',
     empty: 'No events or to-dos with a set time',
     planned: time => `${time} still planned`,
     projects: 'Coding time by project',
