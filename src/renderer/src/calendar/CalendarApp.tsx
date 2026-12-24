@@ -615,7 +615,7 @@ ${L.cal.liveTitle(live!.start)}`}>
                 </>
               )}
               {/* 연 보기에는 옆에 한 해의 색별 시간이 있다 */}
-              {view.kind !== 'year' && <ReviewCard todos={todos} day={anchor} />}
+              {view.kind !== 'year' && <ReviewCard todos={todos} day={anchor} today={today} nowMin={nowMin} />}
               <button className="cal-btn" onClick={() => showDay(today)}>{L.common.today}</button>
               <button className="cal-icon-btn" onClick={() => shift(-1)} title={L.cal.prev} aria-label={L.cal.prev}><Icon name="left" /></button>
               <button className="cal-icon-btn" onClick={() => shift(1)} title={L.cal.next} aria-label={L.cal.next}><Icon name="right" /></button>

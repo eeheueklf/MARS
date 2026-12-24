@@ -130,10 +130,12 @@ const ko = {
     day: '하루',
     week: '주',
     empty: '시간을 정한 일정이나 할 일이 없어요',
-    compare: (dow: string | null, diff: string | null, more: boolean): string => {
-      const than = dow ? `지난주 ${dow}` : '지난주'
-      return diff ? `${than}보다 ${diff} ${more ? '많아요' : '적어요'}` : `${than}${dow ? '과' : '와'} 같아요`
+    // ongoing: 아직 끝나지 않은 날·주라 지난주도 같은 때까지만 센 것
+    compare: (dow: string | null, diff: string | null, more: boolean, ongoing: boolean): string => {
+      const than = `${dow ? `지난주 ${dow}` : '지난주'}${ongoing ? ' 이맘때' : ''}`
+      return diff ? `${than}보다 ${diff} ${more ? '많아요' : '적어요'}` : `${than}${dow && !ongoing ? '과' : '와'} 같아요`
     },
+    planned: (time: string) => `앞으로 잡힌 시간 ${time}`,
   },
   repeat: {
     title: '반복 — 바꾸면 이 날부터 뒤로 적용돼요',
@@ -436,8 +438,9 @@ const en: Strings = {
     day: 'Day',
     week: 'Week',
     empty: 'No events or to-dos with a set time',
-    compare: (dow, diff, more) => {
-      const than = dow ? `last ${dow}` : 'last week'
+    planned: time => `${time} still planned`,
+    compare: (dow, diff, more, ongoing) => {
+      const than = `${dow ? `last ${dow}` : 'last week'}${ongoing ? ' by this time' : ''}`
       return diff ? `${diff} ${more ? 'more' : 'less'} than ${than}` : `Same as ${than}`
     },
   },

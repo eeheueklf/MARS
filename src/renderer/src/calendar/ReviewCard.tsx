@@ -12,8 +12,9 @@ type Span = 'day' | 'week'
 const sum = (rows: { event: number; task: number }[]) => rows.reduce((n, r) => n + r.event + r.task, 0)
 
 // 하루·주간 돌아보기 — 상단 바의 버튼으로 여는 카드. 고른 날(또는 그 주)에 시간을 잡은 일정과 블록을 색별로 더하고,
-// 하루는 지난주 같은 요일과, 한 주는 지난주와 견준다
-export function ReviewCard({ todos, day }: { todos: Todo[]; day: string }) {
+// 하루는 지난주 같은 요일과, 한 주는 지난주와 견준다.
+// 이미 지나간 시간만 센다 — 아직 오지 않은 것은 '앞으로 잡힌 시간'으로 따로 적고, 지난주도 같은 때까지만 센다
+export function ReviewCard({ todos, day, today, nowMin }: { todos: Todo[]; day: string; today: string; nowMin: number }) {
   const [open, setOpen] = useState(false)
   const [span, setSpan] = useState<Span>('week')
   const ref = useRef<HTMLDivElement>(null)
@@ -23,11 +24,17 @@ export function ReviewCard({ todos, day }: { todos: Todo[]; day: string }) {
 
   const from = span === 'week' ? weekStartStr(day) : day
   const to = span === 'week' ? addDays(from, 6) : day
-  const { rows, total, before } = useMemo(() => {
-    if (!open) return { rows: [], total: 0, before: 0 }
-    const rows = minutesByColor(todos, from, to, EVENT_COLORS)
-    return { rows, total: sum(rows), before: sum(minutesByColor(todos, addDays(from, -7), addDays(to, -7), EVENT_COLORS)) }
-  }, [open, todos, from, to])
+  const { rows, total, before, planned } = useMemo(() => {
+    if (!open) return { rows: [], total: 0, before: 0, planned: 0 }
+    const rows = minutesByColor(todos, from, to, EVENT_COLORS, { day: today, min: nowMin })
+    const total = sum(rows)
+    return {
+      rows, total,
+      before: sum(minutesByColor(todos, addDays(from, -7), addDays(to, -7), EVENT_COLORS, { day: addDays(today, -7), min: nowMin })),
+      planned: Math.max(0, sum(minutesByColor(todos, from, to, EVENT_COLORS)) - total),
+    }
+  }, [open, todos, from, to, today, nowMin])
+  const ongoing = from <= today && today <= to
   const diff = total - before
   const dow = L.date.weekdayLong(new Date(day + 'T00:00:00').getDay())
 
@@ -50,11 +57,14 @@ export function ReviewCard({ todos, day }: { todos: Todo[]; day: string }) {
               ))}
             </div>
           </div>
-          {total === 0 && before === 0 ? <div className="cal-review-note">{L.review.empty}</div> : <>
+          {total === 0 && before === 0 && planned === 0 ? <div className="cal-review-note">{L.review.empty}</div> : <>
             <div className="cal-review-total">{L.date.duration(total)}</div>
-            <div className="cal-review-note">
-              {L.review.compare(span === 'week' ? null : dow, diff === 0 ? null : L.date.duration(Math.abs(diff)), diff > 0)}
-            </div>
+            {from <= today && (
+              <div className="cal-review-note">
+                {L.review.compare(span === 'week' ? null : dow, diff === 0 ? null : L.date.duration(Math.abs(diff)), diff > 0, ongoing)}
+              </div>
+            )}
+            {planned > 0 && <div className="cal-review-note">{L.review.planned(L.date.duration(planned))}</div>}
             {rows.length > 0 && <>
               <div className="cal-review-share" aria-hidden>
                 {rows.map(r => <span key={r.color} style={{ flexGrow: r.event + r.task, background: shownColor(r.color) }} />)}

@@ -310,3 +310,17 @@ test('미니 캘린더의 색 점 — 겹치지 않게 셋까지, 시간 없는 
   ]
   assert.deepEqual([...dayColors(todos, [D1, D2, D3])], [[D1, ['#CAE0B8', '#BBC9E2', '#F7A3A7']], [D2, ['#CAE0B8']], [D3, ['#D9D9D9']]])
 })
+
+test('색별 시간 — 겹친 시간은 한 번만 세어 나누고, 정한 때까지만 센다', async () => {
+  const { minutesByColor } = await import('../src/renderer/src/calendar/model.ts')
+  const ev = (id, start, end, color) => ({ id, text: '', done: false, kind: 'event', date: '2026-12-24', start, end, color })
+  const day = (todos, until) => minutesByColor(todos, '2026-12-24', '2026-12-24', ['#A', '#B'], until)
+  const both = [ev('a', '10:00', '12:00', '#A'), ev('b', '11:00', '12:00', '#B')]
+  assert.deepEqual(day(both), [{ color: '#A', event: 90, task: 0 }, { color: '#B', event: 30, task: 0 }])
+  assert.deepEqual(day([both[0], { ...both[0], id: 'c' }]), [{ color: '#A', event: 120, task: 0 }])
+  assert.deepEqual(day(both, { day: '2026-12-24', min: 11 * 60 }), [{ color: '#A', event: 60, task: 0 }])
+  assert.deepEqual(day(both, { day: '2026-12-23', min: 0 }), [])
+  // 맞닿은 것은 겹친 것이 아니다, 자정을 넘긴 것은 시작한 날에
+  assert.deepEqual(day([ev('a', '10:00', '11:00', '#A'), ev('b', '11:00', '12:00', '#A'), ev('n', '23:00', '01:00', '#B')]),
+    [{ color: '#A', event: 120, task: 0 }, { color: '#B', event: 120, task: 0 }])
+})
