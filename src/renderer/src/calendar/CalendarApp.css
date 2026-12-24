@@ -756,6 +756,8 @@ textarea.cal-draft-input {
   box-shadow: 0 1px 2px var(--c-shadow);
 }
 
+.cal-seg-short { display: none; }
+
 /* ── 왼쪽 사이드바 ── */
 .cal-side {
   /* 아래 탭의 할 일 입력줄(버튼 4개 + 입력칸)이 들어갈 만큼 */
@@ -1934,6 +1936,16 @@ textarea.cal-draft-input {
 }
 
 /* ── 상단 바 — 본문이 좁을 때 단계적으로 줄이기 (창 최소 폭이면 본문은 580px, 상세 패널이 열리면 300px) ── */
+/* 영어는 글자가 길어 더 일찍 줄인다 — 안 그러면 ‹ › 가 창 버튼 자리로 밀린다 */
+@container (max-width: 800px) {
+  .cal-top .cal-btn-label:lang(en) { display: none; }
+}
+
+@container (max-width: 720px) {
+  .cal-seg-full { display: none; }
+  .cal-seg-short { display: inline; }  /* 한국어는 두 이름이 같다 */
+}
+
 @container (max-width: 640px) {
   .cal-top .cal-btn-label { display: none; }  /* 제안 버튼은 숫자만 */
   .cal-nav .cal-icon-btn { width: 22px; }

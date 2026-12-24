@@ -65,6 +65,7 @@ const ko = {
     viewWeek: '주',
     viewMonth: '월',
     viewYear: '연',
+    viewShort: { two: '2일', week: '주', month: '월', year: '연' },  // 본문이 좁을 때의 보기 이름
     itemCount: (n: number) => `일정·할 일 ${n}개`,
     yearItems: '일정·할 일',
     yearBusiestMonth: '가장 바쁜 달',
@@ -304,6 +305,7 @@ const en: Strings = {
     viewWeek: 'Week',
     viewMonth: 'Month',
     viewYear: 'Year',
+    viewShort: { two: '2D', week: 'W', month: 'M', year: 'Y' },
     itemCount: n => `${n} ${n === 1 ? 'item' : 'items'}`,
     yearItems: 'Events & to-dos',
     yearBusiestMonth: 'Busiest month',
