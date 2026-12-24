@@ -46,8 +46,8 @@ app.whenReady().then(() => {
   initTheme()
 
   openMainWindow()
-  createTray(showMainWindow)
   registerReminders(showMainWindow)
+  createTray(showMainWindow)
 
   if (!is.dev) setupAutoUpdater(getMainWin)
 
