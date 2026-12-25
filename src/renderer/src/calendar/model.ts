@@ -426,7 +426,7 @@ export function coveredMinutes(spans: { from: number; to: number }[]): number {
   return sum
 }
 
-export const WORKS_ID_PREFIX = '__works__:'  // 주 보기에서 합쳐 그린 작업 블록 (저장된 할 일이 아니다)
+const WORKS_ID_PREFIX = '__works__:'  // 주 보기에서 합쳐 그린 작업 블록 (저장된 할 일이 아니다)
 
 // 블록 하나에 든 작업들 — 작업이 하나이거나 목록이 없으면 블록 제목이 그 작업의 이름이다 (확정하면서 고쳤을 수 있다)
 export const worksIn = (t: Todo): NonNullable<Todo['work']> =>

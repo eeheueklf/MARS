@@ -355,7 +355,7 @@ export function TimeGrid({
     <div className={`cal-timegrid${dragging ? ` cal-dragging-${drag!.kind}` : ''}${copying ? ' cal-dragging-copy' : ''}`} onDragLeave={leaveList}>
       <div className="cal-daytop">
         <div className="cal-head" style={cols}>
-          <div className="cal-gutter-cell" />
+          <div />
           {days.map(d => {
             const date = new Date(d + 'T00:00:00')
             const dow = date.getDay()
@@ -372,7 +372,7 @@ export function TimeGrid({
         </div>
 
         <div className="cal-allday" style={cols}>
-          <div className="cal-gutter-cell cal-allday-label">{L.common.allDay}</div>
+          <div className="cal-allday-label">{L.common.allDay}</div>
           {days.map((d, di) => (
             <div
               key={d}
@@ -609,7 +609,7 @@ export function AllDayChip({ todo: t, selected, dim, dragging, landClass = '', t
   const [editing, setEditing] = useState(false)
   if (t.id === DRAFT_ID) {
     return (
-      <div className="cal-chip cal-chip-event cal-chip-draft" style={{ '--ev': eventColor(t) } as CSSProperties}>
+      <div className="cal-chip cal-chip-event" style={{ '--ev': eventColor(t) } as CSSProperties}>
         <DraftInput onCommit={onCommitDraft} onCancel={onCancelDraft} />
       </div>
     )

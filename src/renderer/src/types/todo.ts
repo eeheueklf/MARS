@@ -90,7 +90,6 @@ declare global {
       saveWiki: (nodes: WikiNode[]) => Promise<void>
       settings: Settings  // 켤 때의 설정 — 화면에서는 hooks/useSettings.ts 를 거쳐 쓴다
       setSettings: (patch: SettingsPatch) => Promise<void>
-      onSettingsChanged: (cb: (next: Settings) => void) => () => void
       onUpdateAvailable: (cb: () => void) => () => void
       onUpdateDownloaded: (cb: () => void) => () => void
       installUpdate: () => Promise<void>

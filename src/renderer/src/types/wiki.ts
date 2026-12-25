@@ -1,4 +1,4 @@
-export type WikiNodeType = 'folder' | 'doc'
+type WikiNodeType = 'folder' | 'doc'
 
 export interface WikiNode {
   id: string

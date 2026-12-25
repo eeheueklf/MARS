@@ -51,7 +51,7 @@ export function YearView({ anchor, todos, today, journals, usage, selectedId, fo
           const month = `${year}-${String(i + 1).padStart(2, '0')}`
           const cells = monthCells(month + '-01')
           return (
-            <section key={month} className="cal-year-month">
+            <section key={month}>
               <h2 className="cal-year-title">{L.date.monthShort(i + 1)}</h2>
               <div className="cal-year-grid">
                 {heads.map(w => <span key={w.dow} className="cal-year-dow">{w.label}</span>)}

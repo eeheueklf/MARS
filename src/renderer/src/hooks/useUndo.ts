@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export const UNDO_MS = 8000
+const UNDO_MS = 8000
 
 // 방금 지우거나 바꾼 것 하나 — name: 알림에 적을 이름, restore: 되돌린다, id: 달력에 있던 것이면 그 일정, what: 지운 것이 아니라 바꾼 것·복제한 것.
 // merge 가 바로 앞의 것과 같으면 하나로 합친다 (시각을 ↑ 로 거푸 바꾼 것 등)

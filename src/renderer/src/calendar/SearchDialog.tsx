@@ -60,7 +60,7 @@ export function SearchDialog({ todos, journals, today, onPick, onClose }: Props)
       onClose={onClose}
       onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}  // 바깥을 누르면 닫는다
     >
-      <div className="cal-search-body">
+      <div>
         <div className="cal-search-field">
           <Icon name="search" />
           <input

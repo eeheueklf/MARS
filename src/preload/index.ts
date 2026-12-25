@@ -23,11 +23,6 @@ contextBridge.exposeInMainWorld('api', {
   saveWiki:      (data: unknown[]) => ipcRenderer.invoke('wiki:save', data),
   settings,
   setSettings: (patch: SettingsPatch): Promise<void> => ipcRenderer.invoke('settings:set', patch),
-  onSettingsChanged: (cb: (next: Settings) => void) => {
-    const handler = (_: unknown, next: Settings) => cb(next)
-    ipcRenderer.on('settings:changed', handler)
-    return () => ipcRenderer.removeListener('settings:changed', handler)
-  },
   onUpdateAvailable: (cb: () => void) => {
     const handler = () => cb()
     ipcRenderer.on('update:available', handler)

@@ -162,10 +162,6 @@
   transition: background var(--dur-fast) var(--ease);
 }
 
-.todo-item:hover {
-  background: var(--c-hover-weak);
-}
-
 .check-round {
   position: relative;
   display: inline-flex;
@@ -206,11 +202,6 @@
 .check-round:hover .check-round-box {
   border-color: var(--c-muted);
   background: var(--c-hover-strong);
-}
-
-.check-round input:checked+.check-round-box {
-  background: var(--c-text);
-  border-color: var(--c-text);
 }
 
 .check-round input:focus-visible+.check-round-box {
@@ -964,14 +955,6 @@
   text-align: center;
   font-size: var(--fs-sm);
   color: var(--c-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.todo-event-time {
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-bold);
-  color: var(--c-red);
-  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 

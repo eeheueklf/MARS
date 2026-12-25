@@ -5,8 +5,8 @@
 import { buildRuns, GAP_MS, localDay, localHM, localHMCeil, MIN_SEGMENT_MS } from './claudeActivity'
 import type { NamedPart, ProjectActivity } from './claudeActivity'
 
-export const COMMIT_GAP_MS = 45 * 60_000  // 커밋은 대화보다 드물게 남는다 — 이 안에 이어지면 한 구간
-export const LEAD_MS = 20 * 60_000        // 첫 커밋 앞에 작업한 것으로 치는 시간 (커밋은 일이 끝난 뒤에 남는다)
+const COMMIT_GAP_MS = 45 * 60_000  // 커밋은 대화보다 드물게 남는다 — 이 안에 이어지면 한 구간
+const LEAD_MS = 20 * 60_000        // 첫 커밋 앞에 작업한 것으로 치는 시간 (커밋은 일이 끝난 뒤에 남는다)
 
 export type GithubCommit = { sha: string; t: number; login: string | null; bot: boolean; merge: boolean }
 export type GithubPull = {

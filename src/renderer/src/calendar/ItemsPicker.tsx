@@ -64,7 +64,7 @@ export function ItemsPicker({ items, onChange }: Props) {
         {items.length > 0 && ` ${items.length}`}
       </button>
       {open && (
-        <div className="cal-range-pop cal-items-pop" role="dialog" aria-label={L.items.title}>
+        <div className="cal-range-pop" role="dialog" aria-label={L.items.title}>
           {items.length > 0 && (
             <ul className="cal-items">
               {items.map((name, i) => (

@@ -24,7 +24,7 @@ export class GithubError extends Error {
 class Stopped extends Error {}
 
 // gh api 한 번 — 종료 코드 4 는 로그인이 필요하다는 뜻
-export function ghGet(path: string, params: Record<string, string> = {}): Promise<any> {
+function ghGet(path: string, params: Record<string, string> = {}): Promise<any> {
   return new Promise((resolve, reject) => {
     const gh = findProgram('gh', 'GitHub CLI')
     if (!gh) return reject(new GithubError('no-cli'))

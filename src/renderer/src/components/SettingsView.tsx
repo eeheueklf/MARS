@@ -22,7 +22,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   useDismiss(ref, open, () => setOpen(false))
 
   return (
-    <span className="settings-info" ref={ref}>
+    <span ref={ref}>
       <button
         type="button"
         className={`settings-info-btn${open ? ' open' : ''}`}

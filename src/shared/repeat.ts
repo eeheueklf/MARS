@@ -18,7 +18,7 @@ const parts = (d: string) => d.split('-').map(Number) as [number, number, number
 const utc = (d: string) => { const [y, m, day] = parts(d); return Date.UTC(y, m - 1, day) }
 const str = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 export const plusDays = (d: string, n: number): string => str(utc(d) + n * DAY_MS)
-export const dayGap = (from: string, to: string): number => Math.round((utc(to) - utc(from)) / DAY_MS)
+const dayGap = (from: string, to: string): number => Math.round((utc(to) - utc(from)) / DAY_MS)
 
 // 날수가 늘 같은 주기
 const STEP: Partial<Record<Every, number>> = { day: 1, week: 7, biweek: 14 }
@@ -59,7 +59,7 @@ function firstFrom(first: string, every: Every, day: string): number {
 
 // 회차의 id — 일정 id 뒤에 그 회차의 날짜를 붙인다
 const OCCURRENCE = /^(.+)@(\d{4}-\d{2}-\d{2})$/
-export const occurrenceId = (id: string, date: string): string => `${id}@${date}`
+const occurrenceId = (id: string, date: string): string => `${id}@${date}`
 export function parseOccurrence(id: string): { id: string; date: string } | null {
   const m = OCCURRENCE.exec(id)
   return m && { id: m[1], date: m[2] }

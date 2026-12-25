@@ -23,7 +23,7 @@ type Parsed = FileInfo & {
 }
 const fileCache = new Map<string, Parsed>()
 
-export const dayTotal = (d: DayUsage): number => d.input + d.output + d.cacheWrite + d.cacheRead
+const dayTotal = (d: DayUsage): number => d.input + d.output + d.cacheWrite + d.cacheRead
 
 function projectsDir(): string {
   return join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects')
