@@ -14,7 +14,7 @@ import { notify, startReminders } from './notify'
 
 // 기록·상태가 바뀌면 열려 있는 화면에 알린다.
 // 목록처럼 읽어서 가공해야 하는 것은 바뀌었다고만 알리고(data:changed) 화면이 다시 받게 한다 — 목록을 만드는 곳을 하나로 둔다.
-// 지금 작업 중·설정처럼 작고 바로 보여야 하는 것은 새 내용을 그대로 보낸다
+// 지금 작업 중·저장 실패처럼 작고 바로 보여야 하는 것은 새 내용을 그대로 보낸다
 function broadcast(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, payload)
 }
