@@ -631,12 +631,26 @@ body {
   z-index: 3;
 }
 
-/* 고른 것 — 도구 막대가 무엇을 고치고 지우는지 보이게 */
-.cal-event.selected,
-.cal-chip.selected {
-  outline: 2px solid var(--c-accent);
+/* 고른 것 — 도구 막대가 무엇을 고치고 지우는지 보이게. 테두리는 강조 색 대신 제 색의 진한 톤 (바탕이 어두우면 밝은 톤).
+   바탕색이 없는 것(할 일, 월 보기의 시간 일정)은 테두리 없이 회색 바탕만 */
+.cal-event,
+.cal-chip-event {
+  --ev-ring: oklch(from var(--ev) calc(l - 0.28 + clamp(0, (0.5 - l) * 1000, 1) * 0.56) calc(c + min(c * 10, 0.05)) h);
+}
+
+.cal-event.selected {
+  outline: 1px solid var(--ev-ring);
   outline-offset: -1px;
 }
+
+.cal-chip-event.selected:not(.timed) {
+  outline: 1px solid var(--ev-ring);
+}
+
+/* 여러 날 일정 — 이어지는 쪽 테두리는 잘라, 막대 전체에 하나로 둘러 보이게 */
+.cal-chip-event.selected.join-prev { clip-path: inset(-4px -4px -4px 0); }
+.cal-chip-event.selected.join-next { clip-path: inset(-4px 0 -4px -4px); }
+.cal-chip-event.selected.join-prev.join-next { clip-path: inset(-4px 0); }
 
 .cal-event.draft {
   background: var(--ev-on);
@@ -1435,9 +1449,12 @@ textarea.cal-draft-input {
   vertical-align: 1px;
 }
 
-.cal-chip-event.timed:hover,
-.cal-chip-event.timed.selected {
+.cal-chip-event.timed:hover {
   background: var(--cal-hover);
+}
+
+.cal-chip-event.timed.selected {
+  background: var(--c-hover-strong);
 }
 
 /* ── 칩 끌어 옮기기 ── */
@@ -1539,7 +1556,7 @@ textarea.cal-draft-input {
 }
 
 .cal-chip-task.selected {
-  background: var(--cal-hover);
+  background: var(--c-hover-strong);
 }
 
 /* 날짜 옆 Claude Code 토큰 태그 — 평소 수준이면 바탕 없이 숫자만 (날짜가 먼저 보이게) */
@@ -1692,7 +1709,7 @@ textarea.cal-draft-input {
 
 .cal-event.proposal.selected {
   background: color-mix(in srgb, var(--ev) 55%, transparent);
-  outline: 2px solid var(--c-accent);
+  outline: 1px solid var(--ev-ring);
   box-shadow: 0 4px 12px var(--c-shadow);
 }
 
@@ -1705,6 +1722,16 @@ textarea.cal-draft-input {
 .cal-month-more:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 1px;
+}
+
+/* 블록과 칩은 고른 것과 같은 색으로 — 제목을 고친 뒤처럼 마우스로 써도 이 테두리가 나올 때가 있다 */
+.cal-event:focus-visible,
+.cal-chip-event:focus-visible {
+  outline-color: var(--ev-ring);
+}
+
+.cal-chip-task:has(.cal-chip-text:focus-visible) {
+  outline-color: var(--c-muted);
 }
 
 .cal-event:focus-visible {
@@ -2482,6 +2509,7 @@ textarea.cal-draft-input {
   .cal-event {
     background: oklch(from var(--ev) min(l, 0.42) min(c, 0.09) h / 0.8);
     color: oklch(from var(--ev) 0.92 min(c, 0.07) h);
+    --ev-ring: oklch(from var(--ev) 0.76 min(c * 1.4, 0.1) h);
   }
   /* 월 보기의 하루짜리 종일 일정 — 바탕을 더 가라앉힌다 */
   :is(.cal-month, .cal-daycard) .cal-chip-event:not(.timed, .run, .draft) {
