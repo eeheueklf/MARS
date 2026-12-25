@@ -3,7 +3,7 @@ import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus } from '../types/todo'
 import { addDays, formatMinutes, getCurrentMinutes } from '../utils/date'
 import { Icon } from '../components/Icon'
-import { Planet, PlanetMood } from '../components/Planet'
+import { Planet } from '../components/Planet'
 import { DraftInput } from './DraftInput'
 import { useDayDrag } from './useDayDrag'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -80,7 +80,7 @@ interface Props {
   proposals?: ActivityProposal[]  // 코딩 작업 제안 — 확정 전 블록 (2일 보기에서만)
   works?: Map<string, Todo[]>     // 합쳐 그린 작업 블록의 id → 그 안의 블록들 (주 보기에서만, mergeWorks)
   liveStart?: number              // 지금 Claude Code 로 작업 중이면 오늘 시작한 시각(분) — 오늘 칸에 띠로 그린다
-  planet: { mood: PlanetMood; hops: number }  // 지금 시각에 앉은 행성 — hops 가 바뀔 때마다 폴짝 뛴다
+  planet: { filled: number; happy: boolean; working: boolean; hops: number }  // 지금 시각에 앉은 행성 — hops 가 바뀔 때마다 폴짝 뛴다
   pickedDay?: string                       // 2일 보기 — 옆 칸에 일기를 보여 주는 날. 날짜를 누르면 onOpenDay 가 이 날을 바꾼다
   focus?: { min: number; n: number }       // n 이 바뀔 때마다 min 시각이 보이게 스크롤한다 (제안 열기). 이미 화면 안이면 그대로
   onSelect: (id: string | null) => void
@@ -123,6 +123,9 @@ export function TimeGrid({
   const chipDrag = useDayDrag(t => onSelect(t.id), onMoveDays, onStretch)
   const scrollRef = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
+  // 행성이 뛰는 사이 또 끝내면 처음부터 다시 뛴다
+  const hopRef = useRef<HTMLDivElement>(null)
+  useEffect(() => hopRef.current?.getAnimations().forEach(a => { a.currentTime = 0 }), [planet.hops])
   const colRefs = useRef<Array<HTMLDivElement | null>>([])
 
   // 드래그 중인 일정·새 일정을 실제 데이터에 겹쳐서 그린다 (저장은 손을 뗄 때 한 번)
@@ -517,7 +520,9 @@ export function TimeGrid({
               {d === today && (
                 // 자정 직후에는 시간표 위로 잘리지 않게 내려앉는다
                 <div className="cal-planet" style={{ top: Math.max(PLANET, minToPx(nowMin)) }}>
-                  <div key={planet.hops} className={planet.hops ? 'hop' : undefined}><Planet mood={planet.mood} size={PLANET} /></div>
+                  <div ref={hopRef} className={planet.happy ? 'hop' : undefined}>
+                    <Planet filled={planet.filled} happy={planet.happy} working={planet.working} size={PLANET} />
+                  </div>
                 </div>
               )}
             </div>
