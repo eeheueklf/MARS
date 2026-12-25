@@ -23,6 +23,13 @@ export function todayTodos(all: Todo[], today: string): Todo[] {
   ]
 }
 
+// 오늘 할 일을 끝낸 비율 0~1 (없으면 0) — 목록에 보이는 줄을 센다. 부모를 끝냈으면 남은 하위 할 일도 끝낸 것으로 본다
+export function doneShare(todayTodos: Todo[]): number {
+  const rootDone = new Map(todayTodos.filter(t => !t.parentId).map(t => [t.id, t.done]))
+  const rows = todayTodos.filter(t => !t.parentId || rootDone.has(t.parentId))
+  return rows.length && rows.filter(t => t.done || (t.parentId && rootDone.get(t.parentId))).length / rows.length
+}
+
 // 지난 며칠 사이 못 끝낸 할 일 (가까운 날부터) — 더 오래된 것은 쌓이기만 하니 부르지 않는다. 하위 할 일은 부모를 따라간다
 export const OVERDUE_DAYS = 7
 export function overdueTodos(all: Todo[], today: string, from: string): Todo[] {

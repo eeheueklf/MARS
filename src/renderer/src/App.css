@@ -312,16 +312,25 @@
   overflow: visible;
 }
 
-.planet-1 { fill: var(--c-planet-1); }
-.planet-2 { fill: var(--c-planet-2); }
-.planet-3 { fill: var(--c-planet-3); }
-.planet-edge { fill: none; stroke: var(--c-planet-edge); stroke-width: 1.5; }
-.planet-face { fill: none; stroke: var(--c-planet-face); stroke-width: 1.8; stroke-linecap: round; }
-.planet-face .fill { fill: var(--c-planet-face); stroke: none; }
-.planet-moon { fill: var(--c-moon); stroke: #fff; stroke-width: 1.5; transform-origin: 32px 34px; }
+.planet-layer {
+  stroke: #fff;
+  stroke-width: 0.7;
+  transition: r var(--dur-spring) var(--spring);
+}
 
-/* 작업하는 동안에만 달이 돈다 — 늘 켜 두는 앱이라 평소에는 멈춰 있다 */
-.planet.work .planet-moon { animation: moon-orbit 5s linear infinite; }
+.planet-edge { fill: none; stroke: var(--c-planet-edge); stroke-width: 0.9; }
+
+.planet-eyes { fill: none; stroke: var(--c-planet-eye); stroke-width: 2.2; stroke-linecap: round; }
+.planet-eyes > circle { fill: var(--c-planet-eye); stroke: none; }
+.planet-eyes.light { --c-planet-eye: #fff; }
+
+.planet-moon { stroke: #fff; stroke-width: 1; transform-origin: 32px 34px; }
+
+/* 오늘 할 일을 다 끝낸 순간 한 바퀴 */
+.planet-moon.lap { animation: moon-orbit 1.1s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* 작업하는 동안에만 달이 계속 돈다 — 늘 켜 두는 앱이라 평소에는 멈춰 있다 */
+.planet-moon.orbit { animation: moon-orbit 5s linear infinite; }
 
 @keyframes moon-orbit { to { transform: rotate(360deg); } }
 

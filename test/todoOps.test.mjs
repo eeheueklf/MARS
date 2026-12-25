@@ -23,6 +23,19 @@ test('오늘 목록 — 매일 반복이 먼저, 시간을 잡은 할 일과 일
   assert.deepEqual(today.map(t => t.done), [true, false, false])  // 매일 반복은 오늘 했는지
 })
 
+test('끝낸 비율 — 목록에 보이는 줄을 세고, 끝낸 부모의 하위 할 일은 끝낸 것으로', () => {
+  const share = (...all) => ops.doneShare(ops.todayTodos(all, TODAY))
+  assert.equal(share(), 0)
+  assert.equal(share(todo('a')), 0)
+  assert.equal(share(todo('a', { done: true })), 1)
+  assert.equal(share(todo('a', { done: true }), { id: 'daily', text: 'daily', done: false, repeat: 'daily', completedDates: [] }), 0.5)
+  const child = todo('c', { parentId: 'a' })
+  assert.equal(share(todo('a'), { ...child, done: true }), 0.5)
+  assert.equal(share(todo('a', { done: true }), child), 1)
+  // 시간을 잡은 할 일은 목록에 없으니 그 하위 할 일도 세지 않는다
+  assert.equal(share(todo('b', { done: true }), todo('a', { start: '09:00', end: '10:00' }), child), 1)
+})
+
 test('예정 — 오늘 뒤의 안 끝낸 할 일, 다가오는 종일 일정은 가까운 날부터', () => {
   const all = [
     todo('a'),
