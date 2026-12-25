@@ -208,14 +208,8 @@ export const storage = {
   saveWindowState: (data: WindowState) => windowStore.save(data),
   loadClaudeUsage: () => claudeUsageStore.load(),
   saveClaudeUsage: (data: UsageByDay) => claudeUsageStore.save(data),
-  // 예전 파일에 남은 enabled·days(설정으로 옮겼다)는 버린다.
-  // names(예전에 요약해 둔 이름 — 사용자가 보낸 글에서 나온 것)는 이제 두지 않으므로, 남아 있으면 파일에서도 바로 지운다
-  loadClaudeActivity: (): ClaudeActivityState => {
-    const raw = claudeActivityStore.load()
-    const state = { handled: raw.handled ?? {} }
-    if ('names' in raw) claudeActivityStore.save(state)
-    return state
-  },
+  // 예전 파일에 남은 enabled·days(설정으로 옮겼다)는 버린다
+  loadClaudeActivity: (): ClaudeActivityState => ({ handled: claudeActivityStore.load().handled ?? {} }),
   saveClaudeActivity: (data: ClaudeActivityState) => claudeActivityStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
   clearAllRecords: () => {
