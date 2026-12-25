@@ -53,3 +53,10 @@ test('반복 일정은 가까운 다음 회차 하나로 찾는다', () => {
   const todos = [{ id: 'w', text: '운동', done: false, kind: 'event', date: '2026-12-01', every: 'week' }]
   assert.deepEqual(searchRecords({ ...records, todos }, '운동', TODAY).map(h => [h.id, h.date]), [['w@2026-12-29', '2026-12-29']])
 })
+
+test('일정의 하위 항목에서도 찾는다', () => {
+  const todos = [{ id: 'jobs', text: '공고', done: false, kind: 'event', date: TODAY, items: ['빛달', '비누커머스'] }]
+  const [hit] = searchRecords({ ...records, todos }, '비누', TODAY)
+  assert.equal(hit.id, 'jobs')
+  assert.match(hit.snippet, /비누커머스/)
+})

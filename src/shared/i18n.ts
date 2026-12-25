@@ -128,6 +128,13 @@ const ko = {
     timeHint: (label: string) => `${label} 시각 — 930처럼 적거나 ↑·↓로 5분씩 바꿔요`,
     nextDay: '다음 날',
   },
+  items: {
+    title: '하위 항목',
+    placeholder: '새 하위 항목 ⏎',
+    remove: '빼기',
+    fold: '하위 항목 접기',
+    unfold: '하위 항목 펼치기',
+  },
   dday: {
     title: 'D-day',
     left: (n: number) => (n ? `D-${n}` : 'D-DAY'),
@@ -474,6 +481,13 @@ const en: Strings = {
     itemColor: 'Color of the selected item',
     timeHint: label => `${label} time. Type it, like 930, or press ↑ or ↓ to change it by 5 minutes.`,
     nextDay: 'next day',
+  },
+  items: {
+    title: 'Items',
+    placeholder: 'New item ⏎',
+    remove: 'Remove',
+    fold: 'Hide items',
+    unfold: 'Show items',
   },
   dday: {
     title: 'D-day',

@@ -4,6 +4,7 @@ import { usePalette } from '../hooks/usePalette'
 import type { Every, Scope } from '../../../shared/repeat'
 import { RepeatPicker } from './RepeatPicker'
 import { RangePicker } from './RangePicker'
+import { ItemsPicker } from './ItemsPicker'
 import { TimeFields } from './TimeFields'
 import { lastDayOf } from './model'
 import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, shownColor } from '../types/todo'
@@ -102,6 +103,8 @@ export function CalendarToolbar({ item, drawColor, focusColor, onDrawColor, onFo
           {L.dday.title}
         </button>
       )}
+
+      {isEvent && <ItemsPicker items={item.items ?? []} onChange={items => onChange({ items })} />}
 
       {isEvent && <RepeatPicker item={item} onEvery={onEvery} onUntil={onUntil} />}
       {item.every && (

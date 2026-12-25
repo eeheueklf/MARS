@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, ddays, endTime, mergeWorks, monthCells, moveStart, readTime, resizeEnd, resizeStart, startPatch, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, ddays, editItems, endTime, mergeWorks, monthCells, moveStart, readTime, resizeEnd, resizeStart, startPatch, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -420,4 +420,23 @@ test('D-day — 가까운 것부터, 반복은 다음 회차로, 여러 날 일�
   assert.deepEqual(ddays(all, '2026-12-25').map(d => [d.todo.text, d.left]), [['여행', 0], ['생일', 5], ['마감', 10]])
   assert.equal(ddays(all, '2026-12-25')[1].todo.id, '생일@2026-12-30')
   assert.deepEqual(ddays([ev('오늘', '2026-12-25')], '2026-12-25').map(d => d.left), [0])
+})
+
+test('하위 항목 고치기 — 더하고, 바꾸고, 비우면 빼고, 여러 줄은 한 줄에 하나씩', () => {
+  assert.deepEqual(editItems([], null, ' 빛달 \n\n엔씨  에이\r\n'), ['빛달', '엔씨 에이'])
+  assert.deepEqual(editItems(['a', 'b'], 1, 'c'), ['a', 'c'])
+  assert.deepEqual(editItems(['a', 'b'], 0, ' '), ['b'])
+  assert.equal(editItems(['a'], 0, ''), undefined)
+})
+
+test('하위 항목을 펼친 일정은 여러 날 일정 아래에 놓는다 — 위의 빈 자리를 메우지 않는다', () => {
+  const todos = [
+    { id: 'a', text: '', done: false, kind: 'event', date: '2026-12-07', endDate: '2026-12-08' },
+    { id: 'b', text: '', done: false, kind: 'event', date: '2026-12-08', endDate: '2026-12-09' },
+    { id: 'open', text: '', done: false, kind: 'event', date: '2026-12-09', items: ['x'] },
+  ]
+  const week = ['2026-12-07', '2026-12-08', '2026-12-09']
+  const ids = unfolded => buildDays(todos, week, unfolded)['2026-12-09'].allDay.map(t => t.id.startsWith(GAP_ID) ? 'gap' : t.id)
+  assert.deepEqual(ids(), ['open', 'b'])
+  assert.deepEqual(ids(t => !!t.items), ['gap', 'b', 'open'])
 })

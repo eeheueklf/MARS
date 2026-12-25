@@ -99,6 +99,11 @@ export function HoverCard({ cardOf }: { cardOf: CardOf }) {
           {children.map(c => <li key={c.id} className={c.done ? 'done' : undefined}>{c.done ? '✓' : '·'} {c.text}</li>)}
         </ul>
       )}
+      {!!t.items?.length && (
+        <ul className="cal-card-work">
+          {t.items.map((name, i) => <li key={i}>· {name}</li>)}
+        </ul>
+      )}
       {names.length > 0 && (
         <ul className="cal-card-work">
           {names.slice(0, MAX_WORK).map((n, i) => (
