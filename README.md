@@ -19,20 +19,22 @@ The interface is available in Korean and English.
 - Timed, all-day and multi-day events, each with a color.
 - Events that repeat daily, on weekdays, weekly, every 2 weeks, monthly or yearly, with an optional end date. Change or delete just one, everything from that day on, or all of them.
 - Drag on the time grid to create an event; drag to move it or resize it. Hold `Ctrl` while dragging to duplicate it.
-- List items inside an event. On all-day events you can fold and unfold them on the calendar.
+- List items inside an event. On single-day all-day events you can fold and unfold them in the 2-day and week views.
 - For all-day events, pick the first and last day on a small calendar.
 - A mini calendar with dots in each day's event colors, and an agenda for the selected day, in the sidebar.
 - Mark an event as a D-day to see how many days are left in the sidebar. Yearly events count down to the next one.
 - South Korean public holidays in red with their names, including substitute holidays (shown by default in Korean, can be changed in Settings).
 - Hover over a block to see its full title, time and work list.
-- Review: the time you scheduled for the day, week, month or year in view by color, compared with the period before. Confirmed coding work is also added up by project, and you can copy what you finished as Markdown, grouped by project with pull request links.
+- Review: the time you scheduled for the day, week, month or year in view by color, compared with the period before (a day is compared with the same weekday last week). Confirmed coding work is also added up by project, and you can copy what you finished as Markdown, grouped by project with pull request links.
 - Windows notifications 5, 10 or 30 minutes before an event (10 by default, can be turned off in Settings).
 - `Ctrl+K` searches events, todos, memos, notes and the journal at once.
 - `Esc` clears the selection, `Delete` removes the selected item.
+- Undo a delete, move or time change from the notice, or with `Ctrl+Z`, while the notice is showing (8 seconds).
 
 **Todos and time blocking**
 
 - Today's and upcoming todos, with sub-todos and daily repeating todos.
+- Todos left unfinished in the last 7 days are summed up in one line, and you can move them to today.
 - Drag a todo from the list onto the calendar to give it a time — it becomes a time block.
 
 **Notes and records**
@@ -44,7 +46,7 @@ The interface is available in Korean and English.
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC, and GitHub if you turn it on)
 
 - Token usage (on by default, can be turned off in Settings): shows the tokens used per day on the calendar, counted from the transcripts.
-- Coding work suggestions (off by default): proposes time blocks for the periods you worked, and shows a "working now" indicator while a session is active. Each block is named locally using the session title, a git commit subject from that time, or the first message you sent. The 2-day view shows a separate block for each project; the week view merges work that overlaps or touches in time into one block. Click a merged block to list the blocks inside it. When a block covers several sessions, it lists a name for each. You can edit the name, then confirm or dismiss each suggestion. Select a confirmed block in the 2-day view to see its list of work again and edit its title on the right.
+- Coding work suggestions (off by default): proposes time blocks for the periods you worked, and shows a "working now" indicator while a session is active. Each block is named locally using the session title, a git commit subject from that time, or the first message you sent. Suggestions appear in the 2-day view, one block for each project. In the week view, confirmed blocks that overlap or touch in time are shown merged into one block. Click a merged block to list the blocks inside it. When a block covers several sessions, it lists a name for each. You can edit the name, then confirm or dismiss each suggestion. Select a confirmed block in the 2-day view to see its list of work again and edit its title on the right.
 - When a period of work ends, a Windows notification shows how long it took, and you can confirm it right there (can be turned off in Settings).
 - Suggest from GitHub activity (off by default): estimates work that left no transcripts on your PC, such as Claude Code cloud sessions, from the commit times in pull requests you opened. These blocks are marked "Estimated" and link to their pull requests, and work already in the transcripts isn't suggested again. It needs the [GitHub CLI](https://cli.github.com) signed in on the same PC, and MARS connects to GitHub for this only while it is on.
 - MARS never runs Claude Code — it only reads the transcript folder, and nothing in the transcripts leaves your PC. See the [privacy policy](PRIVACY_POLICY.md) for exactly what is read and stored.
@@ -52,7 +54,9 @@ The interface is available in Korean and English.
 **App**
 
 - All data is stored as JSON files in the app data folder on your PC.
+- Your data is backed up once a day and the last 14 days are kept; restore any of them in Settings.
 - View another PC's records read-only by pointing the app at a folder synced from that PC (e.g. with Syncthing).
+- Light and dark themes, and a week that starts on Sunday or Monday.
 - Customizable color palette, with your own name for each color.
 - Closing the window minimizes it to the system tray; quit from the tray menu.
 - Optional launch at system startup.

@@ -1,13 +1,13 @@
 # 개인정보처리방침 (Privacy Policy)
 
-**최종 수정일: 2026년 12월 24일**
+**최종 수정일: 2026년 12월 25일**
 
 MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 앱이 읽은 대화 기록은 사용자의 기기에만 있으며 기기 밖으로 전송되지 않습니다. 앱이 네트워크에 접속하는 것은 업데이트 확인과 다운로드, 그리고 사용자가 'GitHub 활동도 제안'을 켰을 때(기본은 꺼짐) GitHub에서 활동을 읽는 것뿐입니다.
 
 ## 수집하는 정보
 
 - 개인정보를 수집하지 않습니다.
-- 작성한 데이터(일정·할 일, 메모, 노트, 일기)는 사용자 PC의 앱 데이터 폴더에만 저장됩니다. 하루에 한 번 같은 폴더 안의 `backups`에 복사해 최근 14일 치를 남깁니다.
+- 작성한 데이터(일정·할 일, 메모, 노트, 일기)는 사용자 PC의 앱 데이터 폴더에만 저장됩니다. 하루에 한 번 같은 폴더 안의 `backups`에 복사해 최근 14일 치를 남깁니다. 백업으로 되돌리면 그 직전의 기록도 같은 곳에 복사하며, 이것은 최근 5개까지 남깁니다.
 - 일정 시작 전 알림을 켜 두면(기본값) 일정 제목과 시각을 Windows 알림으로 띄웁니다. 띄운 알림은 Windows 알림 센터에 남을 수 있습니다.
 
 **Claude Code 대화 기록 읽기**
@@ -23,11 +23,11 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 *코딩 작업 제안 (선택, 기본은 꺼짐)*
 
 - 대화 기록에서 사용자가 Claude에게 보낸 글과 그 시각, 세션 제목, 작업 폴더 경로를 읽어 작업 시간 구간을 찾고 이름을 붙입니다.
-- 이름은 기기 안에서 정합니다. 세션 제목, 그 시간에 작업 폴더에서 만든 git 커밋의 제목(이 컴퓨터의 git으로 읽습니다), 사용자가 처음 보낸 글, 프로젝트(작업 폴더) 이름 가운데 먼저 있는 것을 씁니다.
-- 읽은 글과 제안 이름은 앱이 켜져 있는 동안 메모리에만 있고 파일로 저장하지 않습니다.
+- 이름은 기기 안에서 정합니다. 세션 제목, 그 시간에 작업 폴더에서 만든 git 커밋의 제목(이 컴퓨터의 git으로 읽습니다), 사용자가 처음 보낸 글, 프로젝트(작업 폴더) 이름 가운데 먼저 있는 것을 씁니다. 작업 폴더가 Orca 봇의 폴더(`.orca/bots`)이면 그 폴더의 `bot.json`에서 봇 이름을 읽어 프로젝트 이름으로 쓰고, 처음 보낸 글은 이름으로 쓰지 않습니다.
+- 읽은 글, 그리고 확정하기 전의 제안 이름은 앱이 켜져 있는 동안 메모리에만 있고 파일로 저장하지 않습니다.
 - 작업이 끝나면 알림을 켜 두면(제안을 켰을 때의 기본값) 제안 이름과 걸린 시간을 Windows 알림으로 띄웁니다. 띄운 알림은 Windows 알림 센터에 남을 수 있습니다. 창을 닫아 트레이에 있는 동안에도 5분마다 대화 기록을 봅니다. 설정에서 끌 수 있습니다.
 - 확정하거나 무시한 구간의 목록은 기기에 저장됩니다. 이 목록에는 구간의 시작 시각과 프로젝트 기록 폴더 이름(작업 폴더 경로에서 만들어진 이름)이 들어 있습니다.
-- 사용자가 확정한 블록(이름과 시간)은 다른 할 일과 같이 기기에 저장됩니다.
+- 사용자가 확정한 블록은 다른 할 일과 같이 기기에 저장됩니다. 블록의 이름과 시간, 그 시간에 한 작업 목록(위에서 정한 이름과 프로젝트 이름)이 들어 있습니다.
 - 이 기능을 끄면 아래의 'GitHub 활동도 제안'도 함께 멈춥니다.
 - 이 기능을 끄면 앱은 대화 기록에서 사용자가 보낸 글과 세션 제목을 읽지 않고 git도 실행하지 않습니다. 확정·무시한 구간 목록과 이미 확정한 블록은 남습니다(다시 켰을 때 같은 제안이 또 뜨지 않게 하기 위해서입니다). 목록은 '모든 기록 지우기'로 지울 수 있습니다.
 
@@ -54,6 +54,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 
 - 데이터는 사용자가 삭제할 때까지 기기에 보관됩니다.
 - 설정의 '모든 기록 지우기'를 실행하면 일정·할 일, 메모, 노트, 일기와 저장된 날짜별 토큰 사용량, 코딩 작업 제안의 확정·무시 목록, 백업이 지워집니다. 설정과 창 위치는 남습니다.
+- 기록 파일이 깨져 읽을 수 없으면 앱은 그 파일을 지우지 않고 같은 폴더에 이름을 바꿔(`todos.corrupt-날짜-시각.json` 등) 남깁니다. 이 파일은 '모든 기록 지우기'로 지워지지 않으므로 기록 폴더에서 직접 지워야 합니다.
 - 토큰 사용량 표시를 켜 둔 채로 지우면, 앱은 컴퓨터에 남아 있는 Claude Code 대화 기록에서 사용량을 다시 셉니다.
 
 ## 문의
@@ -68,14 +69,14 @@ MARS는 Anthropic과 제휴하지 않았으며, Claude와 Claude Code는 Anthrop
 
 # Privacy Policy
 
-**Last updated: December 24, 2026**
+**Last updated: December 25, 2026**
 
 MARS has no accounts and no sign-in. The data you create and the transcripts the app reads stay on your device and are never sent anywhere. The only network access the app makes is checking for and downloading updates and, when you turn on "Suggest from GitHub activity" (off by default), reading your activity from GitHub.
 
 ## Information We Collect
 
 - We do not collect any personal information.
-- The data you create (events and todos, memos, notes, journal entries) is stored only in the app data folder on your PC. Once a day it is copied to `backups` in the same folder, and the last 14 days are kept.
+- The data you create (events and todos, memos, notes, journal entries) is stored only in the app data folder on your PC. Once a day it is copied to `backups` in the same folder, and the last 14 days are kept. When you restore a backup, your data from just before the restore is copied there too, and the last 5 of these copies are kept.
 - When event reminders are on (the default), the app shows the event title and time as a Windows notification, which may stay in the Windows notification center.
 
 **Reading Claude Code transcripts**
@@ -91,7 +92,7 @@ The app reads the Claude Code transcripts on this computer (`~/.claude/projects`
 *Coding work suggestions (optional, off by default)*
 
 - The app reads the messages you sent to Claude and their times, the session titles and the working folder paths from the transcripts to find the periods you worked and to name them.
-- Names are chosen on your device. The app uses the first of these that exists: the session title, the subject of a git commit made in the working folder during that time (read with the git on this computer), the first message you sent, or the project (working folder) name.
+- Names are chosen on your device. The app uses the first of these that exists: the session title, the subject of a git commit made in the working folder during that time (read with the git on this computer), the first message you sent, or the project (working folder) name. If the working folder belongs to an Orca bot (`.orca/bots`), the app reads the bot's name from `bot.json` in that folder and uses it as the project name, and does not use the first message as a name.
 - The messages it reads, and the suggested names until you confirm a suggestion, are held in memory only while the app is running and are not written to a file.
 - When "Notify when work ends" is on (the default once suggestions are on), the app shows the suggested name and duration as a Windows notification, which may stay in the Windows notification center. It also checks the transcripts every 5 minutes while the window is closed to the tray. You can turn this off in Settings.
 - The list of periods you confirmed or dismissed is stored on your device. It contains each period's start time and the project's transcript folder name (a name derived from the working folder path).
@@ -122,6 +123,7 @@ Since nothing is collected, nothing is sold or shared. The app does use the foll
 
 - Data is kept on your device until you delete it.
 - "Delete all data" in Settings erases events and todos, memos, notes, journal entries, the stored per-day token usage, the confirmed/dismissed list of coding work suggestions, and the backups. Settings and the window position stay.
+- If a data file is corrupted and can't be read, the app does not delete it but renames it in the same folder (for example `todos.corrupt-<date>-<time>.json`). "Delete all data" does not remove these files; delete them yourself from the data folder.
 - If the token usage display is on when you delete, the app counts usage again from the Claude Code transcripts that remain on the computer.
 
 ## Contact
