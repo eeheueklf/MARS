@@ -11,6 +11,7 @@ import { DayCard } from './DayCard'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
+import { useHolidayName } from '../hooks/useSettings'
 import { MIN_VISUAL_MINUTES } from './layout'
 import {
   DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, landClass, lastDayOf, resizeEnd, resizeStart, shortTime, startPatch, stretchTo, timeRange, timeSpan, withDraft,
@@ -309,6 +310,7 @@ export function TimeGrid({
 
   const cols = { gridTemplateColumns: `var(--cal-gutter) repeat(${days.length}, minmax(0, 1fr))` }
   const showNow = days.includes(today)
+  const holidayName = useHolidayName()
   const dragging = drag && (drag.kind === 'create' ? !drag.dismissOnly : drag.moved)
 
   return (
@@ -319,10 +321,12 @@ export function TimeGrid({
           {days.map(d => {
             const date = new Date(d + 'T00:00:00')
             const dow = date.getDay()
+            const holiday = holidayName(d)
             return (
-              <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}${d === pickedDay ? ' picked' : ''}`}>
+              <div key={d} className={`cal-dayhead${d === today ? ' today' : ''}${dow === 0 || holiday ? ' sun' : ''}${d === pickedDay ? ' picked' : ''}`}>
                 <span className="cal-dayhead-dow">{L.date.weekdays[dow]}</span>
-                <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title={pickedDay ? L.cal.pickDay : L.cal.openDay} aria-pressed={pickedDay ? d === pickedDay : undefined}>{date.getDate()}</button>
+                <button className="cal-dayhead-num" onClick={() => onOpenDay(d)} title={[holiday, pickedDay ? L.cal.pickDay : L.cal.openDay].filter(Boolean).join('\n')} aria-pressed={pickedDay ? d === pickedDay : undefined}>{date.getDate()}</button>
+                {holiday && <span className="cal-holiday" title={holiday}>{holiday}</span>}
                 <TokenTag usage={usage[d]} typical={typical} />
               </div>
             )

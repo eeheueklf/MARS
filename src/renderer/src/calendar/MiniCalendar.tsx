@@ -1,7 +1,7 @@
 import { CSSProperties, useEffect, useMemo, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
-import { useWeekStart } from '../hooks/useSettings'
+import { useHolidayName, useWeekStart } from '../hooks/useSettings'
 import { expandRepeats } from '../../../shared/repeat'
 import { Todo, shownColor } from '../types/todo'
 import { weekdayHeads, dayColors, monthCells, shiftMonth } from './model'
@@ -20,6 +20,7 @@ export function MiniCalendar({ anchor, today, todos, markedDates, onPick }: Prop
   useEffect(() => setMonth(anchor.slice(0, 7) + '-01'), [anchor.slice(0, 7)])
 
   const weekStart = useWeekStart()
+  const holidayName = useHolidayName()
   const cells = useMemo(() => monthCells(month), [month, weekStart])
   const colors = useMemo(() => dayColors(expandRepeats(todos, cells[0], cells[cells.length - 1]), cells), [todos, cells])
   // 고른 날의 동그라미 — 다른 날을 고르면 그 칸으로 튀어 간다. n 이 바뀌면 처음부터 다시 튄다 (앱을 켤 때는 튀지 않는다)
@@ -40,15 +41,17 @@ export function MiniCalendar({ anchor, today, todos, markedDates, onPick }: Prop
           <span className="cal-mini-ball" aria-hidden><span key={ball.n} className={ball.n ? 'hop' : undefined} /></span>
         )}
         {cells.map(d => {
+          const holiday = holidayName(d)
           const cls = [
             'cal-mini-day',
             d.slice(0, 7) !== month.slice(0, 7) && 'other',
+            holiday && 'holiday',
             d === today && 'today',
             d === anchor && 'picked',
             markedDates.has(d) && 'marked',
           ].filter(Boolean).join(' ')
           return (
-            <button key={d} className={cls} onClick={() => onPick(d)} aria-pressed={d === anchor} aria-current={d === today ? 'date' : undefined}>
+            <button key={d} className={cls} onClick={() => onPick(d)} title={holiday} aria-pressed={d === anchor} aria-current={d === today ? 'date' : undefined}>
               {Number(d.slice(8))}
               {colors.get(d)!.length > 0 && (
                 <span className="cal-mini-dots" aria-hidden>

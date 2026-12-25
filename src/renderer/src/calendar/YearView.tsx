@@ -3,7 +3,7 @@ import { L } from '../i18n'
 import { Todo, EVENT_COLORS, markColor, offFocus, shownColor } from '../types/todo'
 import type { Journal } from '../types/journal'
 import type { UsageByDay } from '../../../shared/claude'
-import { useWeekStart } from '../hooks/useSettings'
+import { useHolidayName, useWeekStart } from '../hooks/useSettings'
 import { usePalette } from '../hooks/usePalette'
 import { formatShortDate } from '../utils/date'
 import { formatTokens } from './TokenTag'
@@ -35,6 +35,7 @@ const REGISTRATION_MARK = (
 export function YearView({ anchor, todos, today, journals, usage, selectedId, focusColor, onFocusColor, onPick, onOpenDay, onSelect }: Props) {
   const year = Number(anchor.slice(0, 4))
   const weekStart = useWeekStart()
+  const holidayName = useHolidayName()
   const counts = useMemo(() => countByDate(todos), [todos])
   const summary = useMemo(() => yearSummary(counts, year), [counts, year])
   // 달력에 찍을 수 — 걸러 보는 중이면 그 색의 것만 (요약은 늘 한 해 전체)
@@ -57,14 +58,15 @@ export function YearView({ anchor, todos, today, journals, usage, selectedId, fo
                 {cells.map(d => {
                   if (d.slice(0, 7) !== month) return <span key={d} />  // 다른 달 날짜는 비운다
                   const n = shown.get(d) ?? 0
-                  const cls = `cal-year-day heat-${heatLevel(n, max)}${d === today ? ' today' : ''}${d === anchor ? ' selected' : ''}`
+                  const holiday = holidayName(d)
+                  const cls = `cal-year-day heat-${heatLevel(n, max)}${holiday ? ' holiday' : ''}${d === today ? ' today' : ''}${d === anchor ? ' selected' : ''}`
                   return (
                     <button
                       key={d}
                       className={cls}
                       onClick={() => onPick(d)}
                       onDoubleClick={() => onOpenDay(d)}
-                      title={`${formatShortDate(d)} · ${L.cal.itemCount(n)}\n${L.cal.yearPickHint}`}
+                      title={`${formatShortDate(d)}${holiday ? ` ${holiday}` : ''} · ${L.cal.itemCount(n)}\n${L.cal.yearPickHint}`}
                     >
                       {Number(d.slice(8))}
                     </button>

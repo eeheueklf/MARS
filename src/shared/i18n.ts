@@ -120,11 +120,22 @@ const ko = {
   undo: { deleted: '지웠어요', changed: '바꿨어요', undo: '되돌리기', more: (n: number) => `외 ${n}개` },
   // 달력 아래쪽에 띄운 막대
   toolbar: {
+    ddayOn: '왼쪽에 D-day로 보이기',
+    ddayOff: 'D-day 빼기',
     drawColor: '다음에 그릴 일정의 색',
     focusColor: '이 색만 또렷하게 보기',
     itemColor: '선택한 항목의 색',
     timeHint: (label: string) => `${label} 시각 — 930처럼 적거나 ↑·↓로 5분씩 바꿔요`,
     nextDay: '다음 날',
+  },
+  dday: {
+    title: 'D-day',
+    left: (n: number) => (n ? `D-${n}` : 'D-DAY'),
+  },
+  holidays: {
+    newYear: '신정', seollal: '설날', independence: '삼일절', labor: '노동절', children: '어린이날', buddha: '부처님오신날',
+    memorial: '현충일', constitution: '제헌절', liberation: '광복절', chuseok: '추석', foundation: '개천절', hangul: '한글날',
+    christmas: '성탄절', substitute: '대체공휴일', election: '선거일', temporary: '임시공휴일',
   },
   range: {
     title: '기간 고르기',
@@ -264,6 +275,8 @@ const ko = {
     calendar: '달력',
     weekStart: '한 주 시작',
     weekStartLabel: '한 주 시작 요일',
+    holidays: '공휴일 표시',
+    holidaysDesc: '우리나라 공휴일을 빨간 날짜와 이름으로 보여요. 임시공휴일은 앱을 업데이트하면 더해져요.',
     sunday: '일요일',
     monday: '월요일',
     remind: '일정 시작 전 알림',
@@ -451,11 +464,22 @@ const en: Strings = {
   },
   undo: { deleted: 'deleted', changed: 'changed', undo: 'Undo', more: n => `+${n} more` },
   toolbar: {
+    ddayOn: 'Count down in the sidebar',
+    ddayOff: 'Stop counting down',
     drawColor: 'Color for the next event',
     focusColor: 'Show only this color',
     itemColor: 'Color of the selected item',
     timeHint: label => `${label} time. Type it, like 930, or press ↑ or ↓ to change it by 5 minutes.`,
     nextDay: 'next day',
+  },
+  dday: {
+    title: 'D-day',
+    left: n => (n === 0 ? 'Today' : n === 1 ? '1 day' : `${n} days`),
+  },
+  holidays: {
+    newYear: "New Year's Day", seollal: 'Seollal', independence: 'Independence Movement Day', labor: 'Labor Day', children: "Children's Day", buddha: "Buddha's Birthday",
+    memorial: 'Memorial Day', constitution: 'Constitution Day', liberation: 'Liberation Day', chuseok: 'Chuseok', foundation: 'National Foundation Day', hangul: 'Hangul Day',
+    christmas: 'Christmas Day', substitute: 'Substitute holiday', election: 'Election Day', temporary: 'Temporary holiday',
   },
   range: {
     title: 'Choose dates',
@@ -590,6 +614,8 @@ const en: Strings = {
     calendar: 'Calendar',
     weekStart: 'Week starts on',
     weekStartLabel: 'First day of the week',
+    holidays: 'Korean public holidays',
+    holidaysDesc: 'Shows South Korean public holidays in red with their names. Temporary holidays are added in app updates.',
     sunday: 'Sunday',
     monday: 'Monday',
     remind: 'Event reminders',

@@ -21,6 +21,8 @@ The interface is available in Korean and English.
 - Drag on the time grid to create an event; drag to move it or resize it.
 - For all-day events, pick the first and last day on a small calendar.
 - A mini calendar with dots in each day's event colors, and an agenda for the selected day, in the sidebar.
+- Mark an event as a D-day to see how many days are left in the sidebar. Yearly events count down to the next one.
+- South Korean public holidays in red with their names, including substitute holidays (shown by default in Korean, can be changed in Settings).
 - Hover over a block to see its full title, time and work list.
 - Review: the time you scheduled for the day, week, month or year in view by color, compared with the period before. Confirmed coding work is also added up by project, and you can copy what you finished as Markdown, grouped by project with pull request links.
 - Windows notifications 5, 10 or 30 minutes before an event (10 by default, can be turned off in Settings).

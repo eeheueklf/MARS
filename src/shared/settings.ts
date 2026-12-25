@@ -15,6 +15,7 @@ export type Settings = {
   colors: Record<string, string>   // 바꾼 색 — 팔레트의 원래 색 → 바꾼 색
   colorNames: Record<string, string>  // 색에 붙인 이름 — 팔레트의 원래 색 → 이름
   weekStart: WeekStartDay          // 한 주 시작 요일
+  holidays: boolean | null         // 우리나라 공휴일 표시 (null 이면 고르지 않은 것 — 한국어로 쓸 때만 보인다)
   remindMinutes: RemindMinutes     // 일정 시작 몇 분 전에 알리나 (0 이면 알리지 않는다)
   usageEnabled: boolean            // 날짜별 토큰 사용량 표시 (Claude Code 대화 기록을 읽는다)
   activityEnabled: boolean         // 코딩 작업 제안 (Claude Code 대화 기록을 읽는다)
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   colors: {},
   colorNames: {},
   weekStart: 0,
+  holidays: null,
   remindMinutes: 10,
   usageEnabled: true,
   activityEnabled: false,
@@ -53,6 +55,7 @@ const valid: { [K in keyof Settings]: (v: unknown) => boolean } = {
   colors: isStringRecord,
   colorNames: isStringRecord,
   weekStart: v => v === 0 || v === 1,
+  holidays: v => v === null || typeof v === 'boolean',
   remindMinutes: v => v === 0 || v === 5 || v === 10 || v === 30,
   usageEnabled: v => typeof v === 'boolean',
   activityEnabled: v => typeof v === 'boolean',

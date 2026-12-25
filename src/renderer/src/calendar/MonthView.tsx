@@ -6,7 +6,7 @@ import { useDayDrag } from './useDayDrag'
 import { DayCard, DayCardItem } from './DayCard'
 import { TokenTag, typicalOutput } from './TokenTag'
 import type { UsageByDay } from '../../../shared/claude'
-import { useWeekStart } from '../hooks/useSettings'
+import { useHolidayName, useWeekStart } from '../hooks/useSettings'
 import { DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, weekdayHeads, buildDays, chipJoin, chipRun, coveredMinutes, isWorkBlock, landClass, lastDayOf, stretchTo, timeRange, withDraft } from './model'
 
 const ROW_ITEM_H = 22   // .cal-chip 한 줄 + 간격 (CSS 와 맞출 것)
@@ -40,6 +40,7 @@ export function MonthView({
   // 오늘 칸은 받지 않는다 — 목록의 할 일은 이미 오늘 것이라 놓아도 달라지는 게 없다.
   const [listOver, setListOver] = useState<string | null>(null)
   const weekStart = useWeekStart()
+  const holidayName = useHolidayName()
   useEffect(() => {
     const clear = () => setListOver(null)
     window.addEventListener('dragend', clear)
@@ -147,17 +148,19 @@ export function MonthView({
           if (draftItem && !shown.includes(draftItem)) shown.unshift(draftItem)
           const hidden = rows.filter(i => notGap(i) && !shown.includes(i)).length + (overflow ? works.length : 0)
           const dow = new Date(d + 'T00:00:00').getDay()
+          const holiday = holidayName(d)
           return (
             <div
               key={d}
               data-day={d}
-              className={`cal-month-cell${d.startsWith(month) ? '' : ' other'}${dow === 0 ? ' sun' : ''}${chipDrag.overDay === d || listOver === d ? ' drop-target' : ''}`}
+              className={`cal-month-cell${d.startsWith(month) ? '' : ' other'}${dow === 0 || holiday ? ' sun' : ''}${chipDrag.overDay === d || listOver === d ? ' drop-target' : ''}`}
               onDragOver={e => onCellDragOver(e, d)}
               onDrop={e => onCellDrop(e, d)}
               onPointerDown={e => onCellPointerDown(e, d)}
             >
               <div className="cal-month-cellhead">
                 <TokenTag usage={usage[d]} typical={typical} quiet workMinutes={minutes} />
+                {holiday && <span className="cal-holiday" title={holiday}>{holiday}</span>}
                 <button className={`cal-month-num${d === today ? ' today' : ''}`} onClick={() => onOpenDay(d)}>
                   {Number(d.slice(8))}
                 </button>
