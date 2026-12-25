@@ -2,6 +2,7 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { usePalette } from '../hooks/usePalette'
 import type { Every, Scope } from '../../../shared/repeat'
+import { RepeatPicker } from './RepeatPicker'
 import { RangePicker } from './RangePicker'
 import { TimeFields } from './TimeFields'
 import { lastDayOf } from './model'
@@ -17,6 +18,7 @@ interface Props {
   onChange: (patch: Partial<Todo>) => void
   onDday: (on: boolean) => void     // 사이드바에 며칠 남았는지 보이기 (반복 일정이면 범위와 상관없이 모두)
   onEvery: (every: Every | undefined) => void
+  onUntil: (until: string | undefined) => void  // 반복이 끝나는 날
   scope: Scope                      // 반복 일정이면 고치고 지울 범위
   onScope: (scope: Scope) => void
   onDelete: () => void
@@ -25,7 +27,7 @@ interface Props {
 // 달력 아래쪽에 띄운 막대 — 색을 모두 늘어놓고 그 옆에 지금 색의 이름을 적고 (선택한 일정의 색, 없으면 다음에 그릴 일정의 색), 선택한 일정의 시각·종일·삭제를 여기서 한다.
 // 선택한 것이 없을 때 색을 누르면 그 색으로 그리게 된다. 옆의 깔때기 버튼을 켜면 달력도 그 색만 또렷하게 걸러 본다.
 // 제목은 블록을 두 번 눌러 그 자리에서 고친다 (확정한 코딩 작업은 오른쪽 '작업' 칸에서도). 보기 전용이면 색 줄만 그려 걸러 보는 데 쓴다.
-export function CalendarToolbar({ item, drawColor, focusColor, onDrawColor, onFocusColor, viewOnly, onChange, onDday, onEvery, scope, onScope, onDelete }: Props) {
+export function CalendarToolbar({ item, drawColor, focusColor, onDrawColor, onFocusColor, viewOnly, onChange, onDday, onEvery, onUntil, scope, onScope, onDelete }: Props) {
   const { nameOf, labelOf } = usePalette()
   const isEvent = item?.kind === 'event'
   const allDay = !!item && !item.start
@@ -101,18 +103,7 @@ export function CalendarToolbar({ item, drawColor, focusColor, onDrawColor, onFo
         </button>
       )}
 
-      {isEvent && (
-        <select
-          className={`cal-bar-btn cal-bar-text cal-bar-select${item.every ? ' active' : ''}`}
-          value={item.every ?? ''}
-          onChange={e => onEvery((e.target.value || undefined) as Every | undefined)}
-          title={L.repeat.title}
-          aria-label={L.repeat.title}
-        >
-          <option value="">{L.repeat.none}</option>
-          {(['week', 'month', 'year'] as const).map(v => <option key={v} value={v}>{L.repeat.every[v]}</option>)}
-        </select>
-      )}
+      {isEvent && <RepeatPicker item={item} onEvery={onEvery} onUntil={onUntil} />}
       {item.every && (
         <select
           className="cal-bar-btn cal-bar-text cal-bar-select"

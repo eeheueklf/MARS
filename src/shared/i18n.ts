@@ -117,7 +117,7 @@ const ko = {
     deleteTodo: '할 일 삭제',
   },
   // 방금 지운 것 되돌리기 — 앞에 지운 것의 이름이 붙는다
-  undo: { deleted: '지웠어요', changed: '바꿨어요', undo: '되돌리기', more: (n: number) => `외 ${n}개` },
+  undo: { deleted: '지웠어요', changed: '바꿨어요', copied: '복제했어요', undo: '되돌리기', more: (n: number) => `외 ${n}개` },
   // 달력 아래쪽에 띄운 막대
   toolbar: {
     ddayOn: '왼쪽에 D-day로 보이기',
@@ -165,7 +165,10 @@ const ko = {
   repeat: {
     title: '반복 — 바꾸면 이 날부터 뒤로 적용돼요',
     none: '반복 안 함',
-    every: { week: '매주', month: '매월', year: '매년' },
+    every: { day: '매일', weekday: '평일마다', week: '매주', biweek: '2주마다', month: '매월', year: '매년' },
+    until: '끝나는 날',
+    forever: '없음',
+    untilDay: (day: string) => `${day}까지`,
     scopeTitle: '고치거나 지울 범위',
     scope: { one: '이 날만', after: '이 날부터', all: '모두' },
   },
@@ -462,7 +465,7 @@ const en: Strings = {
     deleteEvent: 'Delete event',
     deleteTodo: 'Delete to-do',
   },
-  undo: { deleted: 'deleted', changed: 'changed', undo: 'Undo', more: n => `+${n} more` },
+  undo: { deleted: 'deleted', changed: 'changed', copied: 'duplicated', undo: 'Undo', more: n => `+${n} more` },
   toolbar: {
     ddayOn: 'Count down in the sidebar',
     ddayOff: 'Stop counting down',
@@ -506,7 +509,10 @@ const en: Strings = {
   repeat: {
     title: 'Repeat. Changes apply from this day on.',
     none: 'No repeat',
-    every: { week: 'Weekly', month: 'Monthly', year: 'Yearly' },
+    every: { day: 'Daily', weekday: 'Weekdays', week: 'Weekly', biweek: 'Every 2 weeks', month: 'Monthly', year: 'Yearly' },
+    until: 'Ends',
+    forever: 'Never',
+    untilDay: day => `until ${day}`,
     scopeTitle: 'What to change or delete',
     scope: { one: 'This day', after: 'From here', all: 'All' },
   },

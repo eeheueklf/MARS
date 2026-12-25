@@ -85,6 +85,7 @@ export function HoverCard({ cardOf }: { cardOf: CardOf }) {
   const about = [
     proposal ? L.proposal.kicker : color && nameOf(color),
     t.every && L.repeat.every[t.every],
+    t.every && t.until && L.repeat.untilDay(formatShortDate(t.until)),
     estimated && L.proposal.estimated,
   ].filter(Boolean).join(' · ')
 

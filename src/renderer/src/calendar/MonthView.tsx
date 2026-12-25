@@ -27,7 +27,7 @@ interface Props {
   onCommitDraft: (text: string) => void
   onUpdate: (id: string, patch: Partial<Todo>) => void
   onOpenDay: (date: string) => void
-  onMoveDays: (t: Todo, deltaDays: number) => void
+  onMoveDays: (t: Todo, deltaDays: number, copy: boolean) => void
   onStretch: (t: Todo, end: string) => void
   onDropTodo: (id: string, target: DropTarget) => void
 }
@@ -134,7 +134,7 @@ export function MonthView({
   }
 
   return (
-    <div className="cal-month">
+    <div className={`cal-month${chipDrag.copying ? ' cal-dragging-copy' : ''}`}>
       <div className="cal-month-head">
         {weekdayHeads(weekStart).map(w => <div key={w.dow} className={`cal-month-dow${w.dow === 0 ? ' sun' : ''}`}>{w.label}</div>)}
       </div>

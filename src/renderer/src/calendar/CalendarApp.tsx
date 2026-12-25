@@ -177,7 +177,7 @@ export function CalendarApp() {
   const undoable = <R,>(id: string, run: () => R, merge?: string): R => {
     let out!: R
     const restore = todoState.track(() => { out = run() })
-    if (restore) undo.push({ name: findItem(records, id)?.text ?? '', restore, id, changed: true, merge })
+    if (restore) undo.push({ name: findItem(records, id)?.text ?? '', restore, id, what: 'changed', merge })
     return out
   }
   // 고치거나 지우기 — 반복 일정이면 고른 것은 그 범위만큼, 고르지 않은 것(바로 끌어 옮기기 등)은 그 날만
@@ -196,6 +196,17 @@ export function CalendarApp() {
   }
   // 반복을 막 켠 뒤에는 색이나 시각을 이어 고치기 쉬우니 모두 고치게 해 둔다
   const setEvery = (id: string, every: Every | undefined) => follow(undoable(id, () => todoState.setEvery(id, every)), 'all')
+  const setUntil = (id: string, until: string | undefined) => undoable(id, () => todoState.setUntil(id, until), `until:${id}`)
+  // Ctrl 을 누르고 끌어 놓으면 복제 — 만든 것을 골라 둔다
+  const copyItem = (id: string, patch: Partial<Todo>) => {
+    let made: string | null = null
+    const restore = todoState.track(() => { made = todoState.copyTodo(id, patch) })
+    if (!made || !restore) return
+    undo.push({ name: findItem(records, id)?.text ?? '', restore, id, what: 'copied' })
+    setSelectedId(made)
+    land(made)
+    if (isTwoDay && patch.date) setAnchor(patch.date)
+  }
   // D-day 는 회차가 아니라 일정에 붙는다 — 이 날만 떼어 내지 않게 늘 모두 고친다
   const setDday = (id: string, on: boolean) => undoable(id, () => todoState.patchTodo(id, { dday: on || undefined }, 'all'))
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
@@ -495,7 +506,8 @@ export function CalendarApp() {
     : view.kind === 'month' ? L.date.monthShort(Number(anchor.slice(5, 7)))
     : L.date.rangeShort(Number(days[0].slice(5, 7)), Number(days[days.length - 1].slice(5, 7)))
   // 끌어서 다른 날로 — 일정은 여러 날 길이를 유지, 할 일은 하위 항목과 함께
-  const moveDays = (t: Todo, delta: number) => {
+  const moveDays = (t: Todo, delta: number, copy: boolean) => {
+    if (copy) return copyItem(t.id, { date: addDays(t.date!, delta), endDate: t.endDate && addDays(t.endDate, delta) })
     if (t.kind === 'event') {
       land(updateTodo(t.id, { date: addDays(t.date!, delta), endDate: t.endDate ? addDays(t.endDate, delta) : undefined }))
     } else {
@@ -579,6 +591,7 @@ export function CalendarApp() {
     days, todos, today, selectedId, focusColor, draft, usage, liveStart, landed,
     onSelect: selectItem, onDraft: setDraft, onCommitDraft: commitDraft, onUpdate: updateItem, onOpenDay: openDay,
     onMoveDays: moveDays,
+    onCopy: copyItem,
     onStretch: stretchEvent,
     onDropTodo: dropTodo,
   }
@@ -674,7 +687,7 @@ export function CalendarApp() {
       </aside>
 
       <div className="cal-main" ref={mainRef}>
-        <UndoBar name={undo.last?.name} changed={undo.last?.changed} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
+        <UndoBar name={undo.last?.name} what={undo.last?.what} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
         {settingsOpen ? <SettingsPage onClose={closeSettings} /> : note ? (
           <NotePage
@@ -737,6 +750,7 @@ ${L.cal.liveTitle(live!.start)}`}>
             onChange={changeItem}
             onDday={on => panelItem && setDday(panelItem.id, on)}
             onEvery={every => panelItem && setEvery(panelItem.id, every)}
+            onUntil={until => panelItem && setUntil(panelItem.id, until)}
             scope={scope}
             onScope={s => panelItem && setScoped({ id: panelItem.id, scope: s })}
             onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}

@@ -1,7 +1,7 @@
 // 반복 일정 시험 (회차 펼치기, 이 날만·이 날부터·모두 고치고 지우기) — `npm test`
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { editOccurrence, expandRepeats, findItem, nearestOccurrence, nthDate, removeOccurrence, setRepeat } from '../src/shared/repeat.ts'
+import { editOccurrence, expandRepeats, findItem, nearestOccurrence, nthDate, removeOccurrence, setRepeat, setUntil } from '../src/shared/repeat.ts'
 
 const weekly = (extra = {}) => ({ id: 'w', text: '회의', kind: 'event', done: false, date: '2026-12-03', start: '10:00', end: '11:00', every: 'week', ...extra })
 const other = { id: 'x', text: '점심', kind: 'event', done: false, date: '2026-12-10' }
@@ -96,4 +96,37 @@ test('반복 켜기·바꾸기·끄기 — 이 회차부터 바뀌고 지난 회
   assert.deepEqual(dates(off.all), ['2026-12-03', '2026-12-10'])
   const offFirst = setRepeat([weekly()], 'w@2026-12-03', undefined, 'new')
   assert.deepEqual([offFirst.id, offFirst.all.length, 'every' in offFirst.all[0]], ['w', 1, false])
+})
+
+test('매일·평일마다·2주마다', () => {
+  const nth = (first, every, ns) => ns.map(n => nthDate(first, every, n).slice(5))
+  assert.deepEqual(nth('2026-12-30', 'day', [0, 1, 2]), ['12-30', '12-31', '01-01'])
+  assert.deepEqual(nth('2026-12-03', 'biweek', [0, 1, 2]), ['12-03', '12-17', '12-31'])
+  assert.deepEqual(nth('2026-12-10', 'weekday', [0, 1, 2, 5, 6, 7]), ['12-10', '12-11', '12-14', '12-17', '12-18', '12-21'])  // 목요일부터
+  // 주말에 시작했으면 그 날과 그 뒤의 평일
+  assert.deepEqual(nth('2026-12-12', 'weekday', [0, 1, 5, 6]), ['12-12', '12-14', '12-18', '12-21'])
+  assert.deepEqual(nth('2026-12-13', 'weekday', [0, 1, 5, 6]), ['12-13', '12-14', '12-18', '12-21'])
+})
+
+test('어느 요일에 시작하든, 멀리 떨어진 기간만 펼쳐도 처음부터 편 것과 같다', () => {
+  for (const every of ['day', 'weekday', 'biweek']) {
+    for (let d = 7; d <= 13; d++) {
+      const all = [weekly({ every, date: `2026-12-${String(d).padStart(2, '0')}` })]
+      const whole = dates(all, '2026-12-01', '2027-03-31')
+      for (const from of ['2027-02-01', '2027-02-06', '2027-02-07', '2027-02-10']) {
+        assert.deepEqual(dates(all, from, '2027-02-28'), whole.filter(x => x >= from && x <= '2027-02-28'), `${every} ${d} ${from}`)
+      }
+      assert.equal(findItem(all, `w@${whole.at(-1)}`)?.date, whole.at(-1))
+    }
+  }
+})
+
+test('끝나는 날 — 일정 전체에 걸고, 주기를 바꿔도 남는다', () => {
+  const ended = setUntil([weekly(), other], 'w@2026-12-10', '2026-12-20')
+  assert.deepEqual(dates([ended[0]]), ['2026-12-03', '2026-12-10', '2026-12-17'])
+  assert.equal(ended[1], other)
+  const daily = setRepeat(ended, 'w@2026-12-17', 'day', 'new')
+  assert.deepEqual(dates(daily.all.filter(t => t.id !== 'x')), ['2026-12-03', '2026-12-10', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'])
+  assert.equal('until' in setUntil(ended, 'w@2026-12-10', undefined)[0], false)
+  assert.equal('until' in setRepeat(ended, 'w@2026-12-03', undefined, 'new').all[0], false)
 })
