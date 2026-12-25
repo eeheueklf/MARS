@@ -53,8 +53,15 @@ const refocusChip = () => document.activeElement?.closest<HTMLElement>('[tabinde
 // tail: 자정을 넘겨 온 다음 날 조각을 잡았다 — 포인터가 있는 칸은 시작한 날의 다음 날이다
 type Drag =
   | { kind: 'create'; day: string; anchor: number; cur: number; dismissOnly: boolean }
-  | { kind: 'move'; id: string; grab: number; dur: number; day: string; start: number; x0: number; y0: number; moved: boolean; tail: boolean; over: boolean }
+  | { kind: 'move'; id: string; grab: number; dur: number; day: string; start: number; x0: number; y0: number; moved: boolean; tail: boolean; over: boolean; copy: boolean }
   | { kind: 'resize'; edge: 'start' | 'end'; id: string; day: string; start: number; end: number; x0: number; y0: number; moved: boolean; tail: boolean }
+
+// 블록을 끌어 옮긴 자리
+const movePatch = (d: Extract<Drag, { kind: 'move' }>): Partial<Todo> =>
+  ({ date: d.day, start: formatMinutes(d.start), end: endTime(d.start + d.dur) })
+
+// Ctrl 을 누르고 끄는 동안 미리 그리는 복제본의 id
+const COPY_ID = '__copy__'
 
 // 위·아래 끝을 끌어 바뀐 값
 const resizePatch = (d: Extract<Drag, { kind: 'resize' }>): Partial<Todo> =>
@@ -82,7 +89,8 @@ interface Props {
   landed: Landed
   onUpdate: (id: string, patch: Partial<Todo>) => void
   onOpenDay: (date: string) => void
-  onMoveDays: (t: Todo, deltaDays: number) => void
+  onMoveDays: (t: Todo, deltaDays: number, copy: boolean) => void
+  onCopy: (id: string, patch: Partial<Todo>) => void
   onStretch: (t: Todo, end: string) => void
   onDropTodo: (id: string, target: DropTarget) => void
   childrenOf: (id: string) => Todo[]       // 시간을 잡은 할 일의 하위 할 일 — 블록 안에 적는다
@@ -90,7 +98,7 @@ interface Props {
 }
 
 export function TimeGrid({
-  days, todos, today, nowMin, selectedId, focusColor, draft, newColor, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onStretch,
+  days, todos, today, nowMin, selectedId, focusColor, draft, newColor, onSelect, onDraft, onCommitDraft, onUpdate, onOpenDay, onMoveDays, onCopy, onStretch,
   onDropTodo, childrenOf, onToggleTodo, usage, proposals, works, liveStart, planet, landed, pickedDay, focus,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)  // 두 번 눌러 제목을 고치는 중인 블록 (자정을 넘겨 온 조각이면 id 뒤에 ':tail')
@@ -129,9 +137,8 @@ export function TimeGrid({
       }))]
     }
     if (drag?.kind === 'move' && drag.moved) {
-      list = list.map(t => t.id === drag.id
-        ? { ...t, date: drag.day, start: formatMinutes(drag.start), end: endTime(drag.start + drag.dur) }
-        : t)
+      // 복제하는 중이면 원래 것은 그대로 두고 하나를 더 그린다
+      list = list.flatMap(t => t.id !== drag.id ? [t] : drag.copy ? [t, { ...t, id: COPY_ID, ...movePatch(drag) }] : [{ ...t, ...movePatch(drag) }])
     } else if (drag?.kind === 'resize' && drag.moved) {
       list = list.map(t => t.id === drag.id ? { ...t, ...resizePatch(drag) } : t)
     }
@@ -182,7 +189,7 @@ export function TimeGrid({
   }
 
   // ── 포인터: 리스너는 window 에 한 번만 달고, 최신 상태는 ref 로 읽는다 ──
-  const handlers = useRef({ move: (_: PointerEvent) => {}, up: () => {} })
+  const handlers = useRef({ move: (_: PointerEvent) => {}, up: (_: PointerEvent) => {}, key: (_: KeyboardEvent) => {} })
   handlers.current.move = (e: PointerEvent) => {
     if (!drag) return
     // 살짝 흔들린 누름은 끌기로 치지 않는다
@@ -195,7 +202,7 @@ export function TimeGrid({
       const at = nearest(minutesAt(e.clientY) - drag.grab)  // 이 시간표의 날 0시부터 센 시작 시각
       // 하루 안에서만 (이미 자정을 넘기던 것은 넘긴 채로 옮길 수 있다)
       const start = clamp(at + tailOff, 0, DAY_MINUTES - (drag.over ? SNAP : drag.dur))
-      setDrag({ ...drag, moved: true, start, day: addDays(dayAt(e.clientX), tailOff ? -1 : 0) })
+      setDrag({ ...drag, moved: true, copy: e.ctrlKey, start, day: addDays(dayAt(e.clientX), tailOff ? -1 : 0) })
     } else {
       const at = nearest(minutesAt(e.clientY))
       const over = dayAt(e.clientX)
@@ -204,7 +211,11 @@ export function TimeGrid({
         : { ...drag, moved: true, end: resizeEnd(drag.start, at, SNAP, over > drag.day, drag.tail) })
     }
   }
-  handlers.current.up = () => {
+  // 끄는 도중에 Ctrl 을 누르거나 떼면 바로 바뀐다
+  handlers.current.key = e => {
+    if (drag?.kind === 'move' && e.key === 'Control') setDrag({ ...drag, copy: e.type === 'keydown' })
+  }
+  handlers.current.up = e => {
     if (!drag) return
     setDrag(null)
     if (drag.kind === 'create') {
@@ -220,18 +231,26 @@ export function TimeGrid({
     } else if (!drag.moved) {
       onSelect(drag.id)
     } else if (drag.kind === 'move') {
-      onUpdate(drag.id, { date: drag.day, start: formatMinutes(drag.start), end: endTime(drag.start + drag.dur) })
+      const from = todos.find(t => t.id === drag.id)
+      if (!e.ctrlKey) onUpdate(drag.id, movePatch(drag))
+      // 제자리에 놓은 것은 그만둔 것으로 본다
+      else if (from?.date !== drag.day || from.start !== formatMinutes(drag.start)) onCopy(drag.id, movePatch(drag))
     } else {
       onUpdate(drag.id, resizePatch(drag))
     }
   }
   useEffect(() => {
     const move = (e: PointerEvent) => handlers.current.move(e)
-    const up = () => handlers.current.up()
+    const up = (e: PointerEvent) => handlers.current.up(e)
+    const key = (e: KeyboardEvent) => handlers.current.key(e)
+    window.addEventListener('keydown', key)
+    window.addEventListener('keyup', key)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
     return () => {
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', key)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
@@ -259,7 +278,7 @@ export function TimeGrid({
       kind: 'move', id: ev.id, day: ev.todo.date!, start: ev.from, dur: ev.to - ev.from,
       // 다음 날 조각을 잡았으면 일정의 시작은 이 칸의 0시보다 앞이다
       grab: minutesAt(e.clientY) - (ev.tail ? ev.from - DAY_MINUTES : ev.from),
-      x0: e.clientX, y0: e.clientY, moved: false, tail: !!ev.tail, over: ev.to > DAY_MINUTES,
+      x0: e.clientX, y0: e.clientY, moved: false, copy: false, tail: !!ev.tail, over: ev.to > DAY_MINUTES,
     })
   }
 
@@ -311,10 +330,11 @@ export function TimeGrid({
   const cols = { gridTemplateColumns: `var(--cal-gutter) repeat(${days.length}, minmax(0, 1fr))` }
   const showNow = days.includes(today)
   const holidayName = useHolidayName()
+  const copying = chipDrag.copying || (drag?.kind === 'move' && drag.moved && drag.copy)
   const dragging = drag && (drag.kind === 'create' ? !drag.dismissOnly : drag.moved)
 
   return (
-    <div className={`cal-timegrid${dragging ? ` cal-dragging-${drag!.kind}` : ''}`} onDragLeave={leaveList}>
+    <div className={`cal-timegrid${dragging ? ` cal-dragging-${drag!.kind}` : ''}${copying ? ' cal-dragging-copy' : ''}`} onDragLeave={leaveList}>
       <div className="cal-daytop">
         <div className="cal-head" style={cols}>
           <div className="cal-gutter-cell" />
@@ -403,7 +423,7 @@ export function TimeGrid({
                 const isProposal = ev.id.startsWith(PROPOSAL_ID_PREFIX)
                 const estimated = isProposal && proposals?.some(p => p.estimated && PROPOSAL_ID_PREFIX + p.id === ev.id)
                 const isTask = !isDraft && !isProposal && ev.todo.kind !== 'event'
-                const dragged = !!drag && 'id' in drag && drag.id === ev.id
+                const dragged = !!drag && 'id' in drag && ev.id === (drag.kind === 'move' && drag.moved && drag.copy ? COPY_ID : drag.id)
                 const group = works?.get(ev.id)  // 합쳐 그린 작업들
                 const active = (group ? group.some(t => t.id === selectedId) : ev.id === selectedId) || dragged
                 // 이미 끝난 것(지금 시각보다 앞)은 흐리게

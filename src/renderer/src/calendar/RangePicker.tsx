@@ -1,10 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { L } from '../i18n'
-import { Icon } from '../components/Icon'
 import { useDismiss } from '../hooks/useDismiss'
-import { useWeekStart } from '../hooks/useSettings'
-import { addDays, daysBetween, formatShortDate } from '../utils/date'
-import { monthCells, shiftMonth, weekdayHeads } from './model'
+import { addDays, daysBetween } from '../utils/date'
+import { MonthPick } from './MonthPick'
 
 const PRESETS = [1, 3, 7, 14]
 
@@ -25,8 +23,6 @@ export function RangePicker({ start, end, onChange }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const close = () => { setOpen(false); setFirst(null); setOver(null) }
   useDismiss(ref, open, close)
-  const weekStart = useWeekStart()
-  const cells = useMemo(() => monthCells(month), [month, weekStart])
 
   const toggle = () => {
     if (open) return close()
@@ -49,25 +45,7 @@ export function RangePicker({ start, end, onChange }: Props) {
       </button>
       {open && (
         <div className="cal-range-pop" role="dialog" aria-label={L.range.title}>
-          <div className="cal-mini-head">
-            <span className="cal-mini-title">{L.date.monthTitle(Number(month.slice(0, 4)), Number(month.slice(5, 7)))}</span>
-            <button className="cal-mini-nav" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={L.cal.prevMonth}><Icon name="left" size={14} /></button>
-            <button className="cal-mini-nav" onClick={() => setMonth(shiftMonth(month, 1))} aria-label={L.cal.nextMonth}><Icon name="right" size={14} /></button>
-          </div>
-          <div className="cal-mini-grid" onPointerLeave={() => setOver(null)}>
-            {weekdayHeads(weekStart).map(w => <span key={w.dow} className="cal-mini-dow">{w.label}</span>)}
-            {cells.map(d => (
-              <button
-                key={d}
-                className={`cal-range-day${d.slice(0, 7) !== month.slice(0, 7) ? ' other' : ''}${d >= from && d <= to ? ' in' : ''}${d === from ? ' from' : ''}${d === to ? ' to' : ''}`}
-                onClick={() => pick(d)}
-                onPointerEnter={() => setOver(d)}
-                onFocus={() => setOver(d)}
-                aria-label={formatShortDate(d)}
-                aria-pressed={d >= from && d <= to}
-              >{Number(d.slice(8))}</button>
-            ))}
-          </div>
+          <MonthPick month={month} onMonth={setMonth} from={from} to={to} onPick={pick} onOver={setOver} />
           <div className="cal-range-foot">
             {first
               ? <span className="cal-range-hint">{L.range.pickEnd}</span>

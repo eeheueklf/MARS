@@ -1,3 +1,4 @@
+import { parseOccurrence } from '../../../shared/repeat'
 import { type Todo, withDate, patchTodo } from '../types/todo'
 import { type Removed, pickRemoved } from '../utils/restore'
 
@@ -36,10 +37,17 @@ export function scheduledTodos(all: Todo[], today: string): Todo[] {
 }
 
 // 다가오는 종일 일정 (가까운 날부터) — 시간 잡힌 일정은 캘린더 시간표에서만 보인다
+// 날마다·평일마다 되풀이하는 것은 가장 가까운 하나만 — 목록이 그것으로 가득 차지 않게
 export function upcomingEvents(all: Todo[], today: string): Todo[] {
+  const seen = new Set<string>()
   return all
     .filter(t => t.kind === 'event' && !t.start && !!t.date && t.date > today)
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+    .filter(t => {
+      if (t.every !== 'day' && t.every !== 'weekday') return true
+      const series = parseOccurrence(t.id)?.id ?? t.id
+      return !seen.has(series) && !!seen.add(series)
+    })
 }
 
 // 부모 id → 하위 할 일들
@@ -76,6 +84,14 @@ export function toggleTodo(all: Todo[], id: string, today: string): Todo[] {
     }
     return { ...t, done: !t.done }
   })
+}
+
+// 복제 — 반복은 떼고 그 하나만. 할 일은 안 끝낸 것으로, 하위 할 일도 함께 만든다. 확정한 코딩 작업의 기록(work)은 두 번 세지 않게 뺀다
+export function copyTodo(all: Todo[], item: Todo | undefined, patch: Partial<Todo>, newId: () => string): Todo[] {
+  if (!item) return []
+  const { every: _, until: _u, skip: _s, work: _w, ...plain } = item
+  const made = patchTodo({ ...plain, id: newId(), done: false }, patch)
+  return [made, ...all.filter(t => t.parentId === item.id).map(c => ({ ...c, id: newId(), parentId: made.id, date: made.date, done: false }))]
 }
 
 // 지우기 — 하위 할 일도 같이

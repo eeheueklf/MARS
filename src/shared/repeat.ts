@@ -1,7 +1,8 @@
-// 반복 일정 — 매주·매월·매년. 기록에는 일정 하나만 두고, 보일 날들에 맞춰 회차를 펼친다.
+// 반복 일정 — 매일·평일마다·매주·2주마다·매월·매년. 기록에는 일정 하나만 두고, 보일 날들에 맞춰 회차를 펼친다.
 // 화면(달력)과 메인 프로세스(시작 전 알림)가 같이 쓴다. 날짜는 모두 'YYYY-MM-DD'.
 
-export type Every = 'week' | 'month' | 'year'
+export const EVERY = ['day', 'weekday', 'week', 'biweek', 'month', 'year'] as const
+export type Every = (typeof EVERY)[number]
 
 export type Repeating = {
   id: string
@@ -19,9 +20,24 @@ const str = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 export const plusDays = (d: string, n: number): string => str(utc(d) + n * DAY_MS)
 export const dayGap = (from: string, to: string): number => Math.round((utc(to) - utc(from)) / DAY_MS)
 
+// 날수가 늘 같은 주기
+const STEP: Partial<Record<Every, number>> = { day: 1, week: 7, biweek: 14 }
+
+// n 번째 평일 (월~금). 주말에 시작했으면 그 날이 첫 회차이고, 그 뒤로는 평일만 센다
+function nthWeekday(first: string, n: number): string {
+  if (n === 0) return first
+  const dow = new Date(utc(first)).getUTCDay()
+  const past = dow === 6 ? 1 : dow === 0 ? 2 : 0  // 바로 앞 금요일에서부터 센다
+  const from = past ? 5 : dow
+  const rest = n % 5
+  return plusDays(first, Math.floor(n / 5) * 7 + rest + (from + rest > 5 ? 2 : 0) - past)
+}
+
 // n 번째 회차의 날짜 (첫 회차가 0). 그 달에 없는 날(31일, 2월 29일)은 그 달의 마지막 날로 한다
 export function nthDate(first: string, every: Every, n: number): string {
-  if (every === 'week') return plusDays(first, n * 7)
+  const step = STEP[every]
+  if (step) return plusDays(first, n * step)
+  if (every === 'weekday') return nthWeekday(first, n)
   const [y, m, d] = parts(first)
   const month = m - 1 + n * (every === 'year' ? 12 : 1)
   const last = new Date(Date.UTC(y, month + 1, 0)).getUTCDate()
@@ -33,7 +49,10 @@ function firstFrom(first: string, every: Every, day: string): number {
   if (day <= first) return 0
   const [y, m] = parts(first)
   const [ty, tm] = parts(day)
-  let n = every === 'week' ? Math.floor(dayGap(first, day) / 7) : every === 'year' ? ty - y : (ty - y) * 12 + tm - m
+  const step = STEP[every]
+  let n = step ? Math.floor(dayGap(first, day) / step)
+    : every === 'weekday' ? Math.floor(dayGap(first, day) / 7) * 5  // 한 주에 다섯 번
+    : every === 'year' ? ty - y : (ty - y) * 12 + tm - m
   while (nthDate(first, every, n) < day) n++
   return n
 }
@@ -162,13 +181,19 @@ export function setRepeat<T extends Repeating>(all: T[], id: string, every: Ever
   const item = findItem(all, id)
   if (!item?.date || item.every === every) return { all, id }
   const at = parseOccurrence(id)
-  const { every: _, until: _u, skip: _s, ...plain } = item
+  const { every: _, until, skip: _s, ...plain } = item
   const series = at && all.find(t => t.id === at.id)!
   const past = series ? endBefore(series, item.date) : null
   const own = past ? newId : at?.id ?? id
-  const made = { ...plain, id: own, ...(every ? { every } : {}) } as T
+  const made = { ...plain, id: own, ...(every ? { every, ...(until ? { until } : {}) } : {}) } as T
   return {
     all: all.flatMap(t => (t.id === (at?.id ?? id) ? (past ? [past, made] : [made]) : [t])),
     id: every ? occurrenceId(own, item.date) : own,
   }
+}
+
+// 반복이 끝나는 날을 정하거나 없앤다 — 회차가 아니라 일정 전체의 것이다
+export function setUntil<T extends Repeating>(all: T[], id: string, until: string | undefined): T[] {
+  const own = parseOccurrence(id)?.id ?? id
+  return all.map(t => (t.id === own && t.every && t.until !== until ? dropUndefined({ ...t, until }) : t))
 }

@@ -215,6 +215,11 @@ body {
   cursor: default;
 }
 
+/* 주 보기에서 토큰과 함께 한 줄에 들어가게 간격을 좁힌다 */
+.cal-dayhead .cal-holiday {
+  margin: 0 -5px;
+}
+
 .cal-dayhead.today .cal-dayhead-dow {
   color: var(--cal-today);
   font-weight: var(--fw-bold);
@@ -661,6 +666,12 @@ body {
 .cal-dragging-move,
 .cal-dragging-move * {
   cursor: grabbing !important;
+}
+
+/* Ctrl 을 누르고 끄는 중 — 놓으면 복제된다 */
+.cal-dragging-copy,
+.cal-dragging-copy * {
+  cursor: copy !important;
 }
 
 .cal-dragging-resize,
@@ -2319,7 +2330,7 @@ textarea.cal-draft-input {
   padding: 0 9px;
 }
 
-/* 반복·범위 고르기 — 다른 버튼처럼 보이고, 누르면 기본 목록이 뜬다 */
+/* 반복 일정을 고칠 범위 — 다른 버튼처럼 보이고, 누르면 기본 목록이 뜬다 */
 .cal-bar-select {
   appearance: none;
   field-sizing: content;  /* 가장 긴 항목이 아니라 고른 항목의 폭만큼 */
@@ -2405,6 +2416,35 @@ textarea.cal-draft-input {
 .cal-range-preset:hover,
 .cal-range-preset.active {
   background: var(--c-active);
+}
+
+/* 반복 고르기 — 주기 두 줄로, 그 아래 끝나는 날 */
+.cal-repeat-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-1);
+}
+
+.cal-repeat-choices > :first-child {
+  grid-column: 1 / -1;
+}
+
+.cal-repeat-until {
+  display: flex;
+  align-items: center;
+  margin: var(--sp-3) 0 var(--sp-2);
+  font-size: var(--fs-md);
+}
+
+.cal-repeat-until .cal-range-preset {
+  flex: none;
+  margin-left: auto;
+  padding: 0 var(--sp-3);
+}
+
+.cal-range-day:disabled {
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 .cal-range-hint {
@@ -2813,9 +2853,9 @@ textarea.cal-draft-input {
 @container (max-width: 600px) {
   /* 시각·반복까지 보이면 막대가 본문을 넘친다 */
   .cal-bar-color-name { max-width: 5em; }
-  .cal-bar:has(.cal-bar-select) :is(.cal-bar-color-name, .cal-bar-sep) { display: none; }
-  .cal-bar:has(.cal-bar-select) .cal-swatches { gap: 5px; margin-right: var(--sp-1); }
-  .cal-bar:has(.cal-bar-select) .cal-swatch { width: 16px; height: 16px; }
+  .cal-bar:has(.cal-repeat) :is(.cal-bar-color-name, .cal-bar-sep) { display: none; }
+  .cal-bar:has(.cal-repeat) .cal-swatches { gap: 5px; margin-right: var(--sp-1); }
+  .cal-bar:has(.cal-repeat) .cal-swatch { width: 16px; height: 16px; }
   .cal-bar-text { padding: 0 6px; }
 }
 

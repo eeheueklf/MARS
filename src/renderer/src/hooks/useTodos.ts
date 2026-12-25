@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useRecords } from './useRecords'
 import type { Todo } from '../types/todo'
-import { type Every, type Scope, editOccurrence, expandRepeats, findItem, parseOccurrence, removeOccurrence, setRepeat } from '../../../shared/repeat'
+import { type Every, type Scope, editOccurrence, expandRepeats, findItem, parseOccurrence, removeOccurrence, setRepeat, setUntil } from '../../../shared/repeat'
 import { addDays, todayStr } from '../utils/date'
 import { type Removed, putBack, revert } from '../utils/restore'
 import type { Deleted } from './useUndo'
@@ -94,6 +94,17 @@ export function useTodos() {
         const r = setRepeat(all, id, every, crypto.randomUUID())
         next = r.id
         return r.all
+      })
+      return next
+    },
+    setUntil: (id: string, until: string | undefined) => save(all => setUntil(all, id, until)),
+    // 복제해서 다른 자리에 — 만든 id 를 돌려준다 (없는 것이면 null)
+    copyTodo: (id: string, patch: Partial<Todo>): string | null => {
+      let next: string | null = null
+      save(all => {
+        const made = ops.copyTodo(all, findItem(all, id), patch, () => crypto.randomUUID())
+        next = made[0]?.id ?? null
+        return made.length ? [...all, ...made] : all
       })
       return next
     },
