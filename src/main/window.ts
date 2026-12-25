@@ -104,6 +104,10 @@ export function createWindow(): void {
     icon: join(__dirname, '../../resources/icon.ico'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
+      // 화면은 Node 를 직접 쓰지 못하고 preload 가 내준 window.api 만 쓴다 — Electron 기본값과 같지만 바뀌지 않게 적어 둔다
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
     },
   })
 
