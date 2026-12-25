@@ -306,7 +306,7 @@
   text-align: center;
 }
 
-/* ── 행성 (Planet.tsx) — 빈 할 일 목록과 시간표의 지금 시각 ── */
+/* ── 행성 (Planet.tsx) — 시간표의 지금 시각 ── */
 .planet {
   display: block;
   overflow: visible;
@@ -324,10 +324,6 @@
 .planet.work .planet-moon { animation: moon-orbit 5s linear infinite; }
 
 @keyframes moon-orbit { to { transform: rotate(360deg); } }
-
-.todo-empty .planet {
-  margin: 0 auto var(--sp-2);
-}
 
 /* 빈 화면에서 다음에 할 일을 알려 주는 줄 (할 일·메모·노트·일정 공통) — 보기 전용이면 만들 수 없으니 감춘다 */
 .empty-hint {

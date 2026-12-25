@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
-import { Planet } from './Planet'
 import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
 import { addDays, formatShortDate, todayStr } from '../utils/date'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -359,7 +358,7 @@ export function TodoList({
             )
           })}
           {rootToday.length === 0 && (
-            <li className="todo-empty"><Planet mood="nap" size={64} />{L.todo.empty}<div className="empty-hint">{L.todo.emptyHint}</div></li>
+            <li className="todo-empty">{L.todo.empty}<div className="empty-hint">{L.todo.emptyHint}</div></li>
           )}
 
           {upcomingDateKeys.length > 0 && (
