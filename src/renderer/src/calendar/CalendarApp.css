@@ -484,8 +484,8 @@ body {
   overflow: hidden;
   border-radius: var(--r-md);
   padding: 3px 8px;
-  /* 새로 그리는 블록의 색 — 그려진 블록은 아래에서 고른 색(--ev)을 옅게 깐다 (월 보기의 하루짜리 종일 일정과 같은 규칙).
-     --ev-bar 는 바탕보다 한 단계 진한 색 — 할 일의 점, 제안의 점선 */
+  /* 바탕은 고른 색(--ev) 그대로 — 설정에서 고른 색이 달력에 그 색으로 나온다.
+     글자는 바탕과 같은 색의 진한 톤 (바탕이 어두우면 밝은 톤). --ev-bar 는 바탕보다 한 단계 진한 색 — 할 일의 점, 제안의 점선 */
   --ev-bar: oklch(from var(--ev) calc(l - 0.15 + clamp(0, (0.5 - l) * 1000, 1) * 0.4) calc(c + min(c * 10, 0.05)) h);
   --ev-on: oklch(from var(--ev) calc(l - 0.05 + clamp(0, (0.5 - l) * 1000, 1) * 0.12) c h);  /* 선택했거나 입력 중일 때의 바탕 */
   background: var(--ev);
@@ -1357,19 +1357,6 @@ textarea.cal-draft-input {
 .cal-month-works:hover,
 .cal-month-works.selected {
   background: var(--cal-hover);
-}
-
-/* 하루짜리 종일 일정과 시간표의 블록 — 어느 보기에서나 옅은 바탕에 진한 글자. 꽉 찬 색은 여러 날 일정만 쓴다.
-   진한 색은 바탕도 조금 더 진하게 (회색끼리 구분되게) */
-.cal-chip-event:not(.timed, .run, .draft),
-.cal-event:not(.proposal, .draft) {
-  background: oklch(from var(--ev) calc(0.95 - (1 - l) * 0.1) min(c, 0.045) h);
-  color: oklch(from var(--ev) 0.32 min(c * 1.4, 0.08) h);
-}
-
-.cal-chip-event.selected:not(.timed, .run, .draft),
-.cal-event.selected:not(.proposal, .draft) {
-  background: oklch(from var(--ev) calc(0.87 - (1 - l) * 0.1) min(c, 0.07) h);
 }
 
 /* ── 월 보기에서 칸 옆에 펼친 그날 목록 (DayCard) — 자리는 스크립트가 정한다 ── */
@@ -2550,19 +2537,9 @@ textarea.cal-draft-input {
 @media (prefers-color-scheme: dark) {
   .cal-chip-event,
   .cal-event {
-    background: oklch(from var(--ev) min(l, 0.42) min(c, 0.09) h / 0.8);
+    background: oklch(from var(--ev) min(l, 0.42) min(c, 0.09) h / 0.55);  /* 어느 보기에서나 뒤가 비치게 */
     color: oklch(from var(--ev) 0.92 min(c, 0.07) h);
     --ev-ring: oklch(from var(--ev) 0.76 min(c * 1.4, 0.1) h);
-  }
-  /* 하루짜리 종일 일정과 시간표의 블록 — 바탕을 더 가라앉힌다 */
-  .cal-chip-event:not(.timed, .run, .draft),
-  .cal-event:not(.proposal, .draft) {
-    background: oklch(from var(--ev) calc(0.36 - (1 - l) * 0.08) min(c, 0.04) h);
-    color: oklch(from var(--ev) 0.88 min(c, 0.06) h);
-  }
-  .cal-chip-event.selected:not(.timed, .run, .draft),
-  .cal-event.selected:not(.proposal, .draft) {
-    background: oklch(from var(--ev) calc(0.46 - (1 - l) * 0.08) min(c, 0.07) h);
   }
   /* 제안이 확정한 블록보다 밝아 보이지 않게 */
   .cal-event.proposal {
