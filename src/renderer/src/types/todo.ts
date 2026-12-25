@@ -22,6 +22,7 @@ export interface Todo {
   until?: string    // 반복이 끝나는 날 'YYYY-MM-DD' (없으면 끝없이)
   skip?: string[]   // 건너뛰는 회차의 날짜들
   dday?: boolean    // 일정 전용: 사이드바에 며칠 남았는지 보인다
+  items?: string[]  // 일정 전용: 하위 항목의 이름들 — 체크 없이 적어만 둔다 (체크하는 하위 할 일은 parentId)
   color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 둘째 색, 할 일은 첫 색)
   work?: ActivityProposal['parts']  // 코딩 작업 제안을 확정한 블록 — 그 시간에 한 일들 (이름과 프로젝트)
 }

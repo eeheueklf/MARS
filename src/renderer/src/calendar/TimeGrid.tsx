@@ -1,4 +1,4 @@
-import { CSSProperties, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { CSSProperties, Fragment, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus } from '../types/todo'
 import { addDays, formatMinutes, getCurrentMinutes } from '../utils/date'
@@ -14,7 +14,7 @@ import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import { useHolidayName } from '../hooks/useSettings'
 import { MIN_VISUAL_MINUTES } from './layout'
 import {
-  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, landClass, lastDayOf, resizeEnd, resizeStart, shortTime, startPatch, stretchTo, timeRange, timeSpan, withDraft,
+  DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, isMultiDay, landClass, lastDayOf, resizeEnd, resizeStart, shortTime, startPatch, stretchTo, timeRange, timeSpan, withDraft,
 } from './model'
 
 const HOUR_H = 48
@@ -22,6 +22,7 @@ const SNAP = 15
 const PLANET = 36  // 지금 시각에 앉은 행성의 크기 (px)
 const DRAG_THRESHOLD = 4
 const TASKS_OPEN_KEY = 'cal-allday-tasks'
+const ITEMS_SHUT_KEY = 'cal-items-shut'
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 
 // 할 일 목록에서 끌어온 것인지 (다른 글자 끌기와 구분)
@@ -109,6 +110,20 @@ export function TimeGrid({
     setTasksOpen(!tasksOpen)
     try { localStorage.setItem(TASKS_OPEN_KEY, tasksOpen ? '0' : '1') } catch { /* 저장 못 해도 동작엔 지장 없음 */ }
   }
+  // 하위 항목을 접어 둔 종일 일정들 — 처음에는 펼쳐 둔다. 여러 날 일정은 막대가 이어져야 해서 펼치지 않는다 (수만 적고, 목록은 요약 카드에)
+  const [itemsShut, setItemsShut] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(ITEMS_SHUT_KEY) ?? '[]')
+      return Array.isArray(v) ? v : []
+    } catch { return [] }
+  })
+  const toggleItems = (id: string) => {
+    const next = itemsShut.includes(id) ? itemsShut.filter(x => x !== id) : [...itemsShut, id].slice(-200)
+    setItemsShut(next)
+    try { localStorage.setItem(ITEMS_SHUT_KEY, JSON.stringify(next)) } catch { /* 저장 못 해도 동작엔 지장 없음 */ }
+  }
+  const canUnfold = (t: Todo) => t.kind === 'event' && !t.start && !!t.items?.length && !isMultiDay(t)
+  const unfolded = (t: Todo) => canUnfold(t) && !itemsShut.includes(t.id)
   // 할 일 목록에서 끌어오는 중 — 놓일 자리 (start: null 이면 종일 줄)
   const [listHover, setListHover] = useState<{ day: string; start: number | null } | null>(null)
   // 합친 작업 블록을 눌러 옆에 펼친 목록 — 그 안의 블록은 여기서 고른다
@@ -155,7 +170,7 @@ export function TimeGrid({
     return withDraft(list, draft)
   }, [todos, drag, draft, newColor, listHover, proposals, chipDrag.stretchId, chipDrag.stretchEnd])
 
-  const dayData = useMemo(() => buildDays(viewTodos, days), [viewTodos, days])
+  const dayData = useMemo(() => buildDays(viewTodos, days, unfolded), [viewTodos, days, itemsShut])
   const typical = useMemo(() => typicalOutput(usage), [usage])  // 평소 토큰 사용량 — 많이 쓴 날 강조의 기준
 
   // 처음 열 때 현재 시각이 위쪽 1/3 쯤 오도록
@@ -373,8 +388,8 @@ export function TimeGrid({
                   <span className="cal-chip-text">{L.cal.taskCount(t.length, t.filter(x => x.done).length)}</span>
                 </button>
               ) : (
+                <Fragment key={t.id}>
                 <AllDayChip
-                  key={t.id}
                   todo={t}
                   join={chipJoin(t, d, di === 0, di === days.length - 1)}
                   run={chipRun(t, d, days[0], days[days.length - 1])}
@@ -382,6 +397,7 @@ export function TimeGrid({
                   dim={offFocus(t, focusColor)}
                   dragging={chipDrag.draggingId === t.id}
                   landClass={landClass(landed, t.id)}
+                  fold={canUnfold(t) ? { open: unfolded(t), onToggle: () => toggleItems(t.id) } : undefined}
                   onSelect={() => onSelect(t.id)}
                   onGrab={e => chipDrag.start(e, t, d)}
                   onStretch={lastDayOf(t) === d ? e => chipDrag.startStretch(e, t) : undefined}
@@ -390,6 +406,17 @@ export function TimeGrid({
                   onCommitDraft={onCommitDraft}
                   onCancelDraft={() => onDraft(null)}
                 />
+                {unfolded(t) && (
+                  // 항목을 눌러도 그 일정을 누른 것으로
+                  <ul
+                    className={`cal-chip-items${chipDrag.draggingId === t.id ? ' dragging' : ''}${offFocus(t, focusColor) && t.id !== selectedId ? ' dim' : ''}`}
+                    style={{ '--ev': eventColor(t) } as CSSProperties}
+                    onPointerDown={e => chipDrag.start(e, t, d)}
+                  >
+                    {t.items!.map((name, i) => <li key={i} title={name}>{name}</li>)}
+                  </ul>
+                )}
+                </Fragment>
               ))}
             </div>
           ))}
@@ -441,8 +468,8 @@ export function TimeGrid({
                 const showTime = isDraft || dragged
                 // 제목이 들어갈 줄 수 — 위아래 여백 6px, 줄 높이 15px (CSS 와 맞출 것)
                 const lines = Math.max(1, Math.floor((height - 6) / 15) - (showTime && height >= 36 ? 1 : 0))
-                // 하위 할 일 — 제목 한 줄을 남기고 들어가는 만큼, 다 못 적으면 마지막 줄에 남은 수. 낮은 블록에는 끝낸 수만
-                const subs = isTask && !ev.tail ? childrenOf(ev.id) : []
+                // 하위 할 일, 일정이면 하위 항목(체크 없이) — 제목 한 줄을 남기고 들어가는 만큼, 다 못 적으면 마지막 줄에 남은 수. 낮은 블록에는 끝낸 수만
+                const subs: Pick<Todo, 'id' | 'text' | 'done'>[] = ev.tail ? [] : isTask ? childrenOf(ev.id) : (ev.todo.items ?? []).map((text, i) => ({ id: String(i), text, done: false }))
                 const room = height < 36 || editing ? 0 : lines - 1
                 const subsShown = subs.length <= room ? subs : subs.slice(0, Math.max(0, room - 1))
                 const subRows = subs.length <= room ? subs.length : room
@@ -479,14 +506,14 @@ export function TimeGrid({
                           {isTask && <span className="cal-event-dot" />}
                           {ev.todo.text || (listHover ? L.cal.dropHere : L.common.newEvent)}
                           {estimated && <span className="cal-event-subcount"> · {L.proposal.estimated}</span>}
-                          {subs.length > 0 && subRows === 0 && <span className="cal-event-subcount"> {subs.filter(c => c.done).length}/{subs.length}</span>}
+                          {subs.length > 0 && subRows === 0 && <span className="cal-event-subcount"> {isTask && `${subs.filter(c => c.done).length}/`}{subs.length}</span>}
                         </span>
                       )}
                     {subRows > 0 && (
                       <ul className="cal-event-subs">
                         {subsShown.map(c => (
                           <li key={c.id} className={c.done ? 'done' : undefined}>
-                            <span
+                            {isTask && <span
                               className="cal-chip-check"
                               role="checkbox"
                               aria-checked={c.done}
@@ -498,7 +525,7 @@ export function TimeGrid({
                               onDoubleClick={e => e.stopPropagation()}
                               onClick={() => onToggleTodo(c.id)}
                               onKeyDown={chipKeys(false, () => onToggleTodo(c.id))}
-                            />
+                            />}
                             <span className="cal-event-sub">{c.text}</span>
                           </li>
                         ))}
@@ -567,6 +594,7 @@ interface ChipProps {
   time?: string   // 시간을 잡은 항목 (월 보기) — 점으로 표시하고 시간은 툴팁에만
   join?: { prev: boolean; next: boolean }  // 여러 날 일정 — 앞날·뒷날 칩과 이어 그린다
   run?: { k: number; n: number }           // 여러 날 일정 — 이어진 막대의 몇 번째 칸인지, 막대가 몇 칸인지 (제목을 막대 너비에 걸쳐 적는다)
+  fold?: { open: boolean; onToggle: () => void }  // 하위 항목을 펼치고 접는 화살표 (종일 칸의 하루짜리 일정)
   onSelect: () => void                    // 키보드로 고르기 (마우스는 onGrab 이 맡는다)
   onGrab: (e: ReactPointerEvent) => void  // 끌기 시작 — 그냥 떼면 선택 (상세 패널)
   onStretch?: (e: ReactPointerEvent) => void  // 종일 일정의 마지막 날 칩 — 오른쪽 끝을 끌어 끝 날짜를 바꾼다
@@ -577,7 +605,7 @@ interface ChipProps {
 }
 
 // 종일 칸·월 보기에서 같이 쓰는 한 줄짜리 항목 (일정 / 할 일 / 새 일정 입력)
-export function AllDayChip({ todo: t, selected, dim, dragging, landClass = '', time, join, run, onSelect, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
+export function AllDayChip({ todo: t, selected, dim, dragging, landClass = '', time, join, run, fold, onSelect, onGrab, onStretch, onToggle, onRename, onCommitDraft, onCancelDraft }: ChipProps) {
   const [editing, setEditing] = useState(false)
   if (t.id === DRAFT_ID) {
     return (
@@ -600,18 +628,30 @@ export function AllDayChip({ todo: t, selected, dim, dragging, landClass = '', t
   const drag = (dragging ? ' dragging' : '') + (dim && !selected ? ' dim' : '') + landClass
   // 일정, 그리고 시간을 잡은 할 일(일정처럼 본다 — 체크 없이 점)
   if (t.kind === 'event' || time) {
+    const count = !time && t.items?.length ? <span className="cal-chip-count">{t.items.length}</span> : null
     return (
       <div
-        className={`cal-chip cal-chip-event${time ? ' timed' : ''}${join?.prev ? ' join-prev' : ''}${join?.next ? ' join-next' : ''}${run ? ' run' : ''}${selected ? ' selected' : ''}${drag}`}
+        className={`cal-chip cal-chip-event${time ? ' timed' : ''}${join?.prev ? ' join-prev' : ''}${join?.next ? ' join-next' : ''}${run ? ' run' : ''}${fold ? ' foldable' : ''}${selected ? ' selected' : ''}${drag}`}
         style={{ '--ev': markColor(t) } as CSSProperties}
         data-card={t.id}
         aria-label={editing || !time ? undefined : `${t.text}, ${time}`}
         onPointerDown={onGrab}
         onDoubleClick={startEdit}
-        {...keyProps}
+        {...(fold ? {} : keyProps)}
       >
+        {fold && (
+          <button
+            className="cal-chip-unfold"
+            onPointerDown={e => e.stopPropagation()}
+            onDoubleClick={e => e.stopPropagation()}
+            onClick={fold.onToggle}
+            aria-expanded={fold.open}
+            aria-label={fold.open ? L.items.fold : L.items.unfold}
+            title={fold.open ? L.items.fold : L.items.unfold}
+          ><Icon name={fold.open ? 'down' : 'right'} size={12} /></button>
+        )}
         {/* 여러 날 일정은 칸마다 같은 제목을 그 칸만큼 밀어 적는다 — 칸마다 제 몫만 보여, 이어 붙이면 막대 전체에 걸친 한 줄이 된다 */}
-        {editing ? editor : run ? <span className="cal-chip-run" style={{ '--k': run.k, '--n': run.n } as CSSProperties}>{t.text}</span> : t.text}
+        {fold ? <><span className={editing ? 'cal-chip-edit' : 'cal-chip-text'} {...keyProps}>{editing ? editor : t.text}</span>{!editing && count}</> : editing ? editor : run ? <span className="cal-chip-run" style={{ '--k': run.k, '--n': run.n } as CSSProperties}>{t.text}{count}</span> : <>{t.text}{count}</>}
         {t.kind === 'event' && !time && onStretch && !editing && !VIEW_ONLY && <span className="cal-chip-stretch" onPointerDown={onStretch} />}
       </div>
     )

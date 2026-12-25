@@ -291,6 +291,61 @@ body {
   background: color-mix(in srgb, var(--c-text) 18%, transparent);
 }
 
+/* 하위 항목이 있는 종일 일정 — 앞에 화살표, 제목 뒤에 수. 펼치면 막대 아래에 그 색의 줄을 긋고 이름을 적는다 */
+.cal-chip-event.foldable {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 5px;
+}
+
+.cal-chip-unfold {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cal-chip-count {
+  margin-left: 6px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-chip-event.foldable .cal-chip-count {
+  margin-left: auto;
+  padding-left: 3px;
+}
+
+.cal-chip-items {
+  flex-shrink: 0;
+  list-style: none;
+  margin: 0 0 2px 10px;
+  padding: 0 0 0 7px;
+  border-left: 2px solid var(--ev);
+  font-size: var(--fs-md);
+  line-height: 20px;
+  color: var(--cal-text);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cal-chip-items li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-chip-items.dragging {
+  opacity: 0.4;
+}
+
 /* 여러 날 일정의 높이를 맞추는 빈 자리 — 눌러도 칸을 누른 것으로 */
 .cal-chip-gap {
   flex-shrink: 0;
@@ -1717,6 +1772,8 @@ textarea.cal-draft-input {
 /* 키보드 포커스 — 고른 것의 테두리(안쪽)와 구분되게 바깥으로 한 칸 띄운다. 제안의 점선보다 뒤에 두어야 이긴다 */
 .cal-event:focus-visible,
 .cal-chip-event:focus-visible,
+.cal-chip-event:has(.cal-chip-text:focus-visible),
+.cal-chip-unfold:focus-visible,
 .cal-chip-task:has(.cal-chip-text:focus-visible),
 .cal-chip-check:focus-visible,
 .cal-month-works:focus-visible,
@@ -1727,7 +1784,8 @@ textarea.cal-draft-input {
 
 /* 블록과 칩은 고른 것과 같은 색으로 — 제목을 고친 뒤처럼 마우스로 써도 이 테두리가 나올 때가 있다 */
 .cal-event:focus-visible,
-.cal-chip-event:focus-visible {
+.cal-chip-event:focus-visible,
+.cal-chip-event:has(.cal-chip-text:focus-visible) {
   outline-color: var(--ev-ring);
 }
 
@@ -2435,6 +2493,70 @@ textarea.cal-draft-input {
   background: var(--c-active);
 }
 
+.cal-items-icon {
+  display: none;
+  vertical-align: -3px;
+}
+
+/* 하위 항목 적기 — 항목마다 한 줄, 맨 아래에 새 항목 칸 */
+.cal-items {
+  list-style: none;
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.cal-items li {
+  display: flex;
+  align-items: center;
+}
+
+.cal-items-input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--cal-text);
+}
+
+.cal-items-input:hover {
+  background: var(--cal-hover);
+}
+
+.cal-items-input:focus {
+  background: none;
+  border-color: var(--c-accent);
+}
+
+.cal-items-new {
+  width: 100%;
+  border-color: var(--cal-line-strong);
+}
+
+.cal-items-del {
+  flex-shrink: 0;
+  display: flex;
+  padding: 6px;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.cal-items-del:hover {
+  background: var(--cal-hover);
+  color: var(--cal-text);
+}
+
 /* 반복 고르기 — 주기 두 줄로, 그 아래 끝나는 날 */
 .cal-repeat-choices {
   display: grid;
@@ -2860,6 +2982,12 @@ textarea.cal-draft-input {
   .cal-btn { padding: var(--sp-1) var(--sp-2); margin-right: var(--sp-1); }
 }
 
+@container (max-width: 700px) {
+  .cal-items-label { display: none; }
+  .cal-items-icon { display: inline-flex; }
+  .cal-bar:has(.cal-repeat) .cal-bar-color-name { display: none; }
+}
+
 @container (max-width: 600px) {
   /* 시각·반복까지 보이면 막대가 본문을 넘친다 */
   .cal-bar-color-name { max-width: 5em; }
@@ -2886,6 +3014,7 @@ textarea.cal-draft-input {
 .cal-event.dim,
 .cal-event.past.dim,
 .cal-chip.dim,
+.cal-chip-items.dim,
 .cal-agenda-item.dim {
   opacity: 0.3;
 }

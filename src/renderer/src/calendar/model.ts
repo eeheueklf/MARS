@@ -110,8 +110,9 @@ export function withDraft(todos: Todo[], draft: Draft | null): Todo[] {
   return [...todos, ghost]
 }
 
-// start 가 없는 일정, 그리고 날짜가 정해진 할 일은 종일 칸에 놓는다
-export function buildDays(todos: Todo[], days: string[]): Record<string, DayData> {
+// start 가 없는 일정, 그리고 날짜가 정해진 할 일은 종일 칸에 놓는다.
+// unfolded: 아래에 하위 항목을 펼쳐 그리는 일정 — 여러 날 일정의 높이가 날마다 어긋나지 않게 그 아래에 놓는다
+export function buildDays(todos: Todo[], days: string[], unfolded: (t: Todo) => boolean = () => false): Record<string, DayData> {
   const out: Record<string, DayData> = {}
   for (const d of days) out[d] = { allDay: [], timed: [] }
   const timedByDate: Record<string, Array<Pick<TimedEvent, 'id' | 'todo' | 'from' | 'to'>>> = {}  // 시작한 날별 (보이는 범위 밖도)
@@ -179,14 +180,14 @@ export function buildDays(todos: Todo[], days: string[]): Record<string, DayData
   }
   // 종일 일정 → 할 일 순. 여러 날 일정은 한 줄(주) 안에서 날마다 같은 높이에 오게 자리를 정해 둔다 (칩을 이어 붙여 그리므로)
   const rowLen = days.length > 7 ? 7 : days.length
-  for (let r = 0; r < days.length; r += rowLen) placeAllDay(out, days.slice(r, r + rowLen))
+  for (let r = 0; r < days.length; r += rowLen) placeAllDay(out, days.slice(r, r + rowLen), unfolded)
   return out
 }
 
 // 한 줄에 놓이는 날들의 종일 칸을 정리한다.
 // 여러 날 일정마다 그 줄에서 쓸 높이(위에서 몇 번째)를 정하고 — 일찍 시작하고 긴 것부터, 비어 있는 가장 위 —
 // 날마다 그 높이에 놓는다. 그 위가 비면 하루짜리 일정으로 메우고, 메울 것이 없으면 빈 자리(GAP)를 둔다.
-function placeAllDay(out: Record<string, DayData>, row: string[]): void {
+function placeAllDay(out: Record<string, DayData>, row: string[], unfolded: (t: Todo) => boolean): void {
   const lane = new Map<string, number>()
   const taken = new Map<string, Set<number>>(row.map(d => [d, new Set<number>()]))
   const spans = [...new Map(row.flatMap(d => out[d].allDay.filter(isMultiDay).map(t => [t.id, t] as const))).values()]
@@ -202,13 +203,22 @@ function placeAllDay(out: Record<string, DayData>, row: string[]): void {
     const all = out[d].allDay
     const multi = all.filter(isMultiDay)
     const singles = all.filter(t => t.kind === 'event' && !isMultiDay(t))
+    const fillers = singles.filter(t => !unfolded(t))
     const placed: Todo[] = []
     for (let n = 0; n <= Math.max(-1, ...multi.map(t => lane.get(t.id)!)); n++) {
-      placed.push(multi.find(t => lane.get(t.id) === n) ?? singles.shift()
+      placed.push(multi.find(t => lane.get(t.id) === n) ?? fillers.shift()
         ?? { id: `${GAP_ID}${d}-${n}`, text: '', done: false, kind: 'event', date: d })
     }
-    out[d].allDay = [...placed, ...singles, ...all.filter(t => t.kind !== 'event')]
+    out[d].allDay = [...placed, ...singles.filter(t => !placed.includes(t)), ...all.filter(t => t.kind !== 'event')]
   }
+}
+
+// 하위 항목 고치기 — at 번째를 text 로 (비우면 뺀다). at 이 null 이면 끝에 더한다 (여러 줄을 붙여 넣으면 한 줄에 하나씩).
+// 남는 것이 없으면 undefined
+export function editItems(items: string[], at: number | null, text: string): string[] | undefined {
+  const lines = text.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  const next = at === null ? [...items, ...lines] : [...items.slice(0, at), ...lines, ...items.slice(at + 1)]
+  return next.length ? next : undefined
 }
 
 // 종일 일정의 마지막 날 (하루짜리면 그날)
@@ -228,7 +238,7 @@ export function stretchTo(t: Todo, end: string): Todo {
   return t.date && end > t.date ? { ...rest, endDate: end } : rest
 }
 
-const isMultiDay = (t: Todo) => t.kind === 'event' && !t.start && !!t.date && !!t.endDate && t.endDate > t.date
+export const isMultiDay = (t: Todo) => t.kind === 'event' && !t.start && !!t.date && !!t.endDate && t.endDate > t.date
 
 // 여러 날 종일 일정의 칩이 앞날·뒷날 칩과 이어지나 — 이어지는 쪽은 모서리를 펴고 칸 끝까지 붙여 한 줄 막대처럼 그린다.
 // 줄이 바뀌는 곳(주의 첫 날·마지막 날, 보이는 범위의 끝)에서는 끊는다: first/last 는 그 날이 줄의 처음·끝인지

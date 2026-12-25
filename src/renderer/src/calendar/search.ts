@@ -58,7 +58,7 @@ export function searchRecords({ todos, notes, journals, wiki }: Records, query: 
 
   // 반복 일정은 한 번만 — 가장 가까운 다음 회차로
   for (const t of todos.map(t => nearestOccurrence(t, today) ?? t)) {
-    add({ kind: t.kind === 'event' ? 'event' : 'todo', id: t.id, title: t.text, date: t.repeat ? undefined : t.date, time: t.start })
+    add({ kind: t.kind === 'event' ? 'event' : 'todo', id: t.id, title: t.text, date: t.repeat ? undefined : t.date, time: t.start }, t.items?.join(' '))
   }
   for (const n of notes) {
     if (n.archived) continue
