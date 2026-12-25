@@ -6,7 +6,7 @@ import type { LanguageSetting } from '../../../shared/i18n'
 import { usePalette } from '../hooks/usePalette'
 import { useDismiss } from '../hooks/useDismiss'
 import { formatShortDate } from '../utils/date'
-import { updateSettings, useSettings } from '../hooks/useSettings'
+import { showsHolidays, updateSettings, useSettings } from '../hooks/useSettings'
 import type { ClaudeHealth, GithubStatus } from '../../../shared/claude'
 
 // 코딩 작업 제안 기간(일) — main/ipc.ts 가 1~30일만 받는다
@@ -110,6 +110,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 export function SettingsView() {
   const [autoLaunch, setAutoLaunch] = useState(false)
   const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays, activityNotify, githubEnabled, remindMinutes } = useSettings()
+  const holidays = showsHolidays(useSettings())
   const S = L.settings
   const themes: { id: ThemeSource; label: string }[] = [
     { id: 'system', label: S.system },
@@ -244,6 +245,11 @@ export function SettingsView() {
         <Row
           title={S.weekStart}
           control={<Segmented label={S.weekStartLabel} options={weekStarts} value={weekStart} onChange={weekStart => updateSettings({ weekStart })} />}
+        />
+        <Row
+          title={S.holidays}
+          desc={S.holidaysDesc}
+          control={<Switch label={S.holidays} checked={holidays} onChange={holidays => updateSettings({ holidays })} />}
         />
         <Row
           title={S.remind}

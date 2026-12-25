@@ -33,7 +33,7 @@ import { MonthView } from './MonthView'
 import { YearView } from './YearView'
 import { MiniCalendar } from './MiniCalendar'
 import { ProposalPanel, WorkPanel } from './ProposalPanel'
-import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, Landed, dayItems, endTime, mergeWorks, monthCells, shiftMonth, showsIn, twoDayStart, timeSpan } from './model'
+import { DAY_MINUTES, DEFAULT_DURATION, Draft, DropTarget, Landed, dayItems, ddays, endTime, mergeWorks, monthCells, shiftMonth, showsIn, twoDayStart, timeSpan } from './model'
 
 type View = { kind: 'days'; count: 2 | 7 } | { kind: 'month' } | { kind: 'year' }
 
@@ -196,6 +196,8 @@ export function CalendarApp() {
   }
   // 반복을 막 켠 뒤에는 색이나 시각을 이어 고치기 쉬우니 모두 고치게 해 둔다
   const setEvery = (id: string, every: Every | undefined) => follow(undoable(id, () => todoState.setEvery(id, every)), 'all')
+  // D-day 는 회차가 아니라 일정에 붙는다 — 이 날만 떼어 내지 않게 늘 모두 고친다
+  const setDday = (id: string, on: boolean) => undoable(id, () => todoState.patchTodo(id, { dday: on || undefined }, 'all'))
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
   const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
   // 색으로 걸러 보기 — 이 색의 일정·블록만 또렷하게, 나머지는 흐리게 (없으면 모두). 켤 때 그리는 색도 맞춰 새로 그린 것이 흐려지지 않게 한다
@@ -471,6 +473,7 @@ export function CalendarApp() {
   // 사이드바: 기준일의 일정
   const agenda = useMemo(() => dayItems(todos, anchor, true), [todos, anchor])
   const dayProposals = proposals.filter(p => p.date === anchor)
+  const countdown = useMemo(() => ddays(records, today), [records, today])
 
   // 미니 달력의 점 — 일기를 쓴 날
   const markedDates = useMemo(
@@ -605,6 +608,23 @@ export function CalendarApp() {
             )}
           </div>
         )}
+        {countdown.length > 0 && (
+          <div className="cal-dday" role="group" aria-label={L.dday.title}>
+            {countdown.map(({ todo, left }) => (
+              <button
+                key={todo.id}
+                className={`cal-agenda-item${todo.id === selectedId ? ' selected' : offFocus(todo, focusColor) ? ' dim' : ''}`}
+                style={{ '--ev': markColor(todo) } as CSSProperties}
+                title={formatShortDate(todo.date!)}
+                onClick={() => { goDay(todo.date!); setSelectedId(todo.id) }}
+              >
+                <span className="cal-agenda-dot" />
+                <span className="cal-agenda-text">{todo.text}</span>
+                <span className={`cal-dday-left${left === 0 ? ' now' : ''}`}>{L.dday.left(left)}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="cal-agenda">
           <button className="cal-agenda-title" onClick={toggleAgenda} aria-expanded={agendaOpen}>
             {anchor === today ? L.common.today : formatShortDate(anchor)}
@@ -715,6 +735,7 @@ ${L.cal.liveTitle(live!.start)}`}>
             onFocusColor={focusOn}
             viewOnly={VIEW_ONLY}
             onChange={changeItem}
+            onDday={on => panelItem && setDday(panelItem.id, on)}
             onEvery={every => panelItem && setEvery(panelItem.id, every)}
             scope={scope}
             onScope={s => panelItem && setScoped({ id: panelItem.id, scope: s })}

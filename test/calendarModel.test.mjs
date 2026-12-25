@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, endTime, mergeWorks, monthCells, moveStart, readTime, resizeEnd, resizeStart, startPatch, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, ddays, endTime, mergeWorks, monthCells, moveStart, readTime, resizeEnd, resizeStart, startPatch, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
@@ -405,4 +405,19 @@ test('돌아보기의 기간 — 하루·주·달·해와 견줄 앞 기간, 앞
   assert.deepEqual(reviewRange('month', '2027-01-10', '2027-01-10').before, { from: '2026-12-01', to: '2026-12-31', until: '2026-12-10' })
   assert.deepEqual(reviewRange('year', '2028-06-01', '2028-02-29'),
     { from: '2028-01-01', to: '2028-12-31', before: { from: '2027-01-01', to: '2027-12-31', until: '2027-02-28' } })
+})
+
+test('D-day — 가까운 것부터, 반복은 다음 회차로, 여러 날 일정은 끝날 때까지 0, 지난 것은 뺀다', () => {
+  const ev = (id, date, extra = {}) => ({ id, text: id, kind: 'event', done: false, dday: true, date, ...extra })
+  const all = [
+    ev('마감', '2027-01-04'),
+    ev('생일', '2020-12-30', { every: 'year' }),
+    ev('여행', '2026-12-23', { endDate: '2026-12-26' }),
+    ev('지난 것', '2026-12-24'),
+    ev('끝난 반복', '2026-12-01', { every: 'week', until: '2026-12-20' }),
+    ev('표시 안 함', '2026-12-28', { dday: undefined }),
+  ]
+  assert.deepEqual(ddays(all, '2026-12-25').map(d => [d.todo.text, d.left]), [['여행', 0], ['생일', 5], ['마감', 10]])
+  assert.equal(ddays(all, '2026-12-25')[1].todo.id, '생일@2026-12-30')
+  assert.deepEqual(ddays([ev('오늘', '2026-12-25')], '2026-12-25').map(d => d.left), [0])
 })

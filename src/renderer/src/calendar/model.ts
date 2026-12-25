@@ -3,6 +3,7 @@ import { L } from '../i18n'
 import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
 import type { ReviewSpan } from '../../../shared/i18n'
+import { nearestOccurrence } from '../../../shared/repeat'
 import { layoutDay, slotEnd, type Placed } from './layout'
 
 export const DAY_MINUTES = 24 * 60
@@ -480,4 +481,16 @@ export function dayItems(todos: Todo[], day: string, eventsAndBlocks = false): {
     ...allDay.filter(t => !eventsAndBlocks || t.kind === 'event').map(t => ({ todo: t, time: null })),
     ...timed.filter(ev => !ev.tail).map(ev => ({ todo: ev.todo, time: shortTime(ev.start) })),
   ]
+}
+
+// 사이드바의 D-day — 표시해 둔 일정이 며칠 남았나 (가까운 것부터). 반복 일정은 다음 회차로 세고, 여러 날 일정은 끝날 때까지 0, 지난 것은 뺀다
+export function ddays(all: Todo[], today: string): { todo: Todo; left: number }[] {
+  return all
+    .filter(t => t.kind === 'event' && t.dday && t.date)
+    .flatMap(t => {
+      const length = t.endDate ? Math.max(0, daysBetween(t.date!, t.endDate)) : 0
+      const todo = nearestOccurrence(t, addDays(today, -length))
+      return todo && lastDayOf(todo)! >= today ? [{ todo, left: Math.max(0, daysBetween(today, todo.date!)) }] : []
+    })
+    .sort((a, b) => a.left - b.left || (a.todo.start ?? '').localeCompare(b.todo.start ?? ''))
 }

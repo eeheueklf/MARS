@@ -21,6 +21,7 @@ export interface Todo {
   every?: Every     // 일정 전용: 매주·매월·매년 반복 — 회차는 보일 때 펼친다 (shared/repeat.ts)
   until?: string    // 반복이 끝나는 날 'YYYY-MM-DD' (없으면 끝없이)
   skip?: string[]   // 건너뛰는 회차의 날짜들
+  dday?: boolean    // 일정 전용: 사이드바에 며칠 남았는지 보인다
   color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 둘째 색, 할 일은 첫 색)
   work?: ActivityProposal['parts']  // 코딩 작업 제안을 확정한 블록 — 그 시간에 한 일들 (이름과 프로젝트)
 }

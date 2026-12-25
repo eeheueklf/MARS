@@ -53,3 +53,9 @@ test('GitHub 활동 제안 — 기본은 꺼짐, 켜고 끄기만 받는다', ()
   assert.equal(patchSettings(DEFAULT_SETTINGS, { githubEnabled: 'yes' }).githubEnabled, false)
   assert.equal(patchSettings(DEFAULT_SETTINGS, { githubEnabled: true }).githubEnabled, true)
 })
+
+test('공휴일 표시 — 고르기 전에는 null, 켜고 끄기만 받는다', () => {
+  assert.equal(DEFAULT_SETTINGS.holidays, null)
+  assert.equal(patchSettings(DEFAULT_SETTINGS, { holidays: false }).holidays, false)
+  assert.equal(patchSettings(DEFAULT_SETTINGS, { holidays: 'yes' }).holidays, null)
+})
