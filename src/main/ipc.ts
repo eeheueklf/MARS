@@ -29,6 +29,8 @@ export function registerStorageIpc(): void {
     ['wiki:save',     (data) => storage.saveWiki(data)],
     ['roadmap:load',  () => storage.loadRoadmap()],
     ['roadmap:save',  (data) => storage.saveRoadmap(data)],
+    ['board:load',    () => storage.loadBoard()],
+    ['board:save',    (data) => storage.saveBoard(data)],
   ]
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))

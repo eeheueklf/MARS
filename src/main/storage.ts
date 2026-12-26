@@ -56,6 +56,7 @@ const paths = {
   journals:    join(recordDir, 'journals.json'),
   wiki:        join(recordDir, 'wiki.json'),
   roadmap:     join(recordDir, 'roadmap.json'),
+  board:       join(recordDir, 'board.json'),
   windowState: join(dataDir, 'window-state.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
   claudeActivity: join(dataDir, 'claude-activity.json'),
@@ -74,7 +75,7 @@ export type WindowState = {
 }
 
 // 기록이 디스크에 써지지 않고 있나 — 바뀔 때마다 알린다 (화면이 경고를 띄운다)
-const recordPaths = [paths.todos, paths.notes, paths.journals, paths.wiki, paths.roadmap]
+const recordPaths = [paths.todos, paths.notes, paths.journals, paths.wiki, paths.roadmap, paths.board]
 export const saveFailing = (): boolean => stuckWrites().some(p => recordPaths.includes(p))
 export const onSaveFailing = (fn: (failing: boolean) => void): void => onWriteStuck(() => fn(saveFailing()))
 
@@ -140,6 +141,7 @@ const notesStore    = defineListStore(paths.notes)
 const journalsStore = defineListStore(paths.journals)
 const wikiStore     = defineListStore(paths.wiki)
 const roadmapStore  = defineListStore(paths.roadmap)
+const boardStore    = defineListStore(paths.board)
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null, v => v === null || isRecord(v))
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {}, isRecord)
 const claudeActivityStore = defineJsonStore<Partial<ClaudeActivityState>>(paths.claudeActivity, {}, isRecord)
@@ -166,7 +168,7 @@ export function watchViewFolder(onChange: () => void): void {
 
 // ── 백업 ── 이 기기의 기록만 (보기 전용이면 하지 않는다)
 const backupDir = join(dataDir, 'backups')
-const RECORD_FILES = ['todos.json', 'notes.json', 'journals.json', 'wiki.json', 'roadmap.json']
+const RECORD_FILES = ['todos.json', 'notes.json', 'journals.json', 'wiki.json', 'roadmap.json', 'board.json']
 const BACKUP_CHECK_MS = 60 * 60_000
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -207,6 +209,8 @@ export const storage = {
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
   loadRoadmap:  () => roadmapStore.load(),
   saveRoadmap:  (data: unknown[]) => roadmapStore.save(data),
+  loadBoard:    () => boardStore.load(),
+  saveBoard:    (data: unknown[]) => boardStore.save(data),
   // 창 위치는 못 읽어도 켜져야 한다 — 기본 위치로
   loadWindowState: (): WindowState | null => { try { return windowStore.load() } catch { return null } },
   saveWindowState: (data: WindowState) => windowStore.save(data),

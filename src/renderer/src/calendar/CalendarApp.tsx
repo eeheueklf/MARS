@@ -111,9 +111,11 @@ export function CalendarApp() {
     const id = setTimeout(() => setCheer(c => ({ ...c, on: false })), 1500)
     return () => clearTimeout(id)
   }, [cheer])
-  const undo = useUndo(land)
+  // 본문 자리에 연 로드맵 — 설정과 같다
+  const [roadmapOpen, setRoadmapOpen] = useState(false)
+  const undo = useUndo(land, roadmapOpen)
   const wiki = useWiki()
-  const roadmap = useRoadmap()
+  const roadmap = useRoadmap(undo.push)
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
@@ -143,8 +145,6 @@ export function CalendarApp() {
   const [view, setViewState] = useState<View>(loadView)
   // 본문 자리에 설정을 열었나 — 날짜나 일정으로 가는 동작을 하면 닫혀 달력이 보인다
   const [settingsOpen, setSettingsOpen] = useState(false)
-  // 본문 자리에 연 로드맵 — 설정과 같다
-  const [roadmapOpen, setRoadmapOpen] = useState(false)
   // 본문 자리에 연 노트 — 설정과 마찬가지로 달력을 잠시 대신한다. 지워지면 달력으로 돌아간다
   const [noteId, setNoteId] = useState<string | null>(null)
   const note = noteId ? wiki.nodes.find(n => n.id === noteId) : undefined
@@ -706,10 +706,11 @@ export function CalendarApp() {
       </aside>
 
       <div className="cal-main" ref={mainRef}>
-        <UndoBar name={undo.last?.name} what={undo.last?.what} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
+        {/* 로드맵은 아래 막대에 되돌리기 버튼이 있다 */}
+        <UndoBar name={roadmapOpen ? undefined : undo.last?.name} what={undo.last?.what} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
         {settingsOpen ? <SettingsPage onClose={closeSettings} /> : roadmapOpen ? (
-          <RoadmapPage roadmap={roadmap} records={records} today={today} onOpenItem={showItem} onDeleted={undo.push} onClose={closeRoadmap} />
+          <RoadmapPage roadmap={roadmap} records={records} today={today} onOpenItem={showItem} undoName={undo.last?.name} onUndo={undo.undo} onClose={closeRoadmap} />
         ) : note ? (
           <NotePage
             key={note.id}

@@ -19,11 +19,19 @@ export function readNumber(text: string): number | null | undefined {
 
 export const current = (g: Goal): number | undefined => g.log?.at(-1)?.value
 
+// 줄마다 놓인 목표 (없으면 undefined) — 줄이 적혀 있지 않은 것은 빈 줄에 차례로
+export function inRows(goals: Goal[], tier: 'years' | 'now'): (Goal | undefined)[] {
+  const list = inTier(goals, tier)
+  const rows = Array.from({ length: MAX[tier] }, (_, i) => list.find(g => g.row === i))
+  for (const g of list) if (!rows.includes(g) && rows.includes(undefined)) rows[rows.indexOf(undefined)] = g
+  return rows
+}
+
 // 새 목표를 더한다 — 이름이 비었거나 자리가 없으면 그대로
-export function addGoal(goals: Goal[], id: string, tier: Tier, text: string): Goal[] {
+export function addGoal(goals: Goal[], id: string, tier: Tier, text: string, row?: number): Goal[] {
   const name = text.trim()
   if (!name || inTier(goals, tier).length >= MAX[tier]) return goals
-  return [...goals, { id, tier, text: name }]
+  return [...goals, { id, tier, text: name, ...(row === undefined ? {} : { row }) }]
 }
 
 // 방향 문장을 적는다 — 비우면 지운다
@@ -54,6 +62,31 @@ export function shareAt(g: Goal, value: number): number | null {
 export const share = (g: Goal): number | null => {
   const v = current(g)
   return v === undefined ? null : shareAt(g, v)
+}
+
+export type Step = { at: number; done: boolean; date?: string; part: number }
+
+// 목표까지의 단계 — 10%, 25%, 50%, 100% 자리의 숫자 (정수 목표면 정수로 맞추고, 겹치면 뺀다).
+// 실제 숫자가 닿아 있어야 열린 것이다. date 는 닿은 날 (첫 기록부터 넘어 있었으면 언제인지 몰라 비운다),
+// part 는 앞 단계에서 이 단계까지 온 만큼 (0 ~ 1)
+export function stepsOf(g: Goal): Step[] {
+  const log = g.log ?? []
+  const target = g.target
+  if (target === undefined) return []
+  const first = log[0]?.value
+  const down = first !== undefined && target < first
+  const base = down ? first : 0
+  const round = (n: number) => Number.isInteger(target) ? Math.round(n) : Number(n.toPrecision(2))
+  const at = [...new Set([0.1, 0.25, 0.5].map(f => round(base + (target - base) * f)).concat(target))].filter(n => n !== base)
+  const now = current(g)
+  const reached = (v: number, n: number) => down ? v <= n : v >= n
+  return at.map((n, i) => {
+    const prev = i ? at[i - 1] : base
+    const done = now !== undefined && reached(now, n)
+    const from = log.findLastIndex(m => !reached(m.value, n)) + 1
+    const part = done ? 1 : now === undefined ? 0 : Math.max(0, (now - prev) / (n - prev))
+    return { at: n, done, part, ...(done && from > 0 ? { date: log[from].date } : {}) }
+  })
 }
 
 const PACE_DAYS = 28        // 이만큼의 기록으로 속도를 잰다

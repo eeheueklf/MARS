@@ -1,7 +1,8 @@
 // 로드맵 시험 — `npm test`
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addGoal, goalOf, goalPatch, linkProject, linkedItems, monthStarts, reachDate, readNumber, setCurrent, setDirection, share, ticks } from '../src/renderer/src/calendar/roadmap.ts'
+import { addGoal, goalOf, goalPatch, inRows, linkProject, linkedItems, monthStarts, reachDate, readNumber, setCurrent, setDirection, share, stepsOf, ticks } from '../src/renderer/src/calendar/roadmap.ts'
+import { movedTo, turned } from '../src/renderer/src/calendar/board.ts'
 
 const goal = (target, ...log) => ({ id: 'g', tier: 'now', text: '사람 모으기', target, log: log.map(([date, value]) => ({ date, value })) })
 
@@ -9,6 +10,36 @@ test('목표는 정한 개수까지만 더한다', () => {
   const goals = ['가', '나', '다', '라'].reduce((all, t, i) => addGoal(all, `${i}`, 'now', ` ${t} `), [])
   assert.deepEqual(goals.map(g => g.text), ['가', '나', '다'])
   assert.equal(addGoal(goals, 'x', 'life', '  '), goals)
+})
+
+test('목표는 적힌 줄에 놓이고, 줄이 없는 것은 빈 줄에 놓인다', () => {
+  const goals = addGoal([{ id: 'x', tier: 'now', text: '줄 없음' }], 'y', 'now', '첫 줄', 0)
+  assert.deepEqual(inRows(goals, 'now').map(g => g?.id), ['y', 'x', undefined])
+  assert.deepEqual(inRows(goals, 'years'), [undefined, undefined, undefined])
+})
+
+test('단계는 실제 숫자가 닿아야 열리고 닿은 날이 남는다', () => {
+  const g = goal(100, ['2026-10-03', 2], ['2026-11-08', 11], ['2026-12-16', 26], ['2026-12-23', 32])
+  assert.deepEqual(stepsOf(g).map(s => [s.at, s.done, s.date]), [[10, true, '2026-11-08'], [25, true, '2026-12-16'], [50, false, undefined], [100, false, undefined]])
+  assert.equal(stepsOf(g)[2].part, 0.28)
+  // 다시 내려가면 닫힌다. 첫 기록부터 넘어 있던 단계는 날을 모른다
+  assert.deepEqual(stepsOf(goal(100, ['2026-10-03', 30], ['2026-11-08', 11])).map(s => [s.done, s.date]), [[true, undefined], [false, undefined], [false, undefined], [false, undefined]])
+  // 작은 목표는 겹치는 단계를 뺀다. 줄이는 목표는 처음 숫자에서 내려간다
+  assert.deepEqual(stepsOf(goal(5, ['2026-12-01', 2])).map(s => s.at), [1, 3, 5])
+  assert.deepEqual(stepsOf(goal(65, ['2026-10-26', 72], ['2026-12-23', 70])).map(s => [s.at, s.done]), [[71, true], [70, true], [69, false], [65, false]])
+  assert.deepEqual(stepsOf(goal(undefined)), [])
+  assert.equal(stepsOf(goal(10)).length, 4)
+})
+
+test('판의 사진은 끌어도 판을 벗어나지 않고, 거의 바로 서면 똑바로 선다', () => {
+  const t = { x: 100, y: 50, w: 200, turn: 3 }
+  assert.deepEqual(movedTo(t, 10, -90), { x: 110, y: 0 })
+  assert.deepEqual(movedTo(t, -900, 0), { x: -168, y: 50 })
+  assert.equal(movedTo(t, 900, 0).x, 728)
+  assert.deepEqual(turned(t, 100, 1.5, -2), { x: 50, y: 25, w: 300, turn: 0 })
+  assert.equal(turned(t, 100, 0.01, 180).w, 48)
+  assert.equal(turned(t, 100, 1, 180).turn, -177)
+  assert.equal(turned({ ...t, size: 16 }, 100, 2, 0).size, 32)
 })
 
 test('방향 문장은 하나만 두고, 비우면 지운다', () => {
