@@ -46,22 +46,18 @@ app.whenReady().then(() => {
   registerSettingsIpc()
   initTheme()
 
-  openMainWindow()
+  createWindow()
   registerReminders(showMainWindow)
   createTray(showMainWindow)
 
   if (!is.dev) setupAutoUpdater(getMainWin)
-
-  app.on('activate', () => {
-    if (!getMainWin()) openMainWindow()
-  })
 })
 
 // 트레이로 숨겨 둔 창을 다시 보이게 한다. 창이 없으면 새로 만든다.
 function showMainWindow(): void {
   const win = getMainWin()
   if (!win || win.isDestroyed()) {
-    openMainWindow()
+    createWindow()
     return
   }
   if (win.isMinimized()) win.restore()
@@ -70,13 +66,6 @@ function showMainWindow(): void {
 }
 
 // 창이 실제로 닫히는 건 종료할 때뿐 (× 는 트레이로 숨기기, window.ts) — 그때 앱도 끝낸다.
-function openMainWindow(): void {
-  createWindow()
-  getMainWin()?.on('closed', () => {
-    if (process.platform !== 'darwin') app.quit()
-  })
-}
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })

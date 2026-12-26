@@ -37,7 +37,7 @@ export type Save<D> = (next: D | ((current: D) => D)) => void
 // 기록 파일 하나를 불러오고 저장한다. empty 는 불러오기 전의 값.
 // 불러오기 전에는 저장하지 않는다 (빈 값에 얹어 저장하면 기록 전체를 덮어쓴다). 못 불러오면 잠시 뒤 다시 읽는다.
 // 보기 전용이면 저장하지 않고, 폴더의 파일이 바뀔 때마다 다시 읽는다.
-export function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown, empty: D): [D, Save<D>] {
+function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown, empty: D): [D, Save<D>] {
   const [data, setData] = useState<D>(empty)
   const latest = useRef<D>(empty)  // 가장 최근 값 — 다시 그려지기 전에도 최신
   const loaded = useRef(false)

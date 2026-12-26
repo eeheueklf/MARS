@@ -712,7 +712,7 @@ ${L.cal.liveTitle(live!.start)}`}>
               {activity.enabled && !window.api.viewFolder && (
                 <>
                   <button
-                    className="cal-icon-btn cal-refresh"
+                    className="cal-icon-btn"
                     onClick={activity.refresh}
                     disabled={activity.loading}
                     title={activity.loading ? L.cal.proposalsLoading : L.cal.refreshTitle(getSettings().activityDays)}

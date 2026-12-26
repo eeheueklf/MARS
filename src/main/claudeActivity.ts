@@ -6,10 +6,10 @@ import type { LiveActivity } from '../shared/claude'
 export const GAP_MS = 20 * 60_000        // 이 안에 이어지면 한 구간
 export const MIN_SEGMENT_MS = 5 * 60_000 // 이보다 짧은 구간은 버린다
 const PROMPT_CHARS = 300                 // 사용자 글 하나에서 남겨 두는 길이 (이름을 짓는 데 쓰는 만큼만)
-export const NAME_CHARS = 40             // 제안 이름 길이
+const NAME_CHARS = 40             // 제안 이름 길이
 
 // session: 그 글이 든 세션(기록 파일) — ProjectActivity.sessions 의 키
-export type Prompt = { key: string; t: number; text: string; session?: string }
+type Prompt = { key: string; t: number; text: string; session?: string }
 // 세션에 붙은 이름과 작업 폴더 — 제안 이름을 고를 때 쓴다
 export type SessionInfo = {
   customTitle?: string  // /rename 으로 붙인 제목 (마지막 것)

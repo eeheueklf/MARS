@@ -16,20 +16,15 @@ function sync(s: Settings): void {
   setLang(resolveLang(s.language, navigator.language))
 }
 
-function apply(next: Settings): void {
-  current = next
-  sync(next)
-  listeners.forEach(fn => fn())
-}
-
 export const getSettings = (): Settings => current
 export function updateSettings(patch: SettingsPatch): void {
-  apply({ ...current, ...patch })
+  current = { ...current, ...patch }
+  sync(current)
+  listeners.forEach(fn => fn())
   window.api.setSettings(patch)
 }
 
 sync(current)
-window.api.onSettingsChanged(apply)  // 다른 창에서 바꾼 것
 
 // 예전에는 한 주 시작을 화면 쪽 저장소(localStorage)에 두었다 — 한 번 옮기고 지운다
 try {
