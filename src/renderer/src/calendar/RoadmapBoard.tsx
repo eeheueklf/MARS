@@ -1,17 +1,17 @@
-import { KeyboardEvent, PointerEvent, forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { KeyboardEvent, PointerEvent, ReactNode, forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import type { BoardItem } from '../types/goal'
 import type { Roadmap } from '../hooks/useRoadmap'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import { BOARD_WIDTH, MAX_PHOTOS, movedTo, topZ, turned } from './board'
+import { BOARD_WIDTH, MAX_PHOTOS, PIECE, freeSpot, movedTo, topZ, turned } from './board'
 
-const MIN_HEIGHT = 420
+const SCALE = { min: 0.8, max: 1.3 }  // 창이 좁으면 이보다 줄이지 않고 옆으로 스크롤한다 (글자를 읽을 수 있게)
+const PAGE_PADDING = 32   // .rm-page 의 좌우 여백
 const PHOTO_PX = 900     // 사진은 긴 쪽을 이만큼으로 줄여 담는다
 const TEXT = { w: 220, size: 16 }
 const DEG = 180 / Math.PI
 
-const nameOf = (t: BoardItem) => t.text ?? L.board.photo
 const tilt = () => Math.round((Math.random() * 6 - 3) * 10) / 10
 
 async function readPhoto(file: File): Promise<{ src: string; ratio: number }> {
@@ -27,11 +27,20 @@ async function readPhoto(file: File): Promise<{ src: string; ratio: number }> {
 export interface BoardHandle {
   addPhotos: (files: Iterable<File>, at?: { clientX: number; clientY: number }) => void
   write: () => void
+  top: () => number  // 지금 보이는 곳의 맨 위 — 새것을 여기부터 놓는다
 }
 
-// 목표 아래의 빈 판 — 사진을 놓고, 빈 곳을 두 번 눌러 글을 쓴다. 끌면 옮기고, 모서리를 끌면 키우고 돌린다.
+interface Props {
+  roadmap: Roadmap
+  nameOf: (t: BoardItem) => string
+  piece: (t: BoardItem) => ReactNode  // 목표와 이어진 조각의 속
+  onRemove: (t: BoardItem) => void
+  onNotice: (text: string) => void
+}
+
+// 로드맵의 판 — 목표와 사진을 놓고, 빈 곳을 두 번 눌러 글을 쓴다. 끌면 옮기고, 모서리를 끌면 키우고 돌린다.
 // 고른 것(포커스)만 모서리 손잡이와 떼는 버튼이 보인다
-export const RoadmapBoard = forwardRef<BoardHandle, { roadmap: Roadmap; onNotice: (text: string) => void }>(function RoadmapBoard({ roadmap, onNotice }, handle) {
+export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard({ roadmap, nameOf, piece, onRemove, onNotice }, handle) {
   const items = roadmap.board
   const ref = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
@@ -40,48 +49,63 @@ export const RoadmapBoard = forwardRef<BoardHandle, { roadmap: Roadmap; onNotice
   const [editing, setEditing] = useState<BoardItem | null>(null)     // 쓰는 중인 글 (새 글이면 아직 목록에 없다)
 
   useLayoutEffect(() => {
-    const measure = () => setScale(ref.current!.clientWidth / BOARD_WIDTH)
+    const page = ref.current!.closest('.rm-scroll')!  // 판이 아니라 보이는 폭으로 잰다 — 판은 오른쪽에 놓은 것만큼 넓어진다
+    const measure = () => setScale(Math.min(SCALE.max, Math.max(SCALE.min, (page.clientWidth - PAGE_PADDING) / BOARD_WIDTH)))
     measure()
     const ob = new ResizeObserver(measure)
-    ob.observe(ref.current!)
+    ob.observe(page)
     return () => ob.disconnect()
   }, [])
   // 놓인 것이 다 보이게 판이 늘어난다
   useLayoutEffect(() => {
     const ends = [...ref.current!.querySelectorAll<HTMLElement>('.rb-item')].map(e => e.offsetTop + e.offsetHeight)
     setBottom(Math.max(0, ...ends))
-  }, [items, editing])
+  })
 
   const toBoard = (p: { clientX: number; clientY: number }) => {
     const box = ref.current!.getBoundingClientRect()
     return { x: (p.clientX - box.left) / scale, y: (p.clientY - box.top) / scale }
   }
+  const width = () => ref.current!.clientWidth / scale
   const openText = (x: number, y: number) =>
-    setEditing({ id: crypto.randomUUID(), ...movedTo({ ...TEXT, x, y, turn: 0 }, 0, 0), ...TEXT, turn: 0, z: topZ(items) + 1, text: '' })
+    setEditing({ id: crypto.randomUUID(), ...movedTo({ ...TEXT, x, y, turn: 0 }, 0, 0, width()), ...TEXT, turn: 0, z: topZ(items) + 1, text: '' })
+
+  const top = () => Math.max(0, (ref.current!.closest('.rm-scroll')!.getBoundingClientRect().top - ref.current!.getBoundingClientRect().top) / scale)
 
   useImperativeHandle(handle, () => ({
+    top,
     addPhotos: async (files, at) => {
       const images = [...files].filter(f => f.type.startsWith('image/'))
       if (!images.length) return onNotice(L.board.onlyPhotos)
       const room = MAX_PHOTOS - items.filter(t => t.src).length
       const read = await Promise.allSettled(images.slice(0, Math.max(0, room)).map(readPhoto))
-      const n = items.length
-      const from = at ? toBoard(at) : { x: 130 + n * 70 % 480, y: 110 + n * 45 % 180 }
-      const made = read.flatMap(r => r.status === 'fulfilled' ? [r.value] : []).map(({ src, ratio }, i): BoardItem => {
-        const w = ratio > 1 ? 150 : 210
-        const place = movedTo({ x: from.x - w / 2, y: from.y - w * ratio / 2, w, turn: 0 }, i * 36, i * 28)
-        return { id: crypto.randomUUID(), ...place, w, turn: tilt(), z: topZ(items) + 1 + i, src, ratio }
-      })
+      const from = at && toBoard(at)
+      const made: BoardItem[] = []
+      for (const r of read) {
+        if (r.status === 'rejected') continue
+        const { src, ratio } = r.value
+        const w = ratio > 1 ? 180 : 260
+        const all = [...items, ...made]
+        const place = from
+          ? movedTo({ x: from.x - w / 2, y: from.y - w * ratio / 2, w, turn: 0 }, made.length * 36, made.length * 28, width())
+          : freeSpot(all, w, w * ratio, top())
+        made.push({ id: crypto.randomUUID(), ...place, w, turn: tilt(), z: topZ(all) + 1, src, ratio })
+      }
       if (made.length) roadmap.addToBoard(L.board.photo, made)
       if (images.length > room) onNotice(L.board.full(MAX_PHOTOS))
       else if (made.length < images.length) onNotice(L.board.unreadable)
     },
-    write: () => openText(40 + items.length * 30 % 300, bottom ? bottom + 16 : 40),
+    write: () => {
+      const { x, y } = freeSpot(items, TEXT.w, 60, top())
+      openText(x, y)
+    },
   }))
 
   const startDrag = (e: PointerEvent<HTMLElement>, t: BoardItem) => {
     if (VIEW_ONLY || e.button || editing?.id === t.id || (e.target as HTMLElement).closest('.rb-del')) return
     const el = e.currentTarget
+    const field = (e.target as HTMLElement).closest('input')
+    if (field && field === document.activeElement) return  // 쓰는 중인 칸 — 글자를 고르게 둔다
     e.preventDefault()  // 글자가 골라지지 않게 — 대신 포커스는 직접 준다
     el.focus({ preventScroll: true })
     const corner = !!(e.target as HTMLElement).closest('.rb-corner')
@@ -93,30 +117,34 @@ export const RoadmapBoard = forwardRef<BoardHandle, { roadmap: Roadmap; onNotice
     let place: Partial<BoardItem> | null = null
     const onMove = (ev: globalThis.PointerEvent) => {
       const p = toBoard(ev)
-      if (!place && Math.hypot(p.x - from.x, p.y - from.y) < 4) return
+      if (!place) {
+        if (Math.hypot(p.x - from.x, p.y - from.y) < 4) return
+        el.setPointerCapture(ev.pointerId)  // 끌기 시작한 뒤에만 — 조각 안의 버튼은 그냥 누르면 눌린다
+      }
       place = corner
         ? turned(t, height, Math.hypot(p.x - center.x, p.y - center.y) / reach, (Math.atan2(p.y - center.y, p.x - center.x) - angle) * DEG)
-        : movedTo(t, p.x - from.x, p.y - from.y)
+        : movedTo(t, p.x - from.x, p.y - from.y, width())
       setLive({ id: t.id, ...place, z: topZ(items) + 1 })
     }
     const onEnd = (ev: globalThis.PointerEvent) => {
-      el.removeEventListener('pointermove', onMove)
-      el.removeEventListener('pointerup', onEnd)
-      el.removeEventListener('pointercancel', onEnd)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onEnd)
+      window.removeEventListener('pointercancel', onEnd)
       setLive(null)
+      if (!place && ev.type === 'pointerup') field?.select()  // 끌지 않았으면 그 칸을 고친다
       if (place && ev.type === 'pointerup') roadmap.updateOnBoard(nameOf(t), t.id, { ...place, z: t.z === topZ(items) ? t.z : topZ(items) + 1 })
     }
-    el.setPointerCapture(e.pointerId)
-    el.addEventListener('pointermove', onMove)
-    el.addEventListener('pointerup', onEnd)
-    el.addEventListener('pointercancel', onEnd)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onEnd)
+    window.addEventListener('pointercancel', onEnd)
   }
 
   const onKey = (e: KeyboardEvent<HTMLElement>, t: BoardItem) => {
     if (VIEW_ONLY || e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return
     const step = { ArrowUp: [0, -8], ArrowDown: [0, 8], ArrowLeft: [-8, 0], ArrowRight: [8, 0] }[e.key]
-    if (step) roadmap.updateOnBoard(nameOf(t), t.id, movedTo(t, step[0], step[1]))
-    else if (e.key === 'Delete' || e.key === 'Backspace') roadmap.removeFromBoard(nameOf(t), t.id)
+    if (step) roadmap.updateOnBoard(nameOf(t), t.id, movedTo(t, step[0], step[1], width()))
+    else if (e.key === 'Delete' || e.key === 'Backspace') onRemove(t)
+    else if (e.key === 'Enter' && t.kind) e.currentTarget.querySelector<HTMLElement>('input, button')?.focus()
     else if (e.key === 'Enter' && !t.src) setEditing(t)
     else if (e.key === 'Escape') e.currentTarget.blur()
     else return
@@ -134,9 +162,10 @@ export const RoadmapBoard = forwardRef<BoardHandle, { roadmap: Roadmap; onNotice
     else if (next !== t.text) roadmap.updateOnBoard(next, t.id, { text: next })
   }
 
+  const right = Math.max(0, ...items.map(t => t.x + t.w))  // 넓은 창에서 오른쪽에 놓은 것도 좁은 창에서 스크롤해 볼 수 있게
   const draft = editing && !items.some(t => t.id === editing.id) ? [editing] : []
   return (
-    <section className="rb" ref={ref} aria-label={L.board.title} style={{ height: Math.max(MIN_HEIGHT, (bottom + 60) * scale) }}
+    <section className="rb" ref={ref} aria-label={L.board.title} style={{ minHeight: (bottom + 60) * scale, minWidth: right > BOARD_WIDTH ? right * scale : BOARD_WIDTH * SCALE.min }}
       onDoubleClick={e => {
         if (VIEW_ONLY || (e.target as HTMLElement).closest('.rb-item')) return
         const p = toBoard(e)
@@ -151,19 +180,20 @@ export const RoadmapBoard = forwardRef<BoardHandle, { roadmap: Roadmap; onNotice
           return (
             <div
               key={t.id}
-              className={`rb-item${t.src ? ' photo' : ''}${live?.id === t.id ? ' dragging' : ''}`}
+              className={`rb-item${t.kind ? ' piece' : ''}${live?.id === t.id ? ' dragging' : ''}`}
               style={{ left: t.x, top: t.y, width: t.w, zIndex: t.z, rotate: `${writing ? 0 : t.turn}deg`, fontSize: t.size }}
               tabIndex={VIEW_ONLY || writing ? undefined : 0}
               aria-label={nameOf(t)}
               onPointerDown={e => startDrag(e, saved)}
               onKeyDown={e => onKey(e, saved)}
-              onDoubleClick={() => { if (!VIEW_ONLY && !t.src) setEditing(saved) }}
+              onDoubleClick={() => { if (!VIEW_ONLY && !t.src && !t.kind) setEditing(saved) }}
             >
-              {t.src ? <img src={t.src} alt="" draggable={false} style={{ aspectRatio: 1 / t.ratio! }} />
+              {t.kind ? <div style={{ zoom: t.w / PIECE[t.kind].w }}>{piece(saved)}</div>
+                : t.src ? <img src={t.src} alt="" draggable={false} style={{ aspectRatio: 1 / t.ratio! }} />
                 : writing ? <TextBox text={t.text!} onDone={finishText} />
                 : <div className="rb-text">{t.text}</div>}
               {!VIEW_ONLY && !writing && <>
-                <button className="rb-del" onClick={() => roadmap.removeFromBoard(nameOf(t), t.id)} title={L.common.delete} aria-label={`${nameOf(t)} ${L.common.delete}`}><Icon name="close" size={12} /></button>
+                <button className="rb-del" onClick={() => onRemove(saved)} title={L.common.delete} aria-label={`${nameOf(t)} ${L.common.delete}`}><Icon name="close" size={12} /></button>
                 <span className="rb-corner" />
               </>}
             </div>

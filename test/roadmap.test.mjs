@@ -1,22 +1,10 @@
 // 로드맵 시험 — `npm test`
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addGoal, goalOf, goalPatch, inRows, linkProject, linkedItems, monthStarts, reachDate, readNumber, setCurrent, setDirection, share, stepsOf, ticks } from '../src/renderer/src/calendar/roadmap.ts'
-import { movedTo, turned } from '../src/renderer/src/calendar/board.ts'
+import { countable, goalOf, goalPatch, linkProject, linkedItems, monthStarts, reachDate, readNumber, setCurrent, share, stepsOf, ticks } from '../src/renderer/src/calendar/roadmap.ts'
+import { freeSpot, movedTo, newPiece, placed, turned } from '../src/renderer/src/calendar/board.ts'
 
-const goal = (target, ...log) => ({ id: 'g', tier: 'now', text: '사람 모으기', target, log: log.map(([date, value]) => ({ date, value })) })
-
-test('목표는 정한 개수까지만 더한다', () => {
-  const goals = ['가', '나', '다', '라'].reduce((all, t, i) => addGoal(all, `${i}`, 'now', ` ${t} `), [])
-  assert.deepEqual(goals.map(g => g.text), ['가', '나', '다'])
-  assert.equal(addGoal(goals, 'x', 'life', '  '), goals)
-})
-
-test('목표는 적힌 줄에 놓이고, 줄이 없는 것은 빈 줄에 놓인다', () => {
-  const goals = addGoal([{ id: 'x', tier: 'now', text: '줄 없음' }], 'y', 'now', '첫 줄', 0)
-  assert.deepEqual(inRows(goals, 'now').map(g => g?.id), ['y', 'x', undefined])
-  assert.deepEqual(inRows(goals, 'years'), [undefined, undefined, undefined])
-})
+const goal = (target, ...log) => ({ id: 'g', text: '사람 모으기', target, log: log.map(([date, value]) => ({ date, value })) })
 
 test('단계는 실제 숫자가 닿아야 열리고 닿은 날이 남는다', () => {
   const g = goal(100, ['2026-10-03', 2], ['2026-11-08', 11], ['2026-12-16', 26], ['2026-12-23', 32])
@@ -35,19 +23,34 @@ test('판의 사진은 끌어도 판을 벗어나지 않고, 거의 바로 서�
   const t = { x: 100, y: 50, w: 200, turn: 3 }
   assert.deepEqual(movedTo(t, 10, -90), { x: 110, y: 0 })
   assert.deepEqual(movedTo(t, -900, 0), { x: -168, y: 50 })
-  assert.equal(movedTo(t, 900, 0).x, 728)
+  assert.equal(movedTo(t, 900, 0).x, 968)
   assert.deepEqual(turned(t, 100, 1.5, -2), { x: 50, y: 25, w: 300, turn: 0 })
   assert.equal(turned(t, 100, 0.01, 180).w, 48)
   assert.equal(turned(t, 100, 1, 180).turn, -177)
   assert.equal(turned({ ...t, size: 16 }, 100, 2, 0).size, 32)
 })
 
-test('방향 문장은 하나만 두고, 비우면 지운다', () => {
-  const one = setDirection([], 'd', '만드는 사람')
-  assert.deepEqual(one, [{ id: 'd', tier: 'direction', text: '만드는 사람' }])
-  assert.deepEqual(setDirection(one, 'e', '쓰는 사람'), [{ id: 'd', tier: 'direction', text: '쓰는 사람' }])
-  assert.equal(setDirection(one, 'e', '만드는 사람 '), one)
-  assert.deepEqual(setDirection(one, 'e', ''), [])
+test('판에 자리가 없는 목표는 겹치지 않게 놓이고, 놓인 것은 그대로다', () => {
+  const goals = [{ id: 'a', text: '가' }, { id: 'b', text: '나' }, { id: 'c', text: '다' }, { id: 'd', tier: 'direction', text: '방향' }]
+  const photo = { id: 'p', x: 20, y: 100, w: 300, turn: 0, z: 1, src: 'data:', ratio: 1 }
+  const items = placed(goals, [photo])
+  assert.equal(items[0], photo)
+  assert.deepEqual(items.slice(1).map(t => t.goal), ['d', 'a', 'b', 'c'])  // 방향 문장이 맨 위
+  assert.equal(items[1].y, 20)
+  const h = t => t.src ? 300 : t.kind === 'title' ? 64 : 150
+  for (const a of items) for (const b of items) {
+    if (a !== b) assert.ok(a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + h(b) || b.y >= a.y + h(a), `${a.id} ${b.id}`)
+  }
+  assert.equal(placed(goals, items), items)
+  assert.deepEqual(countable(goals).map(g => g.id), ['a', 'b', 'c'])
+})
+
+test('새 조각은 보고 있는 높이부터 빈자리에 놓인다', () => {
+  const first = newPiece([], 'x', 'goal', 'a', 500)
+  assert.deepEqual([first.x, first.y], [20, 500])
+  assert.deepEqual(freeSpot([first], 440, 150, 500), { x: 480, y: 500 })
+  assert.ok(freeSpot([first, { ...first, x: 480 }], 440, 150, 500).y >= 670)
+  assert.equal(turned(first, 150, 0.1, 0).w, 220)  // 글자를 읽을 수 있을 만큼은 남는다
 })
 
 test('숫자 읽기', () => {
@@ -65,7 +68,7 @@ test('숫자를 고치면 그날의 기록이 남고, 하루에는 하나만 남
   assert.deepEqual(g.log, [{ date: '2026-12-01', value: 1 }, { date: '2026-12-26', value: 4 }])
   assert.equal(setCurrent(g, 4, '2026-12-27'), g)
   assert.deepEqual(setCurrent(g, null, '2026-12-27').log, [{ date: '2026-12-01', value: 1 }])
-  assert.deepEqual(setCurrent({ id: 'n', tier: 'now', text: '' }, 0, '2026-12-26').log, [{ date: '2026-12-26', value: 0 }])
+  assert.deepEqual(setCurrent({ id: 'n', text: '' }, 0, '2026-12-26').log, [{ date: '2026-12-26', value: 0 }])
 })
 
 test('온 만큼 — 늘리는 목표, 줄이는 목표, 숫자가 없는 목표', () => {
@@ -99,8 +102,8 @@ test('그래프의 눈금', () => {
   assert.ok(monthStarts('2024-01-01', '2026-12-31').length <= 8)
 })
 
-const A = { id: 'a', tier: 'now', text: '사람 모으기' }
-const B = { id: 'b', tier: 'now', text: '글 쓰기' }
+const A = { id: 'a', text: '사람 모으기' }
+const B = { id: 'b', text: '글 쓰기' }
 const block = { id: 't', text: '고치기', done: true, date: '2026-12-26', start: '10:30', end: '12:00', work: [{ name: '고치기', project: 'mars' }] }
 
 test('일정의 목표 — 직접 고른 것, 프로젝트의 것, 뺀 것', () => {

@@ -1,17 +1,20 @@
-/* 로드맵 — 본문 자리에 여는 페이지 (RoadmapPage.tsx). 위에 진척도, 아래에 사진과 글을 놓는 판과 고른 목표의 이번 주 */
-.rm-top { padding-left: 28px; }  /* 아래 글과 같은 줄에서 시작 */
+/* 로드맵 — 본문 자리에 여는 페이지 (RoadmapPage.tsx). 정해진 칸 없이 목표, 일정, 사진, 글을 놓는 판 하나 */
+.rm-top { padding-left: 50px; }  /* 아래 글과 같은 줄에서 시작 */
 
 .rm-scroll {
+  display: grid;  /* 판이 본문을 채운다 */
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
 }
 
 .rm-scroll.dropping { box-shadow: inset 0 0 0 2px var(--c-accent); border-radius: var(--r-lg); }
 
 .rm-page {
-  max-width: 1240px;
-  padding: 20px 28px 84px;
+  display: grid;
+  min-width: min-content;  /* 판의 폭 (RoadmapBoard) */
+  padding: 8px 16px 84px;
+  overflow-x: clip;  /* 가장자리에 걸친 것 */
 }
 
 .rm-page input {
@@ -28,94 +31,25 @@
 .rm-page input:not(:read-only):hover { background: var(--c-hover); }
 .rm-page input:not(:read-only):focus { background: var(--c-bg); box-shadow: 0 0 0 2px var(--c-accent); }
 
-.rm-page .rm-direction {
-  width: calc(100% + 8px);
-  margin: 0 0 20px -8px;
-  padding: 4px 8px;
-  font-size: 24px;
-  font-weight: var(--fw-bold);
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-}
-
 .rm-page h2 {
   font-size: var(--fs-base);
   font-weight: var(--fw-bold);
   overflow-wrap: anywhere;
 }
 
-/* ── 진척도 — 지금 목표의 단계 → 3년 → 평생 ── */
-.rm-tree {
-  --gap: 24px;
-  display: grid;
-  grid-template-columns: minmax(420px, 1fr) 178px 164px;
-  grid-template-rows: auto repeat(3, minmax(92px, auto));
-  gap: 6px var(--gap);
-}
-
-.rm-tree h2 {
-  padding-left: 12px;
-  font-size: var(--fs-md);
-  color: var(--c-muted);
-}
-
-.rm-head-now { grid-area: 1 / 1; }
-.rm-head-years { grid-area: 1 / 2; }
-.rm-head-life { grid-area: 1 / 3; }
-
-.rm-now {
-  grid-column: 1;
-  grid-row: calc(var(--row) + 2);
-  display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: var(--r-lg);
-}
-
-.rm-years { grid-column: 2; grid-row: calc(var(--row) + 2); }
-.rm-life { grid-column: 3; grid-row: 2 / span 3; }
-
-.rm-now.picked,
-.rm-far.picked { background: var(--c-hover-weak); }
-
-.rm-far {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  margin: 8px 0;
-  padding: 6px 10px;
-  border: 1px solid var(--c-line-strong);
-  border-radius: var(--r-lg);
-}
-
-.rm-far.empty { border-style: dashed; }
-
-/* 같은 줄의 목표끼리 잇는 점선 */
-.rm-years.from:not(.empty)::before,
-.rm-years.to:not(.empty)::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: var(--gap);
-  border-top: 1px dashed var(--c-faint);
-}
-
-.rm-years::before { right: 100%; }
-.rm-years::after { left: 100%; }
-
-.rm-fields { position: relative; }
-
 .rm-page .rm-name {
-  width: 100%;
+  display: block;
+  field-sizing: content;
+  max-width: 100%;
+  font-weight: var(--fw-bold);
   padding: 3px 6px;
   text-overflow: ellipsis;
 }
 
-.rm-now .rm-name { font-weight: var(--fw-bold); }
-.rm-fields:is(:hover, :focus-within) .rm-name { padding-right: 24px; }
+.rm-page .rm-direction {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
 
 .rm-numbers {
   display: flex;
@@ -144,7 +78,8 @@
 }
 
 .rm-page .rm-unit {
-  flex: 1;
+  field-sizing: content;
+  max-width: 120px;
   height: 24px;
   padding: 0 4px;
   color: var(--c-muted);
@@ -156,41 +91,48 @@
   outline-offset: -2px;
 }
 
-.rm-del {
-  position: absolute;
-  top: 1px;
-  right: 0;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--c-muted);
-  cursor: pointer;
-  opacity: 0;
-}
-
-.rm-fields:is(:hover, :focus-within) .rm-del { opacity: 1; }
-.rm-del:hover { background: var(--c-hover-strong); color: var(--c-red); }
-
 .rm-did {
   padding: 2px 6px 0;
   font-size: var(--fs-md);
   color: var(--c-muted);
 }
 
-.rm-add {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-left: 6px;
-  color: var(--c-muted);
+/* 목표를 고르면 아래에 뜨는 버튼 — 이번 주 일정과 그래프를 판에 놓고 뗀다 */
+.rm-more {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: none;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  box-shadow: 0 4px 12px var(--c-shadow);
 }
+
+.rb-item:focus-within .rm-more { display: flex; }
+.rb-item.dragging .rm-more { display: none; }
+
+.rm-more button {
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rm-more button:hover { background: var(--c-hover); }
+.rm-more button[aria-pressed='true'] { background: var(--c-active); font-weight: var(--fw-bold); }
 
 .rm-steps {
   display: flex;
+  padding: 0 6px;
   list-style: none;
 }
 
@@ -254,24 +196,12 @@
 .rm-steps li:first-child .rm-link { border-radius: var(--r-pill) 0 0 var(--r-pill); }
 
 .rm-steps-empty {
+  padding: 6px 6px 0;
   font-size: var(--fs-md);
   color: var(--c-muted);
 }
 
-/* ── 고른 목표의 이번 주 ── */
-.rm-low {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 32px;
-  margin-top: 24px;
-}
-
-.rm-side section + section {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--c-line-strong);
-}
-
+/* ── 이번 주 일정 ── */
 .rm-week {
   display: flex;
   align-items: center;
@@ -279,18 +209,6 @@
   min-height: 26px;
   color: var(--c-muted);
 }
-
-button.rm-week {
-  margin-left: -4px;
-  padding: 0 8px 0 4px;
-  border: none;
-  border-radius: var(--r-sm);
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-button.rm-week:hover { background: var(--c-hover); }
 
 .rm-items {
   margin: 4px -6px 8px;
@@ -329,7 +247,7 @@ button.rm-week:hover { background: var(--c-hover); }
 
 /* ── 그래프 ── */
 .rm-chart {
-  padding: 8px 0 12px;
+  padding-top: 4px;
   color: var(--c-accent);
 }
 
@@ -378,7 +296,7 @@ button.rm-week:hover { background: var(--c-hover); }
 
 .rm-tip.left { translate: calc(-100% - 12px) -50%; }
 
-/* ── 사진과 글을 놓는 판 ── */
+/* ── 판 ── */
 .rb {
   position: relative;
   min-width: 0;
@@ -389,8 +307,6 @@ button.rm-week:hover { background: var(--c-hover); }
   inset: 0;
   display: grid;
   place-items: center;
-  border: 1px dashed var(--c-line-strong);
-  border-radius: var(--r-lg);
   color: var(--c-muted);
   text-align: center;
   pointer-events: none;
@@ -412,7 +328,10 @@ button.rm-week:hover { background: var(--c-hover); }
   touch-action: none;
 }
 
-.rb-item.dragging { cursor: grabbing; }
+.rb-item.piece { padding: 8px; border-radius: var(--r-lg); }
+.rb-item.piece:focus-within { z-index: 9999 !important; }  /* 아래에 뜨는 버튼이 옆 조각에 가리지 않게 */
+.rb-item.piece:hover { background: var(--c-hover-weak); }
+.rb-item.dragging, .rb-item.dragging * { cursor: grabbing; }
 
 .rb-item img {
   display: block;
@@ -498,25 +417,4 @@ button.rm-week:hover { background: var(--c-hover); }
   background: var(--c-bg);
   box-shadow: 0 6px 20px var(--c-shadow);
   white-space: nowrap;
-}
-
-/* 좁은 본문 — 3년과 평생을 단계 아래로, 더 좁으면 판도 이번 주 아래로 */
-@container (max-width: 880px) {
-  .rm-tree {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto;
-  }
-  .rm-now { grid-column: 1 / -1; }
-  .rm-years { grid-column: 1; grid-row: calc(var(--row) + 6); }
-  .rm-life { grid-column: 2; grid-row: 6 / span 3; }
-  .rm-head-years { grid-area: 5 / 1; margin-top: 8px; }
-  .rm-head-life { grid-area: 5 / 2; margin-top: 8px; }
-  .rm-years.from::before { display: none; }
-}
-
-@container (max-width: 760px) {
-  .rm-page { padding: 16px 16px 84px; }
-  .rm-low { grid-template-columns: minmax(0, 1fr); }
-  .rm-side { order: -1; }
-  .rm-now { grid-template-columns: 160px minmax(0, 1fr); }
 }

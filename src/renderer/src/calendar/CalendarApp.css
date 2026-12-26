@@ -2975,15 +2975,12 @@ textarea.cal-draft-input {
   white-space: normal;
 }
 
-.cal-goal-tier {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+.cal-goal-list {
+  max-height: 240px;
+  overflow-y: auto;
   font-size: var(--fs-md);
 }
 
-.cal-goal-tier:lang(en) { grid-template-columns: 58px minmax(0, 1fr); }
-
-.cal-goal-tier + .cal-goal-tier,
 .cal-goal-project {
   margin-top: var(--sp-2);
   padding-top: var(--sp-2);
@@ -2995,12 +2992,7 @@ textarea.cal-draft-input {
   border-top: none;
 }
 
-.cal-goal-tier > span {
-  line-height: 32px;
-  color: var(--c-muted);
-}
-
-.cal-goal-tier button {
+.cal-goal-list button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3017,9 +3009,9 @@ textarea.cal-draft-input {
   cursor: pointer;
 }
 
-.cal-goal-tier button:hover { background: var(--cal-hover); }
-.cal-goal-tier button.active { background: var(--c-active); font-weight: var(--fw-bold); }
-.cal-goal-tier button .icon { flex-shrink: 0; }
+.cal-goal-list button:hover { background: var(--cal-hover); }
+.cal-goal-list button.active { background: var(--c-active); font-weight: var(--fw-bold); }
+.cal-goal-list button .icon { flex-shrink: 0; }
 
 .cal-goal-project {
   display: flex;

@@ -1,14 +1,12 @@
-import type { Goal, Mark, Tier } from '../types/goal'
+import type { Goal, Mark } from '../types/goal'
 import type { Todo } from '../types/todo'
 import { addDays, daysBetween } from '../utils/date'
 import { lastDayOf, sumMinutes } from './model'
 
-// 로드맵의 규칙 — 화면(RoadmapPage·GoalChart)과 나눠 두어 test/ 에서 바로 시험한다
+// 로드맵의 규칙 — 화면(RoadmapPieces·GoalChart)과 나눠 두어 test/ 에서 바로 시험한다
 
-// 목표를 몇 개까지 두나 — 넘치면 하나를 지워야 더할 수 있다 (방향이 흐려지지 않게)
-export const MAX: Record<Tier, number> = { direction: 1, life: 1, years: 3, now: 3 }
-
-export const inTier = (goals: Goal[], tier: Tier): Goal[] => goals.filter(g => g.tier === tier)
+// 숫자를 세고 일정을 잇는 목표 — 방향 문장은 뺀다
+export const countable = (goals: Goal[]): Goal[] => goals.filter(g => g.tier !== 'direction')
 
 // 적은 글자를 숫자로 — 쉼표는 빼고 읽는다. 비었으면 null, 숫자가 아니면 undefined
 export function readNumber(text: string): number | null | undefined {
@@ -18,30 +16,6 @@ export function readNumber(text: string): number | null | undefined {
 }
 
 export const current = (g: Goal): number | undefined => g.log?.at(-1)?.value
-
-// 줄마다 놓인 목표 (없으면 undefined) — 줄이 적혀 있지 않은 것은 빈 줄에 차례로
-export function inRows(goals: Goal[], tier: 'years' | 'now'): (Goal | undefined)[] {
-  const list = inTier(goals, tier)
-  const rows = Array.from({ length: MAX[tier] }, (_, i) => list.find(g => g.row === i))
-  for (const g of list) if (!rows.includes(g) && rows.includes(undefined)) rows[rows.indexOf(undefined)] = g
-  return rows
-}
-
-// 새 목표를 더한다 — 이름이 비었거나 자리가 없으면 그대로
-export function addGoal(goals: Goal[], id: string, tier: Tier, text: string, row?: number): Goal[] {
-  const name = text.trim()
-  if (!name || inTier(goals, tier).length >= MAX[tier]) return goals
-  return [...goals, { id, tier, text: name, ...(row === undefined ? {} : { row }) }]
-}
-
-// 방향 문장을 적는다 — 비우면 지운다
-export function setDirection(goals: Goal[], id: string, text: string): Goal[] {
-  const name = text.trim()
-  const old = inTier(goals, 'direction')[0]
-  if ((old?.text ?? '') === name) return goals
-  if (!old) return addGoal(goals, id, 'direction', name)
-  return name ? goals.map(g => g === old ? { ...g, text: name } : g) : goals.filter(g => g !== old)
-}
 
 // 지금 숫자를 적는다 — 오늘 것은 하나만 남긴다. 비우면(null) 마지막 기록을 지운다 (잘못 적은 것을 무르게)
 export function setCurrent(g: Goal, value: number | null, today: string): Goal {

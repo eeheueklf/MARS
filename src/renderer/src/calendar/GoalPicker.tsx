@@ -5,7 +5,7 @@ import { Switch } from '../components/Switch'
 import { useDismiss } from '../hooks/useDismiss'
 import type { Goal } from '../types/goal'
 import type { Todo } from '../types/todo'
-import { goalOf, goalOfProject, inTier, projectsOf } from './roadmap'
+import { goalOf, goalOfProject, countable, projectsOf } from './roadmap'
 
 interface Props {
   item: Todo
@@ -20,8 +20,8 @@ export function GoalPicker({ item, goals, onGoal, onProjectGoal }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(ref, open, () => setOpen(false))
-  const tiers = (['now', 'years', 'life'] as const).map(tier => ({ tier, list: inTier(goals, tier) })).filter(t => t.list.length)
-  if (!tiers.length) return null
+  const list = countable(goals)
+  if (!list.length) return null
   const goal = goalOf(item, goals)
   const projects = goal ? projectsOf(item) : []
 
@@ -34,19 +34,14 @@ export function GoalPicker({ item, goals, onGoal, onProjectGoal }: Props) {
       </button>
       {open && (
         <div className="cal-range-pop cal-goal-pop" role="dialog" aria-label={L.roadmap.pick}>
-          {tiers.map(({ tier, list }) => (
-            <div key={tier} className="cal-goal-tier" role="group" aria-label={L.roadmap.tiers[tier]}>
-              <span>{L.roadmap.tiers[tier]}</span>
-              <div>
-                {list.map(g => (
-                  <button key={g.id} className={g === goal ? 'active' : ''} aria-pressed={g === goal} onClick={() => onGoal(g === goal ? undefined : g.id)}>
-                    <span>{g.text}</span>
-                    {g === goal && <Icon name="check" size={14} />}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+          <div className="cal-goal-list">
+            {list.map(g => (
+              <button key={g.id} className={g === goal ? 'active' : ''} aria-pressed={g === goal} onClick={() => onGoal(g === goal ? undefined : g.id)}>
+                <span>{g.text}</span>
+                {g === goal && <Icon name="check" size={14} />}
+              </button>
+            ))}
+          </div>
           {projects.map(p => (
             <div key={p} className="cal-goal-project">
               <span>{L.roadmap.byProject(p)}</span>
