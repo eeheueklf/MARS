@@ -16,8 +16,11 @@ electron.vite.config.*.mjs
 .env.local
 .env.*.local
 
-# Claude Code local files
-.claude/
+# Claude Code: keep shared rules and skills, ignore everything else (personal settings)
+.claude/*
+!.claude/rules/
+!.claude/skills/
+
 # OS
 .DS_Store
 Thumbs.db
