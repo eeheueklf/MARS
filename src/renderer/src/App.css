@@ -297,34 +297,6 @@
   text-align: center;
 }
 
-/* ── 행성 (Planet.tsx) — 시간표의 지금 시각 ── */
-.planet {
-  display: block;
-  overflow: visible;
-}
-
-.planet-layer {
-  stroke: #fff;
-  stroke-width: 0.7;
-  transition: r var(--dur-spring) var(--spring);
-}
-
-.planet-edge { fill: none; stroke: var(--c-planet-edge); stroke-width: 0.9; }
-
-.planet-eyes { fill: none; stroke: var(--c-planet-eye); stroke-width: 2.2; stroke-linecap: round; }
-.planet-eyes > circle { fill: var(--c-planet-eye); stroke: none; }
-.planet-eyes.light { --c-planet-eye: #fff; }
-
-.planet-moon { stroke: #fff; stroke-width: 1; transform-origin: 32px 34px; }
-
-/* 오늘 할 일을 다 끝낸 순간 한 바퀴 */
-.planet-moon.lap { animation: moon-orbit 1.1s cubic-bezier(0.4, 0, 0.2, 1); }
-
-/* 작업하는 동안에만 달이 계속 돈다 — 늘 켜 두는 앱이라 평소에는 멈춰 있다 */
-.planet-moon.orbit { animation: moon-orbit 5s linear infinite; }
-
-@keyframes moon-orbit { to { transform: rotate(360deg); } }
-
 /* 빈 화면에서 다음에 할 일을 알려 주는 줄 (할 일·메모·노트·일정 공통) — 보기 전용이면 만들 수 없으니 감춘다 */
 .empty-hint {
   margin-top: var(--sp-1);

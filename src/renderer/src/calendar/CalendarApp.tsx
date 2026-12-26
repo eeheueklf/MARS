@@ -4,7 +4,6 @@ import { Icon } from '../components/Icon'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
-import { doneShare } from '../hooks/todoOps'
 import { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
@@ -100,14 +99,6 @@ export function CalendarApp() {
     const id = setTimeout(() => setLanded(l => ({ ...l, ids: [] })), 400)
     return () => clearTimeout(id)
   }, [landed])
-  // 할 일을 끝내면 지금 시각의 행성이 폴짝 뛰고 잠깐 웃는다. 다 끝냈으면 달이 한 바퀴 돈다
-  const [cheer, setCheer] = useState({ on: false, n: 0 })
-  const cheerUp = () => setCheer(c => ({ on: true, n: c.n + 1 }))
-  useEffect(() => {
-    if (!cheer.on) return
-    const id = setTimeout(() => setCheer(c => ({ ...c, on: false })), 1500)
-    return () => clearTimeout(id)
-  }, [cheer])
   const undo = useUndo(land)
   const wiki = useWiki()
   const nowMin = useNowMinutes()
@@ -520,14 +511,6 @@ export function CalendarApp() {
   const updateItem = (id: string, patch: Partial<Todo>) => {
     const next = updateTodo(id, patch)
     if (patch.date) land(next)
-    if (patch.done) cheerUp()
-  }
-
-  // 할 일 체크 — 사이드바와 시간표 블록의 하위 할 일
-  const toggleTodo = (id: string) => {
-    const t = records.find(t => t.id === id)
-    todoState.toggleTodo(id)
-    if (t && !(t.repeat === 'daily' ? t.completedDates?.includes(today) : t.done)) cheerUp()
   }
 
   // 막대에서 고친 것 — 날짜를 바꿔 화면 밖으로 나가면 따라간다
@@ -589,7 +572,7 @@ export function CalendarApp() {
     onDropTodo: dropTodo,
   }
   // 시간표에만 — 끌어서 그리는 새 일정의 색, 시간을 잡은 할 일 블록에 적는 하위 할 일
-  const gridProps = { ...viewProps, newColor, childrenOf: todoState.getChildren, onToggleTodo: toggleTodo, planet: { filled: doneShare(todoState.todayTodos), happy: cheer.on, working: !!live, hops: cheer.n } }
+  const gridProps = { ...viewProps, newColor, childrenOf: todoState.getChildren, onToggleTodo: todoState.toggleTodo }
 
   return (
     <div className={`cal${VIEW_ONLY ? ' view-only' : ''}`}>
@@ -665,7 +648,7 @@ export function CalendarApp() {
           </div>}
         </div>
         <Sidebar
-          todos={{ ...todoState, toggleTodo }}
+          todos={todoState}
           wiki={wiki}
           openNoteId={note?.id ?? null}
           onOpenNote={openNote}

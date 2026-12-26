@@ -632,19 +632,6 @@ body {
   z-index: 2;
 }
 
-/* 지금 시각 선 위에 앉은 행성 — 밑의 블록을 누르고 끄는 데 걸리지 않는다 */
-.cal-planet {
-  position: absolute;
-  right: 6px;
-  z-index: 2;
-  transform: translateY(-100%);
-  pointer-events: none;
-}
-
-.cal-planet > div {
-  transform-origin: bottom;
-}
-
 .cal-now-week {
   left: var(--cal-gutter);
   right: 0;
@@ -1114,8 +1101,7 @@ textarea.cal-draft-input {
   background: var(--c-accent-fill);
 }
 
-.cal-mini-ball > .hop,
-.cal-planet > .hop {
+.cal-mini-ball > .hop {
   animation: hop 0.55s ease-out;
 }
 
