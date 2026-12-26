@@ -1,6 +1,6 @@
 import { CSSProperties, Fragment, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
-import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus } from '../types/todo'
+import { Todo, TODO_DRAG_TYPE, eventColor, taskColor, markColor, offFocus, shownColor } from '../types/todo'
 import { addDays, formatMinutes, getCurrentMinutes } from '../utils/date'
 import { Icon } from '../components/Icon'
 import { Planet } from '../components/Planet'
@@ -13,6 +13,7 @@ import type { ActivityProposal, UsageByDay } from '../../../shared/claude'
 import { PROPOSAL_ID_PREFIX } from '../types/activity'
 import { useHolidayName } from '../hooks/useSettings'
 import { MIN_VISUAL_MINUTES } from './layout'
+import { planetColor } from './planetColor'
 import {
   DAY_MINUTES, DEFAULT_DURATION, DRAFT_ID, GAP_ID, Draft, DropTarget, Landed, TimedEvent, buildDays, chipJoin, chipRun, endTime, isMultiDay, landClass, lastDayOf, resizeEnd, resizeStart, shortTime, startPatch, stretchTo, timeRange, timeSpan, withDraft,
 } from './model'
@@ -81,7 +82,7 @@ interface Props {
   proposals?: ActivityProposal[]  // 코딩 작업 제안 — 확정 전 블록 (2일 보기에서만)
   works?: Map<string, Todo[]>     // 합쳐 그린 작업 블록의 id → 그 안의 블록들 (주 보기에서만, mergeWorks)
   liveStart?: number              // 지금 Claude Code 로 작업 중이면 오늘 시작한 시각(분) — 오늘 칸에 띠로 그린다
-  planet: { filled: number; happy: boolean; working: boolean; hops: number }  // 지금 시각에 앉은 행성 — hops 가 바뀔 때마다 폴짝 뛴다
+  planet: { happy: boolean; working: boolean; hops: number }  // 지금 시각에 앉은 행성 — hops 가 바뀔 때마다 폴짝 뛴다
   pickedDay?: string                       // 2일 보기 — 옆 칸에 일기를 보여 주는 날. 날짜를 누르면 onOpenDay 가 이 날을 바꾼다
   focus?: { min: number; n: number }       // n 이 바뀔 때마다 min 시각이 보이게 스크롤한다 (제안 열기). 이미 화면 안이면 그대로
   onSelect: (id: string | null) => void
@@ -548,7 +549,7 @@ export function TimeGrid({
                 // 자정 직후에는 시간표 위로 잘리지 않게 내려앉는다
                 <div className="cal-planet" style={{ top: Math.max(PLANET, minToPx(nowMin)) }}>
                   <div ref={hopRef} className={planet.happy ? 'hop' : undefined}>
-                    <Planet filled={planet.filled} happy={planet.happy} working={planet.working} size={PLANET} />
+                    <Planet color={shownColor(planetColor(nowMin))} working={planet.working} size={PLANET} />
                   </div>
                 </div>
               )}

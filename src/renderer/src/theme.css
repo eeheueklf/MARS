@@ -57,16 +57,9 @@
   --c-info: #1a6fa8;          /* 업데이트 알림 */
   --c-warn: #b8532e;          /* '나중에'로 미루기 */
   --c-warn-strong: #8a3a1e;
-  /* 앱 아이콘의 행성 — 두 테마가 같다 */
-  --c-planet-1-top: #eaf3ff;  /* 빈 곳 — 위에서 아래로 짙어진다 (아래 셋도) */
-  --c-planet-1: #d3e6ff;
-  --c-planet-2-top: #b3d6ff;  /* 중간 층 */
+  /* 앱 아이콘의 파랑과 분홍 — 체크할 때 튀는 방울. 두 테마가 같다 */
   --c-planet-2: #86bbff;
-  --c-planet-3-top: #5a9cf8;  /* 할 일을 끝낸 만큼 차오르는 진한 층 */
   --c-planet-3: #3a78e6;
-  --c-planet-edge: #7fadf3;
-  --c-planet-eye: #16294f;
-  --c-moon-top: #ff92bf;
   --c-moon: #ff5a96;
   --c-spark: #f2c94c;         /* 체크할 때 튀는 노란 방울 */
   --c-orange-text: #9c4a08;   /* 평소보다 많이 쓴 날 */
