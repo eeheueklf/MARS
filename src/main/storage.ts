@@ -55,6 +55,7 @@ const paths = {
   notes:       join(recordDir, 'notes.json'),
   journals:    join(recordDir, 'journals.json'),
   wiki:        join(recordDir, 'wiki.json'),
+  roadmap:     join(recordDir, 'roadmap.json'),
   windowState: join(dataDir, 'window-state.json'),
   claudeUsage: join(dataDir, 'claude-usage.json'),
   claudeActivity: join(dataDir, 'claude-activity.json'),
@@ -73,7 +74,7 @@ export type WindowState = {
 }
 
 // 기록이 디스크에 써지지 않고 있나 — 바뀔 때마다 알린다 (화면이 경고를 띄운다)
-const recordPaths = [paths.todos, paths.notes, paths.journals, paths.wiki]
+const recordPaths = [paths.todos, paths.notes, paths.journals, paths.wiki, paths.roadmap]
 export const saveFailing = (): boolean => stuckWrites().some(p => recordPaths.includes(p))
 export const onSaveFailing = (fn: (failing: boolean) => void): void => onWriteStuck(() => fn(saveFailing()))
 
@@ -127,7 +128,7 @@ function defineJsonStore<T>(path: string, fallback: T, valid: (v: unknown) => bo
   }
 }
 
-// 기록(할 일·메모·일기·노트) — 보기 전용이면 읽기만 하고 쓰지 않는다
+// 기록(할 일·메모·일기·노트·로드맵) — 보기 전용이면 읽기만 하고 쓰지 않는다
 function defineRecordStore<T>(path: string, fallback: T, valid: (v: unknown) => boolean) {
   const store = defineJsonStore<T>(path, fallback, valid, { record: true, readOnly: !!viewFolder })
   return viewFolder ? { ...store, save: () => {} } : store
@@ -138,6 +139,7 @@ const todosStore    = defineListStore(paths.todos)
 const notesStore    = defineListStore(paths.notes)
 const journalsStore = defineListStore(paths.journals)
 const wikiStore     = defineListStore(paths.wiki)
+const roadmapStore  = defineListStore(paths.roadmap)
 const windowStore   = defineJsonStore<WindowState | null>(paths.windowState, null, v => v === null || isRecord(v))
 const claudeUsageStore = defineJsonStore<UsageByDay>(paths.claudeUsage, {}, isRecord)
 const claudeActivityStore = defineJsonStore<Partial<ClaudeActivityState>>(paths.claudeActivity, {}, isRecord)
@@ -164,7 +166,7 @@ export function watchViewFolder(onChange: () => void): void {
 
 // ── 백업 ── 이 기기의 기록만 (보기 전용이면 하지 않는다)
 const backupDir = join(dataDir, 'backups')
-const RECORD_FILES = ['todos.json', 'notes.json', 'journals.json', 'wiki.json']
+const RECORD_FILES = ['todos.json', 'notes.json', 'journals.json', 'wiki.json', 'roadmap.json']
 const BACKUP_CHECK_MS = 60 * 60_000
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -203,6 +205,8 @@ export const storage = {
   saveJournals: (data: unknown[]) => journalsStore.save(data),
   loadWiki:     () => wikiStore.load(),
   saveWiki:     (data: unknown[]) => wikiStore.save(data),
+  loadRoadmap:  () => roadmapStore.load(),
+  saveRoadmap:  (data: unknown[]) => roadmapStore.save(data),
   // 창 위치는 못 읽어도 켜져야 한다 — 기본 위치로
   loadWindowState: (): WindowState | null => { try { return windowStore.load() } catch { return null } },
   saveWindowState: (data: WindowState) => windowStore.save(data),
@@ -221,7 +225,7 @@ export const storage = {
   clearAllRecords: () => {
     if (viewFolder) return
     initStorage()
-    for (const p of [paths.todos, paths.notes, paths.journals, paths.wiki]) scheduleWrite(p, [])
+    for (const p of recordPaths) scheduleWrite(p, [])
     fs.rmSync(backupDir, { recursive: true, force: true })
     // 없앤 기능들의 예전 기록은 파일째 지운다
     for (const name of ['next-todos.json', 'inbox.json', 'period-notes.json']) {

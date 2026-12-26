@@ -27,6 +27,8 @@ export function registerStorageIpc(): void {
     ['journals:save', (data) => storage.saveJournals(data)],
     ['wiki:load',     () => storage.loadWiki()],
     ['wiki:save',     (data) => storage.saveWiki(data)],
+    ['roadmap:load',  () => storage.loadRoadmap()],
+    ['roadmap:save',  (data) => storage.saveRoadmap(data)],
   ]
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))
@@ -67,7 +69,7 @@ export function registerDataIpc(): void {
       cancelId: 0,
       title: L.restoreTitle,
       message: L.restoreMessage(name.slice(0, 10)),
-      detail: L.restoreDetail(count('todos.json'), count('notes.json'), count('wiki.json'), count('journals.json')),
+      detail: L.restoreDetail(count('todos.json'), count('notes.json'), count('wiki.json'), count('journals.json'), records['roadmap.json']?.filter(g => (g as { tier?: string }).tier !== 'direction').length ?? 0),
     })
     if (response !== 1) return false
     try {

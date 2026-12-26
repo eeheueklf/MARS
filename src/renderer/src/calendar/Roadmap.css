@@ -1,0 +1,321 @@
+/* 로드맵 — 본문 자리에 여는 페이지 (RoadmapPage.tsx).
+   Fluent 2 의 레이아웃을 따른다: 12칸 격자, 4px 단위의 여백, 선 대신 여백으로 묶기, 폭에 따라 자리 옮기기 */
+:root {
+  /* '지금' 목표 셋의 색 — 색각 이상에서도 서로 구별되고 바탕과 3:1 이상 */
+  --goal-0: #3565dc;
+  --goal-1: #c9651a;
+  --goal-2: #1f9d6b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --goal-0: #5b8cff;
+    --goal-1: #d97c35;
+    --goal-2: #2fa878;
+  }
+}
+
+.rm-top {
+  padding-left: 36px;  /* 아래 글과 같은 줄에서 시작 — 페이지 여백 24 + 칸 안쪽 12 */
+}
+
+.rm-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rm-page {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    'dir dir dir dir dir dir dir dir life life life life'
+    'years years years years years years years years years years years years'
+    'chart chart chart chart chart chart chart chart now now now now';
+  gap: 32px 24px;      /* 묶음 사이는 넓게, 묶음 안은 좁게 (--sp-1 ~ 2) */
+  max-width: 1280px;
+  padding: 24px;
+}
+
+.rm-direction { grid-area: dir; min-width: 0; }
+.rm-life { grid-area: life; }
+.rm-years { grid-area: years; }
+.rm-now { grid-area: now; }
+.rm-chart { grid-area: chart; }
+
+.rm-page input {
+  min-width: 0;
+  border: none;
+  border-radius: var(--r-sm);
+  outline: none;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+}
+
+.rm-page input::placeholder { color: var(--c-muted); }
+.rm-page input:not(:read-only):hover { background: var(--c-hover); }
+.rm-page input:not(:read-only):focus { background: var(--c-bg); box-shadow: 0 0 0 2px var(--c-accent); }
+
+.rm-page .rm-direction-text {
+  width: 100%;
+  margin-top: -9px;  /* 큰 글자의 윗선을 옆 묶음의 제목과 맞춘다 */
+  padding: 4px 12px;
+  font-size: 24px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+}
+
+.rm-page h2 {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+}
+
+.rm-tier h2 {
+  padding: 0 12px;
+  margin-bottom: var(--sp-1);
+}
+
+.rm-tier h2 small {
+  margin-left: 6px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  color: var(--c-muted);
+}
+
+.rm-tier ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+  list-style: none;
+}
+
+/* 3년 목표 셋은 4칸씩 — 위아래 묶음의 칸과 왼쪽 끝이 맞는다 */
+.rm-years ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-1) 24px;
+}
+
+.rm-goal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: 10px 12px 14px;
+  border-radius: var(--r-lg);
+  cursor: pointer;
+}
+
+.rm-goal:hover { background: var(--c-hover-weak); }
+.rm-goal.picked { background: var(--c-hover); }
+
+.rm-goal-head,
+.rm-numbers {
+  display: flex;
+  align-items: center;
+}
+
+.rm-page .rm-name {
+  flex: 1;
+  margin-left: -6px;
+  padding: 3px 6px;
+  text-overflow: ellipsis;
+}
+
+.rm-now .rm-goal .rm-name { font-weight: var(--fw-bold); }
+
+.rm-del {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-right: -6px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.rm-goal:is(:hover, :focus-within) .rm-del { opacity: 1; }
+.rm-del:hover { background: var(--c-hover-strong); color: var(--c-red); }
+
+.rm-numbers {
+  gap: 2px;
+  margin-bottom: var(--sp-1);
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-page .rm-number {
+  field-sizing: content;  /* 적은 만큼만 넓어진다 */
+  max-width: 96px;
+  height: 24px;
+  padding: 0 6px;
+  color: var(--c-muted);
+}
+
+.rm-page .rm-current {
+  margin-left: -6px;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--c-text);
+}
+
+/* 아직 적지 않은 숫자 — 0 과 헷갈리지 않게 점선 빈칸으로 */
+.rm-page .rm-number.empty {
+  min-width: 36px;
+  margin: 0 4px;
+  outline: 1px dashed var(--c-faint);
+}
+
+.rm-page .rm-current.empty { margin-left: 1px; }
+
+.rm-page .rm-unit {
+  flex: 1;
+  max-width: 72px;
+  height: 24px;
+  padding: 0 4px;
+  color: var(--c-muted);
+}
+
+.rm-bar {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--c-active);
+  overflow: hidden;
+}
+
+.rm-bar span {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  border-radius: inherit;
+  background: var(--goal);
+  transition: width var(--dur) var(--ease);
+}
+
+.rm-bar.blank {
+  height: 0;
+  margin: 3px 0 2px;
+  border-top: 1px dashed var(--c-faint);
+  border-radius: 0;
+  background: none;
+}
+
+.rm-add {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--c-muted);
+}
+
+/* ── 그래프 ── */
+.rm-chart {
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.rm-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.rm-chart-head h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rm-chart-head .cal-btn {
+  flex-shrink: 0;
+  margin: -6px 0;
+  font-size: var(--fs-md);
+}
+
+.rm-chart p {
+  min-height: 20px;
+  margin: var(--sp-1) 0 var(--sp-3);
+  color: var(--c-muted);
+}
+
+.rm-plot { position: relative; }
+.rm-plot svg { display: block; overflow: visible; }
+
+.rm-plot.empty {
+  border: 1px dashed var(--c-line-strong);
+  border-radius: var(--r-lg);
+}
+
+.rm-plot text {
+  font-size: var(--fs-md);
+  fill: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-plot text.strong {
+  fill: var(--c-text);
+  font-weight: var(--fw-bold);
+}
+
+.rm-grid { stroke: var(--c-line); }
+.rm-target { stroke: var(--c-muted); stroke-dasharray: 5 4; }
+.rm-line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.rm-dot { fill: currentColor; stroke: var(--c-bg); stroke-width: 2; }
+.rm-ahead { stroke: currentColor; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.rm-reach { fill: var(--c-bg); stroke: currentColor; stroke-width: 2; }
+
+.rm-end {
+  position: absolute;
+  translate: 0 -50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+  color: var(--c-muted);
+}
+
+.rm-end b { color: var(--c-text); font-weight: var(--fw-bold); }
+
+.rm-tip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 220px;
+  padding: 6px 10px;
+  translate: 12px -50%;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  box-shadow: 0 4px 12px var(--c-shadow);
+  font-size: var(--fs-md);
+  color: var(--c-muted);
+  pointer-events: none;
+}
+
+.rm-tip.left { translate: calc(-100% - 12px) -50%; }
+.rm-tip b { color: var(--c-text); font-weight: var(--fw-bold); }
+
+/* 좁은 본문 — 그래프를 온 폭으로 올리고, 3년과 지금을 그 아래 6칸씩 나란히 */
+@container (max-width: 760px) {
+  .rm-page {
+    grid-template-areas:
+      'dir dir dir dir dir dir dir dir dir dir dir dir'
+      'life life life life life life life life life life life life'
+      'chart chart chart chart chart chart chart chart chart chart chart chart'
+      'years years years years years years now now now now now now';
+    row-gap: 24px;
+  }
+
+  .rm-years ul { grid-template-columns: minmax(0, 1fr); }
+}

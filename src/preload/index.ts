@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld('api', {
   saveJournals:  (data: unknown[]) => ipcRenderer.invoke('journals:save', data),
   loadWiki:      () => ipcRenderer.invoke('wiki:load'),
   saveWiki:      (data: unknown[]) => ipcRenderer.invoke('wiki:save', data),
+  loadRoadmap:   () => ipcRenderer.invoke('roadmap:load'),
+  saveRoadmap:   (data: unknown[]) => ipcRenderer.invoke('roadmap:save', data),
   settings,
   setSettings: (patch: SettingsPatch): Promise<void> => ipcRenderer.invoke('settings:set', patch),
   onSettingsChanged: (cb: (next: Settings) => void) => {

@@ -10,6 +10,7 @@ import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useUndo } from '../hooks/useUndo'
+import { useRoadmap } from '../hooks/useRoadmap'
 import { useWiki } from '../hooks/useWiki'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
@@ -21,6 +22,7 @@ import { CalendarToolbar } from './CalendarToolbar'
 import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
 import { NotePage } from './NotePage'
+import { RoadmapPage } from './RoadmapPage'
 import { SettingsPage } from './SettingsPage'
 import { HoverCard, CardOf } from './HoverCard'
 import { ReviewCard } from './ReviewCard'
@@ -110,6 +112,7 @@ export function CalendarApp() {
   }, [cheer])
   const undo = useUndo(land)
   const wiki = useWiki()
+  const roadmap = useRoadmap()
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
@@ -139,24 +142,37 @@ export function CalendarApp() {
   const [view, setViewState] = useState<View>(loadView)
   // 본문 자리에 설정을 열었나 — 날짜나 일정으로 가는 동작을 하면 닫혀 달력이 보인다
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // 본문 자리에 연 로드맵 — 설정과 같다
+  const [roadmapOpen, setRoadmapOpen] = useState(false)
   // 본문 자리에 연 노트 — 설정과 마찬가지로 달력을 잠시 대신한다. 지워지면 달력으로 돌아간다
   const [noteId, setNoteId] = useState<string | null>(null)
   const note = noteId ? wiki.nodes.find(n => n.id === noteId) : undefined
   const openNote = (id: string) => {
-    setSettingsOpen(false)
+    closePages()
     setNoteId(id)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
   }
   const closePages = () => {
     setSettingsOpen(false)
+    setRoadmapOpen(false)
     setNoteId(null)
   }
   const toggleSettings = () => {
-    setNoteId(null)
+    closePages()
     setSettingsOpen(!settingsOpen)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
+  }
+  const toggleRoadmap = () => {
+    closePages()
+    setRoadmapOpen(!roadmapOpen)
+    setSelectedId(null)
+    setDraftState(null)
+  }
+  const closeRoadmap = () => {
+    closePages()
+    document.querySelector<HTMLElement>('.cal-roadmap-btn')?.focus()
   }
   const closeSettings = () => {
     closePages()
@@ -452,8 +468,8 @@ export function CalendarApp() {
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if ((settingsOpen || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
-      settingsOpen ? closeSettings() : closePages()
+    if ((settingsOpen || roadmapOpen || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
+      settingsOpen ? closeSettings() : roadmapOpen ? closeRoadmap() : closePages()
       e.preventDefault()
       return
     }
@@ -674,6 +690,8 @@ export function CalendarApp() {
           onDeleted={undo.push}
           jump={jump}
           onSearch={() => setSearchOpen(true)}
+          roadmapOpen={roadmapOpen}
+          onRoadmap={toggleRoadmap}
           settingsOpen={settingsOpen}
           onSettings={toggleSettings}
         />
@@ -682,7 +700,9 @@ export function CalendarApp() {
       <div className="cal-main" ref={mainRef}>
         <UndoBar name={undo.last?.name} what={undo.last?.what} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
-        {settingsOpen ? <SettingsPage onClose={closeSettings} /> : note ? (
+        {settingsOpen ? <SettingsPage onClose={closeSettings} /> : roadmapOpen ? (
+          <RoadmapPage roadmap={roadmap} today={today} onDeleted={undo.push} onClose={closeRoadmap} />
+        ) : note ? (
           <NotePage
             key={note.id}
             node={note}

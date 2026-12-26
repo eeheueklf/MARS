@@ -980,6 +980,7 @@ textarea.cal-draft-input {
   color: var(--cal-muted);
   padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-md);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -993,13 +994,13 @@ textarea.cal-draft-input {
   font-weight: var(--fw-bold);
 }
 
-.cal-side-tabs :is(.cal-search-btn, .cal-settings-btn) {
+.cal-side-tabs :is(.cal-roadmap-btn, .cal-search-btn, .cal-settings-btn) {
   display: grid;
   place-items: center;
-  padding: 0 var(--sp-2);
+  padding: 0 6px;  /* 영어 탭 이름과 버튼 셋이 한 줄에 들어가게 */
 }
 
-.cal-side-tabs .cal-search-btn {
+.cal-side-tabs .cal-roadmap-btn {
   margin-left: auto;
 }
 

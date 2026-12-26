@@ -1,6 +1,7 @@
 import type { Note } from './note'
 import type { Journal } from './journal'
 import type { WikiNode } from './wiki'
+import type { Goal } from './goal'
 import type { Every } from '../../../shared/repeat'
 import type { ActivityProposal, ClaudeHealth, GithubStatus, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
@@ -88,6 +89,8 @@ declare global {
       saveJournals: (journals: Journal[]) => Promise<void>
       loadWiki: () => Promise<WikiNode[]>
       saveWiki: (nodes: WikiNode[]) => Promise<void>
+      loadRoadmap: () => Promise<Goal[]>
+      saveRoadmap: (goals: Goal[]) => Promise<void>
       settings: Settings  // 켤 때의 설정 — 화면에서는 hooks/useSettings.ts 를 거쳐 쓴다
       setSettings: (patch: SettingsPatch) => Promise<void>
       onSettingsChanged: (cb: (next: Settings) => void) => () => void
