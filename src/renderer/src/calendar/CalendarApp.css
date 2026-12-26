@@ -2957,6 +2957,81 @@ textarea.cal-draft-input {
   outline-offset: 1px;
 }
 
+
+/* 일정이 닿을 로드맵 목표 — 막대 위로 뜬다 */
+.cal-goal-label {
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-goal-pop {
+  left: auto;  /* 막대의 오른쪽 끝에 있어서, 가운데에 맞추면 창을 넘친다 */
+  right: -34px;
+  translate: none;
+  width: 264px;
+  max-height: min(420px, 100vh - 160px);
+  overflow-y: auto;
+  white-space: normal;
+}
+
+.cal-goal-tier {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  font-size: var(--fs-md);
+}
+
+.cal-goal-tier:lang(en) { grid-template-columns: 58px minmax(0, 1fr); }
+
+.cal-goal-tier + .cal-goal-tier,
+.cal-goal-project {
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--cal-line-strong);
+}
+
+.cal-goal-project + .cal-goal-project {
+  margin-top: 0;
+  border-top: none;
+}
+
+.cal-goal-tier > span {
+  line-height: 32px;
+  color: var(--c-muted);
+}
+
+.cal-goal-tier button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--cal-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-goal-tier button:hover { background: var(--cal-hover); }
+.cal-goal-tier button.active { background: var(--c-active); font-weight: var(--fw-bold); }
+.cal-goal-tier button .icon { flex-shrink: 0; }
+
+.cal-goal-project {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+}
+
+.cal-goal-project span { min-width: 0; overflow-wrap: anywhere; }
+.cal-goal-project .cal-switch { flex-shrink: 0; }
+
 /* ── 상단 바 — 본문이 좁을 때 단계적으로 줄이기 (창 최소 폭이면 본문은 580px, 상세 패널이 열리면 300px) ── */
 /* 영어는 글자가 길어 더 일찍 줄인다 — 안 그러면 ‹ › 가 창 버튼 자리로 밀린다 */
 /* 날짜 칸 — 요일·날짜·태그가 한 줄에 안 들어가는 폭 (영어 요일이 더 길다) */
@@ -2965,6 +3040,9 @@ textarea.cal-draft-input {
 }
 @container (max-width: 88px) {
   .cal-dayhead :is(.cal-token-tag, .cal-holiday) { display: none; }  /* 공휴일은 빨간 날짜로 */
+}
+@container (max-width: 900px) {
+  .cal-goal-label { display: none; }
 }
 @container (max-width: 800px) {
   .cal-top .cal-btn-label:lang(en) { display: none; }
@@ -2996,6 +3074,9 @@ textarea.cal-draft-input {
   .cal-bar:has(.cal-repeat) .cal-swatches { gap: 5px; margin-right: var(--sp-1); }
   .cal-bar:has(.cal-repeat) .cal-swatch { width: 16px; height: 16px; }
   .cal-bar-text { padding: 0 6px; }
+  .cal-bar:has(.cal-repeat):has(.cal-goal-btn) { gap: 2px; }
+  .cal-bar:has(.cal-repeat):has(.cal-goal-btn) .cal-swatches { gap: 3px; }
+  .cal-bar:has(.cal-repeat):has(.cal-goal-btn) .cal-bar-text:lang(en) { padding: 0 3px; }
 }
 
 @container (max-width: 460px) {

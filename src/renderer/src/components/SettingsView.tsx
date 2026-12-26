@@ -4,6 +4,7 @@ import { EVENT_COLORS } from '../types/todo'
 import type { RemindMinutes, ThemeSource, WeekStartDay } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
 import { usePalette } from '../hooks/usePalette'
+import { Switch } from './Switch'
 import { useDismiss } from '../hooks/useDismiss'
 import { formatShortDate } from '../utils/date'
 import { showsHolidays, updateSettings, useSettings } from '../hooks/useSettings'
@@ -95,15 +96,6 @@ function Segmented<T extends string | number>({ label, options, value, onChange 
         </button>
       ))}
     </div>
-  )
-}
-
-function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="cal-switch">
-      <input type="checkbox" role="switch" checked={checked} onChange={e => onChange(e.target.checked)} aria-label={label} />
-      <span />
-    </label>
   )
 }
 

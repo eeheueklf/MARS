@@ -3,7 +3,7 @@ import type { Deleted } from './useUndo'
 import type { Goal, Tier } from '../types/goal'
 import { pickRemoved, putBack } from '../utils/restore'
 import { todayStr } from '../utils/date'
-import { addGoal, setCurrent, setDirection } from '../calendar/roadmap'
+import { addGoal, linkProject, setCurrent, setDirection } from '../calendar/roadmap'
 
 // 로드맵 — 방향 문장과 목표. 규칙은 calendar/roadmap.ts 에 있다
 export function useRoadmap() {
@@ -22,6 +22,7 @@ export function useRoadmap() {
     },
     update: (id: string, patch: Partial<Goal>) => edit(id, g => ({ ...g, ...patch })),
     setCurrent: (id: string, value: number | null) => edit(id, g => setCurrent(g, value, todayStr())),
+    linkProject: (project: string, id: string | undefined) => save(all => linkProject(all, project, id)),
     // 지우고, 되돌릴 방법을 돌려준다
     remove: (id: string): Deleted | null => {
       const removed = pickRemoved(goals, g => g.id === id)

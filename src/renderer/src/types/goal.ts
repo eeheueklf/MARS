@@ -11,5 +11,5 @@ export interface Goal {
   unit?: string     // '명', '편'
   target?: number   // 목표 숫자
   log?: Mark[]      // 지금까지의 숫자 — 마지막 것이 지금 숫자다
-  slot?: number     // '지금' 목표의 그래프 색 (0 ~ 2) — 다른 목표를 지워도 색이 바뀌지 않게 적어 둔다
+  projects?: string[]  // 이 프로젝트의 코딩 작업은 모두 이 목표에 닿는다
 }

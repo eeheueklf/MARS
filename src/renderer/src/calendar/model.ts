@@ -343,7 +343,7 @@ type Until = { day: string; min: number }
 
 // 이 날들(from ~ to)에 시간을 잡은 일정·블록의 길이(분)를 keysOf 가 준 이름마다 더한다. 이름이 없으면 세지 않는다.
 // 겹친 시간은 한 번만 센다 — 겹친 것들이 똑같이 나눠 갖는다. 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
-function sumMinutes(todos: Todo[], from: string, to: string, keysOf: (t: Todo) => string[], until?: Until): Map<string, number> {
+export function sumMinutes(todos: Todo[], from: string, to: string, keysOf: (t: Todo) => string[], until?: Until): Map<string, number> {
   const limit = until ? daysBetween(from, until.day) * DAY_MINUTES + until.min : Infinity
   const edges: { at: number; open: boolean; item: { key: string } }[] = []
   for (const t of todos) {

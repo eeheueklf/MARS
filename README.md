@@ -42,7 +42,7 @@ The interface is available in Korean and English.
 - Memos: quick notes you can pin.
 - Notes: documents organized in folders.
 - Journal: one entry per day, shown next to the 2-day view for the day you pick; days with an entry are marked in the mini calendar.
-- Roadmap: one sentence for your direction, then lifetime, 3-year and current goals with a current and a target number. Each change to a number is kept as that day's record and drawn as a chart, and after four weeks of records it estimates when you will reach the target.
+- Roadmap: one sentence for your direction, then lifetime, 3-year and current goals with a current and a target number. Each change to a number is kept as that day's record and drawn as a chart, and after four weeks of records it estimates when you will reach the target. Select an event and press the flag in the bottom bar to link it to a goal; confirmed coding work can be linked by project. The roadmap lists this week's linked events under each goal, and the ones that belong to no goal.
 
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC, and GitHub if you turn it on)
 

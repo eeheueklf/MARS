@@ -1,5 +1,7 @@
 import type { Goal, Mark, Tier } from '../types/goal'
+import type { Todo } from '../types/todo'
 import { addDays, daysBetween } from '../utils/date'
+import { lastDayOf, sumMinutes } from './model'
 
 // 로드맵의 규칙 — 화면(RoadmapPage·GoalChart)과 나눠 두어 test/ 에서 바로 시험한다
 
@@ -17,13 +19,11 @@ export function readNumber(text: string): number | null | undefined {
 
 export const current = (g: Goal): number | undefined => g.log?.at(-1)?.value
 
-// 새 목표를 더한다 — 이름이 비었거나 자리가 없으면 그대로. '지금' 목표에는 안 쓰는 색을 준다
+// 새 목표를 더한다 — 이름이 비었거나 자리가 없으면 그대로
 export function addGoal(goals: Goal[], id: string, tier: Tier, text: string): Goal[] {
   const name = text.trim()
-  const list = inTier(goals, tier)
-  if (!name || list.length >= MAX[tier]) return goals
-  const slot = [0, 1, 2].find(n => !list.some(g => g.slot === n))
-  return [...goals, { id, tier, text: name, ...(tier === 'now' ? { slot } : {}) }]
+  if (!name || inTier(goals, tier).length >= MAX[tier]) return goals
+  return [...goals, { id, tier, text: name }]
 }
 
 // 방향 문장을 적는다 — 비우면 지운다
@@ -109,15 +109,47 @@ export function monthStarts(from: string, to: string): string[] {
   return list.filter((_, i) => i % every === 0)
 }
 
-// 이름표가 겹치지 않게 세로 자리를 벌린다 — 위에서부터 gap 만큼, 아래(max)를 넘으면 되밀어 올린다. 받은 차례대로 돌려준다
-export function spread(ys: number[], gap: number, max: number): number[] {
-  const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b])
-  const out = [...ys]
-  order.forEach((i, n) => { if (n) out[i] = Math.max(out[i], out[order[n - 1]] + gap) })
-  let limit = max
-  for (const i of [...order].reverse()) {
-    out[i] = Math.min(out[i], limit)
-    limit = out[i] - gap
+// ── 일정과 목표 잇기 ──
+
+export const projectsOf = (t: Todo): string[] => [...new Set(t.work?.map(w => w.project))]
+
+// 프로젝트째로 이어 둔 목표
+export const goalOfProject = (goals: Goal[], project: string): Goal | undefined => goals.find(g => g.projects?.includes(project))
+
+// 일정이 닿아 있는 목표 — 직접 고른 것이 먼저, 없으면(고른 목표를 지웠을 때도) 코딩 작업은 그 프로젝트의 목표
+export function goalOf(t: Todo, goals: Goal[]): Goal | undefined {
+  if (t.goal === '') return undefined
+  return goals.find(g => g.id === t.goal) ?? projectsOf(t).map(p => goalOfProject(goals, p)).find(g => !!g)
+}
+
+// 일정에 적을 값 — 목표를 빼는데 프로젝트로도 이어져 있으면 '뺐다'고 적어 둔다
+export function goalPatch(t: Todo, goals: Goal[], id: string | undefined): Pick<Todo, 'goal'> {
+  return { goal: id ?? (goalOf({ ...t, goal: undefined }, goals) ? '' : undefined) }
+}
+
+// 프로젝트를 목표에 잇는다 — 한 프로젝트는 한 목표에만. id 가 없으면 잇던 것을 푼다
+export function linkProject(goals: Goal[], project: string, id: string | undefined): Goal[] {
+  return goals.map(g => {
+    const rest = (g.projects ?? []).filter(p => p !== project)
+    const projects = g.id === id ? [...rest, project] : rest
+    if (projects.length === (g.projects?.length ?? 0) && g.id !== id) return g
+    return { ...g, projects: projects.length ? projects : undefined }
+  })
+}
+
+export type Linked = { items: Todo[]; minutes: number }
+
+// from ~ to 의 일정과 할 일을 닿아 있는 목표마다 모은다 (목표가 없는 것은 '' 에). 반복 일정은 펼쳐서 줄 것.
+// 매일 반복과 하위 할 일은 뺀다. 시간은 겹치면 한 번만 센다
+export function linkedItems(todos: Todo[], goals: Goal[], from: string, to: string): Map<string, Linked> {
+  const keyOf = (t: Todo) => goalOf(t, goals)?.id ?? ''
+  const minutes = sumMinutes(todos, from, to, t => [keyOf(t)])
+  const map = new Map<string, Linked>()
+  const shown = todos.filter(t => t.date && t.date <= to && lastDayOf(t)! >= from && !t.repeat && !t.parentId)
+  for (const t of shown.sort((a, b) => a.date!.localeCompare(b.date!) || (a.start ?? '').localeCompare(b.start ?? ''))) {
+    const key = keyOf(t)
+    if (!map.has(key)) map.set(key, { items: [], minutes: Math.round(minutes.get(key) ?? 0) })
+    map.get(key)!.items.push(t)
   }
-  return out
+  return map
 }
