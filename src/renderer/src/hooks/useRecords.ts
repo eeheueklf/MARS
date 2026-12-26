@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { revert } from '../utils/restore'
 
 const RETRY_MS = 2000
 
@@ -88,4 +89,14 @@ export function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown
 // 목록으로 된 기록 (할 일·메모·일기·노트)
 export function useRecords<T>(load: () => Promise<T[]>, write: (data: T[]) => unknown): [T[], Save<T[]>] {
   return useStored<T[]>(load, write, [])
+}
+
+// run 이 바꾼 것을 무르는 함수를 돌려준다 (바뀐 것이 없으면 null)
+export const trackChange = <T extends { id: string }>(save: Save<T[]>) => (run: () => void): (() => void) | null => {
+  let before: T[] = [], after = before
+  save(all => { before = after = all; return all })
+  run()
+  save(all => { after = all; return all })
+  const undo = revert(before, after)
+  return undo && (() => save(undo))
 }
