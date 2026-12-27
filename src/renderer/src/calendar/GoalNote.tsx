@@ -62,9 +62,6 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
   const setPlan = (next: Plan) => edit({ plan: next.kind === 'change' ? { ...next, steps: undefined, check: undefined } : next })
   const stair = stairOf(goal, start)
 
-  const unit = plan.kind !== 'date' && (
-    <input className="rm-word" value={plan.unit} maxLength={12} aria-label={L.roadmap.unit} placeholder={L.roadmap.unit} onChange={e => edit({ plan: { ...plan, unit: e.target.value } })} />
-  )
   const number = (key: string, value: number, positive = false) => (
     <NumberField value={value} positive={positive} label={L.roadmap.field[key as keyof typeof L.roadmap.field]} onChange={v => { if (v !== null) setPlan({ ...plan, [key]: v } as Plan) }} />
   )
@@ -88,7 +85,7 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
     from: plan.kind === 'change' && number('from', plan.from),
     to: plan.kind === 'change' && number('to', plan.to),
     per: plan.kind === 'sum' && number('per', plan.per, true),
-    unit,
+    unit: plan.kind !== 'date' && plan.unit && ` ${plan.unit}`,
     since: (
       <select value={since} aria-label={L.roadmap.since} onChange={e => setSince(e.target.value)}>
         {months.filter(ym => ym >= monthOfDay(floor)).map(ym => <option key={ym} value={ym}>{L.date.monthShort(Number(ym.slice(5)))}</option>)}

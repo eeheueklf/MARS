@@ -24,7 +24,7 @@ interface Props {
 const stepLabel = (step: Stair['steps'][number]): string =>
   step.date ? L.roadmap.day(new Date(step.date + 'T00:00:00')) : step.month ? L.roadmap.monthEnd(Number(step.month.slice(5))) : L.roadmap.week(step.week)
 
-const unitOf = (g: Goal) => g.plan.kind === 'date' ? L.roadmap.times : g.plan.unit
+const unitOf = (g: Goal) => g.plan.kind === 'date' || g.plan.unit === L.roadmap.defaultUnit ? L.roadmap.times : g.plan.unit
 
 // 판 아래의 계단 — 목표마다 한 줄, 52주. 아래에는 이어진 오늘 할 일을 둔다 (잇기는 할 일 목록과 달력의 깃발 버튼에서)
 export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGoal, onCheck, onDone }: Props) {

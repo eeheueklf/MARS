@@ -119,8 +119,9 @@ export function stairOf(goal: Pick<Goal, 'plan' | 'from' | 'ended'>, start: stri
 }
 
 // 종류를 고르면 처음 채워 두는 값
+// 단위는 고르지 않는다 — 횟수는 늘 '번'이고, 바꾸는 숫자의 단위는 목표 이름에 있다. 전에 적은 단위는 그대로 보인다
 export function newPlan(kind: PlanKind, until: string, unit: string): Plan {
-  if (kind === 'change') return { kind, from: 0, to: 10, unit, until, hold: 0 }
+  if (kind === 'change') return { kind, from: 0, to: 10, unit: '', until, hold: 0 }
   if (kind === 'sum') return { kind, per: 3, unit, until }
   return { kind, nth: 1, dow: 6, until }
 }
