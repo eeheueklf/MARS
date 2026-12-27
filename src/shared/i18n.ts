@@ -276,6 +276,8 @@ const ko = {
     empty: '노트가 없어요',
     emptyHint: '위의 ‘+ 글’을 누르면 첫 글을 써요',
     docPlaceholder: '문서 내용을 입력하세요',
+    widen: '넓게 보기',
+    shrink: '작게 보기',
   },
   settings: {
     about: (label: string) => `${label} 설명`,
@@ -764,6 +766,8 @@ const en: Strings = {
     empty: 'No notes yet',
     emptyHint: 'Click “+ Doc” above to write your first one',
     docPlaceholder: 'Write here',
+    widen: 'Expand',
+    shrink: 'Shrink',
   },
   settings: {
     about: label => `About ${label}`,

@@ -1497,6 +1497,62 @@
   color: var(--c-text-2);
 }
 
+/* 넓게 연 노트 — 상단 바와 판이 본문의 칸에 그대로 놓이게 */
+.note-wide {
+  display: contents;
+}
+
+/* 달력 위에 띄운 노트 — 아래쪽 막대 위에. 막대에서 뜨는 창과 되돌리기 알림(z-index 20)은 노트를 덮는다 */
+.note-float {
+  position: absolute;
+  right: var(--sp-5);
+  bottom: var(--bar-space);
+  z-index: 10;
+  width: 372px;
+  height: min(460px, calc(100% - var(--cal-titlebar-h) - var(--bar-space) - var(--sp-2)));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  animation: rise var(--dur-fast) var(--ease);
+}
+
+.note-bar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.note-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.note-title {
+  flex-shrink: 0;
+  margin: 0;
+  padding: var(--sp-4) var(--sp-5) 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.note-float .note-textarea {
+  padding: var(--sp-3) var(--sp-5) var(--sp-5);
+}
+
+.note-float .wiki-save-status {
+  margin-right: var(--sp-1);
+}
+
 .note-folder {
   flex-shrink: 1;
   min-width: 0;
