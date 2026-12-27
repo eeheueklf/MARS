@@ -355,7 +355,7 @@ const ko = {
     disclaimer: 'MARS는 Anthropic과 제휴하지 않았으며, Claude와 Claude Code는 Anthropic의 상표입니다.',
     clear: '지우기',
   },
-  // 로드맵 — {이름} 은 고르는 칸이 들어가는 자리 (calendar/GoalForm.tsx)
+  // 로드맵 — {이름} 은 고르는 칸이 들어가는 자리 (calendar/GoalNote.tsx)
   roadmap: {
     title: '로드맵',
     my: (y: number) => `MY ${y}`,
@@ -432,9 +432,6 @@ const ko = {
     removeGoal: '목표 지우기',
     achieve: '이뤘어요, 끝내기',
     reopen: '이어서 하기',
-    cancel: '취소',
-    save: '저장',
-    put: '보드에 붙이기',
     // 주간 점검
     checkTitle: '주간 점검',
     prevWeek: '앞의 주',
@@ -908,9 +905,6 @@ const en: Strings = {
     removeGoal: 'Delete goal',
     achieve: 'Achieved, finish now',
     reopen: 'Keep going',
-    cancel: 'Cancel',
-    save: 'Save',
-    put: 'Put on the board',
     checkTitle: 'Weekly check-in',
     prevWeek: 'Previous week',
     nextWeek: 'Next week',

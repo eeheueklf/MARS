@@ -77,7 +77,9 @@
   --paper-1: #cfdff0;
   --paper-2: #dfe8c8;
   --paper-3: #f3c9d2;
+  --paper-note: #fffdf6;      /* 목표를 적는 쪽지 */
   --paper-text: #222222;
+  --paper-muted: #6b675f;
   --font-year: 'MARS Year', 'Gowun Batang', serif;
   --font-serif: 'Gowun Batang', serif;
   --font-hand: 'Nanum Garam', 'Gowun Batang', cursive;

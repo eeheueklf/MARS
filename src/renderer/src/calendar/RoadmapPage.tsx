@@ -7,7 +7,7 @@ import type { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY } from '../hooks/useRecords'
 import { type BoardHandle, RoadmapBoard } from './RoadmapBoard'
 import { RoadmapPanel } from './RoadmapPanel'
-import { GoalForm } from './GoalForm'
+import { GoalNote } from './GoalNote'
 import { GoalOrb } from './GoalOrb'
 import { WeekCheck } from './WeekCheck'
 import { LightForm } from './LightForm'
@@ -16,7 +16,7 @@ import { areaVars } from './StairBars'
 import { boardOf, freeSpot, topZ } from './board'
 import { WEEKS, carried, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
 
-type Screen = { kind: 'board' } | { kind: 'goal'; area: Area; from?: string } | { kind: 'check' } | { kind: 'light' }
+type Screen = { kind: 'board' } | { kind: 'check' } | { kind: 'light' }
 const BOARD: Screen = { kind: 'board' }
 const STICKER = { w: 230, size: 18 }
 
@@ -28,7 +28,7 @@ interface Props {
 }
 
 // 본문 자리에 여는 로드맵 — 설정·노트처럼 달력을 잠시 대신한다.
-// 위는 사진과 글을 붙이는 판, 아래는 52주의 계단과 이번 주 할 일. 목표 적기·주간 점검·가볍게 하기는 그 자리를 대신해 열린다
+// 위는 사진과 글을 붙이는 판, 아래는 52주의 계단과 이번 주 할 일. 목표는 판의 입체 아이콘 옆에 붙는 쪽지에 적고, 주간 점검·가볍게 하기는 그 자리를 대신해 열린다
 export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   const { maps } = roadmap
   const [picked, setPicked] = useState<number | null>(null)
@@ -42,7 +42,8 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
 
   const turning = !map.goals.length && before.goals.length > 0
   const past = !map.goals.length && !turning && year < current
-  const shown = boardOf(roadmap.items, String(year), !turning && !past, goals)
+  const [writing, setWriting] = useState<{ area: Area; from?: string } | null>(null)  // 쪽지에 적고 있는 목표
+  const shown = boardOf(roadmap.items, String(year), !!writing || (!turning && !past), goals)
   const years = [current, ...maps.filter(m => m.goals.length).map(m => Number(m.id)), ...roadmap.items.map(t => Number(t.year))]
   const canNext = year < Math.max(...years) || map.goals.length > 0
 
@@ -87,6 +88,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
 
   const goYear = (to: number) => {
     setPicked(to)
+    setWriting(null)
     setScreen(BOARD)
   }
   // 새 목표의 이름은 종이 스티커로 판에 붙는다
@@ -99,27 +101,28 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   }, [])
   const saveGoal = (goal: Goal) => {
     const fresh = !map.goals.some(g => g.id === goal.id)
-    roadmap.saveGoal(year, goal)
-    if (fresh) roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)))
-    setScreen(BOARD)
+    if (fresh) {
+      roadmap.saveGoal(year, goal)
+      roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)))
+    } else roadmap.changeGoal(year, goal)
+    setWriting(null)
   }
   const startYear = (keep: Goal[], fresh: Area[]) => {
     const next = keep.map(g => carried(g, records, before.start, crypto.randomUUID()))
     roadmap.update(year, m => ({ ...m, goals: next }))
     if (next.length) roadmap.addItems(next[0].name, stickers(next, boardOf(roadmap.items, String(year), true)))
-    if (fresh.length) setScreen({ kind: 'goal', area: fresh[0] })
+    if (fresh.length) setWriting({ area: fresh[0] })
   }
 
   const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
-  const inner = screen.kind === 'check' || screen.kind === 'light'
 
   return (
     <>
       <header className="cal-top rm-top">
-        {/* 보드에는 해가 크게 적혀 있고, 목표 화면에는 제목과 취소가 안에 있다 */}
-        {inner && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
+        {/* 보드에는 해가 크게 적혀 있다 */}
+        {screen.kind !== 'board' && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
         <div className="cal-nav">
-          {inner && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
+          {screen.kind !== 'board' && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
           <button ref={closeRef} className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
         </div>
       </header>
@@ -137,14 +140,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
             boardRef.current.addPhotos(e.dataTransfer.files, e)
           }}
         >
-          {screen.kind === 'goal' ? (
-            <GoalForm
-              map={map} area={screen.area} from={screen.from} week={week} today={today}
-              onSave={saveGoal}
-              onRemove={g => { roadmap.removeGoal(year, g); setScreen(BOARD) }}
-              onClose={() => setScreen(BOARD)}
-            />
-          ) : screen.kind === 'check' ? (
+          {screen.kind === 'check' ? (
             <WeekCheck year={year} map={map} roadmap={roadmap} todos={todos} today={today} week={week} onLight={() => setScreen({ kind: 'light' })} onDone={() => setScreen(BOARD)} />
           ) : screen.kind === 'light' ? (
             <LightForm year={year} map={map} roadmap={roadmap} week={week} onClose={() => setScreen(BOARD)} />
@@ -163,9 +159,19 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                 }}
                 onArea={a => {
                   hit(a)
-                  if (!VIEW_ONLY && !goalAt(map, a, week)) setScreen({ kind: 'goal', area: a })
+                  if (!VIEW_ONLY && writing?.area !== a) setWriting({ area: a })
                 }}
                 onNotice={setNotice}
+                noteAt={writing?.area}
+                note={orb => writing && (
+                  <GoalNote
+                    key={`${writing.area}:${writing.from ?? ''}`}
+                    map={map} area={writing.area} from={writing.from} week={week} opener={orb} today={today}
+                    onSave={saveGoal}
+                    onRemove={g => { roadmap.removeGoal(year, g); setWriting(null) }}
+                    onClose={() => setWriting(null)}
+                  />
+                )}
               >
                 <div className="rm-year">
                   <p>
@@ -180,7 +186,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                 : turning ? <NextYear key={`turn:${year}`} year={year} before={before} todos={records} today={today} onStart={startYear} />
                 : <RoadmapPanel
                     key={`panel:${year}`} year={year} map={map} roadmap={roadmap} todos={todos} today={today} week={week}
-                    onGoal={(area, from) => setScreen({ kind: 'goal', area, from })}
+                    onGoal={(area, from) => setWriting({ area, from })}
                     onCheck={() => setScreen({ kind: 'check' })}
                     onDone={hit}
                   />}

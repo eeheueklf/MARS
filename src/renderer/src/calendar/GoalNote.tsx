@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { NumberField } from '../components/NumberField'
+import { useDismiss } from '../hooks/useDismiss'
 import { type Area, type Goal, type Plan, type PlanKind, type Roadmap } from '../types/goal'
 import { firstDay, goalAt, monthStart, monthsOf, newPlan, nextStart, stairOf, weekMonth, weekOf } from './roadmap'
 import { areaVars } from './StairBars'
@@ -13,15 +14,16 @@ interface Props {
   area: Area
   from?: string    // 앞의 목표가 끝난 뒤에 시작하는 다음 목표면 그 첫날
   week: number     // 지금 주
+  opener: Element | null  // 옆에 붙은 입체 아이콘 — 눌러도 닫히지 않는다
   today: string
   onSave: (goal: Goal) => void
   onRemove: (goal: Goal) => void
   onClose: () => void
 }
 
-// 목표 하나를 적는 화면 — 이름만 적어도 된다. 얼마나 언제까지 할지는 한 줄로 보이고, 누르면 고치는 칸이 된다.
-// 저장하기 전에는 아무것도 바뀌지 않는다
-export function GoalForm({ map, area, from, week, today, onSave, onRemove, onClose }: Props) {
+// 목표 하나를 적는 쪽지 — 보드의 입체 아이콘 옆에 붙는다. 이름만 적어도 된다. 얼마나 언제까지 할지는 한 줄로 보이고, 누르면 고치는 칸이 된다.
+// 바깥을 누르거나 Enter 를 누르면 저장하고, Esc 를 누르면 그만둔다
+export function GoalNote({ map, area, from, week, opener, today, onSave, onRemove, onClose }: Props) {
   const { start } = map
   const months = monthsOf(start)
   const saved = from ? undefined : goalAt(map, area, week)
@@ -32,11 +34,33 @@ export function GoalForm({ map, area, from, week, today, onSave, onRemove, onClo
   })
   const [open, setOpen] = useState(false)
   const { plan } = goal
-  const edit = (patch: Partial<Goal>) => setGoal({ ...goal, ...patch })
+  // 숫자 칸은 바깥을 누르는 순간에 값을 넣는다 — 바로 이어서 저장할 때 그 값이 빠지지 않게 여기에도 둔다
+  const latest = useRef(goal)
+  const edit = (patch: Partial<Goal>) => {
+    latest.current = { ...latest.current, ...patch }
+    setGoal(latest.current)
+  }
+  const finish = () => {
+    const next = { ...latest.current, name: latest.current.name.trim() || saved?.name || '' }
+    if (next.name && JSON.stringify(next) !== JSON.stringify(saved)) onSave(next)
+    else onClose()
+  }
+  const finishRef = useRef(finish)
+  finishRef.current = finish
+  const ref = useRef<HTMLDivElement>(null)
+  useDismiss(ref, true, () => finishRef.current(), opener)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.isComposing) return
+      onClose()
+      e.stopPropagation()
+    }
+    document.addEventListener('keydown', onKey, true)  // useDismiss 가 저장하기 전에 듣는다
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [])
   // 숫자를 바꾸면 계단을 처음부터 다시 만든다 — 직접 고친 달과 기준은 버린다
   const setPlan = (next: Plan) => edit({ plan: next.kind === 'change' ? { ...next, steps: undefined, check: undefined } : next })
   const stair = stairOf(goal, start)
-  const ready = !!goal.name.trim() && stair.steps.length > 0 && !(plan.kind === 'change' && plan.from === plan.to)
 
   const unit = plan.kind !== 'date' && (
     <input className="rm-word" value={plan.unit} maxLength={12} aria-label={L.roadmap.unit} placeholder={L.roadmap.unit} onChange={e => edit({ plan: { ...plan, unit: e.target.value } })} />
@@ -86,38 +110,41 @@ export function GoalForm({ map, area, from, week, today, onSave, onRemove, onClo
   const sentence = L.roadmap.sentence[plan.kind].split(/(\{\w+\})/).map((s, i) =>
     s.startsWith('{') ? <span key={i}>{parts[s.slice(1, -1)]}</span> : s)
 
-  const kinds = (
-    <div className="cal-seg" role="group" aria-label={L.roadmap.kindLabel}>
-      {KINDS.map(k => (
-        <button key={k} className={k === plan.kind ? 'active' : ''} aria-pressed={k === plan.kind} title={L.roadmap.kind[k][1]} onClick={() => { if (k !== plan.kind) edit({ plan: newPlan(k, plan.until, L.roadmap.defaultUnit), log: undefined }) }}>{L.roadmap.kind[k][0]}</button>
-      ))}
-    </div>
-  )
+  // 다른 방법을 골랐다가 돌아오면 저장해 둔 숫자를 되살린다
+  const setKind = (kind: PlanKind) => edit(kind === saved?.plan.kind
+    ? { plan: saved.plan, log: saved.log }
+    : { plan: newPlan(kind, plan.until, L.roadmap.defaultUnit), log: undefined })
+
   const end = L.date.monthShort(Number(lastMonth.slice(5)))
   const summary = plan.kind === 'change' ? L.roadmap.summary.change(plan.from, plan.to, plan.unit, end)
     : plan.kind === 'sum' ? L.roadmap.summary.sum(plan.per, plan.unit, end)
       : L.roadmap.summary.date(L.roadmap.nth[plan.nth - 1], L.date.weekdayLong(plan.dow), end)
 
   return (
-    <div className="rm-form" style={areaVars(area)}>
-      <h1><span className="rm-dot" />{L.roadmap.area[area]}{from && `, ${L.roadmap.nextGoal}`}</h1>
-      <div className="rm-say">
-        <input className="rm-goal-name" value={goal.name} autoFocus={!saved} placeholder={L.roadmap.namePlaceholder[area]} aria-label={L.roadmap.name} onChange={e => edit({ name: e.target.value })} />
-      </div>
-      {open
-        ? <div className="rm-plan">{kinds}<p>{sentence}</p></div>
-        : <button className="rm-summary" onClick={() => setOpen(true)} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
-
-      <div className="rm-form-end">
-        {saved && <>
+    <div ref={ref} className="rm-note" style={areaVars(area)} role="dialog" aria-label={L.roadmap.writeGoal}>
+      <small><span className="rm-dot" />{L.roadmap.area[area]}{from && `, ${L.roadmap.nextGoal}`}</small>
+      <textarea
+        value={goal.name} rows={1} autoFocus placeholder={L.roadmap.namePlaceholder[area]} aria-label={L.roadmap.name}
+        onFocus={e => e.currentTarget.setSelectionRange(goal.name.length, goal.name.length)}
+        onChange={e => edit({ name: e.target.value.replace(/\n/g, ' ') })}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); finish() } }}
+      />
+      {open ? (
+        <div className="rm-plan">
+          <div className="rm-kinds" role="group" aria-label={L.roadmap.kindLabel}>
+            {KINDS.map(k => <button key={k} aria-pressed={k === plan.kind} title={L.roadmap.kind[k][1]} onClick={() => { if (k !== plan.kind) setKind(k) }}>{L.roadmap.kind[k][0]}</button>)}
+          </div>
+          <p>{sentence}</p>
+        </div>
+      ) : <button className="rm-summary" onClick={() => setOpen(true)} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
+      {saved && (
+        <div className="rm-note-end">
           {goal.ended
-            ? <button className="rm-more" onClick={() => edit({ ended: undefined })}>{L.roadmap.reopen}</button>
-            : today >= (goal.from ?? start) && weekOf(start, today) <= stair.last && <button className="rm-more" onClick={() => edit({ ended: today })}>{L.roadmap.achieve}</button>}
-          <button className="rm-more" onClick={() => onRemove(saved)}>{L.roadmap.removeGoal}</button>
-        </>}
-        <button className="rm-soft-btn rm-push" onClick={onClose}>{L.roadmap.cancel}</button>
-        <button className="rm-main-btn" disabled={!ready} onClick={() => onSave({ ...goal, name: goal.name.trim() })}>{saved ? L.roadmap.save : L.roadmap.put}</button>
-      </div>
+            ? <button onClick={() => { edit({ ended: undefined }); finish() }}>{L.roadmap.reopen}</button>
+            : today >= (goal.from ?? start) && weekOf(start, today) <= stair.last && <button onClick={() => { edit({ ended: today }); finish() }}>{L.roadmap.achieve}</button>}
+          <button onClick={() => onRemove(saved)}>{L.roadmap.removeGoal}</button>
+        </div>
+      )}
     </div>
   )
 }

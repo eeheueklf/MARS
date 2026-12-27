@@ -1,4 +1,4 @@
-import { KeyboardEvent, PointerEvent, ReactNode, forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { KeyboardEvent, PointerEvent, ReactNode, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { SHAPES, type Area, type BoardItem, type Shape } from '../types/goal'
@@ -14,6 +14,7 @@ const DEG = 180 / Math.PI
 const PAPERS = 4  // 종이 스티커의 색 (theme.css 의 --paper-*)
 const MENU = { w: 140, h: 124 }
 const SHAPE_MENU = { w: 340, h: 156 }
+const NOTE = { w: 300, h: 230 }
 const TEXT = { paper: { w: 190, size: 17 }, hand: { w: 260, size: 30 } }
 
 const tilt = () => Math.round((Math.random() * 8 - 4) * 10) / 10
@@ -30,12 +31,14 @@ interface Props {
   areaName: (area: Area) => string
   onArea: (area: Area) => void    // 입체 아이콘을 눌렀다
   onNotice: (text: string) => void
+  noteAt?: Area                   // 쪽지를 붙일 입체 아이콘
+  note: (orb: Element | null) => ReactNode
   children: ReactNode             // 판의 바탕 — 해의 숫자
 }
 
 // 로드맵의 판 — 사진과 글, 입체 아이콘을 겹쳐 놓는다. 끌면 옮기고, 모서리를 끌면 키우고 돌린다.
 // 고른 것(포커스)만 모서리 손잡이와 떼는 버튼이 보인다. 빈 곳을 두 번 누르면 그 자리에 붙일 것을 고르는 창이 뜬다
-export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard({ year, items, roadmap, orb, areaName, onArea, onNotice, children }, handle) {
+export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard({ year, items, roadmap, orb, areaName, onArea, onNotice, noteAt, note, children }, handle) {
   const ref = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
   const [bottom, setBottom] = useState(0)
@@ -194,6 +197,19 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     return <div className={`${look}${t.text === undefined ? ' example' : ''}`} style={paper}>{textOf(t)}</div>
   }
 
+  // 쪽지는 아이콘의 오른쪽에, 자리가 없으면 왼쪽에, 둘 다 좁으면 넓은 쪽에 붙는다. 판과 달리 줄어들지 않아 작은 창에서도 읽힌다
+  const noteOrb = noteAt && items.find(t => t.area === noteAt)
+  const noteSpot = () => {
+    const t = { ...noteOrb!, ...(live?.id === noteOrb!.id ? live : {}) }
+    const width = Math.min(BOARD_WIDTH * scale, ref.current?.clientWidth ?? Infinity)
+    const right = (t.x + t.w * 0.9) * scale
+    const before = (t.x + t.w * 0.1) * scale - NOTE.w
+    const left = right + NOTE.w <= width || width - right > before + NOTE.w ? right : before
+    const height = Math.max(BOARD_HEIGHT, bottom + 16) * scale
+    return { left: Math.max(0, Math.min(left, width - NOTE.w)), top: Math.max(20, Math.min((t.y + t.w * 0.2) * scale, height - NOTE.h)), width: NOTE.w }
+  }
+  useEffect(() => { if (noteAt) ref.current!.querySelector('.rb-note')?.scrollIntoView({ block: 'nearest' }) }, [noteAt])
+
   const draft = editing && !items.some(t => t.id === editing.id) ? [editing] : []
   return (
     <section
@@ -202,7 +218,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
       aria-label={L.roadmap.board}
       style={{ height: Math.max(BOARD_HEIGHT, bottom + 16) * scale }}
       tabIndex={VIEW_ONLY ? undefined : 0}
-      onDoubleClick={e => { if (!VIEW_ONLY && !(e.target as HTMLElement).closest('.rb-item, .rb-add, button')) openMenu(e.clientX, e.clientY) }}
+      onDoubleClick={e => { if (!VIEW_ONLY && !(e.target as HTMLElement).closest('.rb-item, .rb-add, .rb-note, button')) openMenu(e.clientX, e.clientY) }}
       onKeyDown={e => {
         if (VIEW_ONLY || e.key !== 'Enter' || e.target !== e.currentTarget) return
         e.preventDefault()
@@ -220,6 +236,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
               key={t.id}
               className={`rb-item${t.area ? ' orb' : ''}${t.photo ? ' photo' : ''}${live?.id === t.id ? ' dragging' : ''}`}
               style={{ left: t.x, top: t.y, width: t.area || t.photo || writing ? t.w : undefined, maxWidth: t.area || t.photo ? undefined : t.w, zIndex: t.z, rotate: `${writing ? 0 : t.turn}deg`, fontSize: t.size }}
+              data-area={t.area}
               tabIndex={writing ? undefined : 0}
               role={t.area ? 'button' : 'group'}
               aria-label={nameOf(t)}
@@ -248,7 +265,8 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
           )
         })}
       </div>
-      {!VIEW_ONLY && !adding && !editing && !items.some(t => !t.area && !(isNote(t) && t.text === undefined)) && <p className="rb-hint">{L.roadmap.addHint}</p>}
+      {!VIEW_ONLY && !adding && !editing && !noteAt && !items.some(t => !t.area && !(isNote(t) && t.text === undefined)) && <p className="rb-hint">{L.roadmap.addHint}</p>}
+      {noteOrb && <div className="rb-note" style={noteSpot()}>{note(ref.current?.querySelector(`[data-area='${noteAt}']`) ?? null)}</div>}
       {adding && (
         <div ref={menuRef} className="cal-range-pop cal-goal-pop rb-add" style={{ left: adding.left, top: adding.top }} role="dialog" aria-label={L.roadmap.add}>
           {choices.map(([label, onPick], i) => <button key={label} autoFocus={!i} onClick={() => { setAdding(null); onPick() }}>{label}</button>)}

@@ -24,6 +24,10 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
     if (restore) onChanged({ name, what, restore })
   }
 
+  const saveGoal = (year: number, goal: Goal) => update(year, m => ({
+    ...m, goals: m.goals.some(g => g.id === goal.id) ? m.goals.map(g => g.id === goal.id ? goal : g) : [...m.goals, goal],
+  }))
+
   return {
     maps,
     items,
@@ -31,9 +35,12 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
     has: (year: number): boolean => maps.some(m => m.id === String(year)),
     // 글을 쓰는 대로 저장하는 것들 — 되돌리기로 알리지 않는다
     update,
-    saveGoal: (year: number, goal: Goal) => update(year, m => ({
-      ...m, goals: m.goals.some(g => g.id === goal.id) ? m.goals.map(g => g.id === goal.id ? goal : g) : [...m.goals, goal],
-    })),
+    saveGoal,
+    // 쪽지에서 고친 목표 — 바깥을 누르기만 해도 저장되니 되돌릴 수 있게 한다
+    changeGoal: (year: number, goal: Goal) => {
+      const restore = track(() => saveGoal(year, goal))
+      if (restore) onChanged({ name: goal.name, what: 'changed', restore })
+    },
     removeGoal: (year: number, goal: Goal) => {
       const restore = track(() => update(year, m => ({ ...m, goals: m.goals.filter(g => g.id !== goal.id) })))
       if (restore) onChanged({ name: goal.name, restore })
