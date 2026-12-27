@@ -157,6 +157,14 @@ test('처음 여는 해', () => {
   assert.equal(rm.openYear([map([sum()])], '2028-01-02'), 2028)
 })
 
+test('빈 로드맵의 예시 — 갈래마다 하나, 해 중간이면 이번 주부터, 모두 갈 곳이 있다', () => {
+  const names = { money: '저축', me: '달리기', people: '저녁' }
+  const first = rm.exampleGoals(names, 300, '번', START, 1)
+  assert.deepEqual(first.map(g => [g.area, g.name, g.plan.kind]), [['money', '저축', 'change'], ['me', '달리기', 'sum'], ['people', '저녁', 'date']])
+  assert.ok(first.every(g => g.from === undefined && rm.stairOf(g, START).steps.length))
+  assert.ok(rm.exampleGoals(names, 300, '번', START, 20).every(g => rm.stairOf(g, START).first === 20))
+})
+
 test('숫자 읽기', () => {
   assert.equal(rm.readNumber('1,200'), 1200)
   assert.equal(rm.readNumber('-3.5'), -3.5)

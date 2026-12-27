@@ -26,6 +26,8 @@ export default defineConfig({
       __APP_VERSION__: JSON.stringify(pkg.version),
     },
     build: {
+      // 로드맵 예시 사진은 코드에 담는다 — file:// 로 읽은 그림은 캔버스에서 꺼낼 수 없어 기록으로 저장하지 못한다
+      assetsInlineLimit: path => path.replaceAll('\\', '/').includes('/calendar/example/') || undefined,
       rollupOptions: {
         input: {
           index: resolve('src/renderer/index.html'),

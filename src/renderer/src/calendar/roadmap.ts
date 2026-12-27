@@ -137,6 +137,17 @@ export function newPlan(kind: PlanKind, until: string, unit: string): Plan {
   return { kind, nth: 1, dow: 6, until }
 }
 
+// 빈 로드맵에 채워 보는 예시 — 재는 방법이 하나씩 보이게. 해 중간이면 이번 주부터
+export function exampleGoals(names: Record<Area, string>, saving: number, unit: string, start: string, week: number): Goal[] {
+  const until = monthsOf(start)[11]
+  const plans: Record<Area, Plan> = {
+    money: { kind: 'change', from: 0, to: saving, unit: '', until, hold: 0 },
+    me: { kind: 'sum', per: 3, unit, until },
+    people: { kind: 'date', nth: 3, dow: 6, until },
+  }
+  return AREAS.map(area => ({ id: crypto.randomUUID(), area, name: names[area], plan: plans[area], from: week > 1 ? firstDay(start, week) : undefined }))
+}
+
 // ── 목표 고르기 ──
 
 // 그 주에 하고 있는 목표 — 갈래마다 하나. 사이에 비면 앞서 한 것, 아직 시작 전이면 첫 목표
