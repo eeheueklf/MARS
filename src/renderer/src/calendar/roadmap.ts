@@ -93,6 +93,17 @@ export function stairOf(goal: Pick<Goal, 'plan' | 'from' | 'ended'>, start: stri
     return { first, last, weeks, steps, total: plan.to, ...checked(value) }
   }
 
+  if (plan.kind === 'sum' && plan.monthly) {
+    const upTo = (m: number) => (m - from + 1) * plan.per  // 그 달 말까지
+    const total = upTo(to)
+    for (let w = first; w <= last; w++) {
+      const value = upTo(clamp(monthOf(start, w), from, to))
+      weeks[w] = { value, height: 0.22 + 0.78 * value / (total || 1) }
+    }
+    for (let m = from; m <= to; m++) steps.push({ week: lastWeekOf(start, m), value: upTo(m), month: month(m) })
+    return { first, last, weeks, steps, total, ...checked(plan.per) }
+  }
+
   if (plan.kind === 'sum') {
     const upTo = (week: number) => {
       let n = 0
@@ -190,6 +201,10 @@ export function sumByWeek(g: Goal, todos: Todo[], start: string): Map<number, nu
   return map
 }
 
+// 달마다 하는 목표가 그 주까지 그 달에 한 수
+export const sumInMonth = (g: Goal, todos: Todo[], start: string, week: number): number =>
+  round1([...sumByWeek(g, todos, start)].reduce((n, [w, value]) => w <= week && monthOf(start, w) === monthOf(start, week) ? n + value : n, 0))
+
 // 지금 숫자
 export function valueOf(g: Goal, todos: Todo[], start: string): number {
   if (g.plan.kind === 'change') return g.log?.at(-1)?.value ?? g.plan.from
@@ -214,6 +229,7 @@ export function shareOf(g: Goal, todos: Todo[], start: string): number {
 export function weekRate(g: Goal, todos: Todo[], start: string, week: number): number | null {
   const stair = stairOf(g, start)
   if (week < stair.first || week > stair.last) return null
+  if (g.plan.kind === 'sum' && g.plan.monthly) return isRest(week) ? null : clamp(sumInMonth(g, todos, start, week) / (g.plan.per || 1), 0, 1)
   if (g.plan.kind === 'sum') return isRest(week) ? null : clamp((sumByWeek(g, todos, start).get(week) ?? 0) / (g.plan.per || 1), 0, 1)
   if (g.plan.kind === 'date') {
     const step = stair.steps.find(s => s.week === week)
@@ -228,7 +244,8 @@ export function isHard(map: Roadmap, todos: Todo[], week: number): boolean {
   const rates: number[] = []
   for (let w = Math.min(week, WEEKS); w >= 1 && rates.length < 2; w--) {
     if (isRest(w) || isLight(map, w)) continue
-    const own = goalsAt(map, w).flatMap(g => weekRate(g, todos, map.start, w) ?? [])
+    // 달마다 하는 목표는 그 달의 마지막 주에만 본다 — 아직 남은 달을 못 한 것으로 세지 않게
+    const own = goalsAt(map, w).filter(g => g.plan.kind !== 'sum' || !g.plan.monthly || lastWeekOf(map.start, monthOf(map.start, w)) === w).flatMap(g => weekRate(g, todos, map.start, w) ?? [])
     if (own.length) rates.push(own.reduce((a, b) => a + b, 0) / own.length)
   }
   return rates.length === 2 && rates.every(r => r < 0.5)

@@ -6,7 +6,7 @@ import { type Area, type Goal, type Plan, type PlanKind, type Roadmap } from '..
 import { firstDay, goalAt, monthStart, monthsOf, newPlan, nextStart, stairOf, weekMonth, weekOf } from './roadmap'
 import { areaVars } from './StairBars'
 
-const KINDS: PlanKind[] = ['change', 'sum', 'date']
+const KINDS = ['sum', 'change'] as const
 const NTH = [1, 2, 3, 4]
 
 interface Props {
@@ -23,6 +23,9 @@ interface Props {
 
 // 목표 하나를 적는 쪽지 — 보드의 입체 아이콘 옆에 붙는다. 이름만 적어도 된다. 얼마나 언제까지 할지는 한 줄로 보이고, 누르면 고치는 칸이 된다.
 // 바깥을 누르거나 Enter 를 누르면 저장하고, Esc 를 누르면 그만둔다
+// 예시는 쪽지를 열 때마다 다음 것이 보인다
+let lastTip = Math.floor(Math.random() * 10)
+
 export function GoalNote({ map, area, from, week, opener, today, onSave, onRemove, onClose }: Props) {
   const { start } = map
   const months = monthsOf(start)
@@ -33,7 +36,9 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
     id: crypto.randomUUID(), area, name: '', plan: newPlan('sum', months[11], L.roadmap.defaultUnit), from: begin,
   })
   const [open, setOpen] = useState(false)
+  const [tip, setTip] = useState(lastTip)
   const { plan } = goal
+  const steady = plan.kind !== 'change'
   // 숫자 칸은 바깥을 누르는 순간에 값을 넣는다 — 바로 이어서 저장할 때 그 값이 빠지지 않게 여기에도 둔다
   const latest = useRef(goal)
   const edit = (patch: Partial<Goal>) => {
@@ -84,6 +89,12 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
   const parts: Record<string, React.ReactNode> = {
     from: plan.kind === 'change' && number('from', plan.from),
     to: plan.kind === 'change' && number('to', plan.to),
+    every: steady && (
+      <select value={plan.kind === 'date' || plan.monthly ? 'month' : 'week'} aria-label={L.roadmap.everyLabel} onChange={e => setMonthly(e.target.value === 'month' ? true : undefined)}>
+        <option value="week">{L.roadmap.every.week}</option>
+        <option value="month">{L.roadmap.every.month}</option>
+      </select>
+    ),
     per: plan.kind === 'sum' && number('per', plan.per, true),
     unit: plan.kind !== 'date' && plan.unit && ` ${plan.unit}`,
     since: (
@@ -111,10 +122,13 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
   const setKind = (kind: PlanKind) => edit(kind === saved?.plan.kind
     ? { plan: saved.plan, log: saved.log }
     : { plan: newPlan(kind, plan.until, L.roadmap.defaultUnit), log: undefined })
+  const setMonthly = (monthly?: true) => edit(plan.kind === 'sum'
+    ? { plan: { ...plan, monthly } }
+    : { plan: { ...newPlan('sum', plan.until, L.roadmap.defaultUnit), per: monthly ? 1 : 3, monthly } as Plan, log: undefined })
 
   const end = L.date.monthShort(Number(lastMonth.slice(5)))
   const summary = plan.kind === 'change' ? L.roadmap.summary.change(plan.from, plan.to, plan.unit, end)
-    : plan.kind === 'sum' ? L.roadmap.summary.sum(plan.per, plan.unit, end)
+    : plan.kind === 'sum' ? L.roadmap.summary.sum(plan.per, plan.unit, end, plan.monthly)
       : L.roadmap.summary.date(L.roadmap.nth[plan.nth - 1], L.date.weekdayLong(plan.dow), end)
 
   return (
@@ -129,11 +143,16 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
       {open ? (
         <div className="rm-plan">
           <div className="rm-kinds" role="group" aria-label={L.roadmap.kindLabel}>
-            {KINDS.map(k => <button key={k} aria-pressed={k === plan.kind} title={L.roadmap.kind[k][1]} onClick={() => { if (k !== plan.kind) setKind(k) }}>{L.roadmap.kind[k][0]}</button>)}
+            {KINDS.map(k => {
+              const on = steady === (k === 'sum')
+              return <button key={k} aria-pressed={on} onClick={() => { if (!on) setKind(k === 'sum' && saved?.plan.kind === 'date' ? 'date' : k) }}><span>{L.roadmap.kind[k]}</span><small>{L.roadmap.example(L.roadmap.examples[k][tip % L.roadmap.examples[k].length])}</small></button>
+            })}
           </div>
           <p>{sentence}</p>
+          {plan.kind === 'date' && <button className="rm-day" onClick={() => setMonthly(true)}>{L.roadmap.anyDay}</button>}
+          {plan.kind === 'sum' && plan.monthly && <button className="rm-day" onClick={() => setKind('date')}>{L.roadmap.pickDay}</button>}
         </div>
-      ) : <button className="rm-summary" onClick={() => setOpen(true)} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
+      ) : <button className="rm-summary" onClick={() => { setTip(++lastTip); setOpen(true) }} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
       {saved && (
         <div className="rm-note-end">
           {goal.ended

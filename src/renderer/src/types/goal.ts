@@ -6,13 +6,13 @@ export type Area = (typeof AREAS)[number]
 export const SHAPES = ['coin', 'drop', 'duo', 'heart', 'star', 'flower', 'cloud', 'ring', 'moon', 'planet'] as const
 export type Shape = (typeof SHAPES)[number]
 
-// 목표를 재는 세 가지 방법. until 은 끝나는 달 'YYYY-MM'
+// 목표를 재는 방법 — 화면에서는 꾸준히 하기(sum, date)와 숫자 바꾸기(change) 둘이다. until 은 끝나는 달 'YYYY-MM'
 export type Plan =
-  // 숫자를 바꾸기 — 처음 hold 달은 from 에 머문다. steps 는 직접 고친 달 끝의 숫자('YYYY-MM' → 값), check 는 직접 고친 6주차 기준
+  // 숫자 바꾸기 — 처음 hold 달은 from 에 머문다. steps 는 직접 고친 달 끝의 숫자('YYYY-MM' → 값), check 는 직접 고친 6주차 기준
   | { kind: 'change'; from: number; to: number; unit: string; until: string; hold: number; steps?: Record<string, number>; check?: number }
-  // 횟수를 쌓기 — 일주일에 per 만큼
-  | { kind: 'sum'; per: number; unit: string; until: string }
-  // 정한 날에 하기 — 매달 nth 번째 dow 요일 (0 일요일 ~ 6 토요일)
+  // 꾸준히 하기 — 일주일에 per 만큼, monthly 면 한 달에
+  | { kind: 'sum'; per: number; unit: string; until: string; monthly?: true }
+  // 꾸준히 하기, 날을 정한 것 — 매달 nth 번째 dow 요일 (0 일요일 ~ 6 토요일)
   | { kind: 'date'; nth: number; dow: number; until: string }
 export type PlanKind = Plan['kind']
 

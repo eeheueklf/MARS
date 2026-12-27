@@ -388,8 +388,10 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 .rm-note button { padding: 2px 4px; border: none; border-radius: var(--r-sm); background: none; color: var(--paper-muted); font: inherit; cursor: pointer; }
 .rm-note button:hover { color: var(--paper-text); }
 .rm-note .rm-summary { margin-left: -4px; text-align: left; text-decoration: underline dotted 1px; text-underline-offset: 5px; }
-.rm-kinds { display: flex; flex-wrap: wrap; gap: 0 var(--sp-2); margin-left: -4px; }
-.rm-kinds button[aria-pressed='true'] { color: var(--paper-text); text-decoration: underline 2px var(--goal); text-underline-offset: 5px; }
+.rm-kinds { display: grid; justify-items: start; margin-left: -4px; }
+.rm-kinds button { display: flex; align-items: baseline; gap: var(--sp-2); white-space: nowrap; }
+.rm-note .rm-day { margin-left: -4px; font: var(--fs-md) 'Pretendard'; text-decoration: underline; text-underline-offset: 3px; }
+.rm-kinds button[aria-pressed='true'] span { color: var(--paper-text); text-decoration: underline 2px var(--goal); text-underline-offset: 5px; }
 .rm-plan p { margin-top: var(--sp-2); line-height: 1.6; }
 .rm-scroll .rm-plan :is(input, select) { border-bottom: 1px solid var(--paper-text); font: inherit; line-height: 1.2; text-align: center; user-select: text; }
 .rm-plan .rm-number { width: 2.4em; }

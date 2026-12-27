@@ -4,7 +4,7 @@ import { NumberField } from '../components/NumberField'
 import { useDismiss } from '../hooks/useDismiss'
 import type { Goal } from '../types/goal'
 import type { Todo } from '../types/todo'
-import { doneDates, firstDay, lastDay, linkOf, linkedItems, setMark, setWeekMark, stairOf, sumByWeek, weekMark } from './roadmap'
+import { doneDates, firstDay, lastDay, linkOf, linkedItems, setMark, setWeekMark, stairOf, sumByWeek, sumInMonth, weekMark, weekMonth } from './roadmap'
 import { areaVars } from './StairBars'
 
 interface Props {
@@ -27,7 +27,7 @@ export function GoalNumbers({ goal: g, start, week, today, records, onSave }: Pr
     <div className="rm-number-row" style={areaVars(g.area)}>
       <span className="rm-dot" /><span>{g.name}</span>
       <NumberField value={mark ?? sumByWeek(g, records, start).get(week) ?? 0} label={g.name} onChange={saveMark} />
-      <em>/ {g.plan.per}{g.plan.unit}</em>
+      <em>{g.plan.monthly && `${L.roadmap.inMonth(Number(weekMonth(start, from).slice(5)), sumInMonth(g, records, start, week))} `}/ {g.plan.per}{g.plan.unit}</em>
     </div>
     {mark !== undefined && records.some(t => t.goal === linkOf(g) && t.kind !== 'event') && <p className="rm-quiet">{L.roadmap.fixedNumber}</p>}
   </>

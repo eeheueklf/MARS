@@ -25,6 +25,21 @@ test('숫자를 바꾸는 계단 — 익히는 달은 머물고 끝 달에 목�
   assert.equal(own.check.value, 39.5)
 })
 
+test('달마다 하는 계단 — 달 말마다 그만큼 오르고, 남은 달은 못 한 것으로 세지 않는다', () => {
+  const g = sum({ plan: { kind: 'sum', per: 2, unit: '번', until: '2027-04', monthly: true } })
+  const s = rm.stairOf(g, START)
+  assert.deepEqual(s.steps.map(x => [x.month, x.value]), [['2027-01', 2], ['2027-02', 4], ['2027-03', 6], ['2027-04', 8]])
+  assert.equal(s.total, 8)
+  assert.deepEqual(s.check, { week: 6, value: 2 })
+  const done = { ...g, log: [{ date: '2027-01-05', value: 1 }, { date: '2027-01-20', value: 1 }] }
+  assert.equal(rm.valueOf(done, [], START), 2)
+  assert.equal(rm.sumInMonth(done, [], START, 2), 1)
+  assert.equal(rm.weekRate(done, [], START, 3), 1)
+  assert.equal(rm.weekRate(done, [], START, 5), 0)
+  assert.equal(rm.isHard(map([g]), [], 3), false)
+  assert.equal(rm.isHard(map([g]), [], 9), true)
+})
+
 test('횟수를 쌓는 계단 — 따라잡는 주는 세지 않고 6주차 기준은 첫 분기의 3분의 1', () => {
   const s = rm.stairOf(sum(), START)
   assert.deepEqual(s.steps.map(x => [x.week, x.value]), [[6, 60], [13, 120], [25, 240]])
