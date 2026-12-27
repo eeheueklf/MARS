@@ -97,9 +97,10 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
       <li key={`creating:${parentId}`} className="wiki-row wiki-row-editing">
         <input
           autoFocus
-          className="wiki-create-input"
+          className="cal-items-input cal-items-new"
           value={newTitle}
-          placeholder={type === 'folder' ? L.wiki.folderNamePlaceholder : L.wiki.docTitlePlaceholder}
+          placeholder={type === 'folder' ? L.wiki.addFolder : L.wiki.addDoc}
+          aria-label={type === 'folder' ? L.wiki.newFolderHere : L.wiki.newDocHere}
           onChange={e => setNewTitle(e.target.value)}
           onKeyDown={e => {
             if (e.key === 'Enter') submitCreate()
@@ -117,9 +118,10 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
       <li key={node.id} className={`wiki-row wiki-row-editing${isFolder ? ' wiki-folder' : ''}`}>
         <input
           autoFocus
-          className="wiki-create-input"
+          className="cal-items-input cal-items-new"
           value={renameTitle}
           onChange={e => setRenameTitle(e.target.value)}
+          aria-label={L.wiki.rename}
           onKeyDown={e => {
             if (e.key === 'Enter') submitRename()
             if (e.key === 'Escape') { renameLock.current = true; setRenamingId(null); setRenameTitle('') }

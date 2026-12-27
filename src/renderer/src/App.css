@@ -620,13 +620,13 @@
   padding-left: var(--sp-5);
 }
 
-/* 새 하위 할 일 — 칸은 일정의 하위 항목 칸(.cal-items-input)과 같다 */
+/* 새 하위 할 일, 노트의 새 글과 이름 — 칸은 일정의 하위 항목 칸(.cal-items-input)과 같다 */
 .todo-child-input-row {
   margin: var(--sp-0) var(--sp-2);
   padding-left: var(--sp-5);
 }
 
-.todo-child-input-row > input.cal-items-input {
+:is(.todo-child-input-row, .wiki-row-editing) > input.cal-items-input {
   background: var(--c-bg);
 }
 
@@ -1409,20 +1409,7 @@
   overflow-y: auto;
   list-style: none;
   margin: 0;
-  padding: var(--sp-0) 0 var(--sp-2);
-}
-
-.wiki-create-input {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid var(--c-line-strong);
-  border-radius: var(--r-md);
-  padding: var(--sp-0) var(--sp-2);
-  font: inherit;
-  font-size: var(--fs-base);
-  color: var(--c-text);
-  background: var(--c-bg);
-  outline: none;
+  padding: var(--sp-1) 0 var(--sp-2);
 }
 
 .wiki-empty {
@@ -1529,10 +1516,6 @@
   background: var(--c-active);
 }
 
-.wiki-row.open .wiki-row-title {
-  font-weight: var(--fw-medium);
-}
-
 .wiki-row {
   display: flex;
   align-items: center;
@@ -1558,7 +1541,7 @@
   background: none;
   font: inherit;
   text-align: left;
-  padding: var(--sp-1) 0 var(--sp-1) var(--sp-3);
+  padding: var(--sp-1) 0 var(--sp-1) var(--sp-2);
   cursor: pointer;
 }
 
@@ -1578,33 +1561,37 @@
   flex-shrink: 0;
 }
 
-.wiki-row-editing {
-  padding: var(--sp-0) var(--sp-1);
+/* 폴더 — 글 묶음 위의 작은 제목 (메모의 .memo-section 과 같은 글자와 자리). 좁으면 앞쪽 경로가 먼저 줄고 폴더 이름은 남는다 */
+.wiki-folder {
+  min-height: 24px;
+  margin-left: var(--sp-3);
+  color: var(--c-muted);
 }
 
-/* 폴더 — 글 묶음 위의 작은 제목. 좁으면 앞쪽 경로가 먼저 줄고 폴더 이름은 남는다 */
-.wiki-folder {
-  min-height: 26px;
+.wiki-folder:hover {
+  background: none;
+}
+
+.wiki-row-editing {
+  margin-left: var(--sp-2);
+  padding: 0;
 }
 
 .wiki-row + .wiki-folder,
 .wiki-row-empty + .wiki-folder {
-  margin-top: var(--sp-2);
+  margin-top: var(--sp-1);
 }
 
 .wiki-folder .wiki-row-main {
-  color: var(--c-muted);
-}
-
-.wiki-folder .wiki-row-title,
-.wiki-folder-path,
-.wiki-folder-slash {
-  font-size: var(--fs-sm);
+  padding-left: 0;
+  font-size: var(--fs-md);
+  color: inherit;
 }
 
 .wiki-folder .wiki-row-title {
-  font-weight: var(--fw-medium);
-  color: var(--c-text-2);
+  font-size: inherit;
+  font-weight: var(--fw-bold);
+  color: inherit;
 }
 
 .wiki-folder-path {
@@ -1629,12 +1616,12 @@
 .wiki-row-empty {
   list-style: none;
   margin: 0 var(--sp-2);
-  padding: var(--sp-0) var(--sp-3);
+  padding: var(--sp-0) var(--sp-2);
   font-size: var(--fs-md);
   color: var(--c-text-2);
 }
 
-/* ============ 사이드바 입력줄 (할 일·메모 공통) ============ */
+/* ============ 사이드바 입력줄 (할 일·메모·노트 공통) ============ */
 /* 막대의 하위 항목 칸(.cal-items-new)과 같은 모양 — 테두리가 늘 보이고, 쓰는 동안 파랗다 */
 .side-add-row {
   position: relative;

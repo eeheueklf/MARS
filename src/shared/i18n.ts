@@ -263,8 +263,6 @@ const ko = {
     later: '다음에',
   },
   wiki: {
-    folderNamePlaceholder: '폴더 이름',
-    docTitlePlaceholder: '문서 제목',
     newDocHere: '이 폴더에 새 글',
     newFolderHere: '이 폴더에 새 폴더',
     rename: '이름 바꾸기',
@@ -761,8 +759,6 @@ const en: Strings = {
     later: 'Later',
   },
   wiki: {
-    folderNamePlaceholder: 'Folder name',
-    docTitlePlaceholder: 'Document title',
     newDocHere: 'New document in this folder',
     newFolderHere: 'New folder in this folder',
     rename: 'Rename',
