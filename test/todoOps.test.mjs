@@ -230,8 +230,3 @@ test('복제 — 반복과 작업 기록은 떼고, 하위 할 일과 함께 안
   ])
   assert.deepEqual(ops.copyTodo([], undefined, {}, newId), [])
 })
-
-test('목표에 이은 할 일 — 목표와 한 번에 오르는 숫자를 적고, 잇지 않으면 적지 않는다', () => {
-  assert.deepEqual(ops.addTodo([], 'a', '글', TODAY, { goal: 'g', amount: 3 }), [{ id: 'a', text: '글', done: false, goal: 'g', amount: 3, date: TODAY }])
-  assert.deepEqual(ops.addTodo([], 'a', '글', TODAY, { amount: 3 }), [{ id: 'a', text: '글', done: false, date: TODAY }])
-})

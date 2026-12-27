@@ -3,12 +3,10 @@ import { createPortal } from 'react-dom'
 import { L } from '../i18n'
 import { Icon } from './Icon'
 import { RepeatPop, ruleLabel } from './RepeatPop'
-import { GoalButton, GoalPop, type GoalLink } from './GoalPop'
 import { useBeside } from '../hooks/useBeside'
 import { useDismiss } from '../hooks/useDismiss'
 import type { AddOptions } from '../hooks/todoOps'
 import type { TodoRepeat } from '../types/todo'
-import type { Goal } from '../types/goal'
 import { todayStr } from '../utils/date'
 
 export type SideKind = 'todo' | 'memo' | 'note'
@@ -33,7 +31,6 @@ function KindPop({ opener, kind, onPick, onClose }: { opener: HTMLElement; kind:
 interface Props {
   kind: SideKind
   onKind: (kind: SideKind) => void
-  goals: Goal[]
   onTodo: (text: string, options: AddOptions) => void
   onMemo: (text: string) => void
   onDoc: (title: string) => void
@@ -41,15 +38,14 @@ interface Props {
 }
 
 // 사이드바 맨 아래의 적는 칸 — 종류를 바꿔도 적던 글은 남는다
-export function SideAdd({ kind, onKind, goals, onTodo, onMemo, onDoc, onFolder }: Props) {
+export function SideAdd({ kind, onKind, onTodo, onMemo, onDoc, onFolder }: Props) {
   const [text, setText] = useState('')
   const [rule, setRule] = useState<TodoRepeat>()
-  const [link, setLink] = useState<GoalLink>({})
   const [folder, setFolder] = useState(false)  // 글 대신 폴더를 만든다
-  const [pop, setPop] = useState<{ what: 'kind' | 'repeat' | 'goal'; opener: HTMLElement } | null>(null)
+  const [pop, setPop] = useState<{ what: 'kind' | 'repeat'; opener: HTMLElement } | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const close = () => setPop(null)
-  const toggle = (what: 'kind' | 'repeat' | 'goal', opener: HTMLElement) => setPop(pop?.what === what ? null : { what, opener })
+  const toggle = (what: 'kind' | 'repeat', opener: HTMLElement) => setPop(pop?.what === what ? null : { what, opener })
 
   const submit = () => {
     // 줄바꿈은 메모에만 남긴다
@@ -58,9 +54,8 @@ export function SideAdd({ kind, onKind, goals, onTodo, onMemo, onDoc, onFolder }
     if (kind === 'memo') onMemo(value)
     // 날짜 지정·일정은 캘린더에서 (칸 클릭 / 끌어다 놓기)
     else if (kind === 'todo') {
-      onTodo(value, { repeat: rule, ...link })
+      onTodo(value, { repeat: rule })
       setRule(undefined)
-      setLink({})
     } else {
       (folder ? onFolder : onDoc)(value)
       setFolder(false)
@@ -101,9 +96,6 @@ export function SideAdd({ kind, onKind, goals, onTodo, onMemo, onDoc, onFolder }
             aria-label={rule ? `${L.todo.repeat}: ${ruleLabel(rule)}` : L.todo.repeat}
           ><Icon name="repeat" size={14} />{(rule || !text) && <span>{rule ? ruleLabel(rule, true) : L.todo.repeat}</span>}</button>
         )}
-        {kind === 'todo' && goals.length > 0 && (
-          <GoalButton className="side-add-btn" size={14} goals={goals} link={link} open={pop?.what === 'goal'} onClick={opener => toggle('goal', opener)} />
-        )}
         {kind === 'note' && (
           <button className={`side-add-btn${folder ? ' active' : ''}`} onClick={() => setFolder(!folder)} aria-pressed={folder} title={L.wiki.newFolder} aria-label={L.wiki.newFolder}><Icon name="folder" size={14} /></button>
         )}
@@ -111,7 +103,6 @@ export function SideAdd({ kind, onKind, goals, onTodo, onMemo, onDoc, onFolder }
       </div>
       {pop?.what === 'kind' && <KindPop opener={pop.opener} kind={kind} onPick={k => { onKind(k); close(); inputRef.current?.focus() }} onClose={close} />}
       {pop?.what === 'repeat' && <RepeatPop opener={pop.opener} rule={rule} today={todayStr()} optional onChange={setRule} onClose={close} />}
-      {pop?.what === 'goal' && <GoalPop opener={pop.opener} goals={goals} link={link} countable onChange={setLink} onClose={close} />}
     </div>
   )
 }

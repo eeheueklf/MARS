@@ -24,7 +24,7 @@ import { TopTitle } from './TopTitle'
 import { NotePage } from './NotePage'
 import { RoadmapPage } from './RoadmapPage'
 import { goalsAt, openYear, weekOf } from './roadmap'
-import type { GoalLink } from '../components/GoalPop'
+import type { GoalLink } from './GoalPicker'
 import { SettingsPage, type SettingsTab } from './SettingsPage'
 import { HoverCard, CardOf } from './HoverCard'
 import { ReviewCard } from './ReviewCard'
@@ -708,8 +708,6 @@ export function CalendarApp() {
               </div>}
             </div>
           }
-          goals={goals}
-          onGoal={setGoal}
           onRule={(id, rule) => undoable(id, () => todoState.setRule(id, rule))}
           onDeleted={undo.push}
           jump={jump}

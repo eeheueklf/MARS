@@ -7,8 +7,6 @@ import { useNotes } from '../hooks/useNotes'
 import type { useWiki } from '../hooks/useWiki'
 import { isRepeatDay, nextRepeatDay } from '../hooks/todoOps'
 import type { TodoRepeat } from '../types/todo'
-import type { Goal } from '../types/goal'
-import type { GoalLink } from '../components/GoalPop'
 import type { Deleted } from '../hooks/useUndo'
 import { TodoList } from '../components/TodoList'
 import { MemoView } from '../components/MemoView'
@@ -32,8 +30,6 @@ interface Props {
   day: string                     // 고른 날 — 오늘이면 일정과 할 일을 한 묶음으로
   agenda: ReactNode               // 그날의 일정 목록
   onRule: (id: string, rule: TodoRepeat) => void  // 반복 할 일의 주기 바꾸기
-  goals: Goal[]                   // 할 일을 이을 로드맵 목표
-  onGoal: (id: string, link: GoalLink) => void
   onAllRepeats: () => void  // 설정의 반복 관리 열기
   onDeleted: (deleted: Deleted | null) => void  // 지운 것을 되돌릴 수 있게 알린다
   jump: SideJump | null
@@ -46,7 +42,7 @@ interface Props {
 
 // 왼쪽 사이드바 아래쪽 — 오늘 할 일, 메모, 노트를 한 줄로 잇는다. 할 일만 스크롤되고 메모와 노트는 그 아래에 늘 보인다.
 // 메모나 노트의 제목을 누르면 그 묶음만 펼친다. 일기는 2일 보기 시간표 옆에, 설정은 본문 자리에 열린다.
-export function Sidebar({ todos, wiki, openNoteId, onOpenNote, onMoveToToday, day, agenda, onRule, onAllRepeats, goals, onGoal, onDeleted, jump, onSearch, roadmapOpen, onRoadmap, settingsOpen, onSettings }: Props) {
+export function Sidebar({ todos, wiki, openNoteId, onOpenNote, onMoveToToday, day, agenda, onRule, onAllRepeats, onDeleted, jump, onSearch, roadmapOpen, onRoadmap, settingsOpen, onSettings }: Props) {
   const { notes, addNote, updateNote, removeNote, togglePin } = useNotes()
   const folders = useExpanded()
   const [open, setOpen] = useState<'memo' | 'note' | null>(null)  // 펼친 묶음
@@ -153,8 +149,6 @@ export function Sidebar({ todos, wiki, openNoteId, onOpenNote, onMoveToToday, da
             onMoveTodo={todos.moveTodo}
             onUpdate={todos.updateTodo}
             onRule={(todo, rule) => { onRule(todo.id, rule); tellStart(todo.text, rule) }}
-            goals={goals}
-            onGoal={onGoal}
             onAllRepeats={onAllRepeats}
           />
         </div>
@@ -170,7 +164,6 @@ export function Sidebar({ todos, wiki, openNoteId, onOpenNote, onMoveToToday, da
       <SideAdd
         kind={kind}
         onKind={setKind}
-        goals={goals}
         onTodo={(text, options) => {
           todos.addTodo(text, options)
           if (options.repeat) tellStart(text, options.repeat)

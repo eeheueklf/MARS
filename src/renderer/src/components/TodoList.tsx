@@ -2,8 +2,6 @@ import { useState, useRef } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
 import { RepeatPop, ruleLabel } from './RepeatPop'
-import { GoalButton, GoalPop, type GoalLink } from './GoalPop'
-import type { Goal } from '../types/goal'
 import { Todo, type TodoRepeat, TODO_DRAG_TYPE } from '../types/todo'
 import { type AddOptions, repeatOf } from '../hooks/todoOps'
 import { addDays, formatShortDate, todayStr } from '../utils/date'
@@ -37,8 +35,6 @@ interface Props {
   onMoveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => void
   onUpdate: (id: string, text: string) => void
   onRule: (todo: Todo, rule: TodoRepeat) => void
-  goals: Goal[]   // 이을 로드맵 목표 — 없으면 깃발을 그리지 않는다
-  onGoal: (id: string, link: GoalLink) => void
   onAllRepeats: () => void  // 설정의 반복 관리 열기
 }
 
@@ -47,10 +43,8 @@ type DropTarget = { id: string; position: 'before' | 'after' } | null
 export function TodoList({
   todayTodos, overdueTodos, onMoveToToday,
   onToggle, onRemove, onAdd,
-  getChildren, onMoveTodo, onUpdate, onRule, goals, onGoal, onAllRepeats,
+  getChildren, onMoveTodo, onUpdate, onRule, onAllRepeats,
 }: Props) {
-  const [goalPop, setGoalPop] = useState<{ opener: HTMLElement; id: string } | null>(null)
-  const linking = goalPop && todayTodos.find(t => t.id === goalPop.id)
   // 이미 만든 할 일의 반복 고치기 — 닫을 때 한 번에 바꾼다 (고르는 도중에 오늘 차례가 아니게 되어도 줄이 사라지지 않게)
   const [editing, setEditing] = useState<{ todo: Todo; opener: HTMLElement; rule: TodoRepeat } | null>(null)
   const editingRef = useRef(editing)
@@ -267,9 +261,6 @@ export function TodoList({
                 {/* 하위 할 일이 있으면 체크 대신 접기 */}
                 {children.length > 0 ? collapse(t.id) : check(t)}
                 {title(t, 'todo-item-text')}
-                {goals.length > 0 && !VIEW_ONLY && (
-                  <GoalButton className="todo-goal-btn" size={14} goals={goals} link={t} open={goalPop?.id === t.id} onClick={opener => setGoalPop(goalPop?.id === t.id ? null : { opener, id: t.id })} />
-                )}
                 {children.length > 0 && <ChildRing items={children} />}
                 {t.repeat && (
                   <button
@@ -324,16 +315,6 @@ export function TodoList({
           <li className="todo-empty">{L.todo.empty}<div className="empty-hint">{L.todo.emptyHint}</div></li>
         )}
       </ul>
-      {goalPop && linking && (
-        <GoalPop
-          opener={goalPop.opener}
-          goals={goals}
-          link={linking}
-          countable
-          onChange={next => onGoal(goalPop.id, next)}
-          onClose={() => setGoalPop(null)}
-        />
-      )}
       {editing && (
         <RepeatPop
           opener={editing.opener}

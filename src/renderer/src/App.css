@@ -66,7 +66,7 @@
 }
 
 /* 올리기 전에는 자리를 비워 두지 않는다 — 긴 이름과 반복 주기가 줄 끝까지 보이게 */
-.todo-item:not(:hover, :focus-within) > :is(.todo-del-btn, .todo-add-child-btn, .todo-goal-btn:not(.linked, [aria-expanded='true'])) {
+.todo-item:not(:hover, :focus-within) > :is(.todo-del-btn, .todo-add-child-btn) {
   width: 0;
   margin-left: calc(-1 * var(--sp-2));
   overflow: hidden;
@@ -74,7 +74,6 @@
 
 /* 줄 끝의 버튼끼리는 메모·노트의 줄처럼 붙인다 */
 .todo-ring + .todo-add-child-btn,
-.todo-goal-btn + :is(.todo-ring, .todo-repeat-badge, .todo-add-child-btn, .todo-del-btn),
 :is(.todo-repeat-badge, .todo-add-child-btn) + .todo-del-btn {
   margin-left: calc(var(--sp-0) - var(--sp-2));
 }
@@ -415,28 +414,20 @@ button.side-head:hover {
   display: none;
 }
 
-.todo-repeat-badge,
-.todo-goal-btn {
-  display: grid;
-  place-items: center;
+.todo-repeat-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
   flex-shrink: 0;
-  width: 24px;
   height: 24px;
   padding: 0;
   border: none;
   border-radius: var(--r-sm);
   background: none;
-  color: var(--c-muted);
-  cursor: pointer;
-}
-
-.todo-repeat-badge {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  width: auto;
   font: inherit;
   font-size: var(--fs-sm);
+  color: var(--c-muted);
+  cursor: pointer;
 }
 
 .todo-repeat-badge span,
@@ -452,21 +443,9 @@ button.side-head:hover {
 }
 
 .todo-repeat-badge:hover:not(:disabled),
-.todo-repeat-badge[aria-expanded='true'],
-.todo-goal-btn:hover,
-.todo-goal-btn[aria-expanded='true'] {
+.todo-repeat-badge[aria-expanded='true'] {
   background: var(--c-active);
   color: var(--c-text);
-}
-
-/* 목표에 잇는 깃발 — 이은 할 일은 늘 보이고, 나머지는 그 줄에 왔을 때만 */
-.todo-goal-btn:not(.linked, [aria-expanded='true']) {
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease);
-}
-
-.todo-item:is(:hover, :focus-within) .todo-goal-btn {
-  opacity: 1;
 }
 
 /* 할 일의 반복 고르기 — 안의 버튼과 작은 달력은 일정의 것(.cal-repeat-*, .cal-range-*)을 같이 쓴다 */

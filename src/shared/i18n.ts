@@ -404,7 +404,7 @@ const ko = {
     checkOn: (day: string) => `${day} 점검`,
     writeNumber: '숫자 적기',
     fixedNumber: '적은 숫자로 세고 있어요. 비우면 다시 할 일을 체크한 만큼 세요.',
-    linkHint: '할 일 옆의 깃발을 누르면 목표에 이어져요.',
+    linkHint: '달력에서 할 일을 고르고 깃발을 누르면 목표에 이어져요.',
     pick: '이어진 목표 고르기',
     // 목표 적기
     kindLabel: '재는 방법',
@@ -895,7 +895,7 @@ const en: Strings = {
     checkOn: day => `${day} check-in`,
     writeNumber: 'Write a number',
     fixedNumber: 'Using the number you wrote. Clear it to count checked to-dos again.',
-    linkHint: 'Use the flag next to a to-do to link it to a goal.',
+    linkHint: 'Pick a to-do in the calendar and use the flag to link it to a goal.',
     pick: 'Choose a linked goal',
     kindLabel: 'How to measure',
     kind: {
