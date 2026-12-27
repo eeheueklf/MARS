@@ -810,13 +810,6 @@
   margin-right: var(--sp-2);
 }
 
-.settings-add {
-  flex-direction: row;
-  align-items: center;
-  font-size: var(--fs-md);
-  color: var(--c-muted);
-}
-
 .settings-crumb {
   padding: 0;
   border: none;

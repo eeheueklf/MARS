@@ -694,7 +694,6 @@ export function CalendarApp() {
             today={today}
             onTab={setSettings}
             onClose={closeSettings}
-            onAdd={(text, repeat) => todoState.addTodo(text, { repeat })}
             onSave={(id, patch) => undoable(id, () => todoState.patchTodo(id, patch))}
             onRemove={removeTodo}
             onOpenEvent={showItem}

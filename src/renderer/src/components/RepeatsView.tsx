@@ -4,13 +4,12 @@ import { Icon } from './Icon'
 import { RepeatFields } from './RepeatPop'
 import { Group } from './SettingsView'
 import { type Todo, type TodoRepeat, eventColor } from '../types/todo'
-import { makeRepeat, repeatList } from '../hooks/todoOps'
+import { repeatList } from '../hooks/todoOps'
 import { VIEW_ONLY } from '../hooks/useRecords'
 import { repeatDetail } from '../calendar/model'
 import { formatShortDate } from '../utils/date'
 
 export interface RepeatActions {
-  onAdd: (text: string, rule: TodoRepeat) => void
   onSave: (id: string, patch: Partial<Todo>) => void
   onRemove: (id: string) => void
   onOpenEvent: (event: Todo) => void  // 달력의 그 회차로 가기
@@ -21,10 +20,8 @@ interface Props extends RepeatActions {
   today: string
 }
 
-const NEW = 'new'
-
 // 설정 안의 반복 관리 — 할 일은 줄을 펼쳐 고치고, 일정은 달력에서 고친다
-export function RepeatsView({ list, today, onAdd, onSave, onRemove, onOpenEvent }: Props) {
+export function RepeatsView({ list, today, onSave, onRemove, onOpenEvent }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
   const close = () => setOpenId(null)
   const dayName = (d?: string) => !d ? L.repeat.over : d === today ? L.common.today : formatShortDate(d)
@@ -54,19 +51,7 @@ export function RepeatsView({ list, today, onAdd, onSave, onRemove, onOpenEvent 
             <span className="settings-row-desc">{repeatDetail(rule.every, rule.from, rule.days, rule.until)}</span>
           </button>
         ))}
-        {!VIEW_ONLY && (openId === NEW ? (
-          <RepeatEdit
-            text=""
-            rule={makeRepeat('day', today)}
-            today={today}
-            onCancel={close}
-            onSave={(text, rule) => { close(); onAdd(text, rule) }}
-          />
-        ) : (
-          <button type="button" className="settings-row settings-link settings-add" onClick={() => setOpenId(NEW)}>
-            <Icon name="plus" />{L.repeat.addTodo}
-          </button>
-        ))}
+        {!list.todos.length && <div className="settings-row"><div className="settings-row-desc">{L.repeat.noTodos}</div></div>}
       </Group>
 
       <Group title={L.repeat.events}>
@@ -94,7 +79,7 @@ function RepeatEdit({ text, rule, today, onCancel, onSave, onRemove }: {
   today: string
   onCancel: () => void
   onSave: (text: string, rule: TodoRepeat) => void
-  onRemove?: () => void
+  onRemove: () => void
 }) {
   const [name, setName] = useState(text)
   const [draft, setDraft] = useState(rule)
@@ -119,7 +104,7 @@ function RepeatEdit({ text, rule, today, onCancel, onSave, onRemove }: {
       />
       <RepeatFields rule={draft} today={today} onChange={r => r && setDraft(r)} />
       <div className="settings-repeat-foot">
-        {onRemove && <button type="button" className="danger" onClick={onRemove}>{L.common.delete}</button>}
+        <button type="button" className="danger" onClick={onRemove}>{L.common.delete}</button>
         <button type="button" className="cancel" onClick={onCancel}>{L.repeat.cancel}</button>
         <button type="button" className="primary" disabled={!name.trim()} onClick={save}>{L.repeat.save}</button>
       </div>
