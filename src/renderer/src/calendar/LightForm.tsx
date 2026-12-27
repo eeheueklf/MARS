@@ -41,7 +41,7 @@ export function LightForm({ year, map, roadmap, week, onClose }: Props) {
           <button className="rm-main-btn" onClick={() => { roadmap.update(year, m => setLight(m, week, count)); onClose() }}>{L.roadmap.light}</button>
         </div>
       </section>
-      <p className="rb-hand">{L.roadmap.lightCheer}</p>
+      <p className="rm-cheer">{L.roadmap.lightCheer}</p>
     </div>
   )
 }

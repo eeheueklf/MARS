@@ -31,7 +31,7 @@ interface Props {
 }
 
 // 본문 자리에 여는 로드맵 — 설정·노트처럼 달력을 잠시 대신한다.
-// 위는 사진과 글을 붙이는 판, 아래는 52주의 계단과 이번 주 할 일. 목표는 판의 입체 아이콘 옆에 붙는 쪽지에 적고, 주간 점검·가볍게 하기는 그 자리를 대신해 열린다
+// 위는 사진과 글을 붙이는 판, 아래는 52주의 계단. 목표는 판의 입체 아이콘 옆에 붙는 쪽지에 적고, 주간 점검·가볍게 하기는 그 자리를 대신해 열린다
 export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   const { maps } = roadmap
   const [picked, setPicked] = useState<number | null>(null)
@@ -120,6 +120,14 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
     if (fresh.length) setWriting({ area: fresh[0] })
   }
 
+  const canClear = !VIEW_ONLY && !example && (own.goals.length > 0 || !!own.notes?.length || !!own.light?.length || !!own.carry?.length || roadmap.items.some(t => t.year === String(year)))
+  const clearYear = () => {
+    if (!window.confirm(L.roadmap.clearConfirm(year))) return
+    setPicked(year)  // 비우면 처음 여는 해가 바뀔 수 있다 — 보던 해에 머문다
+    setWriting(null)
+    roadmap.clearYear(year)
+  }
+
   const canTry = !VIEW_ONLY && screen.kind === 'board' && !writing && !turning && !past && !own.goals.length && !roadmap.items.some(t => t.year === String(year) && !t.area)
   const tryExample = () => {
     const { names, saving, notes } = L.roadmap.example
@@ -151,10 +159,8 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   return (
     <>
       <header className="cal-top rm-top">
-        {/* 보드에는 해가 크게 적혀 있다 */}
-        {inner && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
+        {inner && <button className="rm-back" onClick={() => setScreen(BOARD)}><Icon name="left" />{L.roadmap.board}</button>}
         <div className="cal-nav">
-          {inner && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
           <button ref={closeRef} className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
         </div>
       </header>
@@ -213,6 +219,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                   </p>
                   <small>{subtitle}</small>
                   {canTry && <button className="rm-try" onClick={tryExample}>{L.roadmap.example.open}</button>}
+                  {canClear && <button className="rm-clear" onClick={clearYear}>{L.roadmap.clear}</button>}
                 </div>
               </RoadmapBoard>
               {past ? <CarryOver year={year} map={map} roadmap={roadmap} />
@@ -221,7 +228,6 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                     key={`panel:${year}`} year={year} map={map} roadmap={roadmap} todos={todos} today={today} week={week}
                     onGoal={(area, from) => setWriting({ area, from })}
                     onCheck={() => setScreen({ kind: 'check' })}
-                    onDone={hit}
                   />}
             </div>
           )}

@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
 import { L } from '../i18n'
-import { Icon } from '../components/Icon'
 import { AREAS, type Area, type Goal, type Roadmap } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import type { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import { WEEKS, doneDates, goalAt, goalsAt, isLight, lastDay, linkOf, linkedItems, nextStart, setLight, setMark, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
+import { WEEKS, goalAt, goalsAt, isLight, lastDay, linkOf, nextStart, setLight, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
 import { GoalNumbersPop } from './GoalNumbers'
-import { MonthMarks, StairBars, WeekMarks, areaVars } from './StairBars'
+import { MonthMarks, StairBars, areaVars } from './StairBars'
 
 interface Props {
   year: number
@@ -18,7 +17,6 @@ interface Props {
   week: number                                    // 지금 주 (1 ~ 52)
   onGoal: (area: Area, from?: string) => void     // 목표 적는 화면으로 — from 이 있으면 그날부터 할 다음 목표
   onCheck: () => void
-  onDone: (area: Area) => void                    // 하나를 해냈다 — 그 아이콘이 출렁인다
 }
 
 const stepLabel = (step: Stair['steps'][number]): string =>
@@ -26,8 +24,8 @@ const stepLabel = (step: Stair['steps'][number]): string =>
 
 const unitOf = (g: Goal) => g.plan.kind === 'date' || g.plan.unit === L.roadmap.defaultUnit ? L.roadmap.times : g.plan.unit
 
-// 판 아래의 계단 — 목표마다 한 줄, 52주. 아래에는 이어진 오늘 할 일을 둔다 (잇기는 할 일 목록과 달력의 깃발 버튼에서)
-export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGoal, onCheck, onDone }: Props) {
+// 판 아래의 계단 — 목표마다 한 줄, 52주. 할 일은 할 일 목록과 달력의 깃발 버튼에서 잇는다
+export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGoal, onCheck }: Props) {
   const { start } = map
   const records = todos.allTodos
   const over = today > lastDay(start, WEEKS)
@@ -41,25 +39,8 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
   }), [map, records, start, now])
 
   const to = lastDay(start, now)
-  const items = linkedItems(records, goals, today, today).filter(i => !(i.event && i.goal.plan.kind === 'date'))  // 정한 날은 아래 dates 가 보인다
-  const dates = goals.flatMap(goal => goal.plan.kind !== 'date' ? [] :
-    stairOf(goal, start).steps.filter(s => s.date === today).map(s => ({ goal, date: s.date!, done: doneDates(goal, start).includes(s.date!) })))
   const light = isLight(map, now)
   const [writing, setWriting] = useState<{ id: string; opener: HTMLElement } | null>(null)  // 숫자를 적고 있는 목표
-
-  const chip = (key: string, goal: Goal, text: string, done: boolean, onToggle?: () => void) => (
-    <button
-      key={key}
-      className={`rm-todo${done ? ' done' : ''}${onToggle ? '' : ' plain'}`}
-      style={areaVars(goal.area)}
-      aria-pressed={onToggle ? done : undefined}
-      disabled={VIEW_ONLY || !onToggle}
-      onClick={() => { onToggle!(); if (!done) onDone(goal.area) }}
-    >
-      {onToggle && <i><Icon name="check" size={11} /></i>}
-      {text}
-    </button>
-  )
 
   return (
     <section className="rm-card" aria-label={L.roadmap.stairs}>
@@ -108,18 +89,13 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
           })}
           <div className="rm-row rm-pointer" aria-hidden="true"><span /><div><i style={{ left: `${(now - 1) / WEEKS * 100}%` }} /></div><span /></div>
         </div>
-        <div className="rm-row"><span /><WeekMarks /><span /></div>
       </div>
 
-      {!over && goals.length > 0 && (
+      {!VIEW_ONLY && !over && goals.length > 0 && (
         <div className="rm-foot">
-          {items.map(i => chip(i.id, i.goal, i.text, i.done, i.event ? undefined : () => todos.patchTodo(i.id, { done: !i.done })))}
-          {dates.map(({ goal, date, done }) => chip(goal.id, goal, goal.name, done, () => roadmap.saveGoal(year, setMark(goal, date, done ? null : 1))))}
-          {!VIEW_ONLY && <>
-            {!records.some(t => goals.some(g => t.goal === linkOf(g))) && <span className="rm-quiet">{L.roadmap.linkHint}</span>}
-            {light && <button className="rm-soft-btn" onClick={() => roadmap.update(year, m => setLight(m, now, 0))}>{L.roadmap.lightEnd}</button>}
-            <button className={today === to ? 'rm-main-btn' : 'rm-more'} onClick={onCheck}>{L.roadmap.checkOn(L.date.weekdayLong(new Date(to + 'T00:00:00').getDay()))}</button>
-          </>}
+          {!records.some(t => goals.some(g => t.goal === linkOf(g))) && <span className="rm-quiet">{L.roadmap.linkHint}</span>}
+          {light && <button className="rm-soft-btn" onClick={() => roadmap.update(year, m => setLight(m, now, 0))}>{L.roadmap.lightEnd}</button>}
+          <button className={today === to ? 'rm-main-btn' : 'rm-more'} onClick={onCheck}>{L.roadmap.checkOn(L.date.weekdayLong(new Date(to + 'T00:00:00').getDay()))}</button>
         </div>
       )}
     </section>

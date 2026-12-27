@@ -1,6 +1,6 @@
 import type { Area } from '../types/goal'
 import { L } from '../i18n'
-import { CHECK_WEEK, WEEKS, isRest, monthsOf, weekOf, type Stair } from './roadmap'
+import { WEEKS, isRest, monthsOf, weekOf, type Stair } from './roadmap'
 
 export const areaVars = (area: Area): React.CSSProperties =>
   ({ '--goal': `var(--goal-${area})`, '--goal-soft': `var(--goal-${area}-soft)` }) as React.CSSProperties
@@ -31,15 +31,6 @@ export function MonthMarks({ start }: { start: string }) {
   return (
     <div className="rm-marks">
       {monthsOf(start).map((ym, i) => <span key={ym} style={{ left: left(i ? weekOf(start, `${ym}-01`) : 1) }}>{L.date.monthShort(Number(ym.slice(5)))}</span>)}
-    </div>
-  )
-}
-
-export function WeekMarks() {
-  const marks = [CHECK_WEEK, ...Array.from({ length: WEEKS }, (_, i) => i + 1).filter(isRest)]
-  return (
-    <div className="rm-marks rm-week-marks">
-      {marks.map(w => <span key={w} style={{ left: left(w + 0.5) }}>{w === CHECK_WEEK ? L.roadmap.checkMark : L.roadmap.restMark}</span>)}
     </div>
   )
 }

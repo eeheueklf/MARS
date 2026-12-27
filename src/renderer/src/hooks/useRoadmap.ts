@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { L } from '../i18n'
 import { trackChange, useRecords } from './useRecords'
 import type { Deleted } from './useUndo'
 import type { BoardItem, Goal, Roadmap } from '../types/goal'
@@ -44,6 +45,12 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
     removeGoal: (year: number, goal: Goal) => {
       const restore = track(() => update(year, m => ({ ...m, goals: m.goals.filter(g => g.id !== goal.id) })))
       if (restore) onChanged({ name: goal.name, restore })
+    },
+    // 한 해를 처음 상태로 — 목표와 판을 한 번에 되돌린다
+    clearYear: (year: number) => {
+      const restoreMap = track(() => save(all => all.filter(m => m.id !== String(year))))
+      const restoreItems = trackItems(() => saveItems(all => all.filter(t => t.year !== String(year))))
+      if (restoreMap || restoreItems) onChanged({ name: `${year} ${L.roadmap.title}`, restore: () => { restoreMap?.(); restoreItems?.() } })
     },
     addItems: (name: string, made: BoardItem[]) => updateItems(name, all => [...all, ...made], 'added'),
     patchItem: (name: string, item: BoardItem, patch: Partial<BoardItem>) => updateItems(name, all => patchItem(all, item, patch), 'changed'),

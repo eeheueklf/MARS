@@ -14,6 +14,7 @@ const DEG = 180 / Math.PI
 const PAPERS = 4  // 종이 스티커의 색 (theme.css 의 --paper-*)
 const MENU = { w: 140, h: 124 }
 const SHAPE_MENU = { w: 340, h: 156 }
+const LEAVE_MS = 250
 const NOTE = { w: 300, h: 230 }
 const TEXT = { paper: { w: 190, size: 17 }, hand: { w: 260, size: 30 } }
 
@@ -50,9 +51,17 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
   const fileRef = useRef<HTMLInputElement>(null)
   const photoAt = useRef<{ clientX: number; clientY: number }>()
   useDismiss(menuRef, !!adding, () => setAdding(null))
-  const [shaping, setShaping] = useState<{ item: BoardItem; opener: HTMLElement; left: number; top: number; pictures: string[] } | null>(null)  // 모양을 고르고 있는 입체 아이콘
+  const [shaping, setShaping] = useState<{ item: BoardItem; opener: HTMLElement; left: number; top: number; pictures: string[]; hover: boolean } | null>(null)  // 모양을 고르고 있는 입체 아이콘
   const shapeRef = useRef<HTMLDivElement>(null)
   useDismiss(shapeRef, !!shaping, () => setShaping(null), shaping?.opener)
+  // 마우스만 올려 연 창은 버튼과 창을 모두 떠나면 닫는다 — 버튼에서 창으로 건너가는 동안은 기다린다
+  const leaving = useRef<ReturnType<typeof setTimeout>>()
+  const stayShapes = () => clearTimeout(leaving.current)
+  const leaveShapes = () => {
+    stayShapes()
+    leaving.current = setTimeout(() => setShaping(s => s?.hover ? null : s), LEAVE_MS)
+  }
+  useEffect(() => stayShapes, [])
 
   useLayoutEffect(() => {
     const el = ref.current!
@@ -101,12 +110,13 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     const box = ref.current!.getBoundingClientRect()
     setAdding({ clientX, clientY, left: Math.min(clientX - box.left, box.width - MENU.w), top: Math.min(clientY - box.top, box.height - MENU.h) })
   }
-  const openShapes = (item: BoardItem, opener: HTMLElement) => {
-    if (shaping) return setShaping(null)
+  const openShapes = (item: BoardItem, opener: HTMLElement, hover: boolean) => {
+    stayShapes()
+    if (shaping?.item.id === item.id) return hover ? undefined : setShaping({ ...shaping, hover })
     const box = ref.current!.getBoundingClientRect()
     const at = opener.getBoundingClientRect()
     setShaping({
-      item, opener, pictures: shapePictures(item.area!),
+      item, opener, hover, pictures: shapePictures(item.area!),
       left: Math.max(0, Math.min(at.right - box.left + 6, box.width - SHAPE_MENU.w)),
       top: Math.max(0, Math.min(at.top - box.top, box.height - SHAPE_MENU.h)),
     })
@@ -255,7 +265,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
                 )}
                 {t.area && (
                   <span className="rb-tools">
-                    <button className="rb-shape" onClick={e => openShapes(saved, e.currentTarget)} aria-expanded={shaping?.item.id === t.id} aria-label={`${nameOf(t)} ${L.roadmap.shape}`}>{L.roadmap.shape}</button>
+                    <button className="rb-shape" onClick={e => openShapes(saved, e.currentTarget, false)} onMouseEnter={e => { if (!e.buttons) openShapes(saved, e.currentTarget, true) }} onMouseLeave={leaveShapes} aria-expanded={shaping?.item.id === t.id} aria-label={`${nameOf(t)} ${L.roadmap.shape}`}>{L.roadmap.shape}</button>
                   </span>
                 )}
                 <span className="rb-corner" />
@@ -267,16 +277,16 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
       {!VIEW_ONLY && !adding && !editing && !noteAt && !items.some(t => !t.area) && <p className="rb-hint">{L.roadmap.addHint}</p>}
       {noteOrb && <div className="rb-note" style={noteSpot()}>{note(ref.current?.querySelector(`[data-area='${noteAt}']`) ?? null)}</div>}
       {adding && (
-        <div ref={menuRef} className="cal-range-pop cal-goal-pop rb-add" style={{ left: adding.left, top: adding.top }} role="dialog" aria-label={L.roadmap.add}>
+        <div ref={menuRef} className="cal-range-pop cal-goal-pop cal-goal-list rb-add" style={{ left: adding.left, top: adding.top }} role="dialog" aria-label={L.roadmap.add}>
           {choices.map(([label, onPick], i) => <button key={label} autoFocus={!i} onClick={() => { setAdding(null); onPick() }}>{label}</button>)}
         </div>
       )}
       {shaping && (
-        <div ref={shapeRef} className="cal-range-pop rb-shapes" style={{ left: shaping.left, top: shaping.top, width: SHAPE_MENU.w }} role="dialog" aria-label={L.roadmap.shape}>
+        <div ref={shapeRef} onMouseEnter={stayShapes} onMouseLeave={leaveShapes} className="cal-range-pop rb-shapes" style={{ left: shaping.left, top: shaping.top, width: SHAPE_MENU.w }} role="dialog" aria-label={L.roadmap.shape}>
           {SHAPES.map((shape, i) => (
             <button
               key={shape}
-              autoFocus={shape === shapeOf(shaping.item)}
+              autoFocus={!shaping.hover && shape === shapeOf(shaping.item)}
               aria-pressed={shape === shapeOf(shaping.item)}
               title={L.roadmap.shapes[shape]}
               aria-label={L.roadmap.shapes[shape]}
