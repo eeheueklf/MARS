@@ -41,6 +41,7 @@ interface Props {
 export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard({ year, items, roadmap, orb, areaName, onArea, onNotice, noteAt, note, children }, handle) {
   const ref = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
+  const [height, setHeight] = useState(0)  // 판이 차지한 높이 — 창에 남는 만큼 늘어난다
   const [bottom, setBottom] = useState(0)
   const [live, setLive] = useState<Partial<BoardItem> | null>(null)  // 끄는 중인 것의 자리 — 놓을 때 저장한다
   const [editing, setEditing] = useState<BoardItem | null>(null)     // 쓰는 중인 글 (새 글이면 아직 목록에 없다)
@@ -56,7 +57,10 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
 
   useLayoutEffect(() => {
     const el = ref.current!
-    const measure = () => setScale(Math.min(MAX_SCALE, el.clientWidth / BOARD_WIDTH))
+    const measure = () => {
+      setScale(Math.min(MAX_SCALE, el.clientWidth / BOARD_WIDTH))
+      setHeight(el.clientHeight)
+    }
     measure()
     const ob = new ResizeObserver(measure)
     ob.observe(el)
@@ -67,6 +71,10 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     if (live) return  // 끄는 동안에는 아래 판이 밀리지 않게
     setBottom(Math.max(0, ...[...ref.current!.querySelectorAll<HTMLElement>('.rb-item')].map(e => e.offsetTop + e.offsetHeight)))
   })
+
+  const needed = Math.max(BOARD_HEIGHT, bottom + 16) * scale
+  // 남는 높이의 가운데에 놓는다. 아래에 더 놓은 것이 있으면 그것이 들어갈 만큼만 내려, 놓을 때마다 판이 움직이지 않게 한다
+  const top = Math.max(0, Math.min((height - BOARD_HEIGHT * scale) / 2, height - needed))
 
   const nameOf = (t: BoardItem) => t.area ? areaName(t.area) : t.text ?? L.roadmap.photo
   const toBoard = (p: { clientX: number; clientY: number }) => {
@@ -204,8 +212,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     const right = (t.x + t.w * 0.9) * scale
     const before = (t.x + t.w * 0.1) * scale - NOTE.w
     const left = right + NOTE.w <= width || width - right > before + NOTE.w ? right : before
-    const height = Math.max(BOARD_HEIGHT, bottom + 16) * scale
-    return { left: Math.max(0, Math.min(left, width - NOTE.w)), top: Math.max(20, Math.min((t.y + t.w * 0.2) * scale, height - NOTE.h)), width: NOTE.w }
+    return { left: Math.max(0, Math.min(left, width - NOTE.w)), top: Math.max(20, Math.min(top + (t.y + t.w * 0.2) * scale, height - NOTE.h)), width: NOTE.w }
   }
   useEffect(() => { if (noteAt) ref.current!.querySelector('.rb-note')?.scrollIntoView({ block: 'nearest' }) }, [noteAt])
 
@@ -215,7 +222,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
       className="rb"
       ref={ref}
       aria-label={L.roadmap.board}
-      style={{ height: Math.max(BOARD_HEIGHT, bottom + 16) * scale }}
+      style={{ minHeight: needed }}
       tabIndex={VIEW_ONLY ? undefined : 0}
       onDoubleClick={e => { if (!VIEW_ONLY && !(e.target as HTMLElement).closest('.rb-item, .rb-add, .rb-note, button')) openMenu(e.clientX, e.clientY) }}
       onKeyDown={e => {
@@ -225,7 +232,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
         openMenu(box.left + box.width / 2, box.top + box.height / 2)
       }}
     >
-      <div className="rb-sheet" style={{ width: BOARD_WIDTH, scale: String(scale) }}>
+      <div className="rb-sheet" style={{ top, width: BOARD_WIDTH, scale: String(scale) }}>
         {children}
         {[...items, ...draft].map(saved => {
           const t = live?.id === saved.id ? { ...saved, ...live } : saved

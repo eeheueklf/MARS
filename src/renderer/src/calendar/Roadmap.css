@@ -15,7 +15,7 @@
 }
 .rm-scroll.dropping { box-shadow: inset 0 0 0 2px var(--c-accent); border-radius: var(--r-lg); }
 
-.rm-page { padding: var(--sp-3) var(--sp-5) var(--bar-space); }
+.rm-page { display: flex; flex-direction: column; min-height: 100%; padding: var(--sp-3) var(--sp-5) var(--bar-space); }
 .rm-page, .rm-check, .rm-light { max-width: 1400px; margin: 0 auto; }
 
 /* 한 줄 글 칸 — 밑줄만 있다 */
@@ -59,11 +59,11 @@
 .rm-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--goal); }
 
 /* ── 판 ── */
-.rb { position: relative; overflow: clip; overflow-clip-margin: 40px; }
+.rb { position: relative; flex: 1 0 auto; overflow: clip; overflow-clip-margin: 40px; }
 /* 목표를 적는 쪽지는 판보다 길어질 수 있다 */
 .rb:has(.rb-note) { z-index: 5; overflow: visible; }
 .rb-note { position: absolute; z-index: 1000; scroll-margin: 20px; }
-.rb-sheet { position: absolute; top: 0; left: 0; height: 0; transform-origin: 0 0; }
+.rb-sheet { position: absolute; left: 0; height: 0; transform-origin: 0 0; }
 
 .rm-year {
   position: absolute;
