@@ -41,7 +41,6 @@ export interface WeekNote {
 export interface Roadmap {
   id: string           // 해 'YYYY'
   start: string        // 시작일 — 여기서부터 7일씩 52주
-  direction?: string   // 어떤 사람이 되고 싶은지 한 줄
   later?: string       // 올해는 미뤄 둔 것
   goals: Goal[]
   notes?: WeekNote[]

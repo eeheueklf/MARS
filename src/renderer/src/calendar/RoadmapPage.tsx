@@ -11,7 +11,6 @@ import { GoalForm } from './GoalForm'
 import { GoalOrb } from './GoalOrb'
 import { WeekCheck } from './WeekCheck'
 import { LightForm } from './LightForm'
-import { AddMenu } from './AddMenu'
 import { CarryOver, NextYear } from './YearTurn'
 import { areaVars } from './StairBars'
 import { boardOf, freeSpot, topZ } from './board'
@@ -55,7 +54,6 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
 
   const closeRef = useRef<HTMLButtonElement>(null)
   const boardRef = useRef<BoardHandle>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
   // 키보드로 열어도 바로 로드맵에서 이어 가게
   useEffect(() => closeRef.current?.focus(), [])
   // 안쪽 화면에서 Esc 는 판으로 돌아간다 (판에서는 CalendarApp 이 로드맵을 닫는다)
@@ -111,14 +109,13 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   }
   const startYear = (keep: Goal[], fresh: Area[]) => {
     const next = keep.map(g => carried(g, records, before.start, crypto.randomUUID()))
-    roadmap.update(year, m => ({ ...m, start: firstDay(before.start, WEEKS + 1), direction: m.direction ?? before.direction, later: m.later ?? before.later, goals: next }))
+    roadmap.update(year, m => ({ ...m, start: firstDay(before.start, WEEKS + 1), later: m.later ?? before.later, goals: next }))
     if (next.length) roadmap.addItems(next[0].name, stickers(next, boardOf(roadmap.items, String(year), true)))
     if (fresh.length) setScreen({ kind: 'goal', area: fresh[0] })
   }
 
   const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : today < map.start ? L.roadmap.startsOn(L.date.monthDay(new Date(map.start + 'T00:00:00'))) : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
   const inner = screen.kind === 'check' || screen.kind === 'light'
-  const emptyArea = AREAS.find(a => !goalAt(map, a, week))
 
   return (
     <>
@@ -126,20 +123,9 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
         {/* 보드에는 해가 크게 적혀 있고, 목표 화면에는 제목과 취소가 안에 있다 */}
         {inner && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
         <div className="cal-nav">
-          {!VIEW_ONLY && screen.kind === 'board' && <AddMenu items={[
-            ...(!turning && !past && emptyArea ? [{ label: L.roadmap.goal, onPick: () => setScreen({ kind: 'goal', area: emptyArea }) }] : []),
-            { label: L.roadmap.photo, onPick: () => fileRef.current!.click() },
-            { label: L.roadmap.sticker, onPick: () => boardRef.current?.write('paper') },
-            { label: L.roadmap.hand, onPick: () => boardRef.current?.write('hand') },
-          ]} />}
           {inner && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
           <button ref={closeRef} className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
         </div>
-        <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={e => {
-          const files = [...e.currentTarget.files!]
-          e.currentTarget.value = ''  // 같은 사진을 다시 골라도 놓이게
-          if (files.length) boardRef.current?.addPhotos(files)
-        }} />
       </header>
 
       <div className="cal-sheet rm-sheet">
@@ -169,16 +155,6 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
             <LightForm year={year} map={map} roadmap={roadmap} week={week} onClose={() => setScreen(BOARD)} />
           ) : (
             <div className="rm-page">
-              {!past && !turning && (
-                <input
-                  className="rm-direction"
-                  value={map.direction ?? ''}
-                  readOnly={VIEW_ONLY}
-                  placeholder={VIEW_ONLY ? '' : L.roadmap.directionHint}
-                  aria-label={L.roadmap.direction}
-                  onChange={e => roadmap.update(year, m => ({ ...m, direction: e.target.value || undefined }))}
-                />
-              )}
               <RoadmapBoard
                 ref={boardRef}
                 key={`board:${year}`}

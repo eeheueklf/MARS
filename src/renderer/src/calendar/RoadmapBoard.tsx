@@ -3,6 +3,7 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import type { Area, BoardItem } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
+import { useDismiss } from '../hooks/useDismiss'
 import { VIEW_ONLY } from '../hooks/useRecords'
 import { BOARD_HEIGHT, BOARD_WIDTH, MAX_PHOTOS, freeSpot, movedTo, topZ, turned } from './board'
 import { BoardPhoto, storePhoto } from './BoardPhoto'
@@ -10,13 +11,13 @@ import { BoardPhoto, storePhoto } from './BoardPhoto'
 const MAX_SCALE = 1.4
 const DEG = 180 / Math.PI
 const PAPERS = 4  // 종이 스티커의 색 (theme.css 의 --paper-*)
+const MENU = { w: 140, h: 124 }
 const TEXT = { paper: { w: 190, size: 17 }, hand: { w: 260, size: 30 } }
 
 const tilt = () => Math.round((Math.random() * 8 - 4) * 10) / 10
 
 export interface BoardHandle {
   addPhotos: (files: Iterable<File>, at?: { clientX: number; clientY: number }) => void
-  write: (kind: keyof typeof TEXT) => void
 }
 
 interface Props {
@@ -32,13 +33,19 @@ interface Props {
 }
 
 // 로드맵의 판 — 사진과 글, 입체 아이콘을 겹쳐 놓는다. 끌면 옮기고, 모서리를 끌면 키우고 돌린다.
-// 고른 것(포커스)만 모서리 손잡이와 떼는 버튼이 보인다
+// 고른 것(포커스)만 모서리 손잡이와 떼는 버튼이 보인다. 빈 곳을 두 번 누르면 그 자리에 붙일 것을 고르는 창이 뜬다
 export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard({ year, items, roadmap, orb, whyText, areaName, onArea, onNotice, children }, handle) {
   const ref = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
   const [bottom, setBottom] = useState(0)
   const [live, setLive] = useState<Partial<BoardItem> | null>(null)  // 끄는 중인 것의 자리 — 놓을 때 저장한다
   const [editing, setEditing] = useState<BoardItem | null>(null)     // 쓰는 중인 글 (새 글이면 아직 목록에 없다)
+
+  const [adding, setAdding] = useState<{ clientX: number; clientY: number; left: number; top: number } | null>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const photoAt = useRef<{ clientX: number; clientY: number }>()
+  useDismiss(menuRef, !!adding, () => setAdding(null))
 
   useLayoutEffect(() => {
     const el = ref.current!
@@ -60,36 +67,46 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     return { x: (p.clientX - box.left) / scale, y: (p.clientY - box.top) / scale }
   }
 
-  useImperativeHandle(handle, () => ({
-    addPhotos: async (files, at) => {
-      const images = [...files].filter(f => f.type.startsWith('image/'))
-      if (!images.length) return onNotice(L.roadmap.onlyPhotos)
-      const room = Math.max(0, MAX_PHOTOS - items.filter(t => t.photo).length)
-      const read = await Promise.allSettled(images.slice(0, room).map(storePhoto))
-      const from = at && toBoard(at)
-      const made: BoardItem[] = []
-      for (const r of read) {
-        if (r.status === 'rejected') { console.error('[board] photo failed', r.reason); continue }
-        const { photo, ratio } = r.value
-        const w = ratio > 1 ? 130 : 180
-        const all = [...items, ...made]
-        const place = from
-          ? movedTo({ x: from.x - w / 2, y: from.y - w * ratio / 2, w, turn: 0 }, made.length * 36, made.length * 28)
-          : freeSpot(all, w, w * ratio)
-        made.push({ id: crypto.randomUUID(), year, ...place, w, turn: tilt(), z: topZ(all) + 1, photo, ratio })
-      }
-      if (made.length) roadmap.addItems(L.roadmap.photo, made)
-      if (images.length > room) onNotice(L.roadmap.photosFull(MAX_PHOTOS))
-      else if (made.length < images.length) onNotice(L.roadmap.photoFailed)
-    },
-    write: kind => {
-      const { w, size } = TEXT[kind]
-      setEditing({
-        id: crypto.randomUUID(), year, ...freeSpot(items, w, size * 2), w, size, turn: tilt(), z: topZ(items) + 1, text: '',
-        ...(kind === 'paper' ? { paper: items.filter(t => t.paper !== undefined).length % PAPERS } : {}),
-      })
-    },
-  }))
+  const addPhotos: BoardHandle['addPhotos'] = async (files, at) => {
+    const images = [...files].filter(f => f.type.startsWith('image/'))
+    if (!images.length) return onNotice(L.roadmap.onlyPhotos)
+    const room = Math.max(0, MAX_PHOTOS - items.filter(t => t.photo).length)
+    const read = await Promise.allSettled(images.slice(0, room).map(storePhoto))
+    const from = at && toBoard(at)
+    const made: BoardItem[] = []
+    for (const r of read) {
+      if (r.status === 'rejected') { console.error('[board] photo failed', r.reason); continue }
+      const { photo, ratio } = r.value
+      const w = ratio > 1 ? 130 : 180
+      const all = [...items, ...made]
+      const place = from
+        ? movedTo({ x: from.x - w / 2, y: from.y - w * ratio / 2, w, turn: 0 }, made.length * 36, made.length * 28)
+        : freeSpot(all, w, w * ratio)
+      made.push({ id: crypto.randomUUID(), year, ...place, w, turn: tilt(), z: topZ(all) + 1, photo, ratio })
+    }
+    if (made.length) roadmap.addItems(L.roadmap.photo, made)
+    if (images.length > room) onNotice(L.roadmap.photosFull(MAX_PHOTOS))
+    else if (made.length < images.length) onNotice(L.roadmap.photoFailed)
+  }
+  useImperativeHandle(handle, () => ({ addPhotos }))
+
+  const openMenu = (clientX: number, clientY: number) => {
+    const box = ref.current!.getBoundingClientRect()
+    setAdding({ clientX, clientY, left: Math.min(clientX - box.left, box.width - MENU.w), top: Math.min(clientY - box.top, box.height - MENU.h) })
+  }
+  const write = (kind: keyof typeof TEXT) => {
+    const { w, size } = TEXT[kind]
+    const at = toBoard(adding!)
+    setEditing({
+      id: crypto.randomUUID(), year, ...movedTo({ x: Math.min(at.x, BOARD_WIDTH - w), y: at.y - size, w, turn: 0 }, 0, 0), w, size, turn: tilt(), z: topZ(items) + 1, text: '',
+      ...(kind === 'paper' ? { paper: items.filter(t => t.paper !== undefined).length % PAPERS } : {}),
+    })
+  }
+  const pickPhoto = () => {
+    photoAt.current = adding!
+    fileRef.current!.click()
+  }
+  const choices = [[L.roadmap.photo, pickPhoto], [L.roadmap.sticker, () => write('paper')], [L.roadmap.hand, () => write('hand')]] as const
 
   const startDrag = (e: PointerEvent<HTMLElement>, t: BoardItem) => {
     if (e.button || editing?.id === t.id || (e.target as HTMLElement).closest('.rb-tools')) return
@@ -164,7 +181,20 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
 
   const draft = editing && !items.some(t => t.id === editing.id) ? [editing] : []
   return (
-    <section className="rb" ref={ref} aria-label={L.roadmap.board} style={{ height: Math.max(BOARD_HEIGHT, bottom + 16) * scale }}>
+    <section
+      className="rb"
+      ref={ref}
+      aria-label={L.roadmap.board}
+      style={{ height: Math.max(BOARD_HEIGHT, bottom + 16) * scale }}
+      tabIndex={VIEW_ONLY ? undefined : 0}
+      onDoubleClick={e => { if (!VIEW_ONLY && !(e.target as HTMLElement).closest('.rb-item, .rb-add, button')) openMenu(e.clientX, e.clientY) }}
+      onKeyDown={e => {
+        if (VIEW_ONLY || e.key !== 'Enter' || e.target !== e.currentTarget) return
+        e.preventDefault()
+        const box = e.currentTarget.getBoundingClientRect()
+        openMenu(box.left + box.width / 2, box.top + box.height / 2)
+      }}
+    >
       <div className="rb-sheet" style={{ width: BOARD_WIDTH, scale: String(scale) }}>
         {children}
         {[...items, ...draft].map(saved => {
@@ -199,6 +229,17 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
           )
         })}
       </div>
+      {!VIEW_ONLY && !adding && !editing && !items.some(t => !t.area && !t.why) && <p className="rb-hint">{L.roadmap.addHint}</p>}
+      {adding && (
+        <div ref={menuRef} className="cal-range-pop cal-goal-pop rb-add" style={{ left: adding.left, top: adding.top }} role="dialog" aria-label={L.roadmap.add}>
+          {choices.map(([label, onPick], i) => <button key={label} autoFocus={!i} onClick={() => { setAdding(null); onPick() }}>{label}</button>)}
+        </div>
+      )}
+      <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={e => {
+        const files = [...e.currentTarget.files!]
+        e.currentTarget.value = ''  // 같은 사진을 다시 골라도 놓이게
+        if (files.length) addPhotos(files, photoAt.current)
+      }} />
     </section>
   )
 })
