@@ -5,34 +5,19 @@ import { WikiNode } from '../types/wiki'
 import type { useWiki } from '../hooks/useWiki'
 import type { Deleted } from '../hooks/useUndo'
 
-// 얇은 선 아이콘 (이모지 대신)
-function NodeIcon({ type }: { type: WikiNode['type'] }) {
-  return (
-    <svg className="wiki-item-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-      {type === 'folder' ? (
-        <path d="M2 4.5c0-.6.4-1 1-1h3.2l1.3 1.5H13c.6 0 1 .4 1 1v5.5c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1z" />
-      ) : (
-        <>
-          <path d="M4 2h5.5L12.5 5v8.5c0 .3-.2.5-.5.5H4c-.3 0-.5-.2-.5-.5v-11c0-.3.2-.5.5-.5z" />
-          <path d="M9.5 2v3h3M5.5 8h5M5.5 10.5h3.5" />
-        </>
-      )}
-    </svg>
-  )
-}
-
 const EXPANDED_KEY = 'wiki-expanded'
 
 function loadExpanded(): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '[]')) } catch { return new Set() }
 }
 
-type Creating = { parentId: string | null; type: WikiNode['type'] } | null
+type Creating = { parentId: string; type: WikiNode['type'] } | null
 
-// 트리 — 폴더는 목록 안에서 펼치고 접고, 글은 본문 자리에 넓게 연다 (calendar/NotePage.tsx)
+// 폴더는 경로를 적은 작은 제목으로, 글은 그 아래 이름만 — 들여쓰지 않으므로 한 폴더 안에서 글을 폴더보다 먼저 둔다.
+// 글은 달력 위에 연다 (calendar/NotePage.tsx)
 export function WikiView({ wiki, openId, onOpen, onDeleted }: {
   wiki: ReturnType<typeof useWiki>
-  openId: string | null           // 본문에 열어 둔 글
+  openId: string | null           // 열어 둔 글
   onOpen: (id: string) => void
   onDeleted: (deleted: Deleted | null) => void
 }) {
@@ -40,6 +25,8 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded)
   const [creating, setCreating] = useState<Creating>(null)
   const [newTitle, setNewTitle] = useState('')
+  const [input, setInput] = useState('')
+  const [addingFolder, setAddingFolder] = useState(false)  // 아래 칸에서 글 대신 폴더를 만든다
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameTitle, setRenameTitle] = useState('')
   // Enter와 onBlur가 동시에 submit을 호출해 중복 실행되는 것 방지
@@ -61,32 +48,37 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
   const childrenOf = (parentId: string | null) => nodes
     .filter(n => n.parentId === parentId)
     .sort((a, b) => {
-      if (a.type !== b.type) return a.type === 'folder' ? -1 : 1
+      if (a.type !== b.type) return a.type === 'doc' ? -1 : 1
       return a.order - b.order || a.title.localeCompare(b.title)
     })
 
-  const startCreate = (parentId: string | null, type: WikiNode['type']) => {
+  const startCreate = (parentId: string, type: WikiNode['type']) => {
     createLock.current = false
-    if (parentId) toggle(parentId, true)
+    toggle(parentId, true)
     setCreating({ parentId, type })
     setNewTitle('')
+  }
+
+  const create = (parentId: string | null, type: WikiNode['type'], title: string) => {
+    if (type === 'folder') toggle(createFolder(parentId, title).id, true)
+    else onOpen(createDoc(parentId, title).id)
   }
 
   const submitCreate = () => {
     if (createLock.current || !creating) return
     createLock.current = true
     const title = newTitle.trim()
-    if (title) {
-      if (creating.type === 'folder') {
-        const folder = createFolder(creating.parentId, title)
-        toggle(folder.id, true)
-      } else {
-        const doc = createDoc(creating.parentId, title)
-        onOpen(doc.id)
-      }
-    }
+    if (title) create(creating.parentId, creating.type, title)
     setCreating(null)
     setNewTitle('')
+  }
+
+  const handleAdd = () => {
+    const title = input.trim()
+    if (!title) return
+    create(null, addingFolder ? 'folder' : 'doc', title)
+    setInput('')
+    setAddingFolder(false)
   }
 
   const submitRename = () => {
@@ -100,18 +92,15 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
     setRenameTitle('')
   }
 
-  const indent = (depth: number) => ({ paddingLeft: 4 + depth * 14 })
-
-  const createRow = (parentId: string | null, depth: number) =>
-    creating && creating.parentId === parentId && (
-      <li key={`creating:${parentId}`} className="wiki-row wiki-row-editing" style={indent(depth)}>
-        <span className="wiki-chevron-space" />
-        <NodeIcon type={creating.type} />
+  const createRow = (parentId: string, type: WikiNode['type']) =>
+    creating?.parentId === parentId && creating.type === type && (
+      <li key={`creating:${parentId}`} className="wiki-row wiki-row-editing">
         <input
           autoFocus
-          className="wiki-create-input"
+          className="cal-items-input cal-items-new"
           value={newTitle}
-          placeholder={creating.type === 'folder' ? L.wiki.folderNamePlaceholder : L.wiki.docTitlePlaceholder}
+          placeholder={type === 'folder' ? L.wiki.addFolder : L.wiki.addDoc}
+          aria-label={type === 'folder' ? L.wiki.newFolderHere : L.wiki.newDocHere}
           onChange={e => setNewTitle(e.target.value)}
           onKeyDown={e => {
             if (e.key === 'Enter') submitCreate()
@@ -122,88 +111,95 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
       </li>
     )
 
-  const renderLevel = (parentId: string | null, depth: number): React.ReactNode[] =>
-    childrenOf(parentId).flatMap<React.ReactNode>(node => {
-      const isFolder = node.type === 'folder'
-      const isOpen = isFolder && expanded.has(node.id)
-      const row = renamingId === node.id ? (
-        <li key={node.id} className="wiki-row wiki-row-editing" style={indent(depth)}>
-          <span className="wiki-chevron-space" />
-          <NodeIcon type={node.type} />
-          <input
-            autoFocus
-            className="wiki-create-input"
-            value={renameTitle}
-            onChange={e => setRenameTitle(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') submitRename()
-              if (e.key === 'Escape') { renameLock.current = true; setRenamingId(null); setRenameTitle('') }
-            }}
-            onBlur={submitRename}
-          />
-        </li>
-      ) : (
-        <li key={node.id} className={`wiki-row${node.id === openId ? ' open' : ''}`} style={indent(depth)}>
+  const renderNode = (node: WikiNode, path: string[]): React.ReactNode[] => {
+    const isFolder = node.type === 'folder'
+    const isOpen = isFolder && expanded.has(node.id)
+    const row = renamingId === node.id ? (
+      <li key={node.id} className={`wiki-row wiki-row-editing${isFolder ? ' wiki-folder' : ''}`}>
+        <input
+          autoFocus
+          className="cal-items-input cal-items-new"
+          value={renameTitle}
+          onChange={e => setRenameTitle(e.target.value)}
+          aria-label={L.wiki.rename}
+          onKeyDown={e => {
+            if (e.key === 'Enter') submitRename()
+            if (e.key === 'Escape') { renameLock.current = true; setRenamingId(null); setRenameTitle('') }
+          }}
+          onBlur={submitRename}
+        />
+      </li>
+    ) : (
+      <li key={node.id} className={`wiki-row${isFolder ? ' wiki-folder' : ''}${node.id === openId ? ' open' : ''}`}>
+        <button
+          className="wiki-row-main"
+          onClick={() => isFolder ? toggle(node.id) : onOpen(node.id)}
+          aria-expanded={isFolder ? isOpen : undefined}
+          title={isFolder ? [...path, node.title].join(' / ') : undefined}
+        >
+          {path.length > 0 && isFolder && <><span className="wiki-folder-path">{path.join(' / ')}</span><span className="wiki-folder-slash">/</span></>}
+          <span className="wiki-row-title">{node.title}</span>
+          {isFolder && <Icon name={isOpen ? 'down' : 'right'} size={12} />}
+        </button>
+        <span className="wiki-row-actions">
+          {isFolder && (
+            <>
+              <button className="wiki-row-btn" title={L.wiki.newDocHere} aria-label={L.wiki.newDocHere} onClick={() => startCreate(node.id, 'doc')}><Icon name="plus" size={14} /></button>
+              <button className="wiki-row-btn" title={L.wiki.newFolderHere} aria-label={L.wiki.newFolderHere} onClick={() => startCreate(node.id, 'folder')}><Icon name="folder" size={14} /></button>
+            </>
+          )}
           <button
-            className="wiki-row-main"
-            onClick={() => isFolder ? toggle(node.id) : onOpen(node.id)}
-          >
-            {isFolder
-              ? <span className={`wiki-chevron${isOpen ? ' open' : ''}`} aria-hidden="true"><Icon name="right" size={12} /></span>
-              : <span className="wiki-chevron-space" />}
-            <NodeIcon type={node.type} />
-            <span className="wiki-row-title">{node.title}</span>
-          </button>
-          <span className="wiki-row-actions">
-            {isFolder && (
-              <>
-                <button className="wiki-row-btn" title={L.wiki.newDocHere} aria-label={L.wiki.newDocHere} onClick={() => startCreate(node.id, 'doc')}><Icon name="plus" size={14} /></button>
-                <button className="wiki-row-btn" title={L.wiki.newFolderHere} aria-label={L.wiki.newFolderHere} onClick={() => startCreate(node.id, 'folder')}>
-                  <NodeIcon type="folder" />
-                </button>
-              </>
-            )}
-            <button
-              className="wiki-row-btn"
-              title={L.wiki.rename}
-              aria-label={L.wiki.rename}
-              onClick={() => { renameLock.current = false; setRenamingId(node.id); setRenameTitle(node.title) }}
-            ><Icon name="pencil" size={14} /></button>
-            <button className="wiki-row-btn wiki-row-del" title={L.common.delete} aria-label={L.common.delete} onClick={() => onDeleted(removeNode(node.id))}><Icon name="close" size={14} /></button>
-          </span>
-        </li>
-      )
-      if (!isOpen) return [row]
-      const inner = renderLevel(node.id, depth + 1)
-      const empty = inner.length === 0 && !(creating?.parentId === node.id)
-      return [
-        row,
-        ...inner,
-        createRow(node.id, depth + 1),
-        empty && <li key={node.id + ':empty'} className="wiki-row-empty" style={indent(depth + 1)}>{L.wiki.emptyFolder}</li>,
-      ].filter(Boolean)
-    })
+            className="wiki-row-btn"
+            title={L.wiki.rename}
+            aria-label={L.wiki.rename}
+            onClick={() => { renameLock.current = false; setRenamingId(node.id); setRenameTitle(node.title) }}
+          ><Icon name="pencil" size={14} /></button>
+          <button className="wiki-row-btn wiki-row-del" title={L.common.delete} aria-label={L.common.delete} onClick={() => onDeleted(removeNode(node.id))}><Icon name="close" size={14} /></button>
+        </span>
+      </li>
+    )
+    if (!isOpen) return [row]
+    const inner = childrenOf(node.id)
+    const innerPath = [...path, node.title]
+    return [
+      row,
+      ...inner.filter(n => n.type === 'doc').flatMap(n => renderNode(n, innerPath)),
+      createRow(node.id, 'doc'),
+      ...inner.filter(n => n.type === 'folder').flatMap(n => renderNode(n, innerPath)),
+      createRow(node.id, 'folder'),
+      inner.length === 0 && creating?.parentId !== node.id && <li key={node.id + ':empty'} className="wiki-row-empty">{L.wiki.emptyFolder}</li>,
+    ]
+  }
 
-  const tree = renderLevel(null, 0)
+  const roots = childrenOf(null)
 
-  // ===== 트리 =====
   return (
     <div className="wiki-view">
-      <div className="wiki-bar">
-        <span className="wiki-bar-title">{L.common.notes}</span>
-        <div className="wiki-bar-actions">
-          <button className="wiki-add-btn" onClick={() => startCreate(null, 'folder')} title={L.wiki.newFolder}>{L.wiki.addFolder}</button>
-          <button className="wiki-add-btn" onClick={() => startCreate(null, 'doc')} title={L.wiki.newDoc}>{L.wiki.addDoc}</button>
-        </div>
-      </div>
-
       <ul className="wiki-list">
-        {tree}
-        {createRow(null, 0)}
-        {tree.length === 0 && !creating && (
+        {roots.flatMap(n => renderNode(n, []))}
+        {roots.length === 0 && (
           <li className="wiki-empty">{L.wiki.empty}<div className="empty-hint">{L.wiki.emptyHint}</div></li>
         )}
       </ul>
+
+      <div className="side-add-row">
+        <div className="todo-add">
+          <input
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleAdd() }}
+            placeholder={addingFolder ? L.wiki.addFolder : L.wiki.addDoc}
+          />
+          <button
+            className={`todo-add-repeat${addingFolder ? ' active' : ''}`}
+            onClick={() => setAddingFolder(!addingFolder)}
+            aria-pressed={addingFolder}
+            title={L.wiki.newFolder}
+            aria-label={L.wiki.newFolder}
+          ><Icon name="folder" size={14} /></button>
+          {input.trim() && <button className="todo-add-btn" onClick={handleAdd} title={L.common.add} aria-label={L.common.add}><Icon name="plus" /></button>}
+        </div>
+      </div>
     </div>
   )
 }
