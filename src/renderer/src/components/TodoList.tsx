@@ -2,6 +2,9 @@ import { useEffect, useState, useRef } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
 import { RepeatPop } from './RepeatPop'
+import { GoalPop, type GoalLink } from './GoalPop'
+import { linkOf } from '../calendar/roadmap'
+import type { Goal } from '../types/goal'
 import { Todo, type TodoRepeat, TODO_DRAG_TYPE, eventColor } from '../types/todo'
 import { type AddOptions, isRepeatDay, nextRepeatDay, repeatOf, weekdaysOf } from '../hooks/todoOps'
 import { repeatLabel } from '../calendar/model'
@@ -59,6 +62,8 @@ interface Props {
   onUpdate: (id: string, text: string) => void
   onOpenDate: (date: string) => void
   onRule: (id: string, rule: TodoRepeat) => void
+  goals: Goal[]   // 이을 로드맵 목표 — 없으면 깃발을 그리지 않는다
+  onGoal: (id: string, link: GoalLink) => void
   onAllRepeats: () => void  // 설정의 반복 관리 열기
 }
 
@@ -68,11 +73,29 @@ export function TodoList({
   todayTodos, upcomingEvents,
   scheduledTodos, overdueTodos, onMoveToToday,
   onToggle, onRemove, onAdd,
-  getChildren, onMoveTodo, onUpdate, onOpenDate, onRule, onAllRepeats,
+  getChildren, onMoveTodo, onUpdate, onOpenDate, onRule, goals, onGoal, onAllRepeats,
 }: Props) {
   const [input, setInput] = useState('')
   const [rule, setRule] = useState<TodoRepeat>()  // 적고 있는 할 일의 반복
   const [rulePop, setRulePop] = useState<HTMLElement | null>(null)  // 그 반복을 고르는 칸을 연 버튼
+  const [link, setLink] = useState<GoalLink>({})  // 적고 있는 할 일을 이을 목표
+  const [goalPop, setGoalPop] = useState<{ opener: HTMLElement; id?: string } | null>(null)  // id 가 없으면 적고 있는 할 일
+  const goalOf = (t: GoalLink) => goals.find(g => linkOf(g) === t.goal)
+  const linking = goalPop?.id ? todayTodos.find(t => t.id === goalPop.id) : link
+  const goalButton = (className: string, size: number, t: GoalLink, id?: string) => {
+    const goal = goalOf(t)
+    const label = goal ? `${L.roadmap.goal}: ${goal.name}` : L.roadmap.pick
+    return (
+      <button
+        className={`${className}${goal ? ' linked' : ''}`}
+        style={goal && { color: `var(--goal-${goal.area})` }}
+        onClick={e => setGoalPop(goalPop && goalPop.id === id ? null : { opener: e.currentTarget, id })}
+        aria-expanded={!!goalPop && goalPop.id === id}
+        title={label}
+        aria-label={label}
+      ><Icon name="flag" size={size} /></button>
+    )
+  }
   // 이미 만든 할 일의 반복 고치기 — 닫을 때 한 번에 바꾼다 (고르는 도중에 오늘 차례가 아니게 되어도 줄이 사라지지 않게)
   const [editing, setEditing] = useState<{ todo: Todo; opener: HTMLElement; rule: TodoRepeat } | null>(null)
   const editingRef = useRef(editing)
@@ -147,11 +170,13 @@ export function TodoList({
     const text = input.trim()
     if (!text) return
     // 날짜 지정·일정은 캘린더에서 (칸 클릭 / 끌어다 놓기)
-    onAdd(text, rule && { repeat: rule })
+    onAdd(text, { repeat: rule, ...link })
     if (rule) tellStart(text, rule)
     setInput('')
     setRule(undefined)
     setRulePop(null)
+    setLink({})
+    setGoalPop(null)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -340,6 +365,7 @@ export function TodoList({
                   {/* 하위 할 일이 있으면 체크 대신 접기 */}
                   {children.length > 0 ? collapse(t.id) : check(t)}
                   {title(t, 'todo-item-text')}
+                  {goals.length > 0 && !VIEW_ONLY && goalButton('todo-goal-btn', 12, t, t.id)}
                   {children.length > 0 && <ChildRing items={children} />}
                   {t.repeat && (
                     <button
@@ -455,10 +481,21 @@ export function TodoList({
             title={rule ? ruleLabel(rule) : L.todo.repeat}
             aria-label={rule ? `${L.todo.repeat}: ${ruleLabel(rule)}` : L.todo.repeat}
           ><Icon name="repeat" size={14} />{rule && <span>{ruleLabel(rule, true)}</span>}</button>
+          {goals.length > 0 && goalButton('todo-add-repeat', 14, link)}
           {input.trim() && <button className="todo-add-btn" onClick={handleAdd} title={L.common.add} aria-label={L.common.add}><Icon name="plus" /></button>}
         </div>
       </div>
       {rulePop && <RepeatPop opener={rulePop} rule={rule} today={todayStr()} optional onChange={setRule} onClose={() => setRulePop(null)} />}
+      {goalPop && linking && (
+        <GoalPop
+          opener={goalPop.opener}
+          goals={goals}
+          link={linking}
+          countable
+          onChange={next => goalPop.id ? onGoal(goalPop.id, next) : setLink(next)}
+          onClose={() => setGoalPop(null)}
+        />
+      )}
       {editing && (
         <RepeatPop
           opener={editing.opener}

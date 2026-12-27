@@ -29,10 +29,16 @@ export function registerStorageIpc(): void {
     ['journals:save', (data) => storage.saveJournals(data)],
     ['wiki:load',     () => storage.loadWiki()],
     ['wiki:save',     (data) => storage.saveWiki(data)],
+    ['roadmap:load',  () => storage.loadRoadmap()],
+    ['roadmap:save',  (data) => storage.saveRoadmap(data)],
+    ['board:load',    () => storage.loadBoard()],
+    ['board:save',    (data) => storage.saveBoard(data)],
+    ['photo:load',    (name) => storage.loadPhoto(name)],
   ]
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))
   }
+  ipcMain.handle('photo:save', (_, name: string, bytes: Uint8Array) => storage.savePhoto(name, bytes))
   ipcMain.handle('data:save-failing', () => saveFailing())
   onSaveFailing(failing => broadcast('data:save-failing', failing))
   // 깨진 기록 파일은 옆으로 치워 두고 새로 시작한다 — 어디에 남겼는지 알린다
@@ -62,6 +68,7 @@ export function registerDataIpc(): void {
     const records = backups.read(name)
     if (!records) return false
     const count = (file: string) => records[file]?.length ?? 0
+    const goals = (records['roadmap.json'] ?? []).reduce<number>((n, r) => n + ((r as { goals?: unknown[] }).goals?.length ?? 0), 0)
     const { response } = await dialog.showMessageBox(win, {
       type: 'question',
       buttons: [L.clearCancel, L.restoreConfirm],
@@ -69,7 +76,7 @@ export function registerDataIpc(): void {
       cancelId: 0,
       title: L.restoreTitle,
       message: L.restoreMessage(name.slice(0, 10)),
-      detail: L.restoreDetail(count('todos.json'), count('notes.json'), count('wiki.json'), count('journals.json')),
+      detail: L.restoreDetail(count('todos.json'), count('notes.json'), count('wiki.json'), count('journals.json'), goals),
     })
     if (response !== 1) return false
     try {

@@ -10,6 +10,7 @@ import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
 import { useUndo } from '../hooks/useUndo'
+import { useRoadmap } from '../hooks/useRoadmap'
 import { useWiki } from '../hooks/useWiki'
 import { useClaudeUsage } from '../hooks/useClaudeUsage'
 import { useActivityProposals, useLiveActivity } from '../hooks/useActivityProposals'
@@ -21,6 +22,9 @@ import { CalendarToolbar } from './CalendarToolbar'
 import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
 import { NotePage } from './NotePage'
+import { RoadmapPage } from './RoadmapPage'
+import { goalsAt, openYear, weekOf } from './roadmap'
+import type { GoalLink } from '../components/GoalPop'
 import { SettingsPage, type SettingsTab } from './SettingsPage'
 import { HoverCard, CardOf } from './HoverCard'
 import { ReviewCard } from './ReviewCard'
@@ -104,6 +108,9 @@ export function CalendarApp() {
   const wiki = useWiki()
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
+  const roadmap = useRoadmap(undo.push)
+  const goalMap = roadmap.mapOf(openYear(roadmap.maps, today))
+  const goals = goalsAt(goalMap, weekOf(goalMap.start, today))
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
   const [anchor, setAnchorState] = useState(todayStr)
   // 2일 보기의 첫날 — 고른 날이 보이는 동안은 움직이지 않는다
@@ -143,18 +150,31 @@ export function CalendarApp() {
   // 본문 자리에 연 노트 — 설정과 마찬가지로 달력을 잠시 대신한다. 지워지면 달력으로 돌아간다
   const [noteId, setNoteId] = useState<string | null>(null)
   const note = noteId ? wiki.nodes.find(n => n.id === noteId) : undefined
+  // 본문 자리에 연 로드맵 — 설정과 같다
+  const [roadmapOpen, setRoadmapOpen] = useState(false)
   const openNote = (id: string) => {
-    setSettings(null)
+    closePages()
     setNoteId(id)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
   }
   const closePages = () => {
     setSettings(null)
+    setRoadmapOpen(false)
     setNoteId(null)
   }
+  const toggleRoadmap = () => {
+    closePages()
+    setRoadmapOpen(!roadmapOpen)
+    setSelectedId(null)
+    setDraftState(null)
+  }
+  const closeRoadmap = () => {
+    closePages()
+    document.querySelector<HTMLElement>('.cal-roadmap-btn')?.focus()
+  }
   const openSettings = (tab: SettingsTab | null) => {
-    setNoteId(null)
+    closePages()
     setSettings(tab)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
@@ -212,6 +232,8 @@ export function CalendarApp() {
   }
   // D-day 는 회차가 아니라 일정에 붙는다 — 이 날만 떼어 내지 않게 늘 모두 고친다
   const setDday = (id: string, on: boolean) => undoable(id, () => todoState.patchTodo(id, { dday: on || undefined }, 'all'))
+  // 목표도 회차가 아니라 일정에 붙는다
+  const setGoal = (id: string, { goal, amount }: GoalLink) => undoable(id, () => todoState.patchTodo(id, { goal, amount }, 'all'))
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
   const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
   // 색으로 걸러 보기 — 이 색의 일정·블록만 또렷하게, 나머지는 흐리게 (없으면 모두). 켤 때 그리는 색도 맞춰 새로 그린 것이 흐려지지 않게 한다
@@ -463,8 +485,8 @@ export function CalendarApp() {
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if ((settings || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
-      settings ? closeSettings() : closePages()
+    if ((settings || roadmapOpen || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
+      settings ? closeSettings() : roadmapOpen ? closeRoadmap() : closePages()
       e.preventDefault()
       return
     }
@@ -674,10 +696,14 @@ export function CalendarApp() {
           onOpenNote={openNote}
           onMoveToToday={ids => undoable(ids[0], () => ids.forEach(id => todoState.moveToDate(id, today)))}
           onOpenDate={goDay}
+          goals={goals}
+          onGoal={setGoal}
           onRule={(id, rule) => undoable(id, () => todoState.setRule(id, rule))}
           onDeleted={undo.push}
           jump={jump}
           onSearch={() => setSearchOpen(true)}
+          roadmapOpen={roadmapOpen}
+          onRoadmap={toggleRoadmap}
           onAllRepeats={() => openSettings('repeats')}
           settingsOpen={!!settings}
           onSettings={() => openSettings(settings ? null : 'main')}
@@ -685,7 +711,8 @@ export function CalendarApp() {
       </aside>
 
       <div className="cal-main" ref={mainRef}>
-        <UndoBar name={undo.last?.name} what={undo.last?.what} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
+        {/* 로드맵에서는 지운 것만 알린다 — 옮기고 고친 것은 알림 없이 Ctrl+Z 로 */}
+        <UndoBar name={roadmapOpen && undo.last?.what ? undefined : undo.last?.name} what={undo.last?.what} count={roadmapOpen ? 1 : undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
         {settings ? (
           <SettingsPage
@@ -698,6 +725,8 @@ export function CalendarApp() {
             onRemove={removeTodo}
             onOpenEvent={showItem}
           />
+        ) : roadmapOpen ? (
+          <RoadmapPage roadmap={roadmap} todos={todoState} today={today} onClose={closeRoadmap} />
         ) : note ? (
           <NotePage
             key={note.id}
@@ -762,6 +791,8 @@ ${L.cal.liveTitle(live!.start)}`}>
             onUntil={until => panelItem && setUntil(panelItem.id, until)}
             scope={scope}
             onScope={s => panelItem && setScoped({ id: panelItem.id, scope: s })}
+            goals={goals}
+            onGoal={link => panelItem && setGoal(panelItem.id, link)}
             onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
           />
 

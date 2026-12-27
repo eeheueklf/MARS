@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { L } from '../i18n'
+import { useBeside } from '../hooks/useBeside'
 import { Icon } from './Icon'
 import { useDismiss } from '../hooks/useDismiss'
 import { useWeekStart } from '../hooks/useSettings'
@@ -10,8 +11,6 @@ import { formatShortDate } from '../utils/date'
 import { EVERY, type Every } from '../../../shared/repeat'
 import { MonthPick } from '../calendar/MonthPick'
 import { weekdayHeads } from '../calendar/model'
-
-const GAP = 6
 
 interface FieldsProps {
   rule?: TodoRepeat
@@ -30,21 +29,7 @@ interface PopProps extends FieldsProps {
 export function RepeatPop({ opener, onAll, onClose, ...fields }: PopProps) {
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(ref, true, onClose, opener)
-
-  // 사이드바가 스크롤되는 칸이라 밖에 띄운다. 달력을 펼치면 높이가 달라지니 그때마다 다시 잰다
-  useLayoutEffect(() => {
-    const el = ref.current!
-    const place = () => {
-      const at = opener.getBoundingClientRect()
-      const h = el.offsetHeight
-      const below = at.bottom + GAP
-      el.style.top = `${Math.max(GAP, below + h <= innerHeight - GAP ? below : Math.min(at.top - GAP - h, innerHeight - GAP - h))}px`
-    }
-    place()
-    const ob = new ResizeObserver(place)
-    ob.observe(el)
-    return () => ob.disconnect()
-  }, [opener])
+  useBeside(ref, opener)
 
   return createPortal(
     <div ref={ref} className="todo-repeat-pop" role="dialog" aria-label={L.todo.repeat}>

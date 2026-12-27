@@ -5,7 +5,7 @@ import { readJsonFile } from './jsonFile'
 // 기록 백업 — 하루에 한 번 기록 파일들을 backups/날짜 폴더에 복사해 두고, 고른 날로 되돌린다.
 // 어디에 언제 할지는 storage.ts 가 정한다. Electron 을 부르지 않으므로 test/ 에서 바로 시험한다.
 
-const KEEP_DAYS = 14     // 날마다 만든 것
+const KEEP_DAYS = 7      // 날마다 만든 것
 const KEEP_BEFORE = 5    // 되돌리기 직전에 만든 것
 const DAILY = /^\d{4}-\d{2}-\d{2}$/
 const BEFORE = /^\d{4}-\d{2}-\d{2}_\d{6}$/

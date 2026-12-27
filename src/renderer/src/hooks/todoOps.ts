@@ -8,6 +8,8 @@ import { type Removed, pickRemoved } from '../utils/restore'
 export interface AddOptions {
   repeat?: TodoRepeat
   parentId?: string
+  goal?: string    // 이을 로드맵 목표와, 한 번 하면 오르는 숫자
+  amount?: number
 }
 
 // ── 할 일의 반복 ──
@@ -131,7 +133,7 @@ export function childrenByParent(all: Todo[]): Map<string, Todo[]> {
 
 // 새 할 일 — 하위 할 일은 부모의 날짜를 따르고, 반복은 날짜가 없고, 그 밖에는 오늘
 export function addTodo(all: Todo[], id: string, text: string, today: string, options?: AddOptions): Todo[] {
-  const base = { id, text, done: false }
+  const base = { id, text, done: false, ...(options?.goal ? { goal: options.goal, ...(options.amount ? { amount: options.amount } : {}) } : {}) }
   if (options?.parentId) {
     const parent = all.find(t => t.id === options.parentId)
     return [...all, { ...base, parentId: options.parentId, ...(parent?.date ? { date: parent.date } : {}) }]

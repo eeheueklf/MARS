@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState } from 'react'
+import { L } from '../i18n'
+import { Icon } from '../components/Icon'
+import { AREAS, type Area, type BoardItem, type Goal } from '../types/goal'
+import type { RoadmapState } from '../hooks/useRoadmap'
+import type { useTodos } from '../hooks/useTodos'
+import { VIEW_ONLY } from '../hooks/useRecords'
+import { type BoardHandle, RoadmapBoard } from './RoadmapBoard'
+import { RoadmapPanel } from './RoadmapPanel'
+import { GoalNote } from './GoalNote'
+import { GoalOrb } from './GoalOrb'
+import { WeekCheck } from './WeekCheck'
+import { LightForm } from './LightForm'
+import { CarryOver, NextYear } from './YearTurn'
+import { areaVars } from './StairBars'
+import { boardOf, freeSpot, topZ } from './board'
+import { WEEKS, carried, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
+
+type Screen = { kind: 'board' } | { kind: 'check' } | { kind: 'light' }
+const BOARD: Screen = { kind: 'board' }
+const STICKER = { w: 230, size: 18 }
+
+interface Props {
+  roadmap: RoadmapState
+  todos: ReturnType<typeof useTodos>
+  today: string
+  onClose: () => void
+}
+
+// 본문 자리에 여는 로드맵 — 설정·노트처럼 달력을 잠시 대신한다.
+// 위는 사진과 글을 붙이는 판, 아래는 52주의 계단과 이번 주 할 일. 목표는 판의 입체 아이콘 옆에 붙는 쪽지에 적고, 주간 점검·가볍게 하기는 그 자리를 대신해 열린다
+export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
+  const { maps } = roadmap
+  const [picked, setPicked] = useState<number | null>(null)
+  const current = openYear(maps, today)
+  const year = picked ?? current
+  const map = roadmap.mapOf(year)
+  const before = roadmap.mapOf(year - 1)
+  const records = todos.allTodos
+  const week = Math.min(WEEKS, Math.max(1, weekOf(map.start, today)))
+  const goals = goalsAt(map, week)
+
+  const turning = !map.goals.length && before.goals.length > 0
+  const past = !map.goals.length && !turning && year < current
+  const [writing, setWriting] = useState<{ area: Area; from?: string } | null>(null)  // 쪽지에 적고 있는 목표
+  const shown = boardOf(roadmap.items, String(year), !!writing || (!turning && !past), goals)
+  const years = [current, ...maps.filter(m => m.goals.length).map(m => Number(m.id)), ...roadmap.items.map(t => Number(t.year))]
+  const canNext = year < Math.max(...years) || map.goals.length > 0
+
+  const [screen, setScreen] = useState<Screen>(BOARD)
+  const [hits, setHits] = useState<Partial<Record<Area, number>>>({})
+  const hit = (area: Area) => setHits(h => ({ ...h, [area]: (h[area] ?? 0) + 1 }))
+
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const boardRef = useRef<BoardHandle>(null)
+  // 키보드로 열어도 바로 로드맵에서 이어 가게
+  useEffect(() => closeRef.current?.focus(), [])
+  // 안쪽 화면에서 Esc 는 판으로 돌아간다 (판에서는 CalendarApp 이 로드맵을 닫는다)
+  useEffect(() => {
+    if (screen.kind === 'board') return
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.isComposing) return
+      setScreen(BOARD)
+      e.stopPropagation()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [screen.kind])
+
+  // 사진을 놓지 못한 까닭 — 잠깐 보였다 사라진다
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    if (!notice) return
+    const id = setTimeout(() => setNotice(''), 4000)
+    return () => clearTimeout(id)
+  }, [notice])
+  const [dropping, setDropping] = useState(false)
+  useEffect(() => {
+    if (VIEW_ONLY) return
+    const onPaste = (e: ClipboardEvent) => {
+      if ((e.target as HTMLElement).closest?.('input, textarea') || !e.clipboardData?.files.length || !boardRef.current) return
+      e.preventDefault()
+      boardRef.current.addPhotos(e.clipboardData.files)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
+
+  const goYear = (to: number) => {
+    setPicked(to)
+    setWriting(null)
+    setScreen(BOARD)
+  }
+  // 새 목표의 이름은 종이 스티커로 판에 붙는다
+  const stickers = (named: Goal[], all: BoardItem[]) => named.reduce<BoardItem[]>((made, g) => {
+    const items = [...all, ...made]
+    return [...made, {
+      id: crypto.randomUUID(), year: String(year), ...freeSpot(items, STICKER.w, STICKER.size * 2), ...STICKER,
+      turn: made.length % 2 ? 2 : -3, z: topZ(items) + 1, text: g.name, paper: 1 + AREAS.indexOf(g.area),
+    }]
+  }, [])
+  const saveGoal = (goal: Goal) => {
+    const fresh = !map.goals.some(g => g.id === goal.id)
+    if (fresh) {
+      roadmap.saveGoal(year, goal)
+      roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)))
+    } else roadmap.changeGoal(year, goal)
+    setWriting(null)
+  }
+  const startYear = (keep: Goal[], fresh: Area[]) => {
+    const next = keep.map(g => carried(g, records, before.start, crypto.randomUUID()))
+    roadmap.update(year, m => ({ ...m, goals: next }))
+    if (next.length) roadmap.addItems(next[0].name, stickers(next, boardOf(roadmap.items, String(year), true)))
+    if (fresh.length) setWriting({ area: fresh[0] })
+  }
+
+  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
+
+  return (
+    <>
+      <header className="cal-top rm-top">
+        {/* 보드에는 해가 크게 적혀 있다 */}
+        {screen.kind !== 'board' && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
+        <div className="cal-nav">
+          {screen.kind !== 'board' && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
+          <button ref={closeRef} className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
+        </div>
+      </header>
+
+      <div className="cal-sheet rm-sheet">
+        <div
+          key={screen.kind}
+          className={`rm-scroll${dropping ? ' dropping' : ''}`}
+          onDragOver={e => { if (!VIEW_ONLY && screen.kind === 'board' && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true) } }}
+          onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false) }}
+          onDrop={e => {
+            setDropping(false)
+            if (VIEW_ONLY || !e.dataTransfer.files.length || !boardRef.current) return
+            e.preventDefault()
+            boardRef.current.addPhotos(e.dataTransfer.files, e)
+          }}
+        >
+          {screen.kind === 'check' ? (
+            <WeekCheck year={year} map={map} roadmap={roadmap} todos={todos} today={today} week={week} onLight={() => setScreen({ kind: 'light' })} onDone={() => setScreen(BOARD)} />
+          ) : screen.kind === 'light' ? (
+            <LightForm year={year} map={map} roadmap={roadmap} week={week} onClose={() => setScreen(BOARD)} />
+          ) : (
+            <div className="rm-page">
+              <RoadmapBoard
+                ref={boardRef}
+                key={`board:${year}`}
+                year={String(year)}
+                items={shown}
+                roadmap={roadmap}
+                areaName={a => goalAt(map, a, week)?.name || L.roadmap.area[a]}
+                orb={(a, shape) => {
+                  const g = goalAt(map, a, week)
+                  return <div style={areaVars(a)}><span className="rm-orb-shadow" /><GoalOrb area={a} shape={shape} share={g ? shareOf(g, records, map.start) : 0} hit={hits[a] ?? 0} /></div>
+                }}
+                onArea={a => {
+                  hit(a)
+                  if (!VIEW_ONLY && writing?.area !== a) setWriting({ area: a })
+                }}
+                onNotice={setNotice}
+                noteAt={writing?.area}
+                note={orb => writing && (
+                  <GoalNote
+                    key={`${writing.area}:${writing.from ?? ''}`}
+                    map={map} area={writing.area} from={writing.from} week={week} opener={orb} today={today}
+                    onSave={saveGoal}
+                    onRemove={g => { roadmap.removeGoal(year, g); setWriting(null) }}
+                    onClose={() => setWriting(null)}
+                  />
+                )}
+              >
+                <div className="rm-year">
+                  <p>
+                    <button onClick={() => goYear(year - 1)} disabled={year < Math.min(...years)} aria-label={L.roadmap.prevYear} title={L.roadmap.prevYear}><Icon name="left" size={26} /></button>
+                    {year}
+                    <button onClick={() => goYear(year + 1)} disabled={!canNext} aria-label={L.roadmap.nextYear} title={L.roadmap.nextYear}><Icon name="right" size={26} /></button>
+                  </p>
+                  <small>{subtitle}</small>
+                </div>
+              </RoadmapBoard>
+              {past ? <CarryOver year={year} map={map} roadmap={roadmap} />
+                : turning ? <NextYear key={`turn:${year}`} year={year} before={before} todos={records} today={today} onStart={startYear} />
+                : <RoadmapPanel
+                    key={`panel:${year}`} year={year} map={map} roadmap={roadmap} todos={todos} today={today} week={week}
+                    onGoal={(area, from) => setWriting({ area, from })}
+                    onCheck={() => setScreen({ kind: 'check' })}
+                    onDone={hit}
+                  />}
+            </div>
+          )}
+        </div>
+      </div>
+      {notice && <p className="rm-notice" role="status">{notice}</p>}
+    </>
+  )
+}

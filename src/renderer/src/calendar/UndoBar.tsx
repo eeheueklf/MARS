@@ -2,7 +2,7 @@ import { L } from '../i18n'
 
 interface Props {
   name: string | undefined         // 방금 지운 것의 이름 — 없으면 알림을 감춘다
-  what?: 'changed' | 'copied'      // 지운 것이 아니라 바꾼 것·복제한 것
+  what?: 'changed' | 'copied' | 'added'  // 지운 것이 아니라 바꾼 것·복제한 것·더한 것
   count: number                    // 되돌릴 수 있는 것 모두 — 둘 이상이면 뒤에 종이가 겹쳐 보인다
   onUndo: () => void
   onHold: (held: boolean) => void  // 마우스나 포커스가 있는 동안 사라지지 않게

@@ -252,3 +252,8 @@ test('다가오는 일정 — 매일·평일마다 되풀이하는 것은 가장
   assert.deepEqual(ids(ops.upcomingEvents(many, TODAY)), ['many@2026-12-12'])
   assert.deepEqual(ids(ops.upcomingEvents(all, TODAY)), ['day@2026-12-11', 'week@2026-12-11', 'week@2026-12-18'])
 })
+
+test('목표에 이은 할 일 — 목표와 한 번에 오르는 숫자를 적고, 잇지 않으면 적지 않는다', () => {
+  assert.deepEqual(ops.addTodo([], 'a', '글', TODAY, { goal: 'g', amount: 3 }), [{ id: 'a', text: '글', done: false, goal: 'g', amount: 3, date: TODAY }])
+  assert.deepEqual(ops.addTodo([], 'a', '글', TODAY, { amount: 3 }), [{ id: 'a', text: '글', done: false, date: TODAY }])
+})
