@@ -6,6 +6,7 @@ import { addDays, todayStr } from '../utils/date'
 import { type Removed, putBack } from '../utils/restore'
 import type { Deleted } from './useUndo'
 import * as ops from './todoOps'
+import { type Slot, type Span, placeEvents } from '../calendar/goalEvents'
 
 // 할 일·일정 목록 — 불러오고 저장하는 것만 여기서 하고, 고르고 바꾸는 규칙은 todoOps.ts 에 있다.
 // 바꾸는 것은 모두 가장 최근 목록(all)에서 만든다 — 다시 그려지기 전에 잇달아 불려도 앞의 변경이 남는다
@@ -108,6 +109,9 @@ export function useTodos() {
       save(all => [...all, { ...fields, id, done: false, kind: 'event' }])
       return id
     },
+    // 목표나 주간 점검의 일정을 넣고, 고치고, 뺀다 — 되돌릴 방법을 돌려준다 (바뀐 것이 없으면 null)
+    placeEvents: (before: Span | null, after: Span, slot: Slot | null) =>
+      track(() => save(all => placeEvents(all, before, after, slot, today, () => crypto.randomUUID()))),
     // 이미 한 일을 시간 블록으로 (Claude Code 제안 확정) — 완료된 할 일. 만든 id 를 돌려준다
     addDoneBlock: (fields: Required<Pick<Todo, 'text' | 'date' | 'start' | 'end' | 'work'>>): string => {
       const id = crypto.randomUUID()

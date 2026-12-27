@@ -731,7 +731,7 @@ export function CalendarApp() {
             onOpenEvent={showItem}
           />
         ) : roadmapOpen ? (
-          <RoadmapPage roadmap={roadmap} today={today} onClose={closeRoadmap} />
+          <RoadmapPage roadmap={roadmap} todos={todoState} today={today} onChanged={undo.push} onClose={closeRoadmap} />
         ) : !noteWide && <>
           <header className="cal-top">
             <TopTitle full={title} short={shortTitle} />

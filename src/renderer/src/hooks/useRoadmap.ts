@@ -38,9 +38,10 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
     update,
     saveGoal,
     // 쪽지에서 고친 목표 — 바깥을 누르기만 해도 저장되니 되돌릴 수 있게 한다
-    changeGoal: (year: number, goal: Goal) => {
+    // restoreEvents 는 함께 바꾼 달력의 일정을 되돌린다
+    changeGoal: (year: number, goal: Goal, restoreEvents: (() => void) | null) => {
       const restore = track(() => saveGoal(year, goal))
-      if (restore) onChanged({ name: goal.name, what: 'changed', restore })
+      if (restore || restoreEvents) onChanged({ name: goal.name, what: 'changed', restore: () => { restore?.(); restoreEvents?.() } })
     },
     removeGoal: (year: number, goal: Goal) => {
       const restore = track(() => update(year, m => ({ ...m, goals: m.goals.filter(g => g.id !== goal.id) })))

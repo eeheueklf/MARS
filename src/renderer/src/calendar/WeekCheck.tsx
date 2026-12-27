@@ -15,6 +15,7 @@ interface Props {
   roadmap: RoadmapState
   today: string
   week: number            // 지금 주
+  first: number           // 처음 여는 주
   onLight: () => void     // 가볍게 하기 화면으로
   onDone: () => void
 }
@@ -22,9 +23,9 @@ interface Props {
 type Ask = 'helped' | 'blocked' | 'change'
 
 // 주간 점검 — 카드 한 장에 이번 주 숫자와 세 줄 돌아보기. 적는 대로 저장된다. 앞의 주로 돌아가 볼 수 있다
-export function WeekCheck({ year, map, roadmap, today, week: now, onLight, onDone }: Props) {
+export function WeekCheck({ year, map, roadmap, today, week: now, first, onLight, onDone }: Props) {
   const { start } = map
-  const [week, setWeek] = useState(now)
+  const [week, setWeek] = useState(first)
   const from = firstDay(start, week)
   const to = lastDay(start, week)
   const goals = goalsAt(map, week).filter(g => { const s = stairOf(g, start); return week >= s.first && week <= s.last })

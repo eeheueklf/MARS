@@ -238,6 +238,13 @@ export function setWeekMark(g: Goal, start: string, week: number, date: string, 
 export const weekMark = (g: Goal, start: string, week: number): number | undefined =>
   g.log?.findLast(m => inWeek(start, week, m.date))?.value
 
+// 점검 화면이 처음 여는 주 — 점검 요일이 한 주의 첫 사흘에 있으면, 그날까지는 막 끝난 앞의 주를 돌아본다
+export function checkWeek(start: string, now: number, today: string, dow: number): number {
+  const place = (d: number) => (d - new Date(start + 'T00:00:00').getDay() + 7) % 7
+  const early = place(dow) < 3 && place(new Date(today + 'T00:00:00').getDay()) <= place(dow)
+  return early && weekOf(start, today) === now ? Math.max(1, now - 1) : now
+}
+
 export const isLight = (map: Roadmap, week: number): boolean => !!map.light?.some(d => inWeek(map.start, week, d))
 
 // 이 주부터 가볍게 할 수 있는 주 수 — 앞에서 이미 가볍게 했으면 그만큼 뺀다

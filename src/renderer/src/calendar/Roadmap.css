@@ -318,11 +318,25 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 }
 
 .rm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: var(--sp-3) var(--sp-1) 0; }
+.rm-review { position: relative; margin-left: auto; }
+.rm-foot .rm-review ~ button { margin-left: 0; }
 .rm-foot .rm-main-btn { margin-left: auto; }
 .rm-more { margin-left: auto; padding: 8px 10px; border: none; border-radius: var(--r-pill); background: none; color: var(--c-muted); font: inherit; cursor: pointer; }
 .rm-more:hover { background: var(--c-active); color: var(--c-text); }
 .rm-foot .rm-push + .rm-main-btn { margin-left: 0; }
 .rm-foot .rm-quiet { padding: 0 var(--sp-2); }
+/* 달력에 넣을 요일과 시각 — 목표 쪽지와 점검 요일 칸이 같이 쓴다 */
+.rm-slot { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); font: var(--fs-md) 'Pretendard'; }
+.rm-slot > div { display: flex; align-items: center; gap: var(--sp-2); }
+.rm-slot button { padding: 2px 4px; border: none; border-radius: var(--r-sm); background: none; color: var(--c-muted); font: inherit; cursor: pointer; }
+.rm-slot button:hover { color: var(--c-text); }
+.rm-slot > div:last-child button { margin-left: auto; }
+.rm-slot .rm-slot-days { justify-content: space-between; }
+.rm-slot .rm-slot-days button { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
+.rm-slot .rm-slot-days button[aria-pressed='true'] { background: var(--goal-soft, var(--c-active)); color: var(--c-text); font-weight: var(--fw-bold); }
+.rm-slot span { color: var(--c-muted); }
+.rm-value-pop .rm-slot { margin-top: 0; }
+
 /* ── 목표 적기 ── */
 
 .rm-check, .rm-light { display: block; padding: var(--sp-4) var(--sp-5) var(--bar-space); }
@@ -367,6 +381,7 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 .rm-kinds { display: grid; justify-items: start; margin-left: -4px; }
 .rm-kinds button { display: flex; align-items: baseline; gap: var(--sp-2); white-space: nowrap; }
 .rm-note .rm-day { margin-left: -4px; font: var(--fs-md) 'Pretendard'; text-decoration: underline; text-underline-offset: 3px; }
+.rm-note > .rm-day { display: block; margin-top: var(--sp-2); }
 .rm-kinds button[aria-pressed='true'] span { color: var(--paper-text); text-decoration: underline 2px var(--goal); text-underline-offset: 5px; }
 .rm-plan p { margin-top: var(--sp-2); line-height: 1.6; }
 .rm-scroll .rm-plan :is(input, select) { border-bottom: 1px solid var(--paper-text); font: inherit; line-height: 1.2; text-align: center; user-select: text; }
