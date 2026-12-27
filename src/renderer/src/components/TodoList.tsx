@@ -379,12 +379,13 @@ export function TodoList({
                 {addingChildOf === t.id && (
                   <div className="todo-child-input-row">
                     <input
-                      className="todo-child-input"
+                      className="cal-items-input cal-items-new"
                       value={childInput}
                       onChange={e => setChildInput(e.target.value)}
                       onKeyDown={e => handleChildKeyDown(e, t.id)}
                       onBlur={() => submitChild(t.id)}
                       placeholder={L.todo.childPlaceholder}
+                      aria-label={L.todo.childPlaceholder}
                       autoFocus
                     />
                   </div>
