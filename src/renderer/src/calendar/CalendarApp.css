@@ -924,7 +924,7 @@ textarea.cal-draft-input {
 
 /* ── 왼쪽 사이드바 ── */
 .cal-side {
-  /* 아래 탭의 할 일 입력줄(버튼 4개 + 입력칸)이 들어갈 만큼 */
+  /* 맨 아래의 적는 칸(버튼 4개 + 입력칸)이 들어갈 만큼 */
   width: 280px;
   flex-shrink: 0;
   /* 위쪽은 제목 표시줄 높이에 맞춰 미니 달력 머리를 본문 제목과 같은 줄에 */
@@ -941,63 +941,14 @@ textarea.cal-draft-input {
   flex-shrink: 0;
 }
 
-/* 할 일·메모·일기·설정 — 남은 높이를 다 쓰고 각 화면 안에서 스크롤 */
+/* 오늘·메모·노트 — 남은 높이를 다 쓴다. 높이에 따라 메모와 노트를 줄인다 (App.css 의 @container side) */
 .cal-side-panel {
   flex: 1;
   min-height: 220px;
   display: flex;
   flex-direction: column;
-  margin: 0 -12px;   /* 목록은 사이드바 끝까지 */
-  border-top: 1px solid var(--cal-line-strong);
+  container: side / size;
   font-size: var(--fs-base);
-}
-
-.cal-side-tabs {
-  display: flex;
-  gap: var(--sp-0);
-  padding: var(--sp-2) var(--sp-2) var(--sp-1);
-  flex-shrink: 0;
-}
-
-.cal-side-tabs button {
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-md);
-  color: var(--cal-muted);
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-md);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.cal-side-tabs button:hover {
-  background: var(--cal-hover);
-}
-
-.cal-side-tabs button.active {
-  background: var(--c-active);
-  color: var(--cal-text);
-  font-weight: var(--fw-bold);
-}
-
-.cal-side-tabs :is(.cal-roadmap-btn, .cal-search-btn, .cal-settings-btn) {
-  display: grid;
-  place-items: center;
-  padding: 0 6px;  /* 영어 탭 이름과 버튼 셋이 한 줄에 들어가게 */
-}
-
-.cal-side-tabs .cal-roadmap-btn {
-  margin-left: auto;
-}
-
-.cal-side-content {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  position: relative;
 }
 
 .cal-mini-head {
@@ -1148,9 +1099,6 @@ textarea.cal-draft-input {
 .cal-agenda {
   display: flex;
   flex-direction: column;
-  /* 일정이 많거나 창이 낮으면 목록만 줄어 그 안에서 스크롤 — 아래 할 일 입력줄이 늘 보이게 */
-  max-height: 180px;
-  min-height: 0;
 }
 
 /* D-day 로 표시한 일정 — 세 개 반까지 보이고 나머지는 스크롤 */
@@ -1180,13 +1128,15 @@ textarea.cal-draft-input {
 .cal-agenda-list {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-0);
-  min-height: 0;
-  overflow-y: auto;
 }
 
-.cal-agenda-list > * {
-  flex-shrink: 0;
+.cal-agenda-list .cal-agenda-item {
+  min-height: 30px;
+  font-size: var(--fs-base);
+}
+
+.cal-agenda-list .cal-agenda-dot {
+  margin: 0 var(--sp-1);
 }
 
 .cal-agenda-title {
@@ -1202,11 +1152,13 @@ textarea.cal-draft-input {
   font-size: var(--fs-md);
   font-weight: var(--fw-bold);
   color: var(--cal-muted);
-  padding: 0 var(--sp-2) var(--sp-1);
+  height: 28px;
+  padding: 0 var(--sp-2);
 }
 
-.cal-agenda-title .icon {
-  margin-left: auto;
+/* 접었을 때는 늘, 펼쳤을 때는 올렸을 때만 */
+.cal-agenda-title[aria-expanded="true"]:not(:hover, :focus-visible) .icon {
+  visibility: hidden;
 }
 
 .cal-agenda-title:focus-visible {

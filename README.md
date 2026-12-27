@@ -33,13 +33,14 @@ The interface is available in Korean and English.
 
 **Todos and time blocking**
 
-- Today's and upcoming todos, with sub-todos.
+- Today's todos, with sub-todos. Todos planned for later show up on the calendar.
 - Repeating todos: daily, on weekdays, weekly on one or more days, every 2 weeks, monthly or yearly, with an optional end date. They show up only on their day, and missed days don't pile up. Days you did them stay on the calendar, even after you delete the todo. "Repeats" in Settings lists every repeating todo and event in one place.
 - Todos left unfinished in the last 7 days are summed up in one line, and you can move them to today.
 - Drag a todo from the list onto the calendar to give it a time — it becomes a time block.
 
 **Notes and records**
 
+- The sidebar shows today's todos with your latest memos and notes below, and one box at the bottom adds any of them. Click "Memos" or "Notes" to see them all.
 - Memos: quick notes you can pin.
 - Notes: documents organized in folders. A note opens in a small window over the calendar, and you can expand it.
 - Journal: one entry per day, shown next to the 2-day view for the day you pick; days with an entry are marked in the mini calendar.

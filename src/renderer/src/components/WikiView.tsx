@@ -4,6 +4,7 @@ import { Icon } from './Icon'
 import { WikiNode } from '../types/wiki'
 import type { useWiki } from '../hooks/useWiki'
 import type { Deleted } from '../hooks/useUndo'
+import { recentDocs } from '../utils/wiki'
 
 const EXPANDED_KEY = 'wiki-expanded'
 
@@ -11,39 +12,40 @@ function loadExpanded(): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '[]')) } catch { return new Set() }
 }
 
+// 펼쳐 둔 폴더 — 적는 칸에서 만든 폴더도 펼치므로 사이드바가 들고 있다
+export function useExpanded() {
+  const [expanded, setExpanded] = useState<Set<string>>(loadExpanded)
+  const toggle = (id: string, open?: boolean) => {
+    const next = new Set(expanded)
+    if (open ?? !next.has(id)) next.add(id)
+    else next.delete(id)
+    setExpanded(next)
+    try { localStorage.setItem(EXPANDED_KEY, JSON.stringify([...next])) } catch { /* 못 저장해도 동작엔 지장 없음 */ }
+  }
+  return { expanded, toggle }
+}
+
 type Creating = { parentId: string; type: WikiNode['type'] } | null
 
 // 폴더는 경로를 적은 작은 제목으로, 글은 그 아래 이름만 — 들여쓰지 않으므로 한 폴더 안에서 글을 폴더보다 먼저 둔다.
 // 글은 달력 위에 연다 (calendar/NotePage.tsx)
-export function WikiView({ wiki, openId, onOpen, onDeleted }: {
+export function WikiView({ wiki, folders, limit, openId, onOpen, onDeleted }: {
   wiki: ReturnType<typeof useWiki>
+  folders: ReturnType<typeof useExpanded>
+  limit?: number                  // 최근에 고친 글만 이만큼, 폴더 이름은 오른쪽에
   openId: string | null           // 열어 둔 글
   onOpen: (id: string) => void
   onDeleted: (deleted: Deleted | null) => void
 }) {
   const { nodes, createFolder, createDoc, renameNode, removeNode } = wiki
-  const [expanded, setExpanded] = useState<Set<string>>(loadExpanded)
+  const { expanded, toggle } = folders
   const [creating, setCreating] = useState<Creating>(null)
   const [newTitle, setNewTitle] = useState('')
-  const [input, setInput] = useState('')
-  const [addingFolder, setAddingFolder] = useState(false)  // 아래 칸에서 글 대신 폴더를 만든다
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameTitle, setRenameTitle] = useState('')
   // Enter와 onBlur가 동시에 submit을 호출해 중복 실행되는 것 방지
   const createLock = useRef(false)
   const renameLock = useRef(false)
-
-  const setExpandedSaved = (next: Set<string>) => {
-    setExpanded(next)
-    try { localStorage.setItem(EXPANDED_KEY, JSON.stringify([...next])) } catch { /* 못 저장해도 동작엔 지장 없음 */ }
-  }
-
-  const toggle = (id: string, open?: boolean) => {
-    const next = new Set(expanded)
-    if (open ?? !next.has(id)) next.add(id)
-    else next.delete(id)
-    setExpandedSaved(next)
-  }
 
   const childrenOf = (parentId: string | null) => nodes
     .filter(n => n.parentId === parentId)
@@ -59,26 +61,16 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
     setNewTitle('')
   }
 
-  const create = (parentId: string | null, type: WikiNode['type'], title: string) => {
-    if (type === 'folder') toggle(createFolder(parentId, title).id, true)
-    else onOpen(createDoc(parentId, title).id)
-  }
-
   const submitCreate = () => {
     if (createLock.current || !creating) return
     createLock.current = true
     const title = newTitle.trim()
-    if (title) create(creating.parentId, creating.type, title)
+    if (title) {
+      if (creating.type === 'folder') toggle(createFolder(creating.parentId, title).id, true)
+      else onOpen(createDoc(creating.parentId, title).id)
+    }
     setCreating(null)
     setNewTitle('')
-  }
-
-  const handleAdd = () => {
-    const title = input.trim()
-    if (!title) return
-    create(null, addingFolder ? 'folder' : 'doc', title)
-    setInput('')
-    setAddingFolder(false)
   }
 
   const submitRename = () => {
@@ -111,7 +103,7 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
       </li>
     )
 
-  const renderNode = (node: WikiNode, path: string[]): React.ReactNode[] => {
+  const renderNode = (node: WikiNode, path: string[], folder?: string): React.ReactNode[] => {
     const isFolder = node.type === 'folder'
     const isOpen = isFolder && expanded.has(node.id)
     const row = renamingId === node.id ? (
@@ -141,6 +133,7 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
           <span className="wiki-row-title">{node.title}</span>
           {isFolder && <Icon name={isOpen ? 'down' : 'right'} size={12} />}
         </button>
+        {folder && <span className="wiki-row-folder">{folder}</span>}
         <span className="wiki-row-actions">
           {isFolder && (
             <>
@@ -171,35 +164,20 @@ export function WikiView({ wiki, openId, onOpen, onDeleted }: {
     ]
   }
 
+  if (limit) return (
+    <ul className="wiki-list">
+      {recentDocs(nodes, limit).flatMap(n => renderNode(n, [], nodes.find(p => p.id === n.parentId)?.title))}
+    </ul>
+  )
+
   const roots = childrenOf(null)
 
   return (
-    <div className="wiki-view">
-      <ul className="wiki-list">
-        {roots.flatMap(n => renderNode(n, []))}
-        {roots.length === 0 && (
-          <li className="wiki-empty">{L.wiki.empty}<div className="empty-hint">{L.wiki.emptyHint}</div></li>
-        )}
-      </ul>
-
-      <div className="side-add-row">
-        <div className="todo-add">
-          <input
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleAdd() }}
-            placeholder={addingFolder ? L.wiki.addFolder : L.wiki.addDoc}
-          />
-          <button
-            className={`todo-add-repeat${addingFolder ? ' active' : ''}`}
-            onClick={() => setAddingFolder(!addingFolder)}
-            aria-pressed={addingFolder}
-            title={L.wiki.newFolder}
-            aria-label={L.wiki.newFolder}
-          ><Icon name="folder" size={14} /></button>
-          {input.trim() && <button className="todo-add-btn" onClick={handleAdd} title={L.common.add} aria-label={L.common.add}><Icon name="plus" /></button>}
-        </div>
-      </div>
-    </div>
+    <ul className="wiki-list">
+      {roots.flatMap(n => renderNode(n, []))}
+      {roots.length === 0 && (
+        <li className="wiki-empty">{L.wiki.empty}<div className="empty-hint">{L.wiki.emptyHint}</div></li>
+      )}
+    </ul>
   )
 }

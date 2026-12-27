@@ -37,6 +37,29 @@ export function GoalChoices({ goals, link, countable, onChange }: ChoicesProps) 
   </>
 }
 
+// 깃발 버튼 — 이은 목표가 있으면 그 색으로
+export function GoalButton({ className, size, goals, link, open, onClick }: {
+  className: string
+  size: number
+  goals: Goal[]
+  link: GoalLink
+  open: boolean
+  onClick: (opener: HTMLElement) => void
+}) {
+  const goal = goals.find(g => linkOf(g) === link.goal)
+  const label = goal ? `${L.roadmap.goal}: ${goal.name}` : L.roadmap.pick
+  return (
+    <button
+      className={`${className}${goal ? ' linked' : ''}`}
+      style={goal && { color: `var(--goal-${goal.area})` }}
+      onClick={e => onClick(e.currentTarget)}
+      aria-expanded={open}
+      title={label}
+      aria-label={label}
+    ><Icon name="flag" size={size} /></button>
+  )
+}
+
 // 할 일 목록에서 여는 것 — 깃발 버튼 옆에 뜬다
 export function GoalPop({ opener, onClose, ...choices }: ChoicesProps & { opener: HTMLElement; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)

@@ -1,4 +1,4 @@
-import { type Every, type Repeating, expandRepeats, nearestOccurrence, occurrenceId, parseOccurrence, setRepeat } from '../../../shared/repeat'
+import { type Every, type Repeating, expandRepeats, nearestOccurrence, occurrenceId, setRepeat } from '../../../shared/repeat'
 import { type Todo, type TodoRepeat, withDate, patchTodo } from '../types/todo'
 import { type Removed, pickRemoved } from '../utils/restore'
 
@@ -96,25 +96,6 @@ export function overdueTodos(all: Todo[], today: string, from: string): Todo[] {
   return all
     .filter(t => t.kind !== 'event' && !t.repeat && !t.start && !t.parentId && !t.done && !!t.date && t.date < today && t.date >= from)
     .sort((a, b) => b.date!.localeCompare(a.date!))
-}
-
-// 오늘 뒤로 잡아 둔 안 끝낸 할 일
-export function scheduledTodos(all: Todo[], today: string): Todo[] {
-  return all.filter(t => t.kind !== 'event' && !t.repeat && !t.start && !!t.date && t.date > today && !t.done)
-}
-
-// 다가오는 종일 일정 (가까운 날부터) — 시간 잡힌 일정은 캘린더 시간표에서만 보인다
-// 날마다·평일마다·여러 요일에 되풀이하는 것은 가장 가까운 하나만 — 목록이 그것으로 가득 차지 않게
-export function upcomingEvents(all: Todo[], today: string): Todo[] {
-  const seen = new Set<string>()
-  return all
-    .filter(t => t.kind === 'event' && !t.start && !!t.date && t.date > today)
-    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
-    .filter(t => {
-      if (t.every !== 'day' && t.every !== 'weekday' && !t.days) return true
-      const series = parseOccurrence(t.id)?.id ?? t.id
-      return !seen.has(series) && !!seen.add(series)
-    })
 }
 
 // 부모 id → 하위 할 일들
