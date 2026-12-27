@@ -393,7 +393,9 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 .rm-plan p { margin-top: var(--sp-2); line-height: 1.6; }
 .rm-scroll .rm-plan :is(input, select) { border-bottom: 1px solid var(--paper-text); font: inherit; line-height: 1.2; text-align: center; user-select: text; }
 .rm-plan .rm-number { width: 2.4em; }
-.rm-plan .rm-word { field-sizing: content; min-width: 1.6em !important; max-width: 7em; }
+/* 단위는 글처럼 보이다가 마우스를 올리거나 쓸 때만 밑줄이 생긴다 */
+.rm-scroll .rm-plan .rm-word { field-sizing: content; max-width: 7em; padding: 0; border-bottom-color: transparent; text-align: left; }
+.rm-scroll .rm-plan .rm-word:is(:hover, :placeholder-shown) { border-bottom-color: var(--paper-muted); }
 .rm-plan select { cursor: pointer; }
 .rm-note-end { display: flex; gap: var(--sp-2); margin: var(--sp-3) 0 0 -4px; font: var(--fs-md) 'Pretendard'; }
 
