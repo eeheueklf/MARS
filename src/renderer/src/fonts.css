@@ -20,3 +20,31 @@
   font-display: block;
   src: url('./fonts/Pretendard-SemiBold.woff2') format('woff2');
 }
+
+/* 로드맵의 글꼴 — 해의 숫자, 종이 스티커, 손글씨. 이용 조건은 저마다 public/<이름>-LICENSE.txt 로 들어간다.
+   MARS Year 는 Playfair Display 에서 라틴 글자만 남긴 것 (이용 조건이 고친 글꼴에 원래 이름을 못 쓰게 한다) */
+@font-face {
+  font-family: 'MARS Year';
+  font-display: block;
+  src: url('./fonts/MarsYear-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Gowun Batang';
+  font-weight: 400;
+  font-display: block;
+  src: url('./fonts/GowunBatang-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Gowun Batang';
+  font-weight: 600;
+  font-display: block;
+  src: url('./fonts/GowunBatang-Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Nanum Garam';
+  font-display: block;
+  src: url('./fonts/NanumGaram.woff2') format('woff2');
+}
