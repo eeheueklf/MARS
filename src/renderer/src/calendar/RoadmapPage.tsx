@@ -14,11 +14,14 @@ import { LightForm } from './LightForm'
 import { CarryOver, NextYear } from './YearTurn'
 import { areaVars } from './StairBars'
 import { boardOf, freeSpot, topZ } from './board'
+import { previewPhoto, storeBundled } from './BoardPhoto'
+import { EXAMPLE_NOTES, EXAMPLE_PHOTOS, EXAMPLE_STICKERS } from './exampleBoard'
 import { WEEKS, carried, exampleGoals, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
 
 type Screen = { kind: 'board' } | { kind: 'example'; goals: Goal[]; items: BoardItem[] } | { kind: 'check' } | { kind: 'light' }
 const BOARD: Screen = { kind: 'board' }
 const STICKER = { w: 230, size: 18 }
+const paperOf = (area: Area) => 1 + AREAS.indexOf(area)
 
 interface Props {
   roadmap: RoadmapState
@@ -99,7 +102,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
     const items = [...all, ...made]
     return [...made, {
       id: crypto.randomUUID(), year: String(year), ...freeSpot(items, STICKER.w, STICKER.size * 2), ...STICKER,
-      turn: made.length % 2 ? 2 : -3, z: topZ(items) + 1, text: g.name, paper: 1 + AREAS.indexOf(g.area),
+      turn: made.length % 2 ? 2 : -3, z: topZ(items) + 1, text: g.name, paper: paperOf(g.area),
     }]
   }, [])
   const saveGoal = (goal: Goal) => {
@@ -121,18 +124,24 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   const tryExample = () => {
     const { names, saving, notes } = L.roadmap.example
     const made = exampleGoals(names, saving, L.roadmap.defaultUnit, own.start, week)
-    const named = [...shown, ...stickers(made, shown)]
-    const top = topZ(named)
-    const written: BoardItem[] = [
-      { id: crypto.randomUUID(), year: String(year), x: 560, y: 350, w: 260, size: 34, turn: -4, z: top + 1, text: notes.hand },
-      { id: crypto.randomUUID(), year: String(year), x: 800, y: 372, w: 170, size: 17, turn: 3, z: top + 2, text: notes.paper, paper: 0 },
+    const top = topZ(shown)
+    const added: Omit<BoardItem, 'id' | 'year' | 'z'>[] = [
+      ...EXAMPLE_PHOTOS.map(({ src, ...spot }) => ({ ...spot, photo: previewPhoto(src), ratio: 1 })),
+      ...made.map(g => ({ ...STICKER, ...EXAMPLE_STICKERS[g.area], text: g.name, paper: paperOf(g.area) })),
+      { ...EXAMPLE_NOTES.hand, text: notes.hand },
+      { ...EXAMPLE_NOTES.paper, text: notes.paper },
     ]
-    setScreen({ kind: 'example', goals: made, items: [...named, ...written] })
+    setScreen({ kind: 'example', goals: made, items: [...shown, ...added.map((t, i) => ({ ...t, id: crypto.randomUUID(), year: String(year), z: top + 1 + i }))] })
   }
-  const startExample = ({ goals: made, items }: { goals: Goal[]; items: BoardItem[] }) => {
+  const startExample = async ({ goals: made, items }: { goals: Goal[]; items: BoardItem[] }) => {
     roadmap.update(year, m => ({ ...m, goals: made }))
-    roadmap.addItems(made[0].name, items.filter(t => !t.area))
     setScreen(BOARD)
+    const stored = await Promise.allSettled(items.filter(t => !t.area).map(async t => t.photo ? { ...t, ...await storeBundled(t.photo) } : t))
+    const failed = stored.filter(r => r.status === 'rejected')
+    roadmap.addItems(made[0].name, stored.flatMap(r => r.status === 'fulfilled' ? r.value : []))
+    if (!failed.length) return
+    console.error('[board] example photo failed', failed)
+    setNotice(L.roadmap.photoFailed)
   }
 
   const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)

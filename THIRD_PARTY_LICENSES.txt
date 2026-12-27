@@ -350,3 +350,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+================================================================================
+Example photos on the roadmap board (StockSnap)
+https://stocksnap.io/license
+--------------------------------------------------------------------------------
+FOCA Stock: https://stocksnap.io/photo/journal-desk-Y0HBDFI0Q5
+Freestocks.org: https://stocksnap.io/photo/book-notebook-VZ86EDZ771
+Aaron Burden: https://stocksnap.io/photo/holy-book-MGCPBAYBJ4
+Stoyan Stoyanov: https://stocksnap.io/photo/popeyevillage-mediteraneansea-GNUUSGKYKL
+Nancy Young: https://stocksnap.io/photo/macbook-laptop-RKZSLFKTIW
+James Harris: https://stocksnap.io/photo/vegetable-salad-W4W04ZLYAJ
+Serpstat: https://stocksnap.io/photo/domain-seo-KIJQ4DNA7K
+
+MARS includes cropped and resized copies.
+
+These photos are dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
