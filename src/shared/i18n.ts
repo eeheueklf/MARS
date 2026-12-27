@@ -402,7 +402,7 @@ const ko = {
     kindLabel: '재는 방법',
     kind: {
       sum: '꾸준히 하기',
-      change: '숫자 바꾸기',
+      change: '수치 달성하기',
     },
     example: (text: string) => `예: ${text}`,
     examples: {
@@ -884,7 +884,7 @@ const en: Strings = {
     kindLabel: 'How to measure',
     kind: {
       sum: 'Keep it up',
-      change: 'Change a number',
+      change: 'Reach a number',
     },
     example: text => text,
     examples: {

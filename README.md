@@ -46,7 +46,7 @@ The interface is available in Korean and English.
 
 **Roadmap**
 
-- Set one goal a year for each of money, me and people. Keep something up (so many times a week or a month) or change a number (from one value to another). A monthly goal can also have a set day, such as the third Saturday. A name is enough to start; you can change how much and until when later.
+- Set one goal a year for each of money, me and people. Keep something up (so many times a week or a month) or reach a number (from one value to another). A monthly goal can also have a set day, such as the third Saturday. A name is enough to start; you can change how much and until when later.
 - Each goal is split into steps over 52 weeks, showing what to do this week and how far you have come. Pick the first and last month of each goal; a goal added mid-year counts from that week.
 - Link todos and events to a goal with the flag button in the todo list and the calendar toolbar. Goals you keep up go up by the number you set each time a linked todo is done.
 - Click the number to the right of a goal to write down this week's number.
