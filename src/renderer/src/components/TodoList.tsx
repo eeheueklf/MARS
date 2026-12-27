@@ -343,6 +343,7 @@ export function TodoList({
                   {/* 하위 할 일이 있으면 체크 대신 접기 */}
                   {children.length > 0 ? collapse(t.id) : check(t)}
                   {title(t, 'todo-item-text')}
+                  {children.length > 0 && <ChildRing items={children} />}
                   {t.repeat && (
                     <button
                       className="todo-repeat-badge"
@@ -364,8 +365,6 @@ export function TodoList({
                       aria-label={L.todo.addChild}
                     ><Icon name="plus" size={14} /></button>
                   )}
-                  {/* 마우스를 올리지 않아도 보이니 다른 줄의 반복 아이콘과 같은 자리에 */}
-                  {children.length > 0 && <ChildRing items={children} />}
                   {del(t.id)}
                 </div>
 
