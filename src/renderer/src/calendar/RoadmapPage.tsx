@@ -163,9 +163,9 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                 roadmap={roadmap}
                 whyText={whyText}
                 areaName={a => goalAt(map, a, week)?.name || L.roadmap.area[a]}
-                orb={a => {
+                orb={(a, shape) => {
                   const g = goalAt(map, a, week)
-                  return <div style={areaVars(a)}><span className="rm-orb-shadow" /><GoalOrb area={a} share={g ? shareOf(g, records, map.start) : 0} hit={hits[a] ?? 0} /></div>
+                  return <div style={areaVars(a)}><span className="rm-orb-shadow" /><GoalOrb area={a} shape={shape} share={g ? shareOf(g, records, map.start) : 0} hit={hits[a] ?? 0} /></div>
                 }}
                 onArea={a => {
                   hit(a)

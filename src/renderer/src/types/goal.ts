@@ -2,6 +2,10 @@
 export const AREAS = ['money', 'me', 'people'] as const
 export type Area = (typeof AREAS)[number]
 
+// 입체 아이콘의 모양 — orbShader.ts 가 이 차례로 그린다
+export const SHAPES = ['coin', 'drop', 'duo', 'heart', 'star', 'flower', 'cloud', 'ring', 'moon'] as const
+export type Shape = (typeof SHAPES)[number]
+
 // 목표를 재는 세 가지 방법. until 은 끝나는 달 'YYYY-MM'
 export type Plan =
   // 숫자를 바꾸기 — 처음 hold 달은 from 에 머문다. steps 는 직접 고친 달 끝의 숫자('YYYY-MM' → 값), check 는 직접 고친 6주차 기준
@@ -63,5 +67,6 @@ export interface BoardItem {
   size?: number      // 글자 크기
   paper?: number     // 종이 스티커의 색 (PAPERS 의 차례). 없으면 종이 없는 손글씨
   area?: Area        // 입체 아이콘
+  shape?: Shape      // 그 모양. 없으면 갈래마다 정한 것 (calendar/board.ts 의 shapeOf)
   why?: true         // 고른 목표의 이유를 보여 주는 손글씨
 }

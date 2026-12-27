@@ -1,4 +1,4 @@
-import { AREAS, type Area, type BoardItem } from '../types/goal'
+import { AREAS, SHAPES, type Area, type BoardItem, type Shape } from '../types/goal'
 
 // 로드맵의 판 — 사진, 글, 입체 아이콘을 놓는 자리의 규칙 (화면은 RoadmapBoard.tsx)
 
@@ -15,6 +15,10 @@ type Place = Pick<BoardItem, 'x' | 'y' | 'w' | 'turn' | 'size' | 'area'>
 
 const ORB = 176
 const ORB_AT: Record<Area, { x: number; y: number }> = { money: { x: 222, y: 118 }, me: { x: 330, y: 268 }, people: { x: 640, y: 156 } }
+
+// 입체 아이콘의 모양 — 고르지 않았거나 모르는 모양이면 갈래의 차례대로 동전, 물방울, 붙은 두 공
+export const shapeOf = (t: Pick<BoardItem, 'area' | 'shape'>): Shape =>
+  SHAPES.find(s => s === t.shape) ?? SHAPES[AREAS.indexOf(t.area!)]
 
 export const topZ = (items: BoardItem[]): number => Math.max(0, ...items.map(t => t.z))
 

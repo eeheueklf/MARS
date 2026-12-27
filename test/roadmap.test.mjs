@@ -169,3 +169,9 @@ test('판 — 끌어도 잃어버리지 않고, 거의 바로 서면 똑바로 �
   const spot = board.freeSpot([], 180, 120)
   assert.ok(spot.x >= 0 && spot.x + 180 <= board.BOARD_WIDTH)
 })
+
+test('입체 아이콘의 모양 — 고른 것이 없거나 모르는 모양이면 갈래의 것', () => {
+  assert.equal(board.shapeOf({ area: 'me' }), 'drop')
+  assert.equal(board.shapeOf({ area: 'me', shape: 'star' }), 'star')
+  assert.equal(board.shapeOf({ area: 'people', shape: '없는 모양' }), 'duo')
+})

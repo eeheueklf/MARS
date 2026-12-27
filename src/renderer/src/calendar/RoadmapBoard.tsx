@@ -1,17 +1,19 @@
 import { KeyboardEvent, PointerEvent, ReactNode, forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
-import type { Area, BoardItem } from '../types/goal'
+import { SHAPES, type Area, type BoardItem, type Shape } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import { useDismiss } from '../hooks/useDismiss'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import { BOARD_HEIGHT, BOARD_WIDTH, MAX_PHOTOS, freeSpot, movedTo, topZ, turned } from './board'
+import { BOARD_HEIGHT, BOARD_WIDTH, MAX_PHOTOS, freeSpot, movedTo, shapeOf, topZ, turned } from './board'
+import { shapePictures } from './GoalOrb'
 import { BoardPhoto, storePhoto } from './BoardPhoto'
 
 const MAX_SCALE = 1.4
 const DEG = 180 / Math.PI
 const PAPERS = 4  // 종이 스티커의 색 (theme.css 의 --paper-*)
 const MENU = { w: 140, h: 124 }
+const SHAPE_MENU = { w: 220, h: 220 }
 const TEXT = { paper: { w: 190, size: 17 }, hand: { w: 260, size: 30 } }
 
 const tilt = () => Math.round((Math.random() * 8 - 4) * 10) / 10
@@ -24,7 +26,7 @@ interface Props {
   year: string
   items: BoardItem[]              // 이 해의 판에 보일 것 (board.ts 의 boardOf)
   roadmap: RoadmapState
-  orb: (area: Area) => ReactNode
+  orb: (area: Area, shape: Shape) => ReactNode
   whyText: string                 // 고른 목표의 이유
   areaName: (area: Area) => string
   onArea: (area: Area) => void    // 입체 아이콘을 눌렀다
@@ -46,6 +48,9 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
   const fileRef = useRef<HTMLInputElement>(null)
   const photoAt = useRef<{ clientX: number; clientY: number }>()
   useDismiss(menuRef, !!adding, () => setAdding(null))
+  const [shaping, setShaping] = useState<{ item: BoardItem; opener: HTMLElement; left: number; top: number; pictures: string[] } | null>(null)  // 모양을 고르고 있는 입체 아이콘
+  const shapeRef = useRef<HTMLDivElement>(null)
+  useDismiss(shapeRef, !!shaping, () => setShaping(null), shaping?.opener)
 
   useLayoutEffect(() => {
     const el = ref.current!
@@ -93,6 +98,16 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
   const openMenu = (clientX: number, clientY: number) => {
     const box = ref.current!.getBoundingClientRect()
     setAdding({ clientX, clientY, left: Math.min(clientX - box.left, box.width - MENU.w), top: Math.min(clientY - box.top, box.height - MENU.h) })
+  }
+  const openShapes = (item: BoardItem, opener: HTMLElement) => {
+    if (shaping) return setShaping(null)
+    const box = ref.current!.getBoundingClientRect()
+    const at = opener.getBoundingClientRect()
+    setShaping({
+      item, opener, pictures: shapePictures(item.area!),
+      left: Math.max(0, Math.min(at.right - box.left + 6, box.width - SHAPE_MENU.w)),
+      top: Math.max(0, Math.min(at.top - box.top, box.height - SHAPE_MENU.h)),
+    })
   }
   const write = (kind: keyof typeof TEXT) => {
     const { w, size } = TEXT[kind]
@@ -171,7 +186,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
   }
 
   const content = (t: BoardItem, writing: boolean) => {
-    if (t.area) return orb(t.area)
+    if (t.area) return orb(t.area, shapeOf(t))
     if (t.photo) return <BoardPhoto name={t.photo} ratio={t.ratio!} />
     const look = t.paper === undefined ? 'rb-hand' : 'rb-paper'
     const paper = t.paper === undefined ? undefined : { background: `var(--paper-${t.paper % PAPERS})` }
@@ -223,6 +238,11 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
                     <button className="rb-del" onClick={() => remove(saved)} title={L.common.delete} aria-label={`${nameOf(t)} ${L.common.delete}`}><Icon name="close" size={12} /></button>
                   </span>
                 )}
+                {t.area && (
+                  <span className="rb-tools">
+                    <button className="rb-shape" onClick={e => openShapes(saved, e.currentTarget)} aria-expanded={shaping?.item.id === t.id} aria-label={`${nameOf(t)} ${L.roadmap.shape}`}>{L.roadmap.shape}</button>
+                  </span>
+                )}
                 <span className="rb-corner" />
               </>}
             </div>
@@ -233,6 +253,20 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
       {adding && (
         <div ref={menuRef} className="cal-range-pop cal-goal-pop rb-add" style={{ left: adding.left, top: adding.top }} role="dialog" aria-label={L.roadmap.add}>
           {choices.map(([label, onPick], i) => <button key={label} autoFocus={!i} onClick={() => { setAdding(null); onPick() }}>{label}</button>)}
+        </div>
+      )}
+      {shaping && (
+        <div ref={shapeRef} className="cal-range-pop rb-shapes" style={{ left: shaping.left, top: shaping.top, width: SHAPE_MENU.w }} role="dialog" aria-label={L.roadmap.shape}>
+          {SHAPES.map((shape, i) => (
+            <button
+              key={shape}
+              autoFocus={shape === shapeOf(shaping.item)}
+              aria-pressed={shape === shapeOf(shaping.item)}
+              title={L.roadmap.shapes[shape]}
+              aria-label={L.roadmap.shapes[shape]}
+              onClick={() => { setShaping(null); roadmap.patchItem(nameOf(shaping.item), shaping.item, { shape }) }}
+            >{shaping.pictures[i] ? <img src={shaping.pictures[i]} alt="" /> : L.roadmap.shapes[shape]}</button>
+          ))}
         </div>
       )}
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={e => {
