@@ -11,10 +11,11 @@ import { GoalForm } from './GoalForm'
 import { GoalOrb } from './GoalOrb'
 import { WeekCheck } from './WeekCheck'
 import { LightForm } from './LightForm'
+import { AddMenu } from './AddMenu'
 import { CarryOver, NextYear } from './YearTurn'
 import { areaVars } from './StairBars'
 import { boardOf, freeSpot, topZ } from './board'
-import { WEEKS, carried, firstDay, goalAt, goalsAt, openYear, shareOf, weekOf } from './roadmap'
+import { WEEKS, carried, firstDay, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
 
 type Screen = { kind: 'board' } | { kind: 'goal'; area: Area; from?: string } | { kind: 'check' } | { kind: 'light' }
 const BOARD: Screen = { kind: 'board' }
@@ -115,21 +116,22 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
     if (fresh.length) setScreen({ kind: 'goal', area: fresh[0] })
   }
 
-  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : today < map.start ? L.roadmap.startsOn(L.date.monthDay(new Date(map.start + 'T00:00:00'))) : L.roadmap.week(week)
-  const tool = (label: string, onClick: () => void) => <button className="cal-btn" onClick={onClick}>{label}</button>
+  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : today < map.start ? L.roadmap.startsOn(L.date.monthDay(new Date(map.start + 'T00:00:00'))) : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
+  const emptyArea = AREAS.find(a => !goalAt(map, a, week))
 
   return (
     <>
       <header className="cal-top rm-top">
-        <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>
+        {/* 보드에는 해가 크게 적혀 있다 */}
+        {screen.kind !== 'board' && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
         <div className="cal-nav">
-          {!VIEW_ONLY && screen.kind === 'board' && <>
-            {!turning && !past && tool(L.roadmap.goal, () => setScreen({ kind: 'goal', area: AREAS.find(a => !goalAt(map, a, week)) ?? 'money' }))}
-            {tool(L.roadmap.photo, () => fileRef.current!.click())}
-            {tool(L.roadmap.sticker, () => boardRef.current?.write('paper'))}
-            {tool(L.roadmap.hand, () => boardRef.current?.write('hand'))}
-          </>}
-          {screen.kind !== 'board' && tool(L.roadmap.board, () => setScreen(BOARD))}
+          {!VIEW_ONLY && screen.kind === 'board' && <AddMenu items={[
+            ...(!turning && !past && emptyArea ? [{ label: L.roadmap.goal, onPick: () => setScreen({ kind: 'goal', area: emptyArea }) }] : []),
+            { label: L.roadmap.photo, onPick: () => fileRef.current!.click() },
+            { label: L.roadmap.sticker, onPick: () => boardRef.current?.write('paper') },
+            { label: L.roadmap.hand, onPick: () => boardRef.current?.write('hand') },
+          ]} />}
+          {screen.kind !== 'board' && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
           <button ref={closeRef} className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
         </div>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={e => {

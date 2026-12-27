@@ -1,5 +1,8 @@
 /* 로드맵 — 본문 자리에 여는 페이지 (RoadmapPage.tsx) */
-.rm-top { padding-left: var(--sp-5); }
+.rm-top { position: relative; z-index: 2; padding-left: var(--sp-5); }  /* + 메뉴가 판 위로 뜨게 */
+/* 보드에는 제목이 없으니 버튼을 오른쪽에 둔다 */
+.rm-top .cal-nav { margin-left: auto; }
+.cal-range-pop.rm-add-pop { top: calc(100% + 6px); right: 0; bottom: auto; width: 140px; }
 .rm-title { font-family: var(--font-year); font-weight: var(--fw-regular); }
 .cal-sheet.rm-sheet { background: var(--c-board); }
 
@@ -179,7 +182,7 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 
 /* ── 아래 판 ── */
 .rm-card {
-  padding: 0 var(--sp-3) var(--sp-3);
+  padding: var(--sp-3);
   border-radius: 24px;
   background: var(--c-card);
   box-shadow: 0 22px 40px -22px var(--c-shadow);
@@ -189,8 +192,8 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1) var(--sp-2);
-  min-height: 50px;
-  padding: var(--sp-2) var(--sp-3);
+  min-height: 38px;
+  padding: 0 var(--sp-3) var(--sp-2);
 }
 .rm-card-head p { flex: 1; min-width: 200px; }
 .rm-card-head b { font-size: var(--fs-lg); font-weight: var(--fw-bold); }
@@ -284,6 +287,9 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 
 .rm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: var(--sp-3) var(--sp-1) 0; }
 .rm-foot .rm-main-btn { margin-left: auto; }
+.rm-more { margin-left: auto; padding: 8px 10px; border: none; border-radius: var(--r-pill); background: none; color: var(--c-muted); font: inherit; cursor: pointer; }
+.rm-more:hover { background: var(--c-active); color: var(--c-text); }
+.rm-main-btn + .rm-more { margin-left: 0; }
 .rm-foot .rm-push + .rm-main-btn { margin-left: 0; }
 .rm-foot .rm-quiet { padding: 0 var(--sp-2); }
 .rm-todo {
