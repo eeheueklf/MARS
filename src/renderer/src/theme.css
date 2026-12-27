@@ -80,9 +80,8 @@
   --paper-note: #fffdf6;      /* 목표를 적는 쪽지 */
   --paper-text: #222222;
   --paper-muted: #6b675f;
-  --font-year: 'MARS Year', 'Gowun Batang', serif;
-  --font-serif: 'Gowun Batang', serif;
-  --font-hand: 'Nanum Garam', 'Gowun Batang', cursive;
+  --font-year: 'MARS Year', 'Pretendard', serif;
+  --font-hand: 'Nanum Garam', 'Pretendard', cursive;  /* 내가 쓴 글에만 */
   --fs-2xl: 24px;
   --fs-3xl: 32px;
   --fs-hand: 26px;

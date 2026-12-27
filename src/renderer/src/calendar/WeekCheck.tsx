@@ -6,8 +6,10 @@ import type { RoadmapState } from '../hooks/useRoadmap'
 import type { useTodos } from '../hooks/useTodos'
 import { addDays, formatMinutes, parseTime } from '../utils/date'
 import { DEFAULT_DURATION, endTime } from './model'
-import { WEEKS, firstDay, goalsAt, isHard, lastDay, lightRoom, linkOf, linkedItems, stairOf, type LinkedItem } from './roadmap'
+import { WEEKS, firstDay, goalsAt, isHard, lastDay, lightRoom, linkOf, linkedItems, shareOf, stairOf, type LinkedItem } from './roadmap'
 import { GoalNumbers } from './GoalNumbers'
+import { GoalOrb } from './GoalOrb'
+import { boardOf, shapeOf } from './board'
 import { areaVars } from './StairBars'
 
 interface Props {
@@ -23,7 +25,7 @@ interface Props {
 
 type Ask = 'helped' | 'blocked' | 'change'
 
-// 주간 점검 — 다섯 질문. 적는 대로 저장된다. 앞의 주로 돌아가 볼 수 있다
+// 주간 점검 — 카드 한 장에 이번 주 숫자, 세 줄 돌아보기, 다음 주에 할 때. 적는 대로 저장된다. 앞의 주로 돌아가 볼 수 있다
 export function WeekCheck({ year, map, roadmap, todos, today, week: now, onLight, onDone }: Props) {
   const { start } = map
   const [week, setWeek] = useState(now)
@@ -67,11 +69,13 @@ export function WeekCheck({ year, map, roadmap, todos, today, week: now, onLight
 
   const counted = goals.filter(g => g.plan.kind !== 'date' || stairOf(g, start).steps.some(s => s.week === week))
 
-  const ask = (n: number, key: Ask) => (
-    <div className="rm-q" key={key}>
-      <i>{n}</i>
-      <label><b>{L.roadmap.ask[key]}</b><input className="rm-line" value={note?.[key] ?? ''} placeholder={L.roadmap.oneLine} onChange={e => setNote(key, e.target.value)} /></label>
-    </div>
+  const orbs = boardOf(roadmap.items, String(year), true)
+
+  const ask = (key: Ask) => (
+    <label className="rm-ask" key={key}>
+      <small>{L.roadmap.ask[key]}</small>
+      <input className="rm-line" value={note?.[key] ?? ''} placeholder={L.roadmap.oneLine} onChange={e => setNote(key, e.target.value)} />
+    </label>
   )
   // 아직 끝나지 않은 주는 버거웠는지 보지 않는다
   const hard = isHard(map, records, today >= to ? week : week - 1)
@@ -79,59 +83,58 @@ export function WeekCheck({ year, map, roadmap, todos, today, week: now, onLight
 
   return (
     <div className="rm-check">
-      <h2>{L.roadmap.checkTitle}</h2>
-      <p className="rm-sub">
-        <button className="cal-icon-btn" disabled={week <= 1} onClick={() => setWeek(week - 1)} title={L.roadmap.prevWeek} aria-label={L.roadmap.prevWeek}><Icon name="left" /></button>
-        {L.roadmap.week(week)}, {L.date.span(new Date(from + 'T00:00:00'), new Date(to + 'T00:00:00'))}
-        <button className="cal-icon-btn" disabled={week >= now} onClick={() => setWeek(week + 1)} title={L.roadmap.nextWeek} aria-label={L.roadmap.nextWeek}><Icon name="right" /></button>
-      </p>
-      <div className="rm-check-cols">
-        <div>
-          <div className="rm-q">
-            <i>1</i>
-            <div>
-              <b>{L.roadmap.askNumbers}</b>
-              {counted.length ? counted.map(g => <GoalNumbers key={g.id} goal={g} start={start} week={week} today={today} records={records} onSave={save} />) : <p className="rm-quiet">{L.roadmap.noNumbers}</p>}
-              {check.map(({ g, s }) => <p key={g.id} className="rm-tip">{L.roadmap.checkNow(g.name, `${s.check!.value}${g.plan.kind === 'date' ? '' : g.plan.unit}`, g.plan.kind === 'sum')}</p>)}
-            </div>
+      <section className="rm-sheet-card" aria-label={L.roadmap.checkTitle}>
+        <header>
+          <div>
+            <button className="cal-icon-btn" disabled={week <= 1} onClick={() => setWeek(week - 1)} title={L.roadmap.prevWeek} aria-label={L.roadmap.prevWeek}><Icon name="left" /></button>
+            <h2>{L.roadmap.week(week)}</h2>
+            <button className="cal-icon-btn" disabled={week >= now} onClick={() => setWeek(week + 1)} title={L.roadmap.nextWeek} aria-label={L.roadmap.nextWeek}><Icon name="right" /></button>
           </div>
-          {ask(2, 'helped')}
-          {ask(3, 'blocked')}
-          {ask(4, 'change')}
-        </div>
-        <div>
-          <div className="rm-q">
-            <i>5</i>
-            <div>
-              <b>{L.roadmap.askNext}</b>
-              {[...plans.values()].map(items => (
-                <label key={items[0].todoId} className="rm-number-row" style={areaVars(items[0].goal.area)}>
-                  <span className="rm-dot" />
-                  <span><strong>{items[0].text}</strong> <small>{items.map(i => L.date.weekdays[new Date(i.date + 'T00:00:00').getDay()]).join('·')}</small></span>
-                  <input type="time" aria-label={`${items[0].text} ${L.common.time}`} value={times[items[0].todoId] ?? ''} onChange={e => setTimes({ ...times, [items[0].todoId]: e.target.value })} />
-                </label>
-              ))}
-              {dates.map(({ goal, date, there }) => (
-                <label key={goal.id} className="rm-number-row" style={areaVars(goal.area)}>
-                  <span className="rm-dot" />
-                  <span><strong>{goal.name}</strong> <small>{L.date.shortDate(new Date(date + 'T00:00:00'))}{there && `, ${L.roadmap.inCalendar}`}</small></span>
-                  {!there && <input type="checkbox" checked={!skip.includes(goal.id)} aria-label={`${goal.name} ${L.roadmap.putInCalendar}`} onChange={() => setSkip(skip.includes(goal.id) ? skip.filter(x => x !== goal.id) : [...skip, goal.id])} />}
-                </label>
-              ))}
-              {!plans.size && !dates.length && <p className="rm-quiet">{L.roadmap.noNext}</p>}
-              {plans.size > 0 && <p className="rm-quiet">{L.roadmap.timeHint}</p>}
-              <button className="rm-main-btn" onClick={finish}>{puts ? L.roadmap.finishPut : L.roadmap.finish}</button>
-            </div>
+          <small>{L.date.span(new Date(from + 'T00:00:00'), new Date(to + 'T00:00:00'))}</small>
+        </header>
+
+        {counted.length ? (
+          <div className="rm-tiles">
+            {counted.map(g => (
+              <div key={`${g.id}:${week}`} style={areaVars(g.area)}>
+                <GoalOrb area={g.area} shape={shapeOf(orbs.find(t => t.area === g.area)!)} share={shareOf(g, records, start)} hit={0} />
+                <GoalNumbers goal={g} start={start} week={week} today={today} records={records} onSave={save} />
+              </div>
+            ))}
           </div>
-          {week === now && lightRoom(map, now) > 0 && (
-            <div className={`rm-card rm-hard${hard ? ' now' : ''}`}>
-              <b>{L.roadmap.hardTitle}</b>
-              <p>{hard ? L.roadmap.hardNow : L.roadmap.hardHint}</p>
-              <button className="rm-soft-btn" onClick={onLight}>{L.roadmap.light}</button>
-            </div>
-          )}
-        </div>
-      </div>
+        ) : <p className="rm-quiet">{L.roadmap.noNumbers}</p>}
+        {check.map(({ g, s }) => <p key={g.id} className="rm-tip">{L.roadmap.checkNow(g.name, `${s.check!.value}${g.plan.kind === 'date' ? '' : g.plan.unit}`, g.plan.kind === 'sum')}</p>)}
+
+        {ask('helped')}
+        {ask('blocked')}
+        {ask('change')}
+
+        <footer>
+          <div>
+            <small>{L.roadmap.nextWeek}</small>
+            {[...plans.values()].map(items => (
+              <label key={items[0].todoId} className="rm-plan-row" style={areaVars(items[0].goal.area)}>
+                <span className="rm-dot" />
+                <span>{items[0].text} <small>{items.map(i => L.date.weekdays[new Date(i.date + 'T00:00:00').getDay()]).join('·')}</small></span>
+                <input type="time" aria-label={`${items[0].text} ${L.common.time}`} value={times[items[0].todoId] ?? ''} onChange={e => setTimes({ ...times, [items[0].todoId]: e.target.value })} />
+              </label>
+            ))}
+            {dates.map(({ goal, date, there }) => (
+              <label key={goal.id} className="rm-plan-row" style={areaVars(goal.area)}>
+                <span className="rm-dot" />
+                <span>{goal.name} <small>{L.date.shortDate(new Date(date + 'T00:00:00'))}{there && `, ${L.roadmap.inCalendar}`}</small></span>
+                {!there && <input type="checkbox" checked={!skip.includes(goal.id)} aria-label={`${goal.name} ${L.roadmap.putInCalendar}`} onChange={() => setSkip(skip.includes(goal.id) ? skip.filter(x => x !== goal.id) : [...skip, goal.id])} />}
+              </label>
+            ))}
+            {!plans.size && !dates.length && <p className="rm-quiet">{L.roadmap.noNext}</p>}
+            {plans.size > 0 && ![...plans.keys()].some(id => times[id]) && <p className="rm-quiet">{L.roadmap.timeHint}</p>}
+          </div>
+          <button className="rm-soft-btn" onClick={finish}>{puts ? L.roadmap.finishPut : L.roadmap.finish}</button>
+        </footer>
+      </section>
+      {week === now && lightRoom(map, now) > 0 && (
+        <p className="rm-hard">{hard && L.roadmap.hardNow}<button className="rm-more" onClick={onLight}>{hard ? L.roadmap.light : L.roadmap.hard}<Icon name="right" size={12} /></button></p>
+      )}
     </div>
   )
 }

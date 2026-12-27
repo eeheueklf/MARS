@@ -8,7 +8,7 @@ import { addDays, daysBetween, localDateStr, weekStartStr } from '../utils/date'
 // start 는 그해 첫 주가 시작하는 날(1월 1 ~ 7일). 그 앞의 며칠은 1주차에, 남는 끝 며칠은 52주차에 넣는다
 
 export const WEEKS = 52
-export const CHECK_WEEK = 6      // 시작하고 이만큼 되면 숫자를 한 번 고친다
+const CHECK_WEEK = 6      // 시작하고 이만큼 되면 숫자를 한 번 고친다
 const QUARTER = 13
 export const MAX_LIGHT = 2       // 가볍게 하는 주는 잇달아 이만큼까지
 

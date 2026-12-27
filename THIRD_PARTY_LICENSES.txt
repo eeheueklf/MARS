@@ -283,20 +283,6 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ================================================================================
-Gowun Batang (Regular, Bold)
-https://github.com/yangheeryu/Gowun-Batang
---------------------------------------------------------------------------------
-Copyright 2021 The Gowun Batang Project Authors
-(https://github.com/yangheeryu/Gowun-Batang)
-
-MARS includes a modified version of Bold with only the 2,350 Hangul syllables of
-KS X 1001.
-
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-The full text of the license is the same as in the Pretendard section above, and is
-also available with a FAQ at: https://scripts.sil.org/OFL
-
-================================================================================
 Nanum GaRamYeonGgoc
 https://clova.ai/handwriting
 --------------------------------------------------------------------------------
