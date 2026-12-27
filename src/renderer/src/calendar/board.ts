@@ -44,22 +44,22 @@ export function freeSpot(items: BoardItem[], w: number, h: number): Pick<BoardIt
   return { x: best.x, y: best.y }
 }
 
-// 처음부터 놓여 있는 손글씨 — '왜'와 '막히면'. 쓰기 전에는 text 가 없어 예시가 보이고, 떼면 text 를 비워 남긴다
+// 전에 처음부터 놓았던 손글씨 — '왜'와 '막히면'. 적은 글이 있을 때만 보이고, 떼면 text 를 비워 남긴다
 export const isNote = (t: BoardItem): boolean => !!t.why || !!t.stuck
 
-// 그해의 판에 보일 것 — 옮긴 적 없는 입체 아이콘과 손글씨는 처음 자리에 둔다. 옮기면 그 자리가 저장된다.
-// 전에 목표에 적어 둔 이유와 막혔을 때의 글이 있으면 예시 대신 그것을 보인다
+// 그해의 판에 보일 것 — 옮긴 적 없는 입체 아이콘은 처음 자리에 둔다. 옮기면 그 자리가 저장된다.
+// 전에 목표에 적어 둔 이유와 막혔을 때의 글이 있으면 손글씨로 보인다
 export function boardOf(all: BoardItem[], year: string, withGoals: boolean, goals: Goal[] = []): BoardItem[] {
   const own = all.filter(t => t.year === year)
   if (!withGoals) return own.filter(t => !t.area && !isNote(t))
   const orbs = AREAS.filter(a => !own.some(t => t.area === a)).map((area, i): BoardItem => ({ id: `${year}:${area}`, year, area, ...ORB_AT[area], w: ORB, turn: 0, z: 1 + i }))
   const why: BoardItem = own.find(t => t.why) ?? { id: `${year}:why`, year, why: true, x: 545, y: 352, w: 220, size: 24, turn: -4, z: 5 }
   const stuck: BoardItem = own.find(t => t.stuck) ?? { id: `${year}:stuck`, year, stuck: true, x: 770, y: 356, w: 220, size: 24, turn: 2, z: 6 }
-  const lines = (texts: (string | undefined)[]) => texts.filter(Boolean).join('\n') || undefined
+  const lines = (texts: (string | undefined)[]) => texts.filter(Boolean).join('\n')
   const notes = [
     { ...why, text: why.text ?? lines(goals.map(g => g.why)) },
     { ...stuck, text: stuck.text ?? lines(goals.map(g => [g.when, g.then].filter(Boolean).join(' → '))) },
-  ].filter(t => t.text !== '')
+  ].filter(t => t.text)
   return [...orbs, ...notes, ...own.filter(t => !isNote(t))]
 }
 

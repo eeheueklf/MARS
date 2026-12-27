@@ -67,6 +67,6 @@ export interface BoardItem {
   paper?: number     // 종이 스티커의 색 (PAPERS 의 차례). 없으면 종이 없는 손글씨
   area?: Area        // 입체 아이콘
   shape?: Shape      // 그 모양. 없으면 갈래마다 정한 것 (calendar/board.ts 의 shapeOf)
-  why?: true         // 처음부터 놓인 손글씨 — 왜 하나
-  stuck?: true       // 처음부터 놓인 손글씨 — 막히면 이렇게
+  why?: true         // 전에 처음부터 놓았던 손글씨 — 왜 하나
+  stuck?: true       // 전에 처음부터 놓았던 손글씨 — 막히면 이렇게
 }

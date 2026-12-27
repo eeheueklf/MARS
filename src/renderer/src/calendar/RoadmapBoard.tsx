@@ -5,7 +5,7 @@ import { SHAPES, type Area, type BoardItem, type Shape } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import { useDismiss } from '../hooks/useDismiss'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import { BOARD_HEIGHT, BOARD_WIDTH, MAX_PHOTOS, freeSpot, isNote, movedTo, shapeOf, topZ, turned } from './board'
+import { BOARD_HEIGHT, BOARD_WIDTH, MAX_PHOTOS, freeSpot, movedTo, shapeOf, topZ, turned } from './board'
 import { shapePictures } from './GoalOrb'
 import { BoardPhoto, storePhoto } from './BoardPhoto'
 
@@ -68,8 +68,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     setBottom(Math.max(0, ...[...ref.current!.querySelectorAll<HTMLElement>('.rb-item')].map(e => e.offsetTop + e.offsetHeight)))
   })
 
-  const textOf = (t: BoardItem) => t.text ?? (t.why ? L.roadmap.whyExample : L.roadmap.stuckExample)
-  const nameOf = (t: BoardItem) => t.area ? areaName(t.area) : isNote(t) ? textOf(t) : t.text ?? L.roadmap.photo
+  const nameOf = (t: BoardItem) => t.area ? areaName(t.area) : t.text ?? L.roadmap.photo
   const toBoard = (p: { clientX: number; clientY: number }) => {
     const box = ref.current!.querySelector('.rb-sheet')!.getBoundingClientRect()
     return { x: (p.clientX - box.left) / scale, y: (p.clientY - box.top) / scale }
@@ -163,7 +162,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
 
   const removable = (t: BoardItem) => !t.area
   const remove = (t: BoardItem) => roadmap.removeItem(nameOf(t), t)
-  const canWrite = (t: BoardItem) => !VIEW_ONLY && (t.text !== undefined || isNote(t))
+  const canWrite = (t: BoardItem) => !VIEW_ONLY && t.text !== undefined
 
   const onKey = (e: KeyboardEvent<HTMLElement>, t: BoardItem) => {
     if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return
@@ -194,7 +193,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     const look = t.paper === undefined ? 'rb-hand' : 'rb-paper'
     const paper = t.paper === undefined ? undefined : { background: `var(--paper-${t.paper % PAPERS})` }
     if (writing) return <TextBox className={look} style={paper} text={t.text ?? ''} onDone={finishText} />
-    return <div className={`${look}${t.text === undefined ? ' example' : ''}`} style={paper}>{textOf(t)}</div>
+    return <div className={look} style={paper}>{t.text}</div>
   }
 
   // 쪽지는 아이콘의 오른쪽에, 자리가 없으면 왼쪽에, 둘 다 좁으면 넓은 쪽에 붙는다. 판과 달리 줄어들지 않아 작은 창에서도 읽힌다
@@ -265,7 +264,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
           )
         })}
       </div>
-      {!VIEW_ONLY && !adding && !editing && !noteAt && !items.some(t => !t.area && !(isNote(t) && t.text === undefined)) && <p className="rb-hint">{L.roadmap.addHint}</p>}
+      {!VIEW_ONLY && !adding && !editing && !noteAt && !items.some(t => !t.area) && <p className="rb-hint">{L.roadmap.addHint}</p>}
       {noteOrb && <div className="rb-note" style={noteSpot()}>{note(ref.current?.querySelector(`[data-area='${noteAt}']`) ?? null)}</div>}
       {adding && (
         <div ref={menuRef} className="cal-range-pop cal-goal-pop rb-add" style={{ left: adding.left, top: adding.top }} role="dialog" aria-label={L.roadmap.add}>

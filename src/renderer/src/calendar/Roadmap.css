@@ -131,7 +131,6 @@
   box-shadow: 0 1px 3px var(--c-shadow);
 }
 .rb-hand { background: none; color: var(--c-text); font-family: var(--font-hand); line-height: 1.15; }
-.rb-hand.example { color: var(--c-muted); }
 textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-select: text; }
 
 /* 빈 곳을 두 번 누르면 그 자리에 뜬다 */
