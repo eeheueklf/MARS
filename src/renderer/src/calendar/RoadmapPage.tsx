@@ -14,7 +14,7 @@ import { LightForm } from './LightForm'
 import { CarryOver, NextYear } from './YearTurn'
 import { areaVars } from './StairBars'
 import { boardOf, freeSpot, topZ } from './board'
-import { WEEKS, carried, firstDay, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
+import { WEEKS, carried, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
 
 type Screen = { kind: 'board' } | { kind: 'goal'; area: Area; from?: string } | { kind: 'check' } | { kind: 'light' }
 const BOARD: Screen = { kind: 'board' }
@@ -114,7 +114,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
     if (fresh.length) setScreen({ kind: 'goal', area: fresh[0] })
   }
 
-  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : today < firstDay(map.start, 1) ? '' : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
+  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
   const inner = screen.kind === 'check' || screen.kind === 'light'
 
   return (
