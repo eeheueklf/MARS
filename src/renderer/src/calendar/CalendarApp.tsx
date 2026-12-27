@@ -147,24 +147,33 @@ export function CalendarApp() {
   const [view, setViewState] = useState<View>(loadView)
   // 본문 자리에 설정을 열었나 — 날짜나 일정으로 가는 동작을 하면 닫혀 달력이 보인다
   const [settings, setSettings] = useState<SettingsTab | null>(null)
-  // 본문 자리에 연 노트 — 설정과 마찬가지로 달력을 잠시 대신한다. 지워지면 달력으로 돌아간다
+  // 연 노트 — 달력 위에 작게 띄운다. 넓게 보면 설정처럼 달력을 잠시 대신하고, 날짜나 일정으로 가면 다시 작아진다
   const [noteId, setNoteId] = useState<string | null>(null)
   const note = noteId ? wiki.nodes.find(n => n.id === noteId) : undefined
+  const [wide, setWide] = useState(false)
+  const noteWide = !!note && wide
   // 본문 자리에 연 로드맵 — 설정과 같다
   const [roadmapOpen, setRoadmapOpen] = useState(false)
   const openNote = (id: string) => {
-    closePages()
+    setSettings(null)
+    setRoadmapOpen(false)
+    if (!note) setWide(false)
     setNoteId(id)
+  }
+  const widenNote = (on: boolean) => {
+    setWide(on)
+    if (!on) return
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
   }
   const closePages = () => {
     setSettings(null)
     setRoadmapOpen(false)
-    setNoteId(null)
+    setWide(false)
   }
   const toggleRoadmap = () => {
     closePages()
+    setNoteId(null)
     setRoadmapOpen(!roadmapOpen)
     setSelectedId(null)
     setDraftState(null)
@@ -175,6 +184,7 @@ export function CalendarApp() {
   }
   const openSettings = (tab: SettingsTab | null) => {
     closePages()
+    setNoteId(null)
     setSettings(tab)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
@@ -465,7 +475,7 @@ export function CalendarApp() {
     if (isTwoDay) setAnchor(draft.date)
   }
 
-  // ── 키보드 — Ctrl+K 로 검색, Esc 로 선택 풀기 (선택한 것이 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지우거나 바꾼 것 되돌리기,
+  // ── 키보드 — Ctrl+K 로 검색, Esc 로 선택 풀기 (선택한 것이 없으면 노트 닫기, 노트도 없으면 걸러 보기 끄기), Delete 로 선택한 것 지우기, Ctrl+Z 로 방금 지우거나 바꾼 것 되돌리기,
   // 고른 블록에서 Tab 이면 막대의 시각 칸으로 (돌아올 때는 그 칸에서 Esc) ──
   const keyRef = useRef((_: KeyboardEvent) => {})
   keyRef.current = (e: KeyboardEvent) => {
@@ -485,8 +495,8 @@ export function CalendarApp() {
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if ((settings || roadmapOpen || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
-      settings ? closeSettings() : roadmapOpen ? closeRoadmap() : closePages()
+    if ((settings || roadmapOpen || noteWide) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
+      settings ? closeSettings() : roadmapOpen ? closeRoadmap() : setNoteId(null)
       e.preventDefault()
       return
     }
@@ -499,7 +509,7 @@ export function CalendarApp() {
       e.preventDefault()
       return
     }
-    if (k === 'escape') selectedId ? setSelectedId(null) : setFocusColor(null)
+    if (k === 'escape') selectedId ? setSelectedId(null) : note ? setNoteId(null) : setFocusColor(null)
     else if ((k === 'delete' || k === 'backspace') && panelItem && !VIEW_ONLY) {
       removeTodo(panelItem.id)
       setSelectedId(null)
@@ -727,15 +737,7 @@ export function CalendarApp() {
           />
         ) : roadmapOpen ? (
           <RoadmapPage roadmap={roadmap} todos={todoState} today={today} onClose={closeRoadmap} />
-        ) : note ? (
-          <NotePage
-            key={note.id}
-            node={note}
-            folder={wiki.nodes.find(n => n.id === note.parentId)?.title}
-            onSave={content => wiki.updateContent(note.id, content)}
-            onClose={closePages}
-          />
-        ) : <>
+        ) : !noteWide && <>
           <header className="cal-top">
             <TopTitle full={title} short={shortTitle} />
             {window.api.viewFolder && <span className="cal-view-only" title={window.api.viewFolder}>{L.cal.viewOnly}</span>}
@@ -828,6 +830,17 @@ ${L.cal.liveTitle(live!.start)}`}>
                 : <TimeGrid {...gridProps} todos={week!.todos} works={week!.groups} nowMin={nowMin} />}
           </div>
         </>}
+        {note && (
+          <NotePage
+            key={note.id}
+            node={note}
+            folder={wiki.nodes.find(n => n.id === note.parentId)?.title}
+            wide={noteWide}
+            onWide={widenNote}
+            onSave={content => wiki.updateContent(note.id, content)}
+            onClose={() => setNoteId(null)}
+          />
+        )}
       </div>
       <HoverCard cardOf={cardOf} />
       {searchOpen && <SearchDialog todos={records} journals={journals} today={today} onPick={openHit} onClose={() => setSearchOpen(false)} />}

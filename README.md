@@ -41,7 +41,7 @@ The interface is available in Korean and English.
 **Notes and records**
 
 - Memos: quick notes you can pin.
-- Notes: documents organized in folders.
+- Notes: documents organized in folders. A note opens in a small window over the calendar, and you can expand it.
 - Journal: one entry per day, shown next to the 2-day view for the day you pick; days with an entry are marked in the mini calendar.
 
 **Roadmap**
