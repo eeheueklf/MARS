@@ -107,7 +107,7 @@ export function CalendarApp() {
   const wiki = useWiki()
   const nowMin = useNowMinutes()
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
-  const roadmap = useRoadmap(today, undo.push)
+  const roadmap = useRoadmap(undo.push)
   const goalMap = roadmap.mapOf(openYear(roadmap.maps, today))
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
   const [anchor, setAnchorState] = useState(todayStr)
@@ -704,7 +704,8 @@ export function CalendarApp() {
       </aside>
 
       <div className="cal-main" ref={mainRef}>
-        <UndoBar name={undo.last?.name} what={undo.last?.what} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
+        {/* 로드맵에서는 지운 것만 알린다 — 옮기고 고친 것은 알림 없이 Ctrl+Z 로 */}
+        <UndoBar name={roadmapOpen && undo.last?.what ? undefined : undo.last?.name} what={undo.last?.what} count={roadmapOpen ? 1 : undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
         {settingsOpen ? <SettingsPage onClose={closeSettings} /> : roadmapOpen ? (
           <RoadmapPage roadmap={roadmap} todos={todoState} today={today} onClose={closeRoadmap} />

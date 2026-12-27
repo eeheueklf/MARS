@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { trackChange, useRecords } from './useRecords'
 import type { Deleted } from './useUndo'
 import type { BoardItem, Goal, Roadmap } from '../types/goal'
@@ -6,16 +7,18 @@ import { patchItem } from '../calendar/board'
 
 // 로드맵 — 해마다 하나인 목표들과, 판에 놓은 것. 규칙은 calendar/roadmap.ts 와 board.ts 에 있다.
 // 지우거나 옮긴 것은 되돌릴 수 있게 onChanged 로 알린다
-export function useRoadmap(today: string, onChanged: (change: Deleted) => void) {
-  const [maps, save] = useRecords<Roadmap>(window.api.loadRoadmap, window.api.saveRoadmap)
+export function useRoadmap(onChanged: (change: Deleted) => void) {
+  const [saved, save] = useRecords<Roadmap>(window.api.loadRoadmap, window.api.saveRoadmap)
   const [items, saveItems] = useRecords<BoardItem>(window.api.loadBoard, window.api.saveBoard)
   const track = trackChange(save)
   const trackItems = trackChange(saveItems)
 
-  const empty = (year: number): Roadmap => ({ id: String(year), start: firstStart(year, today), goals: [] })
+  const withStart = (m: Roadmap): Roadmap => ({ ...m, start: firstStart(Number(m.id)) })
+  const maps = useMemo(() => saved.map(withStart), [saved])
+  const empty = (year: number): Roadmap => ({ id: String(year), start: firstStart(year), goals: [] })
   // 그해 로드맵이 아직 없으면 이때 만든다
   const update = (year: number, next: (map: Roadmap) => Roadmap) => save(all =>
-    all.some(m => m.id === String(year)) ? all.map(m => m.id === String(year) ? next(m) : m) : [...all, next(empty(year))])
+    all.some(m => m.id === String(year)) ? all.map(m => m.id === String(year) ? next(withStart(m)) : m) : [...all, next(empty(year))])
   const updateItems = (name: string, next: (all: BoardItem[]) => BoardItem[], what?: Deleted['what']) => {
     const restore = trackItems(() => saveItems(next))
     if (restore) onChanged({ name, what, restore })

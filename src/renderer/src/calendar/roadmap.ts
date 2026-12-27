@@ -4,7 +4,8 @@ import { isRepeatDay, repeatOf } from '../hooks/todoOps'
 import { occurrenceId } from '../../../shared/repeat'
 import { addDays, daysBetween, localDateStr, weekStartStr } from '../utils/date'
 
-// 로드맵의 규칙 — 화면과 나눠 두어 test/ 에서 바로 시험한다. 한 해는 시작일부터 7일씩 52주다
+// 로드맵의 규칙 — 화면과 나눠 두어 test/ 에서 바로 시험한다. 한 해는 1월 1일부터 12월 31일까지 52주다.
+// start 는 그해 첫 주가 시작하는 날(1월 1 ~ 7일). 그 앞의 며칠은 1주차에, 남는 끝 며칠은 52주차에 넣는다
 
 export const WEEKS = 52
 export const CHECK_WEEK = 6      // 시작하고 이만큼 되면 숫자를 한 번 고친다
@@ -12,14 +13,18 @@ const QUARTER = 13
 export const MAX_LIGHT = 2       // 가볍게 하는 주는 잇달아 이만큼까지
 
 export const isRest = (week: number): boolean => week % QUARTER === 0  // 분기 끝 — 밀린 것을 따라잡는 주
-export const weekOf = (start: string, day: string): number => Math.floor(daysBetween(start, day) / 7) + 1
-export const firstDay = (start: string, week: number): string => addDays(start, (week - 1) * 7)
-export const lastDay = (start: string, week: number): string => addDays(start, week * 7 - 1)
+export function weekOf(start: string, day: string): number {
+  const week = Math.floor(daysBetween(start, day) / 7) + 1
+  const years = Number(day.slice(0, 4)) - Number(start.slice(0, 4))
+  return years < 0 ? Math.min(0, week) : years > 0 ? Math.max(WEEKS + 1, week) : clamp(week, 1, WEEKS)
+}
+export const firstDay = (start: string, week: number): string => week === 1 ? `${start.slice(0, 4)}-01-01` : addDays(start, (week - 1) * 7)
+export const lastDay = (start: string, week: number): string => week === WEEKS ? `${start.slice(0, 4)}-12-31` : addDays(start, week * 7 - 1)
 export const linkOf = (g: Goal): string => g.link ?? g.id
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 const round1 = (n: number) => Number(n.toFixed(1))
 
-// ── 달 ── 시작한 달이 1
+// ── 달 ── 1월이 1
 
 const monthIndex = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1
 export const plusMonths = (ym: string, n: number): string => {
@@ -30,12 +35,20 @@ export const plusMonths = (ym: string, n: number): string => {
 export const monthsOf = (start: string): string[] => Array.from({ length: 12 }, (_, i) => plusMonths(start, i))
 // 주가 드는 달 — 한 주의 가운데 날로 정한다
 const monthOf = (start: string, week: number) =>
-  clamp(monthIndex(addDays(firstDay(start, week), 3)) - monthIndex(start) + 1, 1, 12)
+  clamp(monthIndex(addDays(start, week * 7 - 4)) - monthIndex(start) + 1, 1, 12)
 function lastWeekOf(start: string, month: number): number {
   if (month === 12) return WEEKS
   let last = 1
   for (let w = 1; w <= WEEKS; w++) if (monthOf(start, w) === month) last = w
   return last
+}
+// 그날이 든 주의 달 'YYYY-MM'
+export const weekMonth = (start: string, day: string): string => plusMonths(start, monthOf(start, clamp(weekOf(start, day), 1, WEEKS)) - 1)
+// 그 달에 드는 첫 주의 첫날 — 그 달부터 하는 목표가 시작하는 날
+export function monthStart(start: string, ym: string): string {
+  let week = 1
+  while (week < WEEKS && plusMonths(start, monthOf(start, week) - 1) < ym) week++
+  return firstDay(start, week)
 }
 export function nthWeekday(ym: string, nth: number, dow: number): string {
   const first = new Date(`${ym}-01T00:00:00`)
@@ -94,7 +107,7 @@ export function stairOf(goal: Pick<Goal, 'plan' | 'from' | 'ended'>, start: stri
     return { first, last, weeks, steps, total, ...checked(Math.round(upTo(first + QUARTER - 1) / 3)) }
   }
 
-  const begin = goal.from ?? start
+  const begin = goal.from ?? firstDay(start, 1)
   for (let m = from; m <= to; m++) {
     const date = nthWeekday(month(m), plan.nth, plan.dow)
     const week = weekOf(start, date)
@@ -259,17 +272,14 @@ export function readNumber(text: string): number | null | undefined {
 
 // ── 해 ──
 
-// 새 로드맵의 시작일 — 올해면 이번 주부터, 다른 해면 그해 첫 주부터
-export const firstStart = (year: number, today: string): string =>
-  weekStartStr(Number(today.slice(0, 4)) === year ? today : `${year}-01-07`)
+// 그해 첫 주가 시작하는 날 — 1월 1 ~ 7일 가운데 하나
+export const firstStart = (year: number): string => weekStartStr(`${year}-01-07`)
 
-const covers = (map: Roadmap, day: string) => day >= map.start && day <= lastDay(map.start, WEEKS)
-
-// 처음 보일 해 — 지금 하고 있는 것, 곧 시작할 것, 없으면 올해 (12월이면 새해)
+// 처음 보일 해 — 올해나 그 뒤에 목표가 있으면 그해, 없으면 올해 (12월이면 새해)
 export function openYear(maps: Roadmap[], today: string): number {
-  const own = maps.filter(m => m.goals.length)
-  const now = own.find(m => covers(m, today)) ?? own.filter(m => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0]
-  return now ? Number(now.id) : Number(today.slice(0, 4)) + (today.slice(5, 7) === '12' ? 1 : 0)
+  const year = Number(today.slice(0, 4))
+  const own = maps.filter(m => m.goals.length && Number(m.id) >= year).map(m => Number(m.id))
+  return own.length ? Math.min(...own) : year + (today.slice(5, 7) === '12' ? 1 : 0)
 }
 
 // 다음 해로 이어 갈 목표 — 이룬 숫자에서 다시 시작하고, 끝나는 달은 한 해 뒤로. 할 일은 link 로 계속 이어진다

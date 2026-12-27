@@ -34,20 +34,30 @@ test('횟수를 쌓는 계단 — 따라잡는 주는 세지 않고 6주차 기�
   assert.equal(s.weeks[13].value, s.weeks[12].value)
 })
 
-test('정한 날 — 셋째 토요일 열두 번, 시작일보다 앞선 날은 뺀다', () => {
+test('정한 날 — 셋째 토요일 열두 번, 목표가 시작하기 앞선 날은 뺀다', () => {
   const s = rm.stairOf(date(), START)
   assert.equal(s.total, 12)
   assert.deepEqual(s.steps.slice(0, 3).map(x => x.date), ['2027-01-16', '2027-02-20', '2027-03-20'])
-  assert.equal(rm.stairOf(date(), '2027-01-18').steps[0].date, '2027-02-20')
+  assert.equal(rm.stairOf(date({ from: '2027-01-18' }), START).steps[0].date, '2027-02-20')
 })
 
-test('시작일을 바꿔도 끝나는 달은 그대로다', () => {
-  const s = rm.stairOf(sum(), '2027-03-01')
+test('한 해는 1월 1일부터 12월 31일까지 — 첫 주 앞의 며칠과 끝에 남는 며칠도 센다', () => {
+  assert.equal(rm.firstStart(2027), '2027-01-03')  // 일요일에 시작하는 주
+  assert.equal(rm.firstDay(START, 1), '2027-01-01')
+  assert.equal(rm.lastDay(START, 52), '2027-12-31')
+  assert.deepEqual(['2026-12-31', '2027-01-01', '2027-01-10', '2027-01-11', '2027-12-31', '2028-01-01'].map(d => rm.weekOf(START, d)), [0, 1, 1, 2, 52, 53])
+  assert.equal(rm.valueOf(sum(), [daily({ completedDates: ['2027-01-01'] })], START), 5)
+})
+
+test('해 중간의 목표 — 고른 달의 첫 주부터 끝 달까지', () => {
+  const from = rm.monthStart(START, '2027-03')
+  assert.equal(from, '2027-03-01')
+  assert.equal(rm.weekMonth(START, from), '2027-03')
+  assert.equal(rm.monthStart(START, '2027-01'), '2027-01-01')
+  const s = rm.stairOf(sum({ from }), START)
+  assert.equal(s.first, 9)
+  assert.equal(s.weeks[8], null)
   assert.equal(s.steps.at(-1).month, '2027-06')
-  assert.equal(rm.lastDay('2027-03-01', s.last) >= '2027-06-25', true)
-  // 지난 달이 끝이면 첫 달에서 끝난다 — 빈 계단이 되지 않는다
-  assert.equal(rm.stairOf(sum(), '2027-08-02').first, 1)
-  assert.ok(rm.stairOf(sum(), '2027-08-02').total > 0)
   // 열두 달이 넘는 끝은 52주에서 멈춘다
   assert.equal(rm.stairOf(sum({ plan: { ...sum().plan, until: '2030-01' } }), START).last, 52)
 })
@@ -129,8 +139,7 @@ test('처음 여는 해', () => {
   assert.equal(rm.openYear([], '2026-12-27'), 2027)
   assert.equal(rm.openYear([], '2027-03-02'), 2027)
   assert.equal(rm.openYear([map([sum()])], '2026-11-02'), 2027)
-  assert.equal(rm.openYear([map([sum()])], '2028-01-02'), 2027)  // 마지막 주는 해를 넘긴다
-  assert.equal(rm.firstStart(2027, '2026-12-27'), '2027-01-03')  // 일요일에 시작하는 주
+  assert.equal(rm.openYear([map([sum()])], '2028-01-02'), 2028)
 })
 
 test('숫자 읽기', () => {

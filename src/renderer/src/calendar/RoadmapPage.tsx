@@ -109,12 +109,12 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   }
   const startYear = (keep: Goal[], fresh: Area[]) => {
     const next = keep.map(g => carried(g, records, before.start, crypto.randomUUID()))
-    roadmap.update(year, m => ({ ...m, start: firstDay(before.start, WEEKS + 1), later: m.later ?? before.later, goals: next }))
+    roadmap.update(year, m => ({ ...m, later: m.later ?? before.later, goals: next }))
     if (next.length) roadmap.addItems(next[0].name, stickers(next, boardOf(roadmap.items, String(year), true)))
     if (fresh.length) setScreen({ kind: 'goal', area: fresh[0] })
   }
 
-  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : today < map.start ? L.roadmap.startsOn(L.date.monthDay(new Date(map.start + 'T00:00:00'))) : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
+  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : today < firstDay(map.start, 1) ? '' : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
   const inner = screen.kind === 'check' || screen.kind === 'light'
 
   return (
@@ -128,7 +128,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
         </div>
       </header>
 
-      <div className="cal-sheet rm-sheet">
+      <div className="cal-sheet">
         <div
           key={screen.kind}
           className={`rm-scroll${dropping ? ' dropping' : ''}`}

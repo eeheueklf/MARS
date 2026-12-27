@@ -2,7 +2,7 @@
 export const AREAS = ['money', 'me', 'people'] as const
 export type Area = (typeof AREAS)[number]
 
-// 목표를 재는 세 가지 방법. until 은 끝나는 달 'YYYY-MM' — 시작일을 바꿔도 그대로다
+// 목표를 재는 세 가지 방법. until 은 끝나는 달 'YYYY-MM'
 export type Plan =
   // 숫자를 바꾸기 — 처음 hold 달은 from 에 머문다. steps 는 직접 고친 달 끝의 숫자('YYYY-MM' → 값), check 는 직접 고친 6주차 기준
   | { kind: 'change'; from: number; to: number; unit: string; until: string; hold: number; steps?: Record<string, number>; check?: number }
@@ -24,7 +24,7 @@ export interface Goal {
   when?: string     // 막히면
   then?: string     // 이렇게 한다
   lite?: string     // 가볍게 하는 주에 할 만큼
-  from?: string     // 해 중간에 시작한 목표의 첫날 (없으면 로드맵 시작일)
+  from?: string     // 해 중간에 시작한 목표의 첫날 (없으면 1월 1일)
   ended?: string    // 이루어서 일찍 끝낸 날
   plan: Plan
   log?: Mark[]      // 날짜 차례로, 하루에 하나
@@ -40,7 +40,7 @@ export interface WeekNote {
 
 export interface Roadmap {
   id: string           // 해 'YYYY'
-  start: string        // 시작일 — 여기서부터 7일씩 52주
+  start: string        // 그해 첫 주가 시작하는 날 — 해로 정해진다 (calendar/roadmap.ts 의 firstStart)
   later?: string       // 올해는 미뤄 둔 것
   goals: Goal[]
   notes?: WeekNote[]

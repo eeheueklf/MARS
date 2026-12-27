@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { L } from '../i18n'
 import { NumberField } from '../components/NumberField'
 import { type Area, type Goal, type Plan, type PlanKind, type Roadmap } from '../types/goal'
-import { CHECK_WEEK, goalAt, monthsOf, newPlan, stairOf, weekOf } from './roadmap'
+import { CHECK_WEEK, firstDay, goalAt, monthStart, monthsOf, newPlan, nextStart, stairOf, weekMonth, weekOf } from './roadmap'
 import { MonthMarks, StairBars, WeekMarks, areaVars } from './StairBars'
 import { stepLabel } from './RoadmapPanel'
 
@@ -27,8 +27,10 @@ export function GoalForm({ map, area, from, week, today, onLater, onSave, onRemo
   const { start } = map
   const months = monthsOf(start)
   const saved = from ? undefined : goalAt(map, area, week)
+  // 해 중간에 적은 새 목표는 이번 주부터 — 지나간 주를 못 한 것으로 세지 않게
+  const [begin] = useState(() => from ?? (week > 1 ? firstDay(start, week) : undefined))
   const [goal, setGoal] = useState<Goal>(() => saved ?? {
-    id: crypto.randomUUID(), area, name: '', plan: newPlan('sum', months[11], L.roadmap.defaultUnit), ...(from ? { from } : {}),
+    id: crypto.randomUUID(), area, name: '', plan: newPlan('sum', months[11], L.roadmap.defaultUnit), from: begin,
   })
   const [open, setOpen] = useState(false)
   const { plan } = goal
@@ -44,8 +46,16 @@ export function GoalForm({ map, area, from, week, today, onLater, onSave, onRemo
   const number = (key: string, value: number, positive = false) => (
     <NumberField value={value} positive={positive} label={L.roadmap.field[key as keyof typeof L.roadmap.field]} onChange={v => { if (v !== null) setPlan({ ...plan, [key]: v } as Plan) }} />
   )
-  const starts = months.findIndex((_, i) => i === 11 || months[i + 1] > (goal.from ?? start).slice(0, 7))
-  const ends = months.slice(starts)
+  // 앞선 목표가 있으면 그것이 끝난 다음부터 고를 수 있다
+  const earlier = map.goals.filter(g => g.area === area && g.id !== goal.id && stairOf(g, start).first < stair.first)
+  const floor = earlier.length ? nextStart(earlier, start) : undefined
+  const monthOfDay = (day: string | undefined) => day ? weekMonth(start, day) : months[0]
+  const since = monthOfDay(goal.from)
+  const ends = months.filter(ym => ym >= since)
+  const setSince = (ym: string) => {
+    const known = [saved?.from, begin, floor].find(day => day && monthOfDay(day) === ym)
+    edit({ from: known ?? (ym === months[0] ? undefined : monthStart(start, ym)), plan: plan.until < ym ? { ...plan, until: ym } : plan })
+  }
   const until = (
     <select value={ends.includes(plan.until) ? plan.until : plan.until > months[11] ? months[11] : ends[0]} aria-label={L.roadmap.deadline} onChange={e => setPlan({ ...plan, until: e.target.value })}>
       {ends.map(ym => <option key={ym} value={ym}>{L.roadmap.monthEnd(Number(ym.slice(5)))}</option>)}
@@ -56,6 +66,11 @@ export function GoalForm({ map, area, from, week, today, onLater, onSave, onRemo
     to: plan.kind === 'change' && number('to', plan.to),
     per: plan.kind === 'sum' && number('per', plan.per, true),
     unit,
+    since: (
+      <select value={since} aria-label={L.roadmap.since} onChange={e => setSince(e.target.value)}>
+        {months.filter(ym => ym >= monthOfDay(floor)).map(ym => <option key={ym} value={ym}>{L.date.monthShort(Number(ym.slice(5)))}</option>)}
+      </select>
+    ),
     until,
     hold: plan.kind === 'change' && (
       <select value={plan.hold} aria-label={L.roadmap.holdLabel} onChange={e => setPlan({ ...plan, hold: Number(e.target.value) })}>

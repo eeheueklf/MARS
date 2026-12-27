@@ -8,7 +8,6 @@ import { VIEW_ONLY } from '../hooks/useRecords'
 import { WEEKS, doneDates, firstDay, goalAt, goalsAt, isLight, isRest, lastDay, linkedItems, nextStart, setLight, setMark, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
 import { MonthMarks, StairBars, WeekMarks, areaVars } from './StairBars'
 import { GoalTodos } from './GoalTodos'
-import { StartField } from './StartField'
 
 interface Props {
   year: number
@@ -29,14 +28,14 @@ const unitOf = (g: Goal) => g.plan.kind === 'date' ? L.roadmap.times : g.plan.un
 const has = (g: Goal, start: string, week: number) => !!stairOf(g, start).weeks[week]
 
 // 판 아래의 계단 — 목표마다 한 줄, 52주. 아래에는 오늘 할 일을 둔다.
-// 자세히 를 열면 이번 주에 할 일과 마우스를 올린 주에 갈 곳, 시작일, 다음 목표, 할 일 잇기가 나온다
+// 자세히 를 열면 이번 주에 할 일과 마우스를 올린 주에 갈 곳, 다음 목표, 할 일 잇기가 나온다
 export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGoal, onCheck, onDone }: Props) {
   const { start } = map
   const records = todos.allTodos
   const [hover, setHover] = useState<number | null>(null)
   const [open, setOpen] = useState(false)
   const week = (open && hover) || now
-  const started = today >= start
+  const started = today >= firstDay(start, 1)
   const over = today > lastDay(start, WEEKS)
   const goals = goalsAt(map, now)
 
@@ -81,10 +80,6 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
     <section className="rm-card" aria-label={L.roadmap.stairs}>
       {open && <div className="rm-card-head">
         <p><b>{L.roadmap.week(week)}{tag && `, ${tag}`}</b> <span>{summary}</span></p>
-        <label className="rm-start">
-          {L.roadmap.start}
-          <StartField year={year} value={start} onChange={day => roadmap.update(year, m => ({ ...m, start: day }))} />
-        </label>
         <span className="rm-span">{L.date.span(new Date(firstDay(start, week) + 'T00:00:00'), new Date(lastDay(start, week) + 'T00:00:00'))}</span>
       </div>}
 
