@@ -268,7 +268,7 @@ export function TodoList({
                 {children.length > 0 ? collapse(t.id) : check(t)}
                 {title(t, 'todo-item-text')}
                 {goals.length > 0 && !VIEW_ONLY && (
-                  <GoalButton className="todo-goal-btn" size={12} goals={goals} link={t} open={goalPop?.id === t.id} onClick={opener => setGoalPop(goalPop?.id === t.id ? null : { opener, id: t.id })} />
+                  <GoalButton className="todo-goal-btn" size={14} goals={goals} link={t} open={goalPop?.id === t.id} onClick={opener => setGoalPop(goalPop?.id === t.id ? null : { opener, id: t.id })} />
                 )}
                 {children.length > 0 && <ChildRing items={children} />}
                 {t.repeat && (

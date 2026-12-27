@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import { Icon } from './Icon'
 import { L } from '../i18n'
 import { Note } from '../types/note'
 import { formatDate } from '../utils/date'
@@ -61,9 +62,14 @@ export function MemoView({ notes, foundId, limit, onUpdate, onRemove, onTogglePi
         {limit && note.pinned ? L.memo.pinned : formatDate(note.createdAt)}
       </div>
       <span className="memo-row-actions">
-        <button onClick={() => setEditingId(note.id)}>{L.memo.edit}</button>
-        <button onClick={() => onTogglePin(note.id)}>{note.pinned ? L.memo.unpin : L.memo.pin}</button>
-        <button className="memo-row-del" onClick={() => onRemove(note.id)} title={L.common.delete}>{L.common.delete}</button>
+        <button className="memo-row-btn" title={L.memo.edit} aria-label={L.memo.edit} onClick={() => setEditingId(note.id)}><Icon name="pencil" size={14} /></button>
+        <button
+          className={`memo-row-btn${note.pinned ? ' active' : ''}`}
+          title={note.pinned ? L.memo.unpin : L.memo.pin}
+          aria-label={note.pinned ? L.memo.unpin : L.memo.pin}
+          onClick={() => onTogglePin(note.id)}
+        ><Icon name="pin" size={14} /></button>
+        <button className="memo-row-btn memo-row-del" title={L.common.delete} aria-label={L.common.delete} onClick={() => onRemove(note.id)}><Icon name="close" size={14} /></button>
       </span>
     </li>
   )

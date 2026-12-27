@@ -31,6 +31,7 @@
 /* 목록 줄의 버튼 — 24px. 그 줄에 마우스나 키보드 포커스가 오면 보인다 */
 .todo-del-btn,
 .todo-add-child-btn,
+.memo-row-btn,
 .wiki-row-btn {
   display: grid;
   place-items: center;
@@ -59,6 +60,11 @@
   opacity: 1;
 }
 
+/* 지우기 버튼의 자리를 메모·노트의 줄과 맞춘다 */
+.todo-item:is(:hover, :focus-within) > .todo-del-btn {
+  margin-right: calc(-1 * var(--sp-1));
+}
+
 /* 올리기 전에는 자리를 비워 두지 않는다 — 긴 이름과 반복 주기가 줄 끝까지 보이게 */
 .todo-item:not(:hover, :focus-within) > :is(.todo-del-btn, .todo-add-child-btn, .todo-goal-btn:not(.linked, [aria-expanded='true'])) {
   width: 0;
@@ -74,12 +80,14 @@
 }
 
 .todo-add-child-btn:hover,
+.memo-row-btn:is(:hover, .active),
 .wiki-row-btn:hover {
   background: var(--c-hover-strong);
   color: var(--c-text);
 }
 
 .todo-del-btn:hover,
+.memo-row-del:hover,
 .wiki-row-del:hover {
   background: var(--c-hover-strong);
   color: var(--c-red);
@@ -88,7 +96,7 @@
 .todo-del-btn:focus-visible,
 .todo-add-child-btn:focus-visible,
 .wiki-row-btn:focus-visible,
-.memo-row-actions button:focus-visible {
+.memo-row-btn:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: -2px;
 }
@@ -1296,6 +1304,7 @@ button.side-head:hover {
   top: 3px;
   right: var(--sp-1);
   display: flex;
+  gap: var(--sp-0);
   padding-left: var(--sp-1);
   border-radius: var(--r-sm);
   background: linear-gradient(var(--c-hover), var(--c-hover)), var(--c-sidebar);
@@ -1304,28 +1313,6 @@ button.side-head:hover {
 .memo-row:not(:hover, :focus-within) .memo-row-actions,
 .memo-row:has(.memo-row-edit) :is(.memo-row-actions, .memo-row-meta) {
   display: none;
-}
-
-.memo-row-actions button {
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-sm);
-  color: var(--c-muted);
-  min-width: 24px;
-  height: 24px;
-  padding: 0 var(--sp-2);
-  border-radius: var(--r-sm);
-  cursor: pointer;
-}
-
-.memo-row-actions button:hover {
-  background: var(--c-hover-strong);
-  color: var(--c-text);
-}
-
-.memo-row-actions .memo-row-del:hover {
-  color: var(--c-red);
 }
 
 .memo-empty,
