@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { AREAS, type Area, type Goal, type Roadmap } from '../types/goal'
@@ -6,6 +6,7 @@ import type { RoadmapState } from '../hooks/useRoadmap'
 import type { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY } from '../hooks/useRecords'
 import { WEEKS, doneDates, goalAt, goalsAt, isLight, lastDay, linkOf, linkedItems, nextStart, setLight, setMark, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
+import { GoalNumbersPop } from './GoalNumbers'
 import { MonthMarks, StairBars, WeekMarks, areaVars } from './StairBars'
 
 interface Props {
@@ -44,6 +45,7 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
   const dates = goals.flatMap(goal => goal.plan.kind !== 'date' ? [] :
     stairOf(goal, start).steps.filter(s => s.date === today).map(s => ({ goal, date: s.date!, done: doneDates(goal, start).includes(s.date!) })))
   const light = isLight(map, now)
+  const [writing, setWriting] = useState<{ id: string; opener: HTMLElement } | null>(null)  // 숫자를 적고 있는 목표
 
   const chip = (key: string, goal: Goal, text: string, done: boolean, onToggle?: () => void) => (
     <button
@@ -68,6 +70,10 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
             const goal = goalAt(map, area, now)
             const stair = goal && stairOf(goal, start)
             const step = stair && (stair.steps.find(s => s.week >= now) ?? stair.steps.at(-1))
+            // 정한 날 목표는 마지막으로 지난 날을, 나머지는 이번 주를 적는다
+            const writeWeek = !goal || !stair || goal.ended ? undefined
+              : goal.plan.kind === 'date' ? stair.steps.findLast(s => s.date! <= today)?.week
+                : now >= stair.first && now <= stair.last ? now : undefined
             return (
               <div key={area} className="rm-row" style={areaVars(area)}>
                 <button className="rm-row-name" onClick={() => onGoal(area)} disabled={VIEW_ONLY} title={goal?.name}>
@@ -82,12 +88,20 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
                   </div>
                 ) : VIEW_ONLY || over ? <span /> : <button className="rm-first" onClick={() => onGoal(area)}>+ {L.roadmap.writeGoal}</button>}
                 {goal && stair ? (
-                  <span className="rm-value">
-                    <span>
+                  <div className="rm-value">
+                    <button
+                      disabled={VIEW_ONLY || over || !writeWeek}
+                      onClick={e => setWriting(writing?.id === goal.id ? null : { id: goal.id, opener: e.currentTarget })}
+                      aria-expanded={writing?.id === goal.id}
+                      title={L.roadmap.writeNumber}
+                    >
                       <b>{valueOf(goal, records, start)}</b> {goal.plan.kind === 'change' ? '→' : '/'} {stair.total}{unitOf(goal)}
-                    </span>
+                    </button>
                     <small>{goal.ended ? L.roadmap.achieved : light && goal.lite ? goal.lite : step && L.roadmap.until(stepLabel(step), step.date ? '' : `${step.value}${unitOf(goal)}`)}</small>
-                  </span>
+                    {writing?.id === goal.id && writeWeek && (
+                      <GoalNumbersPop opener={writing.opener} goal={goal} start={start} week={writeWeek} today={today} records={records} onSave={g => roadmap.saveGoal(year, g)} onClose={() => setWriting(null)} />
+                    )}
+                  </div>
                 ) : <span />}
               </div>
             )

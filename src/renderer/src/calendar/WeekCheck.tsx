@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
-import { NumberField } from '../components/NumberField'
 import type { Goal, Roadmap, WeekNote } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import type { useTodos } from '../hooks/useTodos'
 import { addDays, formatMinutes, parseTime } from '../utils/date'
 import { DEFAULT_DURATION, endTime } from './model'
-import { WEEKS, doneDates, firstDay, goalsAt, isHard, lastDay, lightRoom, linkOf, linkedItems, setMark, setWeekMark, stairOf, sumByWeek, weekMark, type LinkedItem } from './roadmap'
+import { WEEKS, firstDay, goalsAt, isHard, lastDay, lightRoom, linkOf, linkedItems, stairOf, type LinkedItem } from './roadmap'
+import { GoalNumbers } from './GoalNumbers'
 import { areaVars } from './StairBars'
 
 interface Props {
@@ -32,7 +32,6 @@ export function WeekCheck({ year, map, roadmap, todos, today, week: now, onLight
   const records = todos.allTodos
   const from = firstDay(start, week)
   const to = lastDay(start, week)
-  const markDay = today >= from && today <= to ? today : to  // 적은 숫자가 남을 날
   const goals = goalsAt(map, week).filter(g => { const s = stairOf(g, start); return week >= s.first && week <= s.last })
   const save = (g: Goal) => roadmap.saveGoal(year, g)
 
@@ -66,46 +65,7 @@ export function WeekCheck({ year, map, roadmap, todos, today, week: now, onLight
   }
   const puts = dates.some(d => !d.there && !skip.includes(d.goal.id)) || [...plans.keys()].some(id => times[id])
 
-  const numbers = goals.flatMap(g => {
-    const rows: React.ReactElement[] = []
-    if (g.plan.kind === 'sum') {
-      const mark = weekMark(g, start, week)
-      rows.push(
-        <div key={g.id} className="rm-number-row" style={areaVars(g.area)}>
-          <span className="rm-dot" /><span>{g.name}</span>
-          <NumberField value={mark ?? sumByWeek(g, records, start).get(week) ?? 0} label={g.name} onChange={v => save(setWeekMark(g, start, week, markDay, v))} />
-          <em>/ {g.plan.per}{g.plan.unit}</em>
-        </div>,
-      )
-    }
-    if (g.plan.kind === 'change') {
-      const items = linkedItems(records, [g], from, to).filter(i => !i.event)
-      if (items.length) rows.push(
-        <div key={`${g.id}:did`} className="rm-number-row" style={areaVars(g.area)}>
-          <span className="rm-dot" /><span>{[...new Set(items.map(i => i.text))].join(', ')}</span><b>{items.filter(i => i.done).length}</b><em>/ {L.roadmap.count(items.length)}</em>
-        </div>,
-      )
-      rows.push(
-        <div key={g.id} className="rm-number-row" style={areaVars(g.area)}>
-          <span className="rm-dot" /><span>{L.roadmap.measure(g.name)}</span>
-          <NumberField value={weekMark(g, start, week)} label={L.roadmap.measure(g.name)} onChange={v => save(setWeekMark(g, start, week, markDay, v))} />
-          <em>{g.plan.unit}</em>
-        </div>,
-      )
-    }
-    if (g.plan.kind === 'date') {
-      const step = stairOf(g, start).steps.find(s => s.week === week)
-      const done = !!step && doneDates(g, start).includes(step.date!)
-      if (step) rows.push(
-        <label key={g.id} className="rm-number-row" style={areaVars(g.area)}>
-          <span className="rm-dot" /><span>{g.name}</span>
-          <input type="checkbox" checked={done} disabled={step.date! > today} onChange={() => save(setMark(g, step.date!, done ? null : 1))} />
-          <em>{L.date.monthDay(new Date(step.date + 'T00:00:00'))}</em>
-        </label>,
-      )
-    }
-    return rows
-  })
+  const counted = goals.filter(g => g.plan.kind !== 'date' || stairOf(g, start).steps.some(s => s.week === week))
 
   const ask = (n: number, key: Ask) => (
     <div className="rm-q" key={key}>
@@ -131,7 +91,7 @@ export function WeekCheck({ year, map, roadmap, todos, today, week: now, onLight
             <i>1</i>
             <div>
               <b>{L.roadmap.askNumbers}</b>
-              {numbers.length ? numbers : <p className="rm-quiet">{L.roadmap.noNumbers}</p>}
+              {counted.length ? counted.map(g => <GoalNumbers key={g.id} goal={g} start={start} week={week} today={today} records={records} onSave={save} />) : <p className="rm-quiet">{L.roadmap.noNumbers}</p>}
               {check.map(({ g, s }) => <p key={g.id} className="rm-tip">{L.roadmap.checkNow(g.name, `${s.check!.value}${g.plan.kind === 'date' ? '' : g.plan.unit}`, g.plan.kind === 'sum')}</p>)}
             </div>
           </div>
