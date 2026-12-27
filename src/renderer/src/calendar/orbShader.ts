@@ -16,6 +16,7 @@ float map(vec3 q){vec3 p=loc(q);
   if(K<5.5){float a=mod(atan(p.x,p.y)+.6283,1.2566)-.6283,l=length(p.xy);vec3 e=vec3(l*sin(a),l*cos(a),p.z);return sm(length((e-vec3(0,.46,0))*vec3(1,1,1.2))-.31,length(p-vec3(0,0,.1))-.27,.06)*.75;}
   if(K<6.5){float d=sm(length(p-vec3(-.42,-.14,0))-.34,length(p-vec3(.44,-.16,0))-.32,.12);d=sm(d,length(p-vec3(-.08,.16,0))-.44,.1);return sm(d,length(p-vec3(.08,-.2,.06))-.32,.14);}
   if(K<7.5){p.yz*=r(.5);return length(vec2(length(p.xy)-.52,p.z))-.25;}
+  if(K>8.5){p.xy*=r(.38);p.yz*=r(-.42);float d=length(vec2(max(abs(length(p.xz)-.8)-.1,0.),p.y))-.035;return min(length(p)-.52,d)*.9;}
   p.xy*=r(-.4);return puff(-sm(-(length(p.xy)-.78),length(p.xy-vec2(.36,.1))-.52,.08),p.z,.24)*.8;}
  if(K<.5){p.xz*=r(.62+.28*sin(T*.5));vec2 d=abs(vec2(length(p.xy),p.z))-vec2(.62,.06);float c=min(max(d.x,d.y),0.)+length(max(d,0.))-.2;float i=length(vec2(length(p.xy)-.5,abs(p.z)-.27))-.035;return -sm(-c,i,.07);}
  if(K<1.5){float t=clamp((p.y+.78)/1.5,0.,1.);p.x+=.13*(1.-t)*(1.-t)*sin(T*.6+.6);float R=.09+.62*pow(t,.62);vec3 e=vec3(p.x,p.y-.14,p.z);float b=length(e)-.66;float c=length(p-vec3(0,clamp(p.y,-.72,.1),0))-R*.93;return sm(b,c,.16)*.7;}
@@ -32,7 +33,7 @@ void main(){vec2 u=(gl_FragCoord.xy/R-.5)*2.2;vec3 ro=vec3(u*.9,3.2),rd=normaliz
  if(C<.5){c1=vec3(.08,.26,.95);c2=vec3(.15,.75,1.);c3=vec3(.35,1.,.86);}else if(C<1.5){c1=vec3(1.,.42,.12);c2=vec3(1.,.80,.42);c3=vec3(.93,.20,.45);}else{c1=vec3(.36,.18,.95);c2=vec3(.80,.40,1.);c3=vec3(.30,.62,1.);}
  vec3 g=mix(mix(c1,c2,a),c3,b*b*.8);g*=.82+.35*max(df,0.);g+=.10*c2;
  vec2 sp=q.xy*9.,id=floor(sp);float rr=h(id);vec2 o=fract(sp)-.5;float tw=step(.84,rr)*pow(.5+.5*sin(T*2.+rr*90.),3.);g+=tw*(.012/(dot(o,o)+.012)*.8+.0016/(abs(o.x*o.y)+.0016)*smoothstep(.45,.0,length(o))*.7);
- float lo=K<.5?-.82:K<1.5?-.78:K<2.5?-.62:K<5.5?-.76:K<6.5?-.52:-.76,hi=K<.5?.82:K<1.5?.8:K<2.5?.74:K<3.5?.72:K<5.5?.8:K<6.5?.6:.76;float lv=lo+(hi-lo)*(L+H*.22)+.035*sin(q.x*5.+T*1.6)+.02*sin(q.z*7.-T*1.3);float e=smoothstep(lv+.13,lv-.05,q.y);
+ float lo=K<.5?-.82:K<1.5?-.78:K<2.5?-.62:K<5.5?-.76:K<6.5?-.52:K<8.5?-.76:-.54,hi=K<.5?.82:K<1.5?.8:K<2.5?.74:K<3.5?.72:K<5.5?.8:K<6.5?.6:K<8.5?.76:.56;float lv=lo+(hi-lo)*(L+H*.22)+.035*sin(q.x*5.+T*1.6)+.02*sin(q.z*7.-T*1.3);float e=smoothstep(lv+.13,lv-.05,q.y);
  vec3 glow=mix(c2,vec3(1),.45);vec3 col=mix(base,g,e);col=mix(col,glow,.55*exp(-pow((q.y-lv)*9.,2.)));col=mix(col,glow,.42*(1.-e)*exp(-(q.y-lv)*1.9));
  vec3 hv=normalize(l+vec3(0,0,1));col+=.55*pow(max(dot(n,hv),0.),70.)+.16*pow(max(dot(n,hv),0.),12.);col=mix(col,vec3(1),f*.38);col*=1.-.16*smoothstep(-.2,-1.,df);
  gl_FragColor=vec4(col,1.);}`

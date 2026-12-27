@@ -3,7 +3,7 @@ export const AREAS = ['money', 'me', 'people'] as const
 export type Area = (typeof AREAS)[number]
 
 // 입체 아이콘의 모양 — orbShader.ts 가 이 차례로 그린다
-export const SHAPES = ['coin', 'drop', 'duo', 'heart', 'star', 'flower', 'cloud', 'ring', 'moon'] as const
+export const SHAPES = ['coin', 'drop', 'duo', 'heart', 'star', 'flower', 'cloud', 'ring', 'moon', 'planet'] as const
 export type Shape = (typeof SHAPES)[number]
 
 // 목표를 재는 세 가지 방법. until 은 끝나는 달 'YYYY-MM'

@@ -178,7 +178,7 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 .rb-item.orb:hover .rb-tools { display: flex; }
 .rb-shape { padding: 4px 10px; border: 1px solid var(--c-line-strong); border-radius: var(--r-pill); background: var(--c-bg); color: var(--c-text); font: inherit; font-size: var(--fs-md); cursor: pointer; }
 .rb-shape:is(:hover, [aria-expanded='true']) { background: var(--c-active); }
-.cal-range-pop.rb-shapes { right: auto; bottom: auto; z-index: 1000; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-1); translate: none; }
+.cal-range-pop.rb-shapes { right: auto; bottom: auto; z-index: 1000; display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-1); translate: none; }
 .rb-shapes button { aspect-ratio: 1; padding: 2px; border: none; border-radius: var(--r-md); background: none; color: var(--c-text); font: inherit; font-size: var(--fs-md); cursor: pointer; }
 .rb-shapes button:hover { background: var(--c-hover); }
 .rb-shapes button[aria-pressed='true'] { background: var(--c-active); }

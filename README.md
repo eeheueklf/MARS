@@ -51,7 +51,7 @@ The interface is available in Korean and English.
 - Link todos and events to a goal with the flag button in the todo list and the calendar toolbar. Count goals go up by the number you set each time a linked todo is done.
 - Click the number to the right of a goal to write down this week's number.
 - In the weekly check-in, write down this week's numbers, what helped and what got in the way, then pick times for next week to put them on the calendar as events. When it gets too much, you can lighten the plan for a few weeks.
-- Double-click an empty spot on the board to add photos, stickers and handwriting, then drag, turn and resize them. A year holds up to 40 photos. Each goal's 3D icon comes in nine shapes.
+- Double-click an empty spot on the board to add photos, stickers and handwriting, then drag, turn and resize them. A year holds up to 40 photos. Each goal's 3D icon comes in ten shapes.
 - When the year changes, choose which goals to carry on. The boards of past years stay as they were.
 
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC, and GitHub if you turn it on)

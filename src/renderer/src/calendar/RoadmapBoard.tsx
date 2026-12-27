@@ -13,7 +13,7 @@ const MAX_SCALE = 1.4
 const DEG = 180 / Math.PI
 const PAPERS = 4  // 종이 스티커의 색 (theme.css 의 --paper-*)
 const MENU = { w: 140, h: 124 }
-const SHAPE_MENU = { w: 220, h: 220 }
+const SHAPE_MENU = { w: 340, h: 156 }
 const TEXT = { paper: { w: 190, size: 17 }, hand: { w: 260, size: 30 } }
 
 const tilt = () => Math.round((Math.random() * 8 - 4) * 10) / 10
