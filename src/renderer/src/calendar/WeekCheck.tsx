@@ -111,7 +111,7 @@ export function WeekCheck({ year, map, roadmap, todos, today, week: now, onLight
 
         <footer>
           <div>
-            <small>{L.roadmap.nextWeek}</small>
+            <small>{L.roadmap.nextPlans}</small>
             {[...plans.values()].map(items => (
               <label key={items[0].todoId} className="rm-plan-row" style={areaVars(items[0].goal.area)}>
                 <span className="rm-dot" />
