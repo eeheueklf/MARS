@@ -190,12 +190,10 @@ export function SettingsView() {
       <Group title={S.appearance}>
         <Row
           title={S.theme}
-          desc={S.themeDesc}
           control={<Segmented label={S.theme} options={themes} value={theme} onChange={chooseTheme} />}
         />
         <Row
           title={S.language}
-          desc={S.languageDesc}
           control={<Segmented label={S.language} options={languages} value={language} onChange={language => updateSettings({ language })} />}
         />
         <Row
@@ -310,7 +308,6 @@ export function SettingsView() {
       <Group title={S.app}>
         <Row
           title={S.autoLaunch}
-          desc={S.autoLaunchDesc}
           control={<Switch label={S.autoLaunchSwitch} checked={autoLaunch} onChange={toggleAutoLaunch} />}
         />
         <Row
@@ -319,7 +316,7 @@ export function SettingsView() {
             <p>{S.viewInfo}</p>
             <p>{S.viewInfoSync[0]}<code>settings.json</code>{S.viewInfoSync[1]}</p>
           </>}
-          desc={viewFolder ? <span className="settings-path" title={viewFolder}>{viewFolder}</span> : S.viewDesc}
+          desc={viewFolder && <span className="settings-path" title={viewFolder}>{viewFolder}</span>}
           control={viewFolder
             ? <button type="button" className="settings-btn" onClick={() => window.api.clearViewFolder()}>{S.viewStop}</button>
             : <button type="button" className="settings-btn" onClick={() => window.api.chooseViewFolder()}>{S.viewChoose}</button>}
@@ -330,7 +327,6 @@ export function SettingsView() {
         <Group title={S.records}>
           <Row
             title={S.dataFolder}
-            desc={S.dataFolderDesc}
             control={<button type="button" className="settings-btn" onClick={() => window.api.openDataFolder()}>{S.dataFolderOpen}</button>}
           />
           <Row
