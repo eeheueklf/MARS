@@ -9,7 +9,6 @@ const change = (extra = {}) => ({ id: 'run', area: 'me', name: '5km', plan: { ki
 const sum = (extra = {}) => ({ id: 'read', area: 'money', name: '글 읽기', plan: { kind: 'sum', per: 10, unit: '편', until: '2027-06' }, ...extra })
 const date = (extra = {}) => ({ id: 'meet', area: 'people', name: '모임', plan: { kind: 'date', nth: 3, dow: 6, until: '2027-12' }, ...extra })
 const map = (goals, extra = {}) => ({ id: '2027', start: START, goals, ...extra })
-const daily = (extra = {}) => ({ id: 't', text: '읽기', done: false, repeat: { every: 'week', days: [2, 4], from: '2027-01-05' }, completedDates: [], goal: 'read', amount: 5, ...extra })
 
 test('숫자를 바꾸는 계단 — 익히는 달은 머물고 끝 달에 목표에 닿는다', () => {
   const s = rm.stairOf(change(), START)
@@ -32,12 +31,12 @@ test('달마다 하는 계단 — 달 말마다 그만큼 오르고, 남은 달�
   assert.equal(s.total, 8)
   assert.deepEqual(s.check, { week: 6, value: 2 })
   const done = { ...g, log: [{ date: '2027-01-05', value: 1 }, { date: '2027-01-20', value: 1 }] }
-  assert.equal(rm.valueOf(done, [], START), 2)
-  assert.equal(rm.sumInMonth(done, [], START, 2), 1)
-  assert.equal(rm.weekRate(done, [], START, 3), 1)
-  assert.equal(rm.weekRate(done, [], START, 5), 0)
-  assert.equal(rm.isHard(map([g]), [], 3), false)
-  assert.equal(rm.isHard(map([g]), [], 9), true)
+  assert.equal(rm.valueOf(done, START), 2)
+  assert.equal(rm.sumInMonth(done, START, 2), 1)
+  assert.equal(rm.weekRate(done, START, 3), 1)
+  assert.equal(rm.weekRate(done, START, 5), 0)
+  assert.equal(rm.isHard(map([g]), 3), false)
+  assert.equal(rm.isHard(map([g]), 9), true)
 })
 
 test('횟수를 쌓는 계단 — 따라잡는 주는 세지 않고 6주차 기준은 첫 분기의 3분의 1', () => {
@@ -61,7 +60,7 @@ test('한 해는 1월 1일부터 12월 31일까지 — 첫 주 앞의 며칠과 
   assert.equal(rm.firstDay(START, 1), '2027-01-01')
   assert.equal(rm.lastDay(START, 52), '2027-12-31')
   assert.deepEqual(['2026-12-31', '2027-01-01', '2027-01-10', '2027-01-11', '2027-12-31', '2028-01-01'].map(d => rm.weekOf(START, d)), [0, 1, 1, 2, 52, 53])
-  assert.equal(rm.valueOf(sum(), [daily({ completedDates: ['2027-01-01'] })], START), 5)
+  assert.equal(rm.valueOf(sum({ log: [{ date: '2027-01-01', value: 5 }] }), START), 5)
 })
 
 test('해 중간의 목표 — 고른 달의 첫 주부터 끝 달까지', () => {
@@ -91,44 +90,40 @@ test('해 중간에 시작한 다음 목표와 일찍 끝낸 목표', () => {
   assert.equal(rm.nextStart([done, next], START), undefined)
 })
 
-test('이어진 할 일을 체크하면 숫자가 오르고, 직접 적은 주는 적은 숫자로 센다', () => {
-  const t = daily({ completedDates: ['2027-01-05', '2027-01-07', '2027-01-12', '2026-12-31'] })
-  assert.equal(rm.valueOf(sum(), [t], START), 15)
-  assert.equal(rm.weekRate(sum(), [t], START, 1), 1)
-  assert.equal(rm.weekRate(sum(), [t], START, 2), 0.5)
-  assert.equal(rm.weekRate(sum(), [t], START, 13), null)
-  const g = rm.setWeekMark(sum(), START, 1, '2027-01-10', 7)
-  assert.equal(rm.valueOf(g, [t], START), 12)
-  assert.equal(rm.weekMark(g, START, 1), 7)
-  assert.equal(rm.setWeekMark(g, START, 1, '2027-01-08', null).log, undefined)
-  assert.equal(rm.shareOf(sum(), [t], START), 15 / 240)
-  // 다른 목표의 할 일은 세지 않는다
-  assert.equal(rm.valueOf(sum(), [{ ...t, goal: 'x' }], START), 0)
+test('주마다 적은 숫자를 더한다 — 한 주에 하나만 남기고, 비우면 뺀다', () => {
+  const g = rm.setWeekMark(rm.setWeekMark(sum(), START, 1, '2027-01-08', 10), START, 2, '2027-01-12', 5)
+  assert.equal(rm.valueOf(g, START), 15)
+  assert.equal(rm.weekRate(g, START, 1), 1)
+  assert.equal(rm.weekRate(g, START, 2), 0.5)
+  assert.equal(rm.weekRate(g, START, 13), null)
+  assert.equal(rm.shareOf(g, START), 15 / 240)
+  const again = rm.setWeekMark(g, START, 1, '2027-01-10', 7)
+  assert.equal(rm.valueOf(again, START), 12)
+  assert.equal(rm.weekMark(again, START, 1), 7)
+  assert.equal(rm.valueOf(rm.setWeekMark(again, START, 1, '2027-01-09', null), START), 5)
 })
 
-test('이번 주 할 일 — 차례인 날마다 하나, 목표가 없는 것은 뺀다', () => {
-  const todos = [daily({ completedDates: ['2027-01-05'] }), { id: 'once', text: '한 번', done: false, date: '2027-01-06', goal: 'read' }, { id: 'x', text: 'x', done: false, date: '2027-01-06' }]
-  const items = rm.linkedItems(todos, [sum()], START, '2027-01-10')
-  assert.deepEqual(items.map(i => [i.id, i.done]), [['t@2027-01-05', true], ['once', false], ['t@2027-01-07', false]])
+test('수치 목표는 주마다 한 만큼을 세지 않는다', () => {
+  assert.equal(rm.weekRate(rm.setMark(change(), '2027-01-05', 35), START, 1), null)
 })
 
 test('줄이는 숫자와 정한 날의 진행', () => {
   const g = rm.setMark(change(), '2027-02-01', 35)
-  assert.equal(rm.valueOf(g, [], START), 35)
-  assert.equal(rm.shareOf(g, [], START), 0.5)
-  assert.equal(rm.shareOf(rm.setMark(g, '2027-02-08', 45), [], START), 0)
+  assert.equal(rm.valueOf(g, START), 35)
+  assert.equal(rm.shareOf(g, START), 0.5)
+  assert.equal(rm.shareOf(rm.setMark(g, '2027-02-08', 45), START), 0)
   const d = rm.setMark(date(), '2027-01-16', 1)
-  assert.equal(rm.valueOf(d, [], START), 1)
-  assert.equal(rm.weekRate(d, [], START, 2), 1)
-  assert.equal(rm.weekRate(d, [], START, 1), null)
+  assert.equal(rm.valueOf(d, START), 1)
+  assert.equal(rm.weekRate(d, START, 2), 1)
+  assert.equal(rm.weekRate(d, START, 1), null)
 })
 
 test('두 주 잇달아 절반을 못 채우면 버거운 것으로 본다 — 가볍게 한 주는 빼고', () => {
   const m = map([sum()])
-  assert.equal(rm.isHard(m, [], 1), false)
-  assert.equal(rm.isHard(m, [], 2), true)
-  assert.equal(rm.isHard(m, [daily({ completedDates: ['2027-01-12'] })], 2), false)
-  assert.equal(rm.isHard(rm.setLight(m, 2, 1), [], 2), false)
+  assert.equal(rm.isHard(m, 1), false)
+  assert.equal(rm.isHard(m, 2), true)
+  assert.equal(rm.isHard(map([sum({ log: [{ date: '2027-01-12', value: 5 }] })]), 2), false)
+  assert.equal(rm.isHard(rm.setLight(m, 2, 1), 2), false)
 })
 
 test('가볍게 하는 주는 잇달아 두 주까지', () => {
@@ -140,9 +135,9 @@ test('가볍게 하는 주는 잇달아 두 주까지', () => {
   assert.equal(rm.setLight(m, 3, 0).light, undefined)
 })
 
-test('다음 해로 이어 가면 지금 숫자에서 시작하고 할 일이 계속 이어진다', () => {
+test('다음 해로 이어 가면 지금 숫자에서 시작하고 같은 이름으로 이어진다', () => {
   const g = rm.setMark(change(), '2027-06-20', 32)
-  const next = rm.carried(g, [], START, 'new')
+  const next = rm.carried(g, START, 'new')
   assert.deepEqual(next.plan, { kind: 'change', from: 32, to: 30, unit: '분', until: '2028-06', hold: 0 })
   assert.equal(rm.linkOf(next), 'run')
   assert.equal(next.log, undefined)

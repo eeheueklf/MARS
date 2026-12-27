@@ -3,7 +3,6 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { AREAS, type Area, type BoardItem, type Goal, type Roadmap } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
-import type { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY } from '../hooks/useRecords'
 import { type BoardHandle, RoadmapBoard } from './RoadmapBoard'
 import { RoadmapPanel } from './RoadmapPanel'
@@ -25,14 +24,13 @@ const paperOf = (area: Area) => 1 + AREAS.indexOf(area)
 
 interface Props {
   roadmap: RoadmapState
-  todos: ReturnType<typeof useTodos>
   today: string
   onClose: () => void
 }
 
 // 본문 자리에 여는 로드맵 — 설정·노트처럼 달력을 잠시 대신한다.
 // 위는 사진과 글을 붙이는 판, 아래는 52주의 계단. 목표는 판의 입체 아이콘 옆에 붙는 쪽지에 적고, 주간 점검·가볍게 하기는 그 자리를 대신해 열린다
-export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
+export function RoadmapPage({ roadmap, today, onClose }: Props) {
   const { maps } = roadmap
   const [picked, setPicked] = useState<number | null>(null)
   const current = openYear(maps, today)
@@ -43,7 +41,6 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   const example = screen.kind === 'example' ? screen : undefined
   const map: Roadmap = example ? { ...own, goals: example.goals } : own
   const before = roadmap.mapOf(year - 1)
-  const records = todos.allTodos
   const week = Math.min(WEEKS, Math.max(1, weekOf(map.start, today)))
   const goals = goalsAt(map, week)
 
@@ -114,7 +111,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
     setWriting(null)
   }
   const startYear = (keep: Goal[], fresh: Area[]) => {
-    const next = keep.map(g => carried(g, records, before.start, crypto.randomUUID()))
+    const next = keep.map(g => carried(g, before.start, crypto.randomUUID()))
     roadmap.update(year, m => ({ ...m, goals: next }))
     if (next.length) roadmap.addItems(next[0].name, stickers(next, boardOf(roadmap.items, String(year), true)))
     if (fresh.length) setWriting({ area: fresh[0] })
@@ -179,7 +176,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
           }}
         >
           {screen.kind === 'check' ? (
-            <WeekCheck year={year} map={map} roadmap={roadmap} todos={todos} today={today} week={week} onLight={() => setScreen({ kind: 'light' })} onDone={() => setScreen(BOARD)} />
+            <WeekCheck year={year} map={map} roadmap={roadmap} today={today} week={week} onLight={() => setScreen({ kind: 'light' })} onDone={() => setScreen(BOARD)} />
           ) : screen.kind === 'light' ? (
             <LightForm year={year} map={map} roadmap={roadmap} week={week} onClose={() => setScreen(BOARD)} />
           ) : (
@@ -193,7 +190,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                 areaName={a => goalAt(map, a, week)?.name || L.roadmap.area[a]}
                 orb={(a, shape) => {
                   const g = goalAt(map, a, week)
-                  return <div style={areaVars(a)}><span className="rm-orb-shadow" /><GoalOrb area={a} shape={shape} share={g ? shareOf(g, records, map.start) : 0} hit={hits[a] ?? 0} /></div>
+                  return <div style={areaVars(a)}><span className="rm-orb-shadow" /><GoalOrb area={a} shape={shape} share={g ? shareOf(g, map.start) : 0} hit={hits[a] ?? 0} /></div>
                 }}
                 onArea={a => {
                   hit(a)
@@ -223,9 +220,9 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                 </div>
               </RoadmapBoard>
               {past ? <CarryOver year={year} map={map} roadmap={roadmap} />
-                : turning ? <NextYear key={`turn:${year}`} year={year} before={before} todos={records} today={today} onStart={startYear} />
+                : turning ? <NextYear key={`turn:${year}`} year={year} before={before} today={today} onStart={startYear} />
                 : <RoadmapPanel
-                    key={`panel:${year}`} year={year} map={map} roadmap={roadmap} todos={todos} today={today} week={week}
+                    key={`panel:${year}`} year={year} map={map} roadmap={roadmap} today={today} week={week}
                     onGoal={(area, from) => setWriting({ area, from })}
                     onCheck={() => setScreen({ kind: 'check' })}
                   />}

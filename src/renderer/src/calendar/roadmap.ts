@@ -1,7 +1,4 @@
-import { AREAS, type Area, type Goal, type Mark, type Plan, type PlanKind, type Roadmap } from '../types/goal'
-import type { Todo } from '../types/todo'
-import { isRepeatDay, repeatOf } from '../hooks/todoOps'
-import { occurrenceId } from '../../../shared/repeat'
+import { AREAS, type Area, type Goal, type Plan, type PlanKind, type Roadmap } from '../types/goal'
 import { addDays, daysBetween, localDateStr, weekStartStr } from '../utils/date'
 
 // 로드맵의 규칙 — 화면과 나눠 두어 test/ 에서 바로 시험한다. 한 해는 1월 1일부터 12월 31일까지 52주다.
@@ -163,48 +160,15 @@ export function nextStart(goals: Goal[], start: string): string | undefined {
   return last < WEEKS ? firstDay(start, last + 1) : undefined
 }
 
-// ── 할 일 잇기 ──
-
-export type LinkedItem = { id: string; todoId: string; text: string; date: string; done: boolean; goal: Goal; event: boolean }
-
-// from ~ to 에 이 목표들에 이어진 할 일과 일정, 날짜 차례로. 반복 할 일은 차례인 날과 한 날마다 하나 (반복 일정은 펼쳐서 줄 것)
-export function linkedItems(todos: Todo[], goals: Goal[], from: string, to: string): LinkedItem[] {
-  const byLink = new Map(goals.map(g => [linkOf(g), g]))
-  const out: LinkedItem[] = []
-  for (const t of todos) {
-    const goal = t.goal && byLink.get(t.goal)
-    if (!goal) continue
-    const rule = repeatOf(t)
-    if (!rule) {
-      if (t.date && t.date >= from && t.date <= to) out.push({ id: t.id, todoId: t.id, text: t.text, date: t.date, done: t.done, goal, event: t.kind === 'event' })
-      continue
-    }
-    for (let day = from; day <= to; day = addDays(day, 1)) {
-      const done = !!t.completedDates?.includes(day)
-      if (done || isRepeatDay(rule, day)) out.push({ id: occurrenceId(t.id, day), todoId: t.id, text: t.text, date: day, done, goal, event: false })
-    }
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date))
-}
-
 // ── 이룬 만큼 ──
 
 const inWeek = (start: string, week: number, date: string) => weekOf(start, date) === week
 
-// 이어진 할 일을 한 날들과 그때 오르는 숫자
-const doneDays = (g: Goal, todos: Todo[]): Mark[] => todos.flatMap(t =>
-  t.goal !== linkOf(g) || t.kind === 'event' ? []
-    : (t.repeat ? t.completedDates ?? [] : t.done && t.date ? [t.date] : []).map(date => ({ date, value: t.amount ?? 1 })))
-
-// 쌓기 목표의 주마다 한 수 — 직접 적은 주는 적은 숫자로
-export function sumByWeek(g: Goal, todos: Todo[], start: string): Map<number, number> {
+// 쌓기 목표의 주마다 한 수
+function sumByWeek(g: Goal, start: string): Map<number, number> {
   const { first, last } = stairOf(g, start)
   const map = new Map<number, number>()
   const within = (date: string) => { const w = weekOf(start, date); return w >= first && w <= last ? w : 0 }
-  for (const { date, value } of doneDays(g, todos)) {
-    const w = within(date)
-    if (w) map.set(w, (map.get(w) ?? 0) + value)
-  }
   for (const { date, value } of g.log ?? []) {
     const w = within(date)
     if (w) map.set(w, value)
@@ -213,13 +177,13 @@ export function sumByWeek(g: Goal, todos: Todo[], start: string): Map<number, nu
 }
 
 // 달마다 하는 목표가 그 주까지 그 달에 한 수
-export const sumInMonth = (g: Goal, todos: Todo[], start: string, week: number): number =>
-  round1([...sumByWeek(g, todos, start)].reduce((n, [w, value]) => w <= week && monthOf(start, w) === monthOf(start, week) ? n + value : n, 0))
+export const sumInMonth = (g: Goal, start: string, week: number): number =>
+  round1([...sumByWeek(g, start)].reduce((n, [w, value]) => w <= week && monthOf(start, w) === monthOf(start, week) ? n + value : n, 0))
 
 // 지금 숫자
-export function valueOf(g: Goal, todos: Todo[], start: string): number {
+export function valueOf(g: Goal, start: string): number {
   if (g.plan.kind === 'change') return g.log?.at(-1)?.value ?? g.plan.from
-  if (g.plan.kind === 'sum') return round1([...sumByWeek(g, todos, start).values()].reduce((a, b) => a + b, 0))
+  if (g.plan.kind === 'sum') return round1([...sumByWeek(g, start).values()].reduce((a, b) => a + b, 0))
   return doneDates(g, start).length
 }
 
@@ -228,35 +192,31 @@ export const doneDates = (g: Goal, start: string): string[] =>
   stairOf(g, start).steps.flatMap(s => s.date && g.log?.some(m => m.date === s.date && m.value) ? [s.date] : [])
 
 // 목표까지 온 만큼 (0 ~ 1)
-export function shareOf(g: Goal, todos: Todo[], start: string): number {
-  const value = valueOf(g, todos, start)
+export function shareOf(g: Goal, start: string): number {
+  const value = valueOf(g, start)
   if (g.plan.kind !== 'change') return clamp(value / (stairOf(g, start).total || 1), 0, 1)
   const { from, to } = g.plan
   if (from === to) return value === to ? 1 : 0
   return clamp((value - from) / (to - from), 0, 1)
 }
 
-// 그 주에 한 만큼 (0 ~ 1) — 셀 것이 없는 주면 null
-export function weekRate(g: Goal, todos: Todo[], start: string, week: number): number | null {
+// 그 주에 한 만큼 (0 ~ 1) — 셀 것이 없는 주나 수치 목표면 null
+export function weekRate(g: Goal, start: string, week: number): number | null {
   const stair = stairOf(g, start)
-  if (week < stair.first || week > stair.last) return null
-  if (g.plan.kind === 'sum' && g.plan.monthly) return isRest(week) ? null : clamp(sumInMonth(g, todos, start, week) / (g.plan.per || 1), 0, 1)
-  if (g.plan.kind === 'sum') return isRest(week) ? null : clamp((sumByWeek(g, todos, start).get(week) ?? 0) / (g.plan.per || 1), 0, 1)
-  if (g.plan.kind === 'date') {
-    const step = stair.steps.find(s => s.week === week)
-    return step ? Number(doneDates(g, start).includes(step.date!)) : null
-  }
-  const items = linkedItems(todos, [g], firstDay(start, week), lastDay(start, week)).filter(i => !i.event)
-  return items.length ? items.filter(i => i.done).length / items.length : null
+  if (g.plan.kind === 'change' || week < stair.first || week > stair.last) return null
+  if (g.plan.kind === 'sum' && g.plan.monthly) return isRest(week) ? null : clamp(sumInMonth(g, start, week) / (g.plan.per || 1), 0, 1)
+  if (g.plan.kind === 'sum') return isRest(week) ? null : clamp((sumByWeek(g, start).get(week) ?? 0) / (g.plan.per || 1), 0, 1)
+  const step = stair.steps.find(s => s.week === week)
+  return step ? Number(doneDates(g, start).includes(step.date!)) : null
 }
 
 // 두 주 잇달아 절반을 못 채웠나 — week 까지에서 셀 수 있는 마지막 두 주로 본다. 따라잡는 주와 가볍게 한 주는 건너뛴다
-export function isHard(map: Roadmap, todos: Todo[], week: number): boolean {
+export function isHard(map: Roadmap, week: number): boolean {
   const rates: number[] = []
   for (let w = Math.min(week, WEEKS); w >= 1 && rates.length < 2; w--) {
     if (isRest(w) || isLight(map, w)) continue
     // 달마다 하는 목표는 그 달의 마지막 주에만 본다 — 아직 남은 달을 못 한 것으로 세지 않게
-    const own = goalsAt(map, w).filter(g => g.plan.kind !== 'sum' || !g.plan.monthly || lastWeekOf(map.start, monthOf(map.start, w)) === w).flatMap(g => weekRate(g, todos, map.start, w) ?? [])
+    const own = goalsAt(map, w).filter(g => g.plan.kind !== 'sum' || !g.plan.monthly || lastWeekOf(map.start, monthOf(map.start, w)) === w).flatMap(g => weekRate(g, map.start, w) ?? [])
     if (own.length) rates.push(own.reduce((a, b) => a + b, 0) / own.length)
   }
   return rates.length === 2 && rates.every(r => r < 0.5)
@@ -270,7 +230,7 @@ export function setMark(g: Goal, date: string, value: number | null): Goal {
   return { ...g, log: log.length ? log : undefined }
 }
 
-// 그 주에 적은 숫자를 바꾼다 — 한 주에 하나만 남긴다. 비우면 다시 할 일로 센다
+// 그 주에 적은 숫자를 바꾼다 — 한 주에 하나만 남긴다
 export function setWeekMark(g: Goal, start: string, week: number, date: string, value: number | null): Goal {
   const log = (g.log ?? []).filter(m => !inWeek(start, week, m.date))
   return setMark({ ...g, log }, date, value)
@@ -311,12 +271,12 @@ export function openYear(maps: Roadmap[], today: string): number {
   return own.length ? Math.min(...own) : year + (today.slice(5, 7) === '12' ? 1 : 0)
 }
 
-// 다음 해로 이어 갈 목표 — 이룬 숫자에서 다시 시작하고, 끝나는 달은 한 해 뒤로. 할 일은 link 로 계속 이어진다
-export function carried(g: Goal, todos: Todo[], start: string, id: string): Goal {
+// 다음 해로 이어 갈 목표 — 이룬 숫자에서 다시 시작하고, 끝나는 달은 한 해 뒤로
+export function carried(g: Goal, start: string, id: string): Goal {
   const { from: _f, ended: _e, log: _l, ...rest } = g
   const until = plusMonths(g.plan.until, 12)
   const plan: Plan = g.plan.kind === 'change'
-    ? { kind: 'change', from: valueOf(g, todos, start), to: g.plan.to, unit: g.plan.unit, until, hold: 0 }
+    ? { kind: 'change', from: valueOf(g, start), to: g.plan.to, unit: g.plan.unit, until, hold: 0 }
     : { ...g.plan, until }
   return { ...rest, id, link: linkOf(g), plan }
 }
