@@ -61,7 +61,8 @@
 }
 
 /* 줄 끝의 버튼끼리는 메모·노트의 줄처럼 붙인다 */
-:is(.todo-repeat-badge, .todo-add-child-btn) + .todo-del-btn {
+.todo-add-child-btn + .todo-ring,
+:is(.todo-repeat-badge, .todo-add-child-btn, .todo-ring) + .todo-del-btn {
   margin-left: calc(var(--sp-0) - var(--sp-2));
 }
 
@@ -467,8 +468,8 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   font-size: 9px;
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
@@ -477,7 +478,7 @@
 
 .todo-ring svg {
   position: absolute;
-  inset: 0;
+  inset: 3px;
   transform: rotate(-90deg);
   fill: none;
   stroke: var(--c-line-strong);
