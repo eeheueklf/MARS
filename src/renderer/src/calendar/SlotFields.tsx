@@ -14,7 +14,7 @@ interface Props {
 
 const FIRST = 9 * 60  // 종일을 풀면 처음 넣는 시각 — 도구 막대와 같다
 
-// 달력에 넣을 요일과 시각 — 목표 쪽지와 주간 점검이 같이 쓴다. 시각을 비우면 종일
+// 달력에 넣을 요일과 시각 — 목표 쪽지와 주간 점검이 같이 쓴다. 시각을 정하지 않으면 종일
 export function SlotFields({ slot, pick, onChange }: Props) {
   const weekStart = useWeekStart()
   const ref = useRef<HTMLDivElement>(null)
