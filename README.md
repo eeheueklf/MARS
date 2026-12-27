@@ -49,8 +49,9 @@ The interface is available in Korean and English.
 
 - Set one goal a year for each of money, me and people. Keep something up (so many times a week or a month) or reach a number (from one value to another). A monthly goal can also have a set day, such as the third Saturday. A name is enough to start; you can change how much and until when later.
 - Each goal is split into steps over 52 weeks, showing what to do this week and how far you have come. Pick the first and last month of each goal; a goal added mid-year counts from that week.
+- "Add to calendar" on a goal's note puts the goal on the calendar as events. Weekly goals and number goals use the weekdays you pick, monthly goals with a set day use that day, and events without a time are all-day. Changing the goal updates events from today on; deleting the goal leaves the events in place.
 - Click the number to the right of a goal to write down this week's number.
-- In the weekly check-in, write down this week's numbers, what helped and what got in the way. When it gets too much, you can lighten the plan for a few weeks.
+- In the weekly check-in, write down this week's numbers, what helped and what got in the way. Pick a day and time for the check-in to add it to the calendar as a weekly event. When it gets too much, you can lighten the plan for a few weeks.
 - Double-click an empty spot on the board to add photos, stickers and handwriting, then drag, turn and resize them. A year holds up to 40 photos. Each goal's 3D icon comes in ten shapes.
 - When the roadmap is empty, "Try an example" previews sample goals and a board with photos. Nothing, photos included, is saved until you choose "Start with this".
 - Point at the year on the roadmap and choose "Clear" to delete that year's goals and board at once. To-dos and events stay.

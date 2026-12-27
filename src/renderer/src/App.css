@@ -311,6 +311,11 @@ button.side-head:hover {
   background: var(--c-hover-strong);
 }
 
+.check-round:has(input:disabled) {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .check-round input:focus-visible+.check-round-box {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-text) 15%, transparent);
 }
@@ -1608,7 +1613,7 @@ button.side-head:hover {
   padding: var(--sp-1);
 }
 
-.side-kind-pop button {
+.pick-list button {
   display: block;
   width: 100%;
   padding: 6px var(--sp-2);
@@ -1622,10 +1627,50 @@ button.side-head:hover {
   cursor: pointer;
 }
 
-.side-kind-pop button:hover {
+.pick-list button:hover {
   background: var(--c-hover);
 }
 
-.side-kind-pop button.active {
+.pick-list button.active {
   background: var(--c-active);
+}
+
+/* 고른 것을 보이는 버튼과 그 아래에 뜨는 목록 */
+.pick {
+  position: relative;
+  display: inline-block;
+}
+
+.pick-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-0);
+  height: 28px;
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--c-active);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--c-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pick-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 96px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--sp-1);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  line-height: 1.4;
+  white-space: nowrap;
 }

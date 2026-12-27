@@ -3,6 +3,8 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { AREAS, type Area, type BoardItem, type Goal, type Roadmap } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
+import type { useTodos } from '../hooks/useTodos'
+import type { Deleted } from '../hooks/useUndo'
 import { VIEW_ONLY } from '../hooks/useRecords'
 import { type BoardHandle, RoadmapBoard } from './RoadmapBoard'
 import { RoadmapPanel } from './RoadmapPanel'
@@ -15,7 +17,8 @@ import { areaVars } from './StairBars'
 import { boardOf, freeSpot, topZ } from './board'
 import { previewPhoto, storeBundled } from './BoardPhoto'
 import { EXAMPLE_NOTES, EXAMPLE_PHOTOS, EXAMPLE_STICKERS } from './exampleBoard'
-import { WEEKS, carried, exampleGoals, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
+import { type Slot, goalSpan, reviewSpan, slotOf } from './goalEvents'
+import { WEEKS, carried, checkWeek, exampleGoals, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
 
 type Screen = { kind: 'board' } | { kind: 'example'; goals: Goal[]; items: BoardItem[] } | { kind: 'check' } | { kind: 'light' }
 const BOARD: Screen = { kind: 'board' }
@@ -24,13 +27,15 @@ const paperOf = (area: Area) => 1 + AREAS.indexOf(area)
 
 interface Props {
   roadmap: RoadmapState
+  todos: ReturnType<typeof useTodos>
   today: string
+  onChanged: (change: Deleted) => void  // 되돌릴 수 있게 알린다
   onClose: () => void
 }
 
 // 본문 자리에 여는 로드맵 — 설정·노트처럼 달력을 잠시 대신한다.
 // 위는 사진과 글을 붙이는 판, 아래는 52주의 계단. 목표는 판의 입체 아이콘 옆에 붙는 쪽지에 적고, 주간 점검·가볍게 하기는 그 자리를 대신해 열린다
-export function RoadmapPage({ roadmap, today, onClose }: Props) {
+export function RoadmapPage({ roadmap, todos, today, onChanged, onClose }: Props) {
   const { maps } = roadmap
   const [picked, setPicked] = useState<number | null>(null)
   const current = openYear(maps, today)
@@ -102,14 +107,21 @@ export function RoadmapPage({ roadmap, today, onClose }: Props) {
       turn: made.length % 2 ? 2 : -3, z: topZ(items) + 1, text: g.name, paper: paperOf(g.area),
     }]
   }, [])
-  const saveGoal = (goal: Goal) => {
-    const fresh = !map.goals.some(g => g.id === goal.id)
-    if (fresh) {
+  const saveGoal = (goal: Goal, slot: Slot | null) => {
+    const old = map.goals.find(g => g.id === goal.id)
+    const restore = todos.placeEvents(old ? goalSpan(old, map.start) : null, goalSpan(goal, map.start), slot)
+    if (!old) {
       roadmap.saveGoal(year, goal)
-      roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)))
-    } else roadmap.changeGoal(year, goal)
+      roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)), restore)
+    } else roadmap.changeGoal(year, goal, restore)
     setWriting(null)
   }
+  const review = reviewSpan(year, L.roadmap.checkTitle)
+  const saveReview = (slot: Slot | null) => {
+    const restore = todos.placeEvents(review, review, slot)
+    if (restore) onChanged({ name: review.text, what: 'changed', restore })
+  }
+  const reviewSlot = slotOf(todos.allTodos, review, today)
   const startYear = (keep: Goal[], fresh: Area[]) => {
     const next = keep.map(g => carried(g, before.start, crypto.randomUUID()))
     roadmap.update(year, m => ({ ...m, goals: next }))
@@ -176,7 +188,7 @@ export function RoadmapPage({ roadmap, today, onClose }: Props) {
           }}
         >
           {screen.kind === 'check' ? (
-            <WeekCheck year={year} map={map} roadmap={roadmap} today={today} week={week} onLight={() => setScreen({ kind: 'light' })} onDone={() => setScreen(BOARD)} />
+            <WeekCheck year={year} map={map} roadmap={roadmap} today={today} week={week} first={reviewSlot ? checkWeek(map.start, week, today, reviewSlot.days[0]) : week} onLight={() => setScreen({ kind: 'light' })} onDone={() => setScreen(BOARD)} />
           ) : screen.kind === 'light' ? (
             <LightForm year={year} map={map} roadmap={roadmap} week={week} onClose={() => setScreen(BOARD)} />
           ) : (
@@ -201,7 +213,7 @@ export function RoadmapPage({ roadmap, today, onClose }: Props) {
                 note={orb => writing && (
                   <GoalNote
                     key={`${writing.area}:${writing.from ?? ''}`}
-                    map={map} area={writing.area} from={writing.from} week={week} opener={orb} today={today}
+                    map={map} area={writing.area} from={writing.from} week={week} opener={orb} today={today} records={todos.allTodos}
                     onSave={saveGoal}
                     onRemove={g => { roadmap.removeGoal(year, g); setWriting(null) }}
                     onClose={() => setWriting(null)}
@@ -224,6 +236,7 @@ export function RoadmapPage({ roadmap, today, onClose }: Props) {
                 : <RoadmapPanel
                     key={`panel:${year}`} year={year} map={map} roadmap={roadmap} today={today} week={week}
                     onGoal={(area, from) => setWriting({ area, from })}
+                    review={reviewSlot} onReview={saveReview}
                     onCheck={() => setScreen({ kind: 'check' })}
                   />}
             </div>

@@ -14,8 +14,7 @@ const DEG = 180 / Math.PI
 const PAPERS = 4  // 종이 스티커의 색 (theme.css 의 --paper-*)
 const MENU = { w: 140, h: 124 }
 const SHAPE_MENU = { w: 340, h: 156 }
-const LEAVE_MS = 250
-const NOTE = { w: 300, h: 230 }
+const NOTE = { w: 340, h: 230 }
 const TEXT = { paper: { w: 190, size: 17 }, hand: { w: 260, size: 30 } }
 
 const tilt = () => Math.round((Math.random() * 8 - 4) * 10) / 10
@@ -42,6 +41,7 @@ interface Props {
 export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard({ year, items, roadmap, orb, areaName, onArea, onNotice, noteAt, note, children }, handle) {
   const ref = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
+  const [height, setHeight] = useState(0)  // 판이 차지한 높이 — 창에 남는 만큼 늘어난다
   const [bottom, setBottom] = useState(0)
   const [live, setLive] = useState<Partial<BoardItem> | null>(null)  // 끄는 중인 것의 자리 — 놓을 때 저장한다
   const [editing, setEditing] = useState<BoardItem | null>(null)     // 쓰는 중인 글 (새 글이면 아직 목록에 없다)
@@ -51,21 +51,16 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
   const fileRef = useRef<HTMLInputElement>(null)
   const photoAt = useRef<{ clientX: number; clientY: number }>()
   useDismiss(menuRef, !!adding, () => setAdding(null))
-  const [shaping, setShaping] = useState<{ item: BoardItem; opener: HTMLElement; left: number; top: number; pictures: string[]; hover: boolean } | null>(null)  // 모양을 고르고 있는 입체 아이콘
+  const [shaping, setShaping] = useState<{ item: BoardItem; opener: HTMLElement; left: number; top: number; pictures: string[] } | null>(null)  // 모양을 고르고 있는 입체 아이콘
   const shapeRef = useRef<HTMLDivElement>(null)
   useDismiss(shapeRef, !!shaping, () => setShaping(null), shaping?.opener)
-  // 마우스만 올려 연 창은 버튼과 창을 모두 떠나면 닫는다 — 버튼에서 창으로 건너가는 동안은 기다린다
-  const leaving = useRef<ReturnType<typeof setTimeout>>()
-  const stayShapes = () => clearTimeout(leaving.current)
-  const leaveShapes = () => {
-    stayShapes()
-    leaving.current = setTimeout(() => setShaping(s => s?.hover ? null : s), LEAVE_MS)
-  }
-  useEffect(() => stayShapes, [])
 
   useLayoutEffect(() => {
     const el = ref.current!
-    const measure = () => setScale(Math.min(MAX_SCALE, el.clientWidth / BOARD_WIDTH))
+    const measure = () => {
+      setScale(Math.min(MAX_SCALE, el.clientWidth / BOARD_WIDTH))
+      setHeight(el.clientHeight)
+    }
     measure()
     const ob = new ResizeObserver(measure)
     ob.observe(el)
@@ -76,6 +71,10 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     if (live) return  // 끄는 동안에는 아래 판이 밀리지 않게
     setBottom(Math.max(0, ...[...ref.current!.querySelectorAll<HTMLElement>('.rb-item')].map(e => e.offsetTop + e.offsetHeight)))
   })
+
+  const needed = Math.max(BOARD_HEIGHT, bottom + 16) * scale
+  // 남는 높이의 가운데에 놓는다. 아래에 더 놓은 것이 있으면 그것이 들어갈 만큼만 내려, 놓을 때마다 판이 움직이지 않게 한다
+  const top = Math.max(0, Math.min((height - BOARD_HEIGHT * scale) / 2, height - needed))
 
   const nameOf = (t: BoardItem) => t.area ? areaName(t.area) : t.text ?? L.roadmap.photo
   const toBoard = (p: { clientX: number; clientY: number }) => {
@@ -110,13 +109,12 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     const box = ref.current!.getBoundingClientRect()
     setAdding({ clientX, clientY, left: Math.min(clientX - box.left, box.width - MENU.w), top: Math.min(clientY - box.top, box.height - MENU.h) })
   }
-  const openShapes = (item: BoardItem, opener: HTMLElement, hover: boolean) => {
-    stayShapes()
-    if (shaping?.item.id === item.id) return hover ? undefined : setShaping({ ...shaping, hover })
+  const openShapes = (item: BoardItem, opener: HTMLElement) => {
+    if (shaping?.item.id === item.id) return setShaping(null)
     const box = ref.current!.getBoundingClientRect()
     const at = opener.getBoundingClientRect()
     setShaping({
-      item, opener, hover, pictures: shapePictures(item.area!),
+      item, opener, pictures: shapePictures(item.area!),
       left: Math.max(0, Math.min(at.right - box.left + 6, box.width - SHAPE_MENU.w)),
       top: Math.max(0, Math.min(at.top - box.top, box.height - SHAPE_MENU.h)),
     })
@@ -214,8 +212,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     const right = (t.x + t.w * 0.9) * scale
     const before = (t.x + t.w * 0.1) * scale - NOTE.w
     const left = right + NOTE.w <= width || width - right > before + NOTE.w ? right : before
-    const height = Math.max(BOARD_HEIGHT, bottom + 16) * scale
-    return { left: Math.max(0, Math.min(left, width - NOTE.w)), top: Math.max(20, Math.min((t.y + t.w * 0.2) * scale, height - NOTE.h)), width: NOTE.w }
+    return { left: Math.max(0, Math.min(left, width - NOTE.w)), top: Math.max(20, Math.min(top + (t.y + t.w * 0.2) * scale, height - NOTE.h)), width: NOTE.w }
   }
   useEffect(() => { if (noteAt) ref.current!.querySelector('.rb-note')?.scrollIntoView({ block: 'nearest' }) }, [noteAt])
 
@@ -225,7 +222,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
       className="rb"
       ref={ref}
       aria-label={L.roadmap.board}
-      style={{ height: Math.max(BOARD_HEIGHT, bottom + 16) * scale }}
+      style={{ minHeight: needed }}
       tabIndex={VIEW_ONLY ? undefined : 0}
       onDoubleClick={e => { if (!VIEW_ONLY && !(e.target as HTMLElement).closest('.rb-item, .rb-add, .rb-note, button')) openMenu(e.clientX, e.clientY) }}
       onKeyDown={e => {
@@ -235,7 +232,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
         openMenu(box.left + box.width / 2, box.top + box.height / 2)
       }}
     >
-      <div className="rb-sheet" style={{ width: BOARD_WIDTH, scale: String(scale) }}>
+      <div className="rb-sheet" style={{ top, width: BOARD_WIDTH, scale: String(scale) }}>
         {children}
         {[...items, ...draft].map(saved => {
           const t = live?.id === saved.id ? { ...saved, ...live } : saved
@@ -265,7 +262,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
                 )}
                 {t.area && (
                   <span className="rb-tools">
-                    <button className="rb-shape" onClick={e => openShapes(saved, e.currentTarget, false)} onMouseEnter={e => { if (!e.buttons) openShapes(saved, e.currentTarget, true) }} onMouseLeave={leaveShapes} aria-expanded={shaping?.item.id === t.id} aria-label={`${nameOf(t)} ${L.roadmap.shape}`}>{L.roadmap.shape}</button>
+                    <button className="rb-shape" onClick={e => openShapes(saved, e.currentTarget)} aria-expanded={shaping?.item.id === t.id} aria-label={`${nameOf(t)} ${L.roadmap.shape}`}>{L.roadmap.shape}</button>
                   </span>
                 )}
                 <span className="rb-corner" />
@@ -282,11 +279,11 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
         </div>
       )}
       {shaping && (
-        <div ref={shapeRef} onMouseEnter={stayShapes} onMouseLeave={leaveShapes} className="cal-range-pop rb-shapes" style={{ left: shaping.left, top: shaping.top, width: SHAPE_MENU.w }} role="dialog" aria-label={L.roadmap.shape}>
+        <div ref={shapeRef} className="cal-range-pop rb-shapes" style={{ left: shaping.left, top: shaping.top, width: SHAPE_MENU.w }} role="dialog" aria-label={L.roadmap.shape}>
           {SHAPES.map((shape, i) => (
             <button
               key={shape}
-              autoFocus={!shaping.hover && shape === shapeOf(shaping.item)}
+              autoFocus={shape === shapeOf(shaping.item)}
               aria-pressed={shape === shapeOf(shaping.item)}
               title={L.roadmap.shapes[shape]}
               aria-label={L.roadmap.shapes[shape]}

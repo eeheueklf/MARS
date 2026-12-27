@@ -35,7 +35,7 @@ export interface Todo {
   dday?: boolean    // 일정 전용: 사이드바에 며칠 남았는지 보인다
   items?: string[]  // 일정 전용: 하위 항목의 이름들 — 체크 없이 적어만 둔다 (체크하는 하위 할 일은 parentId)
   color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 둘째 색, 할 일은 첫 색)
-  goal?: string     // 닿아 있는 로드맵 목표 (calendar/roadmap.ts 의 linkOf)
+  goal?: string     // 이 일정을 넣은 로드맵 목표나 주간 점검 (calendar/goalEvents.ts)
   work?: ActivityProposal['parts']  // 코딩 작업 제안을 확정한 블록 — 그 시간에 한 일들 (이름과 프로젝트)
 }
 

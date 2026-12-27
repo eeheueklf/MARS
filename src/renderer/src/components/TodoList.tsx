@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { L } from '../i18n'
+import { CheckBox } from './CheckBox'
 import { Icon } from './Icon'
 import { RepeatPop, ruleLabel } from './RepeatPop'
 import { Todo, type TodoRepeat, TODO_DRAG_TYPE } from '../types/todo'
@@ -207,12 +208,7 @@ export function TodoList({
 
   const check = (t: Todo) => (
     <label className="check-round" onClick={e => e.stopPropagation()}>
-      <input type="checkbox" checked={t.done} onChange={() => { setPopped(p => ({ id: t.done ? '' : t.id, n: p.n + 1 })); onToggle(t.id) }} />
-      <span className="check-round-box">
-        <svg className="check-round-mark" viewBox="0 0 16 16" aria-hidden="true">
-          <polyline points="4,8.5 7,11.5 12,5" pathLength={100} />
-        </svg>
-      </span>
+      <CheckBox checked={t.done} onChange={() => { setPopped(p => ({ id: t.done ? '' : t.id, n: p.n + 1 })); onToggle(t.id) }} />
       {popped.id === t.id && t.done && (
         <span key={popped.n} className="check-burst" aria-hidden="true">
           {BITS.map(i => <span key={i} style={{ '--turn': `${i * 45}deg` } as React.CSSProperties} />)}

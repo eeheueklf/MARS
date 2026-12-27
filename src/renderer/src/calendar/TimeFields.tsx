@@ -9,14 +9,14 @@ type Time = { start: string; end: string }
 
 interface FieldProps {
   label: string
-  minutes: number                 // 지금 시각 (분)
+  minutes: number | null          // 지금 시각 (분). 종일이면 null
   onSet: (minutes: number) => void
   onStep: (dir: 1 | -1) => void
 }
 
 // 시각 한 칸 — 숫자로 적고 Enter 나 바깥 클릭이면 저장, 읽을 수 없는 글이면 원래대로. ↑·↓ 는 누를 때마다 바로 바꾼다.
 // Esc 는 적던 것을 버리고, 적던 것이 없으면 고른 블록으로 돌아간다
-function TimeField({ label, minutes, onSet, onStep }: FieldProps) {
+export function TimeField({ label, minutes, onSet, onStep }: FieldProps) {
   const [text, setText] = useState<string | null>(null)  // 고치는 중인 글 (없으면 지금 시각을 보인다)
 
   const ref = useRef<HTMLInputElement>(null)
@@ -52,7 +52,8 @@ function TimeField({ label, minutes, onSet, onStep }: FieldProps) {
       inputMode="numeric"
       aria-label={label}
       title={L.toolbar.timeHint(label)}
-      value={text ?? shortTime(minutes)}
+      placeholder={L.common.time}
+      value={text ?? (minutes === null ? '' : shortTime(minutes))}
       onChange={e => setText(e.target.value)}
       onFocus={e => e.target.select()}
       onKeyDown={onKeyDown}

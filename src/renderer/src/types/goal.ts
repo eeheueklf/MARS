@@ -21,7 +21,7 @@ export type Mark = { date: string; value: number }
 
 export interface Goal {
   id: string
-  link?: string     // 할 일이 닿는 이름 — 다음 해로 이어 가도 같다 (없으면 id)
+  link?: string     // 달력의 일정이 닿는 이름 — 다음 해로 이어 가도 같다 (없으면 id)
   area: Area
   name: string
   why?: string      // 왜 하나, 막히면(when) 이렇게 한다(then) — 지금은 판에 쓴다. 전에 적은 것만 남아 있다

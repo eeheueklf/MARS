@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { L } from '../i18n'
+import { CheckBox } from '../components/CheckBox'
 import { NumberField } from '../components/NumberField'
 import { useDismiss } from '../hooks/useDismiss'
 import type { Goal } from '../types/goal'
@@ -43,7 +44,7 @@ export function GoalNumbers({ goal: g, start, week, today, onSave }: Props) {
   return (
     <label className="rm-number-row" style={areaVars(g.area)}>
       <span className="rm-dot" /><span>{g.name}</span>
-      <input type="checkbox" checked={done} disabled={step.date! > today} onChange={() => onSave(setMark(g, step.date!, done ? null : 1))} />
+      <span className="check-round"><CheckBox checked={done} disabled={step.date! > today} onChange={() => onSave(setMark(g, step.date!, done ? null : 1))} /></span>
       <em>{L.date.monthDay(new Date(step.date + 'T00:00:00'))}</em>
     </label>
   )
