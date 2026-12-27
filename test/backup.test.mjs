@@ -38,14 +38,14 @@ test('기록이 비었으면 만들지 않고, 깨진 파일은 빼고, 못 읽�
   assert.deepEqual(listBackups(dir), ['2026-12-25'])
 })
 
-test('날마다 만든 것은 14개, 되돌리기 전에 만든 것은 5개만 남긴다', t => {
+test('날마다 만든 것은 7개, 되돌리기 전에 만든 것은 5개만 남긴다', t => {
   const { from, dir, put } = setup(t)
   put('todos.json', [{ id: 'a' }])
   for (let i = 1; i <= 7; i++) makeBackup(FILES, from, dir, `2026-12-01_00000${i}`)
   for (let i = 1; i <= 20; i++) makeBackup(FILES, from, dir, `2026-12-${String(i).padStart(2, '0')}`)
   const names = listBackups(dir)
   assert.equal(names[0], '2026-12-20')
-  assert.equal(names.filter(n => n.length === 10).length, 14)
+  assert.equal(names.filter(n => n.length === 10).length, 7)
   assert.equal(names.filter(n => n.length > 10).length, 5)
 })
 

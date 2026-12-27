@@ -1,6 +1,7 @@
 import type { Note } from './note'
 import type { Journal } from './journal'
 import type { WikiNode } from './wiki'
+import type { BoardItem, Roadmap } from './goal'
 import type { Every } from '../../../shared/repeat'
 import type { ActivityProposal, ClaudeHealth, GithubStatus, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
@@ -34,6 +35,8 @@ export interface Todo {
   dday?: boolean    // 일정 전용: 사이드바에 며칠 남았는지 보인다
   items?: string[]  // 일정 전용: 하위 항목의 이름들 — 체크 없이 적어만 둔다 (체크하는 하위 할 일은 parentId)
   color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 둘째 색, 할 일은 첫 색)
+  goal?: string     // 닿아 있는 로드맵 목표 (calendar/roadmap.ts 의 linkOf)
+  amount?: number   // 할 일 전용: 한 번 하면 그 목표의 숫자가 오르는 만큼 (없으면 1)
   work?: ActivityProposal['parts']  // 코딩 작업 제안을 확정한 블록 — 그 시간에 한 일들 (이름과 프로젝트)
 }
 
@@ -98,6 +101,12 @@ declare global {
       saveJournals: (journals: Journal[]) => Promise<void>
       loadWiki: () => Promise<WikiNode[]>
       saveWiki: (nodes: WikiNode[]) => Promise<void>
+      loadRoadmap: () => Promise<Roadmap[]>
+      saveRoadmap: (maps: Roadmap[]) => Promise<void>
+      loadBoard: () => Promise<BoardItem[]>
+      saveBoard: (items: BoardItem[]) => Promise<void>
+      loadPhoto: (name: string) => Promise<string | null>  // data: 주소, 없는 사진이면 null
+      savePhoto: (name: string, bytes: Uint8Array) => Promise<void>
       settings: Settings  // 켤 때의 설정 — 화면에서는 hooks/useSettings.ts 를 거쳐 쓴다
       setSettings: (patch: SettingsPatch) => Promise<void>
       onUpdateAvailable: (cb: () => void) => () => void
