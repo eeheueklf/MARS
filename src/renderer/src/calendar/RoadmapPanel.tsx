@@ -21,7 +21,7 @@ interface Props {
   onDone: (area: Area) => void                    // 하나를 해냈다 — 그 아이콘이 출렁인다
 }
 
-export const stepLabel = (step: Stair['steps'][number]): string =>
+const stepLabel = (step: Stair['steps'][number]): string =>
   step.date ? L.roadmap.day(new Date(step.date + 'T00:00:00')) : step.month ? L.roadmap.monthEnd(Number(step.month.slice(5))) : L.roadmap.week(step.week)
 
 const unitOf = (g: Goal) => g.plan.kind === 'date' ? L.roadmap.times : g.plan.unit

@@ -123,9 +123,6 @@ export function WeekCheck({ year, map, roadmap, todos, today, week: now, onLight
               <button className="rm-main-btn" onClick={finish}>{puts ? L.roadmap.finishPut : L.roadmap.finish}</button>
             </div>
           </div>
-          {goals.some(g => g.when || g.then) && (
-            <div className="rm-ifs">{goals.filter(g => g.when || g.then).map(g => <p key={g.id} style={areaVars(g.area)}><span className="rm-dot" />{g.when} → {g.then}</p>)}</div>
-          )}
           {week === now && lightRoom(map, now) > 0 && (
             <div className={`rm-card rm-hard${hard ? ' now' : ''}`}>
               <b>{L.roadmap.hardTitle}</b>

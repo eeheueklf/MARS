@@ -5,7 +5,7 @@ import { SHAPES, type Area, type BoardItem, type Shape } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import { useDismiss } from '../hooks/useDismiss'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import { BOARD_HEIGHT, BOARD_WIDTH, MAX_PHOTOS, freeSpot, movedTo, shapeOf, topZ, turned } from './board'
+import { BOARD_HEIGHT, BOARD_WIDTH, MAX_PHOTOS, freeSpot, isNote, movedTo, shapeOf, topZ, turned } from './board'
 import { shapePictures } from './GoalOrb'
 import { BoardPhoto, storePhoto } from './BoardPhoto'
 
@@ -27,7 +27,6 @@ interface Props {
   items: BoardItem[]              // 이 해의 판에 보일 것 (board.ts 의 boardOf)
   roadmap: RoadmapState
   orb: (area: Area, shape: Shape) => ReactNode
-  whyText: string                 // 고른 목표의 이유
   areaName: (area: Area) => string
   onArea: (area: Area) => void    // 입체 아이콘을 눌렀다
   onNotice: (text: string) => void
@@ -36,7 +35,7 @@ interface Props {
 
 // 로드맵의 판 — 사진과 글, 입체 아이콘을 겹쳐 놓는다. 끌면 옮기고, 모서리를 끌면 키우고 돌린다.
 // 고른 것(포커스)만 모서리 손잡이와 떼는 버튼이 보인다. 빈 곳을 두 번 누르면 그 자리에 붙일 것을 고르는 창이 뜬다
-export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard({ year, items, roadmap, orb, whyText, areaName, onArea, onNotice, children }, handle) {
+export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard({ year, items, roadmap, orb, areaName, onArea, onNotice, children }, handle) {
   const ref = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
   const [bottom, setBottom] = useState(0)
@@ -66,7 +65,8 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     setBottom(Math.max(0, ...[...ref.current!.querySelectorAll<HTMLElement>('.rb-item')].map(e => e.offsetTop + e.offsetHeight)))
   })
 
-  const nameOf = (t: BoardItem) => t.area ? areaName(t.area) : t.why ? L.roadmap.why : t.text ?? L.roadmap.photo
+  const textOf = (t: BoardItem) => t.text ?? (t.why ? L.roadmap.whyExample : L.roadmap.stuckExample)
+  const nameOf = (t: BoardItem) => t.area ? areaName(t.area) : isNote(t) ? textOf(t) : t.text ?? L.roadmap.photo
   const toBoard = (p: { clientX: number; clientY: number }) => {
     const box = ref.current!.querySelector('.rb-sheet')!.getBoundingClientRect()
     return { x: (p.clientX - box.left) / scale, y: (p.clientY - box.top) / scale }
@@ -158,9 +158,9 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     window.addEventListener('pointercancel', onEnd)
   }
 
-  const removable = (t: BoardItem) => !t.area && !t.why
-  const remove = (t: BoardItem) => roadmap.removeItem(nameOf(t), t.id)
-  const canWrite = (t: BoardItem) => !VIEW_ONLY && t.text !== undefined
+  const removable = (t: BoardItem) => !t.area
+  const remove = (t: BoardItem) => roadmap.removeItem(nameOf(t), t)
+  const canWrite = (t: BoardItem) => !VIEW_ONLY && (t.text !== undefined || isNote(t))
 
   const onKey = (e: KeyboardEvent<HTMLElement>, t: BoardItem) => {
     if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return
@@ -181,7 +181,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     if (!t || text === null) return
     const next = text.trim()
     if (!items.some(x => x.id === t.id)) { if (next) roadmap.addItems(next, [{ ...t, text: next }]) }
-    else if (!next) remove(t)
+    else if (!next) { if (t.text) remove(t) }
     else if (next !== t.text) roadmap.patchItem(next, t, { text: next })
   }
 
@@ -190,8 +190,8 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     if (t.photo) return <BoardPhoto name={t.photo} ratio={t.ratio!} />
     const look = t.paper === undefined ? 'rb-hand' : 'rb-paper'
     const paper = t.paper === undefined ? undefined : { background: `var(--paper-${t.paper % PAPERS})` }
-    if (writing) return <TextBox className={look} style={paper} text={t.text!} onDone={finishText} />
-    return <div className={look} style={paper}>{t.why ? whyText : t.text}</div>
+    if (writing) return <TextBox className={look} style={paper} text={t.text ?? ''} onDone={finishText} />
+    return <div className={`${look}${t.text === undefined ? ' example' : ''}`} style={paper}>{textOf(t)}</div>
   }
 
   const draft = editing && !items.some(t => t.id === editing.id) ? [editing] : []
@@ -213,7 +213,6 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
       <div className="rb-sheet" style={{ width: BOARD_WIDTH, scale: String(scale) }}>
         {children}
         {[...items, ...draft].map(saved => {
-          if (saved.why && !whyText) return null
           const t = live?.id === saved.id ? { ...saved, ...live } : saved
           const writing = editing?.id === t.id
           return (
@@ -249,7 +248,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
           )
         })}
       </div>
-      {!VIEW_ONLY && !adding && !editing && !items.some(t => !t.area && !t.why) && <p className="rb-hint">{L.roadmap.addHint}</p>}
+      {!VIEW_ONLY && !adding && !editing && !items.some(t => !t.area && !(isNote(t) && t.text === undefined)) && <p className="rb-hint">{L.roadmap.addHint}</p>}
       {adding && (
         <div ref={menuRef} className="cal-range-pop cal-goal-pop rb-add" style={{ left: adding.left, top: adding.top }} role="dialog" aria-label={L.roadmap.add}>
           {choices.map(([label, onPick], i) => <button key={label} autoFocus={!i} onClick={() => { setAdding(null); onPick() }}>{label}</button>)}

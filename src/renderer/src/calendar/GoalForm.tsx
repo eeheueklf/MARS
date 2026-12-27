@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { L } from '../i18n'
 import { NumberField } from '../components/NumberField'
 import { type Area, type Goal, type Plan, type PlanKind, type Roadmap } from '../types/goal'
-import { CHECK_WEEK, firstDay, goalAt, monthStart, monthsOf, newPlan, nextStart, stairOf, weekMonth, weekOf } from './roadmap'
-import { MonthMarks, StairBars, WeekMarks, areaVars } from './StairBars'
-import { stepLabel } from './RoadmapPanel'
+import { firstDay, goalAt, monthStart, monthsOf, newPlan, nextStart, stairOf, weekMonth, weekOf } from './roadmap'
+import { areaVars } from './StairBars'
 
 const KINDS: PlanKind[] = ['change', 'sum', 'date']
 const NTH = [1, 2, 3, 4]
@@ -15,15 +14,14 @@ interface Props {
   from?: string    // 앞의 목표가 끝난 뒤에 시작하는 다음 목표면 그 첫날
   week: number     // 지금 주
   today: string
-  onLater: (text: string) => void
   onSave: (goal: Goal) => void
   onRemove: (goal: Goal) => void
   onClose: () => void
 }
 
-// 목표 하나를 적는 화면 — 종류를 고르고 숫자 몇 개를 넣으면 계단이 만들어진다. 저장하기 전에는 아무것도 바뀌지 않는다.
-// 이름과 숫자, 이유만 먼저 보이고, 계단과 나머지는 자세히 를 열면 나온다
-export function GoalForm({ map, area, from, week, today, onLater, onSave, onRemove, onClose }: Props) {
+// 목표 하나를 적는 화면 — 이름만 적어도 된다. 얼마나 언제까지 할지는 한 줄로 보이고, 누르면 고치는 칸이 된다.
+// 저장하기 전에는 아무것도 바뀌지 않는다
+export function GoalForm({ map, area, from, week, today, onSave, onRemove, onClose }: Props) {
   const { start } = map
   const months = monthsOf(start)
   const saved = from ? undefined : goalAt(map, area, week)
@@ -56,9 +54,10 @@ export function GoalForm({ map, area, from, week, today, onLater, onSave, onRemo
     const known = [saved?.from, begin, floor].find(day => day && monthOfDay(day) === ym)
     edit({ from: known ?? (ym === months[0] ? undefined : monthStart(start, ym)), plan: plan.until < ym ? { ...plan, until: ym } : plan })
   }
+  const lastMonth = ends.includes(plan.until) ? plan.until : plan.until > months[11] ? months[11] : ends[0]
   const until = (
-    <select value={ends.includes(plan.until) ? plan.until : plan.until > months[11] ? months[11] : ends[0]} aria-label={L.roadmap.deadline} onChange={e => setPlan({ ...plan, until: e.target.value })}>
-      {ends.map(ym => <option key={ym} value={ym}>{L.roadmap.monthEnd(Number(ym.slice(5)))}</option>)}
+    <select value={lastMonth} aria-label={L.roadmap.deadline} onChange={e => setPlan({ ...plan, until: e.target.value })}>
+      {ends.map(ym => <option key={ym} value={ym}>{L.date.monthShort(Number(ym.slice(5)))}</option>)}
     </select>
   )
   const parts: Record<string, React.ReactNode> = {
@@ -72,11 +71,6 @@ export function GoalForm({ map, area, from, week, today, onLater, onSave, onRemo
       </select>
     ),
     until,
-    hold: plan.kind === 'change' && (
-      <select value={plan.hold} aria-label={L.roadmap.holdLabel} onChange={e => setPlan({ ...plan, hold: Number(e.target.value) })}>
-        {[0, 1, 2].map(n => <option key={n} value={n}>{L.roadmap.hold[n]}</option>)}
-      </select>
-    ),
     nth: plan.kind === 'date' && (
       <select value={plan.nth} aria-label={L.roadmap.nthLabel} onChange={e => setPlan({ ...plan, nth: Number(e.target.value) })}>
         {NTH.map(n => <option key={n} value={n}>{L.roadmap.nth[n - 1]}</option>)}
@@ -89,8 +83,8 @@ export function GoalForm({ map, area, from, week, today, onLater, onSave, onRemo
     ),
   }
   // 문장 속의 {이름} 자리에 고르는 칸을 끼운다 — 말의 차례가 언어마다 다르다
-  const sentence = L.roadmap.sentence[plan.kind].split(/(\{\w+\}|\n)/).map((s, i) =>
-    s === '\n' ? <br key={i} /> : s.startsWith('{') ? <span key={i}>{parts[s.slice(1, -1)]}</span> : s)
+  const sentence = L.roadmap.sentence[plan.kind].split(/(\{\w+\})/).map((s, i) =>
+    s.startsWith('{') ? <span key={i}>{parts[s.slice(1, -1)]}</span> : s)
 
   const kinds = (
     <div className="cal-seg" role="group" aria-label={L.roadmap.kindLabel}>
@@ -99,62 +93,28 @@ export function GoalForm({ map, area, from, week, today, onLater, onSave, onRemo
       ))}
     </div>
   )
-  const line = (key: 'why' | 'when' | 'then') => (
-    <label>{L.roadmap[key]}<input value={goal[key] ?? ''} onChange={e => edit({ [key]: e.target.value || undefined })} /></label>
-  )
+  const end = L.date.monthShort(Number(lastMonth.slice(5)))
+  const summary = plan.kind === 'change' ? L.roadmap.summary.change(plan.from, plan.to, plan.unit, end)
+    : plan.kind === 'sum' ? L.roadmap.summary.sum(plan.per, plan.unit, end)
+      : L.roadmap.summary.date(L.roadmap.nth[plan.nth - 1], L.date.weekdayLong(plan.dow), end)
 
   return (
     <div className="rm-form" style={areaVars(area)}>
       <h1><span className="rm-dot" />{L.roadmap.area[area]}{from && `, ${L.roadmap.nextGoal}`}</h1>
       <div className="rm-say">
         <input className="rm-goal-name" value={goal.name} autoFocus={!saved} placeholder={L.roadmap.namePlaceholder[area]} aria-label={L.roadmap.name} onChange={e => edit({ name: e.target.value })} />
-        {!saved && kinds}
-        <p>{sentence}</p>
       </div>
-      <div className="rm-why">{line('why')}</div>
-
-      {open && <>
-        <div className="rm-why">{line('when')}{line('then')}</div>
-        <section className="rm-card" aria-label={L.roadmap.stairs}>
-          <div className="rm-plate rm-tall">
-            <MonthMarks start={start} />
-            <StairBars stairs={[stair]} rests={plan.kind !== 'date'} />
-            <WeekMarks />
-          </div>
-          <div className="rm-steps">
-            {stair.steps.map(s => (
-              <label key={`${s.week}:${s.month ?? s.date ?? ''}`}>
-                {stepLabel(s)}{s.hold && ` (${L.roadmap.holding})`}
-                {plan.kind === 'change' && s.month && s !== stair.steps.at(-1)
-                  ? <NumberField value={s.value} label={stepLabel(s)} onChange={v => {
-                      const { [s.month!]: _, ...rest } = plan.steps ?? {}
-                      edit({ plan: { ...plan, steps: v === null ? rest : { ...rest, [s.month!]: v } } })
-                    }} />
-                  : plan.kind !== 'date' && <b>{s.value}</b>}
-              </label>
-            ))}
-            {stair.check && (
-              <label className="rm-step-check">
-                {L.roadmap.week(stair.check.week)} {L.roadmap.checkMark}
-                {plan.kind === 'change'
-                  ? <NumberField value={stair.check.value} label={L.roadmap.week(CHECK_WEEK)} onChange={v => edit({ plan: { ...plan, check: v ?? undefined } })} />
-                  : <b>{L.roadmap.below(stair.check.value)}</b>}
-              </label>
-            )}
-          </div>
-        </section>
-        <label className="rm-later">{L.roadmap.later}<input value={map.later ?? ''} placeholder={L.roadmap.laterHint} onChange={e => onLater(e.target.value)} /></label>
-        {saved && <div className="rm-form-end">
-          {kinds}
-          {goal.ended
-            ? <button className="rm-soft-btn rm-push" onClick={() => edit({ ended: undefined })}>{L.roadmap.reopen}</button>
-            : today >= (goal.from ?? start) && weekOf(start, today) <= stair.last && <button className="rm-soft-btn rm-push" onClick={() => edit({ ended: today })}>{L.roadmap.achieve}</button>}
-          <button className="rm-soft-btn" onClick={() => onRemove(saved)}>{L.roadmap.removeGoal}</button>
-        </div>}
-      </>}
+      {open
+        ? <div className="rm-plan">{kinds}<p>{sentence}</p></div>
+        : <button className="rm-summary" onClick={() => setOpen(true)} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
 
       <div className="rm-form-end">
-        <button className="rm-more" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? L.roadmap.less : L.roadmap.more}</button>
+        {saved && <>
+          {goal.ended
+            ? <button className="rm-more" onClick={() => edit({ ended: undefined })}>{L.roadmap.reopen}</button>
+            : today >= (goal.from ?? start) && weekOf(start, today) <= stair.last && <button className="rm-more" onClick={() => edit({ ended: today })}>{L.roadmap.achieve}</button>}
+          <button className="rm-more" onClick={() => onRemove(saved)}>{L.roadmap.removeGoal}</button>
+        </>}
         <button className="rm-soft-btn rm-push" onClick={onClose}>{L.roadmap.cancel}</button>
         <button className="rm-main-btn" disabled={!ready} onClick={() => onSave({ ...goal, name: goal.name.trim() })}>{saved ? L.roadmap.save : L.roadmap.put}</button>
       </div>

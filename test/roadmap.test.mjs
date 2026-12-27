@@ -151,11 +151,11 @@ test('숫자 읽기', () => {
 
 test('판 — 옮긴 적 없는 것은 처음 자리에, 옮기면 기록에 남는다', () => {
   const fresh = board.boardOf([], '2027', true)
-  assert.deepEqual(fresh.map(t => t.area ?? t.why), ['money', 'me', 'people', true])
+  assert.deepEqual(fresh.map(t => t.id), ['2027:money', '2027:me', '2027:people', '2027:why', '2027:stuck'])
   const all = board.patchItem([], fresh[0], { x: 5 })
   assert.equal(all.length, 1)
   assert.equal(board.boardOf(all, '2027', true).find(t => t.area === 'money').x, 5)
-  assert.equal(board.boardOf(all, '2027', true).length, 4)
+  assert.equal(board.boardOf(all, '2027', true).length, 5)
   assert.deepEqual(board.boardOf(all, '2026', false), [])
 })
 
@@ -174,4 +174,13 @@ test('입체 아이콘의 모양 — 고른 것이 없거나 모르는 모양이
   assert.equal(board.shapeOf({ area: 'me' }), 'drop')
   assert.equal(board.shapeOf({ area: 'me', shape: 'star' }), 'star')
   assert.equal(board.shapeOf({ area: 'people', shape: '없는 모양' }), 'duo')
+})
+
+test('처음부터 놓인 손글씨 — 쓰기 전에는 예시, 전에 목표에 적은 글이 있으면 그것, 떼면 보이지 않는다', () => {
+  const note = (all, goals) => board.boardOf(all, '2027', true, goals).filter(board.isNote).map(t => t.text)
+  assert.deepEqual(note([]), [undefined, undefined])
+  assert.deepEqual(note([], [sum({ why: '배우려고', when: '힘들면', then: '한 편' }), date({ why: '보고 싶어서' })]), ['배우려고\n보고 싶어서', '힘들면 → 한 편'])
+  const [why, stuck] = board.boardOf([], '2027', true).filter(board.isNote)
+  assert.deepEqual(note(board.patchItem([], why, { text: '내 이유' })), ['내 이유', undefined])
+  assert.deepEqual(note(board.patchItem([], stuck, { text: '' })), [undefined])
 })

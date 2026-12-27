@@ -42,15 +42,13 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
 
   const turning = !map.goals.length && before.goals.length > 0
   const past = !map.goals.length && !turning && year < current
-  const shown = boardOf(roadmap.items, String(year), !turning && !past)
+  const shown = boardOf(roadmap.items, String(year), !turning && !past, goals)
   const years = [current, ...maps.filter(m => m.goals.length).map(m => Number(m.id)), ...roadmap.items.map(t => Number(t.year))]
   const canNext = year < Math.max(...years) || map.goals.length > 0
 
   const [screen, setScreen] = useState<Screen>(BOARD)
   const [hits, setHits] = useState<Partial<Record<Area, number>>>({})
-  const [whose, setWhose] = useState<Area | null>(null)  // 이유를 보일 목표
   const hit = (area: Area) => setHits(h => ({ ...h, [area]: (h[area] ?? 0) + 1 }))
-  const whyText = (goals.find(g => g.area === whose) ?? goals.find(g => g.why))?.why ?? ''
 
   const closeRef = useRef<HTMLButtonElement>(null)
   const boardRef = useRef<BoardHandle>(null)
@@ -89,7 +87,6 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
 
   const goYear = (to: number) => {
     setPicked(to)
-    setWhose(null)
     setScreen(BOARD)
   }
   // 새 목표의 이름은 종이 스티커로 판에 붙는다
@@ -104,12 +101,11 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
     const fresh = !map.goals.some(g => g.id === goal.id)
     roadmap.saveGoal(year, goal)
     if (fresh) roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)))
-    setWhose(goal.area)
     setScreen(BOARD)
   }
   const startYear = (keep: Goal[], fresh: Area[]) => {
     const next = keep.map(g => carried(g, records, before.start, crypto.randomUUID()))
-    roadmap.update(year, m => ({ ...m, later: m.later ?? before.later, goals: next }))
+    roadmap.update(year, m => ({ ...m, goals: next }))
     if (next.length) roadmap.addItems(next[0].name, stickers(next, boardOf(roadmap.items, String(year), true)))
     if (fresh.length) setScreen({ kind: 'goal', area: fresh[0] })
   }
@@ -144,7 +140,6 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
           {screen.kind === 'goal' ? (
             <GoalForm
               map={map} area={screen.area} from={screen.from} week={week} today={today}
-              onLater={text => roadmap.update(year, m => ({ ...m, later: text || undefined }))}
               onSave={saveGoal}
               onRemove={g => { roadmap.removeGoal(year, g); setScreen(BOARD) }}
               onClose={() => setScreen(BOARD)}
@@ -161,7 +156,6 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                 year={String(year)}
                 items={shown}
                 roadmap={roadmap}
-                whyText={whyText}
                 areaName={a => goalAt(map, a, week)?.name || L.roadmap.area[a]}
                 orb={(a, shape) => {
                   const g = goalAt(map, a, week)
@@ -169,8 +163,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                 }}
                 onArea={a => {
                   hit(a)
-                  if (goalAt(map, a, week)) setWhose(a)
-                  else if (!VIEW_ONLY) setScreen({ kind: 'goal', area: a })
+                  if (!VIEW_ONLY && !goalAt(map, a, week)) setScreen({ kind: 'goal', area: a })
                 }}
                 onNotice={setNotice}
               >

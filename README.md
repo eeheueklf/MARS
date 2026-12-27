@@ -46,12 +46,12 @@ The interface is available in Korean and English.
 
 **Roadmap**
 
-- Set one goal a year for each of money, me and people. Change a number, add up a count, or do something on set days, and write down why, an "if this, then that" sentence and how much is enough on a hard day.
+- Set one goal a year for each of money, me and people. Change a number, add up a count, or do something on set days. A name is enough to start; you can change how much and until when later.
 - Each goal is split into steps over 52 weeks, showing what to do this week and how far you have come. Pick the first and last month of each goal; a goal added mid-year counts from that week.
 - Link todos and events to a goal with the flag button in the todo list and the calendar toolbar. Count goals go up by the number you set each time a linked todo is done.
 - Click the number to the right of a goal to write down this week's number.
 - In the weekly check-in, write down this week's numbers, what helped and what got in the way, then pick times for next week to put them on the calendar as events. When it gets too much, you can lighten the plan for a few weeks.
-- Double-click an empty spot on the board to add photos, stickers and handwriting, then drag, turn and resize them. A year holds up to 40 photos. Each goal's 3D icon comes in ten shapes.
+- Double-click an empty spot on the board to add photos, stickers and handwriting, then drag, turn and resize them. A year holds up to 40 photos. "Why?" and "When I'm stuck" start out as examples: double-click to write your own, or remove them. Each goal's 3D icon comes in ten shapes.
 - When the year changes, choose which goals to carry on. The boards of past years stay as they were.
 
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC, and GitHub if you turn it on)

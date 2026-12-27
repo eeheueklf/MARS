@@ -3,7 +3,7 @@ import { trackChange, useRecords } from './useRecords'
 import type { Deleted } from './useUndo'
 import type { BoardItem, Goal, Roadmap } from '../types/goal'
 import { firstStart } from '../calendar/roadmap'
-import { patchItem } from '../calendar/board'
+import { isNote, patchItem } from '../calendar/board'
 
 // 로드맵 — 해마다 하나인 목표들과, 판에 놓은 것. 규칙은 calendar/roadmap.ts 와 board.ts 에 있다.
 // 지우거나 옮긴 것은 되돌릴 수 있게 onChanged 로 알린다
@@ -40,7 +40,7 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
     },
     addItems: (name: string, made: BoardItem[]) => updateItems(name, all => [...all, ...made], 'added'),
     patchItem: (name: string, item: BoardItem, patch: Partial<BoardItem>) => updateItems(name, all => patchItem(all, item, patch), 'changed'),
-    removeItem: (name: string, id: string) => updateItems(name, all => all.filter(t => t.id !== id)),
+    removeItem: (name: string, item: BoardItem) => updateItems(name, all => isNote(item) ? patchItem(all, item, { text: '' }) : all.filter(t => t.id !== item.id)),
   }
 }
 export type RoadmapState = ReturnType<typeof useRoadmap>

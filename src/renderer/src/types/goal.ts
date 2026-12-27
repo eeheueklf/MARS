@@ -24,9 +24,9 @@ export interface Goal {
   link?: string     // 할 일이 닿는 이름 — 다음 해로 이어 가도 같다 (없으면 id)
   area: Area
   name: string
-  why?: string      // 왜 하나
-  when?: string     // 막히면
-  then?: string     // 이렇게 한다
+  why?: string      // 왜 하나, 막히면(when) 이렇게 한다(then) — 지금은 판에 쓴다. 전에 적은 것만 남아 있다
+  when?: string
+  then?: string
   lite?: string     // 가볍게 하는 주에 할 만큼
   from?: string     // 해 중간에 시작한 목표의 첫날 (없으면 1월 1일)
   ended?: string    // 이루어서 일찍 끝낸 날
@@ -45,7 +45,6 @@ export interface WeekNote {
 export interface Roadmap {
   id: string           // 해 'YYYY'
   start: string        // 그해 첫 주가 시작하는 날 — 해로 정해진다 (calendar/roadmap.ts 의 firstStart)
-  later?: string       // 올해는 미뤄 둔 것
   goals: Goal[]
   notes?: WeekNote[]
   light?: string[]     // 가볍게 하는 주의 첫날들
@@ -68,5 +67,6 @@ export interface BoardItem {
   paper?: number     // 종이 스티커의 색 (PAPERS 의 차례). 없으면 종이 없는 손글씨
   area?: Area        // 입체 아이콘
   shape?: Shape      // 그 모양. 없으면 갈래마다 정한 것 (calendar/board.ts 의 shapeOf)
-  why?: true         // 고른 목표의 이유를 보여 주는 손글씨
+  why?: true         // 처음부터 놓인 손글씨 — 왜 하나
+  stuck?: true       // 처음부터 놓인 손글씨 — 막히면 이렇게
 }
