@@ -112,7 +112,7 @@ export function RoadmapPage({ roadmap, todos, today, onChanged, onClose }: Props
     const restore = todos.placeEvents(old ? goalSpan(old, map.start) : null, goalSpan(goal, map.start), slot)
     if (!old) {
       roadmap.saveGoal(year, goal)
-      roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)))
+      roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)), restore)
     } else roadmap.changeGoal(year, goal, restore)
     setWriting(null)
   }

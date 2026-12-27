@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as ge from '../src/renderer/src/calendar/goalEvents.ts'
 import { checkWeek } from '../src/renderer/src/calendar/roadmap.ts'
-import { expandRepeats } from '../src/shared/repeat.ts'
+import { editOccurrence, expandRepeats } from '../src/shared/repeat.ts'
 
 const START = '2027-01-03'
 const run = (extra = {}) => ge.goalSpan({ id: 'run', area: 'me', name: '운동', plan: { kind: 'sum', per: 2, unit: '번', until: '2027-06' }, ...extra }, START)
@@ -71,6 +71,35 @@ test('매주에서 매달로, 매달에서 매주로 바꾸면 앞으로 것이 
   assert.deepEqual(days(monthly, '2027-01-28', '2027-04-30'), ['2027-01-28', '2027-01-30', '2027-02-20', '2027-03-20', '2027-04-17'])
   const back = ge.placeEvents(monthly, meet(), run({ id: 'meet' }), { days: [1] }, '2027-03-01', () => 'w')
   assert.deepEqual(days(back, '2027-02-01', '2027-03-10'), ['2027-02-20', '2027-03-01', '2027-03-08'])
+})
+
+test('달력에서 이 날부터 고쳐 둘로 나눈 일정 — 빼기, 이름, 끝나는 날은 모두에, 요일과 시각은 하나로 합쳐서', () => {
+  const [t] = ge.placeEvents([], null, run(), { days: [4], start: '19:00' }, '2027-01-05', () => 'a')
+  const split = editOccurrence([{ ...t, skip: ['2027-02-18'] }], 'a@2027-04-01', { start: '20:00', end: '21:30' }, 'after', 'b').all
+  assert.equal(split.length, 2)
+  const slot = ge.slotOf(split, run(), '2027-02-10')
+  const look = all => all.map(x => [x.text, x.date, x.until, x.start, x.end])
+  assert.deepEqual(slot, { days: [4], start: '19:00' })
+  assert.equal(ge.placeEvents(split, run(), run(), slot, '2027-02-10', ids()), split)
+  assert.deepEqual(look(ge.placeEvents(split, run(), run(), null, '2027-02-10', ids())), [['운동', '2027-01-07', '2027-02-09', '19:00', '20:00']])
+  const past = ['운동', '2027-01-07', '2027-02-09', '19:00', '20:00']
+  assert.deepEqual(look(ge.placeEvents(split, run(), run({ name: '근력' }), slot, '2027-02-10', ids())),
+    [past, ['근력', '2027-02-11', '2027-03-31', '19:00', '20:00'], ['근력', '2027-04-01', run().until, '20:00', '21:30']])
+  const plan = until => run({ plan: { kind: 'sum', per: 2, unit: '번', until } })
+  assert.deepEqual(look(ge.placeEvents(split, run(), plan('2027-09'), slot, '2027-02-10', ids())).map(x => x[2]), ['2027-03-31', plan('2027-09').until])
+  assert.deepEqual(look(ge.placeEvents(split, run(), plan('2027-02'), slot, '2027-02-10', ids())).map(x => x[2]), ['2027-02-09', plan('2027-02').until])
+  const one = ge.placeEvents(split, run(), run(), { days: [2], start: '07:00' }, '2027-02-10', ids())
+  assert.deepEqual(look(one), [past, ['운동', '2027-02-16', run().until, '07:00', '08:00']])
+  assert.deepEqual(one[1].skip, ['2027-02-18'])
+})
+
+test('마지막 달의 정한 날이 그 달의 마지막 주 뒤에 와도 찾아서 고치고 뺀다', () => {
+  const span = ge.goalSpan({ id: 'meet', area: 'people', name: '모임', plan: { kind: 'date', nth: 4, dow: 0, until: '2027-02' } }, START)
+  const all = ge.placeEvents([], null, span, { days: [] }, '2027-02-20', ids())
+  assert.deepEqual(all.map(t => t.date), ['2027-02-28'])
+  assert.deepEqual(ge.slotOf(all, span, '2027-02-20'), { days: [], start: undefined })
+  assert.equal(ge.placeEvents(all, span, span, { days: [] }, '2027-02-20', ids()).length, 1)
+  assert.deepEqual(ge.placeEvents(all, span, span, null, '2027-02-20', ids()), [])
 })
 
 test('점검 요일 — 해마다 따로, 그해 끝까지', () => {

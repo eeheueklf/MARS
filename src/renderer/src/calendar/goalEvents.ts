@@ -18,21 +18,25 @@ export type Span = { link: string; text: string; from: string; until: string; da
 
 export function goalSpan(g: Goal, start: string): Span {
   const stair = stairOf(g, start)
-  return {
-    link: linkOf(g), text: g.name, from: g.from ?? firstDay(start, 1), until: g.ended ?? lastDay(start, stair.last),
-    ...(g.plan.kind === 'date' ? { dates: stair.steps.map(s => s.date!) } : {}),
-  }
+  const until = g.ended ?? lastDay(start, stair.last)
+  const span = { link: linkOf(g), text: g.name, from: g.from ?? firstDay(start, 1), until }
+  if (g.plan.kind !== 'date') return span
+  const dates = stair.steps.map(s => s.date!)
+  return { ...span, until: later(until, dates.at(-1) ?? ''), dates }  // 달의 마지막 주는 다음 달에 들 수 있어, 정한 날이 그 뒤에 온다
 }
 export const reviewSpan = (year: number, text: string): Span => ({ link: REVIEW, text, from: `${year}-01-01`, until: `${year}-12-31` })
 
 const dowOf = (day: string): number => new Date(day + 'T00:00:00').getDay()
 const later = (a: string, b: string): string => a > b ? a : b
+const earlier = (a: string, b: string): string => a < b ? a : b
 const month = (day: string): string => day.slice(0, 7)
 
 const linked = (all: Todo[], span: Span) => all.filter(t => t.kind === 'event' && t.goal === span.link && t.date && t.date <= span.until)
-// 앞으로 회차가 남은 반복 일정
-const seriesOf = (all: Todo[], span: Span, today: string): Todo | undefined =>
-  linked(all, span).findLast(t => t.every && (t.until ?? span.until) >= later(span.from, today))
+// 앞으로 회차가 남은 반복 일정들 — 달력에서 '이 날부터'로 고치면 여럿으로 나뉜다. 이른 것부터
+const seriesOf = (all: Todo[], span: Span, today: string): Todo[] =>
+  linked(all, span).filter(t => t.every && (t.until ?? span.until) >= later(span.from, today)).sort((a, b) => a.date! < b.date! ? -1 : 1)
+const slotOfSeries = (t: Todo): Slot => ({ days: t.days ?? [dowOf(t.date!)], start: t.start })
+const stop = (all: Todo[], t: Todo, today: string): Todo[] => removeOccurrence(all, occurrenceId(t.id, today), 'after')
 // 앞으로 남은, 날마다 하나씩 넣은 일정
 const singlesOf = (all: Todo[], span: Span, today: string): Todo[] =>
   linked(all, span).filter(t => !t.every && t.date! >= later(span.from, today))
@@ -43,8 +47,8 @@ export function slotOf(all: Todo[], span: Span, today: string): Slot | null {
     const [first] = singlesOf(all, span, today)
     return first ? { days: [], start: first.start } : null
   }
-  const series = seriesOf(all, span, today)
-  return series ? { days: series.days ?? [dowOf(series.date!)], start: series.start } : null
+  const [series] = seriesOf(all, span, today)
+  return series ? slotOfSeries(series) : null
 }
 
 const sameDays = (a: number[], b: number[]) => a.length === b.length && a.every(d => b.includes(d))
@@ -63,10 +67,10 @@ const clean = (t: Todo): Todo => Object.fromEntries(Object.entries(t).filter(([,
 // 일정을 넣거나, 바뀐 것만 고치거나, 뺀다(slot 이 null). before 는 고치기 전의 것 — 처음 넣으면 없다.
 // 이름과 끝나는 날은 목표에서 바뀌었을 때만 고친다 — 달력에서 따로 고친 것을 덮지 않게
 export function placeEvents(all: Todo[], before: Span | null, after: Span, slot: Slot | null, today: string, makeId: () => string): Todo[] {
-  const old = before && !before.dates ? seriesOf(all, before, today) : undefined
+  const old = before && !before.dates ? seriesOf(all, before, today) : []
   const singles = before?.dates ? singlesOf(all, before, today) : []
   const prior = before && slotOf(all, before, today)
-  const stopped = () => old ? removeOccurrence(all, occurrenceId(old.id, today), 'after') : all
+  const stopped = () => old.reduce((left, t) => stop(left, t, today), all)
   const cleared = () => singles.length ? all.filter(t => !singles.includes(t)) : stopped()
   const rename = (t: Todo) => t.text === before?.text ? after.text : t.text
   const base = { done: false, kind: 'event' as const, goal: after.link, text: after.text }
@@ -91,24 +95,32 @@ export function placeEvents(all: Todo[], before: Span | null, after: Span, slot:
     return [...patched, ...added]
   }
 
-  const begin = later(after.from, today)
-  const weekly = !old || !prior || !sameDays(slot.days, prior.days) || old.every === 'week'
-  const date = weekly
-    ? Array.from({ length: 7 }, (_, i) => addDays(begin, i)).find(d => slot.days.includes(dowOf(d)))
-    : nearestOccurrence({ ...old, until: undefined, skip: undefined }, begin)!.date
-  if (!date || date > after.until) return cleared()
-  const days = weekly ? slot.days.length > 1 ? [...slot.days].sort((a, b) => a - b) : undefined : old.days
-  const next: Partial<Todo> = {
-    text: old ? rename(old) : after.text, every: weekly ? 'week' : old.every, days,
-    until: old && before!.until === after.until ? old.until : after.until, ...timesOf(old, slot.start),
-  }
-  const same = old && nearestOccurrence({ ...old, until: undefined, skip: undefined }, today)?.date === date
-    && Object.entries(next).every(([k, v]) => JSON.stringify(old[k as keyof Todo]) === JSON.stringify(v))
-  if (same) return all
-  const skip = old?.skip?.filter(d => d >= date)
-  const made = clean({
-    ...base, ...old, ...next, id: old && old.date! < today ? makeId() : old?.id ?? makeId(), date,
-    endDate: old?.endDate && addDays(date, daysBetween(old.date!, old.endDate)), skip: skip?.length ? skip : undefined,
-  })
-  return [...cleared(), made]
+  const same = sameSlot(slot, prior)
+  // 요일이나 시각을 바꾸면 달력에서 나눠 둔 반복을 하나로 합친다. 아니면 나눠 둔 것마다 제 요일과 시각을 지킨다
+  const parts = same && old.length ? old : [old[0] as Todo | undefined]
+  const start = singles.length ? cleared() : same ? all : old.slice(1).reduce((left, t) => stop(left, t, today), all)
+  return parts.reduce((left, t, i) => {
+    const last = i === parts.length - 1
+    const until = !old.length || (last && before!.until !== after.until) ? after.until
+      : last ? old.at(-1)!.until : earlier(t!.until!, after.until)
+    const own = t && slotOfSeries(t)
+    const when = same && own ? own : slot
+    const begin = later(later(after.from, today), same && t && (i || before!.from === after.from) ? t.date! : '')
+    const weekly = !t || !sameDays(when.days, own!.days) || t.every === 'week'
+    const date = weekly
+      ? Array.from({ length: 7 }, (_, n) => addDays(begin, n)).find(d => when.days.includes(dowOf(d)))
+      : nearestOccurrence({ ...t, until: undefined, skip: undefined }, begin)!.date
+    const without = () => t ? stop(left, t, today) : left
+    if (!date || (until && date > until)) return without()
+    const days = weekly ? when.days.length > 1 ? [...when.days].sort((a, b) => a - b) : undefined : t.days
+    const next: Partial<Todo> = { text: t ? rename(t) : after.text, every: weekly ? 'week' : t.every, days, until, ...timesOf(t, when.start) }
+    if (t && nearestOccurrence({ ...t, until: undefined, skip: undefined }, today)?.date === date
+      && Object.entries(next).every(([k, v]) => JSON.stringify(t[k as keyof Todo]) === JSON.stringify(v))) return left
+    const skip = (same ? t?.skip : old.flatMap(o => o.skip ?? []))?.filter(d => d >= date)
+    const made = clean({
+      ...base, ...t, ...next, id: t && t.date! < today ? makeId() : t?.id ?? makeId(), date,
+      endDate: t?.endDate && addDays(date, daysBetween(t.date!, t.endDate)), skip: skip?.length ? skip : undefined,
+    })
+    return [...without(), made]
+  }, start)
 }

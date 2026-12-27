@@ -20,9 +20,9 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
   // 그해 로드맵이 아직 없으면 이때 만든다
   const update = (year: number, next: (map: Roadmap) => Roadmap) => save(all =>
     all.some(m => m.id === String(year)) ? all.map(m => m.id === String(year) ? next(withStart(m)) : m) : [...all, next(empty(year))])
-  const updateItems = (name: string, next: (all: BoardItem[]) => BoardItem[], what?: Deleted['what']) => {
+  const updateItems = (name: string, next: (all: BoardItem[]) => BoardItem[], what?: Deleted['what'], restoreEvents?: (() => void) | null) => {
     const restore = trackItems(() => saveItems(next))
-    if (restore) onChanged({ name, what, restore })
+    if (restore) onChanged({ name, what, restore: () => { restore(); restoreEvents?.() } })
   }
 
   const saveGoal = (year: number, goal: Goal) => update(year, m => ({
@@ -53,7 +53,7 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
       const restoreItems = trackItems(() => saveItems(all => all.filter(t => t.year !== String(year))))
       if (restoreMap || restoreItems) onChanged({ name: `${year} ${L.roadmap.title}`, restore: () => { restoreMap?.(); restoreItems?.() } })
     },
-    addItems: (name: string, made: BoardItem[]) => updateItems(name, all => [...all, ...made], 'added'),
+    addItems: (name: string, made: BoardItem[], restoreEvents?: (() => void) | null) => updateItems(name, all => [...all, ...made], 'added', restoreEvents),
     patchItem: (name: string, item: BoardItem, patch: Partial<BoardItem>) => updateItems(name, all => patchItem(all, item, patch), 'changed'),
     removeItem: (name: string, item: BoardItem) => updateItems(name, all => isNote(item) ? patchItem(all, item, { text: '' }) : all.filter(t => t.id !== item.id)),
   }
