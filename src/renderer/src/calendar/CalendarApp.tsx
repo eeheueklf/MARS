@@ -5,7 +5,7 @@ import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShor
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
 import { useTodos } from '../hooks/useTodos'
-import { repeatDays } from '../hooks/todoOps'
+import { isRepeatDay, repeatDays, repeatOf } from '../hooks/todoOps'
 import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
@@ -21,7 +21,7 @@ import { CalendarToolbar } from './CalendarToolbar'
 import { SELECTED_ITEM } from './TimeFields'
 import { TopTitle } from './TopTitle'
 import { NotePage } from './NotePage'
-import { SettingsPage } from './SettingsPage'
+import { SettingsPage, type SettingsTab } from './SettingsPage'
 import { HoverCard, CardOf } from './HoverCard'
 import { ReviewCard } from './ReviewCard'
 import { SearchDialog } from './SearchDialog'
@@ -139,23 +139,23 @@ export function CalendarApp() {
   const narrow = useNarrow(mainRef)
   const [view, setViewState] = useState<View>(loadView)
   // 본문 자리에 설정을 열었나 — 날짜나 일정으로 가는 동작을 하면 닫혀 달력이 보인다
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settings, setSettings] = useState<SettingsTab | null>(null)
   // 본문 자리에 연 노트 — 설정과 마찬가지로 달력을 잠시 대신한다. 지워지면 달력으로 돌아간다
   const [noteId, setNoteId] = useState<string | null>(null)
   const note = noteId ? wiki.nodes.find(n => n.id === noteId) : undefined
   const openNote = (id: string) => {
-    setSettingsOpen(false)
+    setSettings(null)
     setNoteId(id)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
   }
   const closePages = () => {
-    setSettingsOpen(false)
+    setSettings(null)
     setNoteId(null)
   }
-  const toggleSettings = () => {
+  const openSettings = (tab: SettingsTab | null) => {
     setNoteId(null)
-    setSettingsOpen(!settingsOpen)
+    setSettings(tab)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
   }
@@ -356,6 +356,8 @@ export function CalendarApp() {
     // 하위 할 일은 달력에 없으니 부모로
     const found = findItem(records, hit.id)
     const t = records.find(p => p.id === found?.parentId) ?? found
+    // 오늘 차례가 아닌 반복 할 일은 할 일 목록에 없다
+    if (t?.repeat && !isRepeatDay(repeatOf(t)!, today)) return openSettings('repeats')
     if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ tab: 'todo', id: hit.id })
     if (t) return showItem(t)
     closePages()
@@ -461,8 +463,8 @@ export function CalendarApp() {
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if ((settingsOpen || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
-      settingsOpen ? closeSettings() : closePages()
+    if ((settings || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
+      settings ? closeSettings() : closePages()
       e.preventDefault()
       return
     }
@@ -676,15 +678,27 @@ export function CalendarApp() {
           onDeleted={undo.push}
           jump={jump}
           onSearch={() => setSearchOpen(true)}
-          settingsOpen={settingsOpen}
-          onSettings={toggleSettings}
+          onAllRepeats={() => openSettings('repeats')}
+          settingsOpen={!!settings}
+          onSettings={() => openSettings(settings ? null : 'main')}
         />
       </aside>
 
       <div className="cal-main" ref={mainRef}>
         <UndoBar name={undo.last?.name} what={undo.last?.what} count={undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
-        {settingsOpen ? <SettingsPage onClose={closeSettings} /> : note ? (
+        {settings ? (
+          <SettingsPage
+            tab={settings}
+            records={records}
+            today={today}
+            onTab={setSettings}
+            onClose={closeSettings}
+            onSave={(id, patch) => undoable(id, () => todoState.patchTodo(id, patch))}
+            onRemove={removeTodo}
+            onOpenEvent={showItem}
+          />
+        ) : note ? (
           <NotePage
             key={note.id}
             node={note}

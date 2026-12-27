@@ -59,6 +59,7 @@ interface Props {
   onUpdate: (id: string, text: string) => void
   onOpenDate: (date: string) => void
   onRule: (id: string, rule: TodoRepeat) => void
+  onAllRepeats: () => void  // 설정의 반복 관리 열기
 }
 
 type DropTarget = { id: string; position: 'before' | 'after' } | null
@@ -67,7 +68,7 @@ export function TodoList({
   todayTodos, upcomingEvents,
   scheduledTodos, overdueTodos, onMoveToToday,
   onToggle, onRemove, onAdd,
-  getChildren, onMoveTodo, onUpdate, onOpenDate, onRule,
+  getChildren, onMoveTodo, onUpdate, onOpenDate, onRule, onAllRepeats,
 }: Props) {
   const [input, setInput] = useState('')
   const [rule, setRule] = useState<TodoRepeat>()  // 적고 있는 할 일의 반복
@@ -157,20 +158,17 @@ export function TodoList({
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleAdd()
   }
 
-  const submitChild = (parentId: string) => {
+  // Enter 로 이어 적고, 빈 칸에서 Enter 를 누르거나 칸을 떠나면 닫는다
+  const submitChild = (parentId: string, more: boolean) => {
     const text = childInput.trim()
-    if (!text) {
-      setAddingChildOf(null)
-      setChildInput('')
-      return
-    }
-    onAdd(text, { parentId })
+    if (text) onAdd(text, { parentId })
     setChildInput('')
-    setAddingChildOf(null)
+    if (!text || !more) setAddingChildOf(null)
   }
 
   const handleChildKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, parentId: string) => {
-    if (e.key === 'Enter') submitChild(parentId)
+    if (e.nativeEvent.isComposing) return  // 한글을 조합하는 중의 Enter
+    if (e.key === 'Enter') submitChild(parentId, true)
     else if (e.key === 'Escape') {
       setAddingChildOf(null)
       setChildInput('')
@@ -378,12 +376,13 @@ export function TodoList({
                 {addingChildOf === t.id && (
                   <div className="todo-child-input-row">
                     <input
-                      className="todo-child-input"
+                      className="cal-items-input cal-items-new"
                       value={childInput}
                       onChange={e => setChildInput(e.target.value)}
                       onKeyDown={e => handleChildKeyDown(e, t.id)}
-                      onBlur={() => submitChild(t.id)}
+                      onBlur={() => submitChild(t.id, false)}
                       placeholder={L.todo.childPlaceholder}
+                      aria-label={L.todo.childPlaceholder}
                       autoFocus
                     />
                   </div>
@@ -466,6 +465,7 @@ export function TodoList({
           rule={editing.rule}
           today={todayStr()}
           onChange={r => r && setEditing({ ...editing, rule: r })}
+          onAll={() => { closeEditing(); onAllRepeats() }}
           onClose={closeEditing}
         />
       )}

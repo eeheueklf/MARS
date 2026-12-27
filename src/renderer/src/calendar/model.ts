@@ -1,6 +1,6 @@
 import { colorKey, type Todo, TASK_COLOR } from '../types/todo'
 import { L } from '../i18n'
-import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
+import { formatShortDate, parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
 import type { ReviewSpan } from '../../../shared/i18n'
 import { type Every, nearestOccurrence } from '../../../shared/repeat'
@@ -22,6 +22,17 @@ export function repeatLabel(every: Every, days?: number[], short = false): strin
   if (days.length === 7) return L.repeat.every.day
   const names = weekdayHeads(1).filter(w => days.includes(w.dow)).map(w => w.label)
   return short ? L.repeat.dayList(names) : L.repeat.onDays(names)
+}
+
+// 언제 반복하는지 한 줄로 — '매주 수', '매월 25일', '매일 · 12월 31일 (목)까지'
+export function repeatDetail(every: Every, date: string, days?: number[], until?: string): string {
+  const d = new Date(date + 'T00:00:00')
+  const when = every === 'week' ? repeatLabel(every, days ?? [d.getDay()])
+    : every === 'biweek' ? L.repeat.biweekOn(L.date.weekdays[d.getDay()])
+    : every === 'month' ? L.repeat.monthOn(d.getDate())
+    : every === 'year' ? L.repeat.yearOn(L.date.monthDay(d))
+    : L.repeat.every[every]
+  return until ? `${when} · ${L.repeat.untilDay(formatShortDate(until))}` : when
 }
 
 // 제목을 입력받는 중인 새 일정 (start 가 없으면 종일)

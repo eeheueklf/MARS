@@ -2,12 +2,22 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { layoutDay } from '../src/renderer/src/calendar/layout.ts'
-import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, ddays, editItems, endTime, mergeWorks, monthCells, moveStart, readTime, resizeEnd, resizeStart, startPatch, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
+import { buildDays, chipJoin, coveredMinutes, isWorkBlock, dayItems, ddays, editItems, endTime, mergeWorks, monthCells, moveStart, readTime, repeatDetail, resizeEnd, resizeStart, startPatch, shiftMonth, showsIn, stepTime, twoDayStart, timeRange, timeSpan, withEnd, withDraft, GAP_ID, DRAFT_ID } from '../src/renderer/src/calendar/model.ts'
 import { setWeekStartDay } from '../src/renderer/src/utils/date.ts'
 
 const at = (h, m = 0) => h * 60 + m
 const item = (id, start, end) => ({ id, start, end })
 const place = items => Object.fromEntries(layoutDay(items).map(p => [p.id, p]))
+
+test('언제 반복하는지 한 줄로', () => {
+  const wed = '2026-12-30'
+  assert.equal(repeatDetail('day', wed), '매일')
+  assert.equal(repeatDetail('week', wed), '매주 수')
+  assert.equal(repeatDetail('week', wed, [0, 3]), '매주 수·일')
+  assert.equal(repeatDetail('biweek', wed), '2주마다 수')
+  assert.equal(repeatDetail('month', wed), '매월 30일')
+  assert.equal(repeatDetail('year', wed, undefined, '2028-01-01'), '매년 12월 30일 · 1월 1일 (토)까지')
+})
 
 test('겹치지 않는 일정은 각자 온 폭', () => {
   const p = place([item('a', at(9), at(10)), item('b', at(10), at(11))])
