@@ -128,7 +128,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
         </div>
       </header>
 
-      <div className="cal-sheet">
+      <div className="cal-sheet rm-sheet">
         <div
           key={screen.kind}
           className={`rm-scroll${dropping ? ' dropping' : ''}`}

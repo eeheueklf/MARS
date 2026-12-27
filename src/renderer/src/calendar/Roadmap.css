@@ -4,6 +4,8 @@
 .rm-top .cal-nav { margin-left: auto; }
 .rm-title { font-family: var(--font-year); font-weight: var(--fw-regular); }
 
+.cal-sheet.rm-sheet { background: var(--c-board); }
+
 .rm-scroll {
   flex: 1;
   min-height: 0;
@@ -52,8 +54,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.rm-form-end .rm-soft-btn { background: var(--c-track); }
-.rm-soft-btn:hover, .rm-form-end .rm-soft-btn:hover { background: var(--c-active); }
+.rm-soft-btn:hover { background: var(--c-active); }
 .rm-main-btn { background: var(--c-text); color: var(--c-bg); font-weight: var(--fw-bold); }
 :is(.rm-soft-btn, .rm-main-btn):disabled { opacity: 0.4; cursor: default; }
 
