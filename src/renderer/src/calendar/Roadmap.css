@@ -96,6 +96,8 @@
 }
 .rm-year button:hover { background: var(--c-active); color: var(--c-text); }
 .rm-year button:disabled { opacity: 0.25; pointer-events: none; }
+/* .rm-year button 은 해를 넘기는 화살표의 것이라 다시 정한다 */
+.rm-year .rm-try { display: block; width: auto; height: auto; margin: 6px auto 0; padding: 4px 10px; border-radius: var(--r-pill); font: var(--fs-lg) 'Pretendard'; text-decoration: underline; text-underline-offset: 4px; }
 .rm-year small { font-family: var(--font-serif); font-size: var(--fs-lg); color: var(--c-text-2); }
 
 .rb-item {
@@ -437,6 +439,7 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 .rm-turn-row > span:nth-child(3) { flex: 1; min-width: 0; color: var(--c-text-2); }
 .rm-carry-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sp-3); min-height: 50px; }
 
+.rm-trying { display: flex; align-items: center; gap: var(--sp-2); }
 .rm-notice {
   position: absolute;
   left: 50%;

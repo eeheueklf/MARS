@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
-import { AREAS, type Area, type BoardItem, type Goal } from '../types/goal'
+import { AREAS, type Area, type BoardItem, type Goal, type Roadmap } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import type { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY } from '../hooks/useRecords'
@@ -14,9 +14,9 @@ import { LightForm } from './LightForm'
 import { CarryOver, NextYear } from './YearTurn'
 import { areaVars } from './StairBars'
 import { boardOf, freeSpot, topZ } from './board'
-import { WEEKS, carried, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
+import { WEEKS, carried, exampleGoals, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
 
-type Screen = { kind: 'board' } | { kind: 'check' } | { kind: 'light' }
+type Screen = { kind: 'board' } | { kind: 'example'; goals: Goal[]; items: BoardItem[] } | { kind: 'check' } | { kind: 'light' }
 const BOARD: Screen = { kind: 'board' }
 const STICKER = { w: 230, size: 18 }
 
@@ -34,7 +34,11 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   const [picked, setPicked] = useState<number | null>(null)
   const current = openYear(maps, today)
   const year = picked ?? current
-  const map = roadmap.mapOf(year)
+  const own = roadmap.mapOf(year)
+  const [screen, setScreen] = useState<Screen>(BOARD)
+  // 예시를 보는 동안에는 저장하지 않은 예시가 내 목표를 대신한다
+  const example = screen.kind === 'example' ? screen : undefined
+  const map: Roadmap = example ? { ...own, goals: example.goals } : own
   const before = roadmap.mapOf(year - 1)
   const records = todos.allTodos
   const week = Math.min(WEEKS, Math.max(1, weekOf(map.start, today)))
@@ -43,11 +47,10 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   const turning = !map.goals.length && before.goals.length > 0
   const past = !map.goals.length && !turning && year < current
   const [writing, setWriting] = useState<{ area: Area; from?: string } | null>(null)  // 쪽지에 적고 있는 목표
-  const shown = boardOf(roadmap.items, String(year), !!writing || (!turning && !past), goals)
+  const shown = example?.items ?? boardOf(roadmap.items, String(year), !!writing || (!turning && !past), goals)
   const years = [current, ...maps.filter(m => m.goals.length).map(m => Number(m.id)), ...roadmap.items.map(t => Number(t.year))]
   const canNext = year < Math.max(...years) || map.goals.length > 0
 
-  const [screen, setScreen] = useState<Screen>(BOARD)
   const [hits, setHits] = useState<Partial<Record<Area, number>>>({})
   const hit = (area: Area) => setHits(h => ({ ...h, [area]: (h[area] ?? 0) + 1 }))
 
@@ -114,15 +117,35 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
     if (fresh.length) setWriting({ area: fresh[0] })
   }
 
+  const canTry = !VIEW_ONLY && screen.kind === 'board' && !writing && !turning && !past && !own.goals.length && !roadmap.items.some(t => t.year === String(year) && !t.area)
+  const tryExample = () => {
+    const { names, saving, notes } = L.roadmap.example
+    const made = exampleGoals(names, saving, L.roadmap.defaultUnit, own.start, week)
+    const named = [...shown, ...stickers(made, shown)]
+    const top = topZ(named)
+    const written: BoardItem[] = [
+      { id: crypto.randomUUID(), year: String(year), x: 560, y: 350, w: 260, size: 34, turn: -4, z: top + 1, text: notes.hand },
+      { id: crypto.randomUUID(), year: String(year), x: 800, y: 372, w: 170, size: 17, turn: 3, z: top + 2, text: notes.paper, paper: 0 },
+    ]
+    setScreen({ kind: 'example', goals: made, items: [...named, ...written] })
+  }
+  const startExample = ({ goals: made, items }: { goals: Goal[]; items: BoardItem[] }) => {
+    roadmap.update(year, m => ({ ...m, goals: made }))
+    roadmap.addItems(made[0].name, items.filter(t => !t.area))
+    setScreen(BOARD)
+  }
+
   const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
+
+  const inner = screen.kind === 'check' || screen.kind === 'light'
 
   return (
     <>
       <header className="cal-top rm-top">
         {/* 보드에는 해가 크게 적혀 있다 */}
-        {screen.kind !== 'board' && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
+        {inner && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
         <div className="cal-nav">
-          {screen.kind !== 'board' && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
+          {inner && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
           <button ref={closeRef} className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
         </div>
       </header>
@@ -145,9 +168,9 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
           ) : screen.kind === 'light' ? (
             <LightForm year={year} map={map} roadmap={roadmap} week={week} onClose={() => setScreen(BOARD)} />
           ) : (
-            <div className="rm-page">
+            <div className="rm-page" {...(example ? { inert: '' } : {})}>
               <RoadmapBoard
-                ref={boardRef}
+                ref={example ? undefined : boardRef}
                 key={`board:${year}`}
                 year={String(year)}
                 items={shown}
@@ -180,6 +203,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                     <button onClick={() => goYear(year + 1)} disabled={!canNext} aria-label={L.roadmap.nextYear} title={L.roadmap.nextYear}><Icon name="right" size={26} /></button>
                   </p>
                   <small>{subtitle}</small>
+                  {canTry && <button className="rm-try" onClick={tryExample}>{L.roadmap.example.open}</button>}
                 </div>
               </RoadmapBoard>
               {past ? <CarryOver year={year} map={map} roadmap={roadmap} />
@@ -194,6 +218,13 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
           )}
         </div>
       </div>
+      {example && (
+        <div className="rm-notice rm-trying" role="status">
+          {L.roadmap.example.hint}
+          <button className="rm-more" onClick={() => setScreen(BOARD)}>{L.common.close}</button>
+          <button className="rm-main-btn" onClick={() => startExample(example)}>{L.roadmap.example.start}</button>
+        </div>
+      )}
       {notice && <p className="rm-notice" role="status">{notice}</p>}
     </>
   )
