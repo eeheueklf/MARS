@@ -1,5 +1,6 @@
 // 로드맵의 입체 아이콘 — 도자기 같은 덩어리 안에 이룬 만큼 빛이 찬다 (GoalOrb.tsx 가 그린다).
 // T 시간(초), L 찬 만큼(0 ~ 1), K 모양(types/goal.ts 의 SHAPES 차례), C 색(0 돈, 1 나, 2 사람), H 눌렀을 때의 출렁임(1 → 0), M 마우스 쪽으로 기울기, R 그림의 폭(px)
+// 하트(heart), 별(star), 부드럽게 잇기(sm)는 Inigo Quilez 가 공개한 수식을 따랐다 (THIRD_PARTY_LICENSES.txt)
 export const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'
 export const FRAGMENT = `precision highp float;uniform float T,L,K,C,H,R;uniform vec2 M;
 mat2 r(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
