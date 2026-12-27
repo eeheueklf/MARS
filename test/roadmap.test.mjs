@@ -1,6 +1,7 @@
 // 로드맵 시험 — `npm test`
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import * as board from '../src/renderer/src/calendar/board.ts'
 import * as rm from '../src/renderer/src/calendar/roadmap.ts'
 
 const START = '2027-01-04'
@@ -27,6 +28,7 @@ test('숫자를 바꾸는 계단 — 익히는 달은 머물고 끝 달에 목�
 test('횟수를 쌓는 계단 — 따라잡는 주는 세지 않고 6주차 기준은 첫 분기의 3분의 1', () => {
   const s = rm.stairOf(sum(), START)
   assert.deepEqual(s.steps.map(x => [x.week, x.value]), [[6, 60], [13, 120], [25, 240]])
+  assert.deepEqual(s.steps.map(x => x.month), [undefined, '2027-03', '2027-06'])
   assert.equal(s.total, 240)
   assert.equal(s.check.value, 40)
   assert.equal(s.weeks[13].value, s.weeks[12].value)
@@ -136,4 +138,25 @@ test('숫자 읽기', () => {
   assert.equal(rm.readNumber('-3.5'), -3.5)
   assert.equal(rm.readNumber(' '), null)
   assert.equal(rm.readNumber('12kg'), undefined)
+})
+
+test('판 — 옮긴 적 없는 것은 처음 자리에, 옮기면 기록에 남는다', () => {
+  const fresh = board.boardOf([], '2027', true)
+  assert.deepEqual(fresh.map(t => t.area ?? t.why), ['money', 'me', 'people', true])
+  const all = board.patchItem([], fresh[0], { x: 5 })
+  assert.equal(all.length, 1)
+  assert.equal(board.boardOf(all, '2027', true).find(t => t.area === 'money').x, 5)
+  assert.equal(board.boardOf(all, '2027', true).length, 4)
+  assert.deepEqual(board.boardOf(all, '2026', false), [])
+})
+
+test('판 — 끌어도 잃어버리지 않고, 거의 바로 서면 똑바로 선다. 아이콘은 돌지 않는다', () => {
+  const t = { x: 100, y: 50, w: 200, turn: 3 }
+  assert.deepEqual(board.movedTo(t, -900, -90), { x: -168, y: 0 })
+  assert.equal(board.movedTo(t, 1900, 0).x, 968)
+  assert.deepEqual(board.turned(t, 100, 1.5, -2), { x: 50, y: 25, w: 300, turn: 0 })
+  assert.equal(board.turned(t, 100, 1, 180).turn, -177)
+  assert.equal(board.turned({ ...t, turn: 0, area: 'me' }, 200, 1, 90).turn, 0)
+  const spot = board.freeSpot([], 180, 120)
+  assert.ok(spot.x >= 0 && spot.x + 180 <= board.BOARD_WIDTH)
 })

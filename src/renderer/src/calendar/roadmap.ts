@@ -89,7 +89,7 @@ export function stairOf(goal: Pick<Goal, 'plan' | 'from' | 'ended'>, start: stri
     const total = upTo(end)
     for (let w = first; w <= last; w++) weeks[w] = { value: upTo(w), height: 0.22 + 0.78 * upTo(Math.min(end, lastWeekOf(start, monthOf(start, w)))) / (total || 1) }
     if (checkWeek < end) steps.push({ week: checkWeek, value: upTo(checkWeek) })
-    for (let w = QUARTER; w < end; w += QUARTER) if (w > checkWeek) steps.push({ week: w, value: upTo(w), month: month(monthOf(start, w)) })
+    for (let w = QUARTER; w < end; w += QUARTER) if (w > checkWeek) steps.push({ week: w, value: upTo(w), month: month(w / QUARTER * 3) })
     steps.push({ week: end, value: total, month: month(to) })
     return { first, last, weeks, steps, total, ...checked(Math.round(upTo(first + QUARTER - 1) / 3)) }
   }
