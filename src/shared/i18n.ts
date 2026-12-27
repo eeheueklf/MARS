@@ -405,10 +405,6 @@ const ko = {
       sum: '꾸준히 하기',
       change: '수치 달성하기',
     },
-    examples: {
-      sum: ['달리기 매주 3번', '책 읽기 매달 2권', '글쓰기 매주 2편', '가족과 저녁 매달 1번', '영어 회화 매주 2번', '집밥 매주 5번', '부모님께 전화 매주 1번', '근력 운동 매주 2번', '그림 매주 1장', '친구 만나기 매달 2번'],
-      change: ['5km 40분에서 30분', '저축 0에서 500만 원', '모의고사 60점에서 80점', '턱걸이 1개에서 10개', '배달 주 5번에서 1번', '타자 300타에서 500타', '휴대폰 하루 5시간에서 2시간', '단골 0명에서 20명', '스쿼트 40kg에서 80kg', '구독자 100명에서 1000명'],
-    },
     everyLabel: '매주 또는 매달',
     every: { week: '매주', month: '매달' },
     pickDay: '날짜 정하기',
@@ -884,10 +880,6 @@ const en: Strings = {
     kind: {
       sum: 'Keep it up',
       change: 'Reach a number',
-    },
-    examples: {
-      sum: ['run 3 times a week', 'read 2 books a month', 'write twice a week', 'family dinner monthly', 'practise English weekly', 'cook 5 times a week', 'call my parents weekly', 'lift twice a week', 'one drawing a week', 'see friends monthly'],
-      change: ['5 km 40 to 30 min', 'save 0 to 5,000', 'score 60 to 80', 'pull-ups 1 to 10', 'takeout 5 to 1', 'typing 40 to 70', 'phone 5 to 2 h', 'regulars 0 to 20', 'squat 40 to 80', 'fans 100 to 1,000'],
     },
     everyLabel: 'Weekly or monthly',
     every: { week: 'a week', month: 'a month' },

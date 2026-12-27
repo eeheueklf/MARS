@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { NumberField } from '../components/NumberField'
+import { Picker } from '../components/PickList'
 import { useDismiss } from '../hooks/useDismiss'
 import { type Area, type Goal, type Plan, type PlanKind, type Roadmap } from '../types/goal'
 import type { Todo } from '../types/todo'
@@ -103,38 +104,23 @@ export function GoalNote({ map, area, from, week, opener, today, records, onSave
     edit({ from: known ?? (ym === months[0] ? undefined : monthStart(start, ym)), plan: plan.until < ym ? { ...plan, until: ym } : plan })
   }
   const lastMonth = ends.includes(plan.until) ? plan.until : plan.until > months[11] ? months[11] : ends[0]
-  const until = (
-    <select value={lastMonth} aria-label={L.roadmap.deadline} onChange={e => setPlan({ ...plan, until: e.target.value })}>
-      {ends.map(ym => <option key={ym} value={ym}>{L.date.monthShort(Number(ym.slice(5)))}</option>)}
-    </select>
-  )
+  const monthItems = (list: string[]) => list.map(ym => [ym, L.date.monthShort(Number(ym.slice(5)))] as const)
   const parts: Record<string, React.ReactNode> = {
     from: plan.kind === 'change' && number('from', plan.from),
     to: plan.kind === 'change' && number('to', plan.to),
     every: steady && (
-      <select value={plan.kind === 'date' || plan.monthly ? 'month' : 'week'} aria-label={L.roadmap.everyLabel} onChange={e => setMonthly(e.target.value === 'month' ? true : undefined)}>
-        <option value="week">{L.roadmap.every.week}</option>
-        <option value="month">{L.roadmap.every.month}</option>
-      </select>
+      <Picker
+        label={L.roadmap.everyLabel} value={plan.kind === 'date' || plan.monthly ? 'month' : 'week'}
+        items={[['week', L.roadmap.every.week], ['month', L.roadmap.every.month]]}
+        onPick={v => { if ((v === 'month') !== (plan.kind === 'date' || !!plan.monthly)) setMonthly(v === 'month' ? true : undefined) }}
+      />
     ),
     per: plan.kind === 'sum' && number('per', plan.per, true),
     unit: plan.kind !== 'date' && plan.unit && ` ${plan.unit}`,
-    since: (
-      <select value={since} aria-label={L.roadmap.since} onChange={e => setSince(e.target.value)}>
-        {months.filter(ym => ym >= monthOfDay(floor)).map(ym => <option key={ym} value={ym}>{L.date.monthShort(Number(ym.slice(5)))}</option>)}
-      </select>
-    ),
-    until,
-    nth: plan.kind === 'date' && (
-      <select value={plan.nth} aria-label={L.roadmap.nthLabel} onChange={e => setPlan({ ...plan, nth: Number(e.target.value) })}>
-        {NTH.map(n => <option key={n} value={n}>{L.roadmap.nth[n - 1]}</option>)}
-      </select>
-    ),
-    dow: plan.kind === 'date' && (
-      <select value={plan.dow} aria-label={L.roadmap.weekday} onChange={e => setPlan({ ...plan, dow: Number(e.target.value) })}>
-        {[1, 2, 3, 4, 5, 6, 0].map(d => <option key={d} value={d}>{L.date.weekdayLong(d)}</option>)}
-      </select>
-    ),
+    since: <Picker label={L.roadmap.since} value={since} items={monthItems(months.filter(ym => ym >= monthOfDay(floor)))} onPick={setSince} />,
+    until: <Picker label={L.roadmap.deadline} value={lastMonth} items={monthItems(ends)} onPick={ym => setPlan({ ...plan, until: ym })} />,
+    nth: plan.kind === 'date' && <Picker label={L.roadmap.nthLabel} value={plan.nth} items={NTH.map(n => [n, L.roadmap.nth[n - 1]] as const)} onPick={nth => setPlan({ ...plan, nth })} />,
+    dow: plan.kind === 'date' && <Picker label={L.roadmap.weekday} value={plan.dow} items={[1, 2, 3, 4, 5, 6, 0].map(d => [d, L.date.weekdayLong(d)] as const)} onPick={dow => setPlan({ ...plan, dow })} />,
   }
   // 문장 속의 {이름} 자리에 고르는 칸을 끼운다 — 말의 차례가 언어마다 다르다
   const sentence = L.roadmap.sentence[plan.kind].split(/(\{\w+\})/).map((s, i) =>
@@ -165,20 +151,20 @@ export function GoalNote({ map, area, from, week, opener, today, records, onSave
       />
       {open ? (
         <div className="rm-plan">
-          <div className="rm-kinds" role="group" aria-label={L.roadmap.kindLabel}>
+          <div className="cal-seg rm-kinds" role="group" aria-label={L.roadmap.kindLabel}>
             {KINDS.map(k => {
               const on = steady === (k === 'sum')
-              return <button key={k} aria-pressed={on} onClick={() => { if (!on) setKind(k === 'sum' && saved?.plan.kind === 'date' ? 'date' : k) }}><span>{L.roadmap.kind[k]}</span><small>{L.roadmap.examples[k][tip % L.roadmap.examples[k].length]}</small></button>
+              return <button key={k} className={on ? 'active' : ''} aria-pressed={on} onClick={() => { if (!on) setKind(k === 'sum' && saved?.plan.kind === 'date' ? 'date' : k) }}>{L.roadmap.kind[k]}</button>
             })}
           </div>
-          <p>{sentence}</p>
-          {plan.kind === 'date' && <button className="rm-day" onClick={() => setMonthly(true)}>{L.roadmap.anyDay}</button>}
-          {plan.kind === 'sum' && plan.monthly && <button className="rm-day" onClick={() => setKind('date')}>{L.roadmap.pickDay}</button>}
+          <div className="rm-sentence">{sentence}</div>
+          {plan.kind === 'date' && <button className="rm-chip" onClick={() => setMonthly(true)}>{L.roadmap.anyDay}</button>}
+          {plan.kind === 'sum' && plan.monthly && <button className="rm-chip" onClick={() => setKind('date')}>{L.roadmap.pickDay}</button>}
         </div>
-      ) : <button className="rm-summary" onClick={() => setOpen(true)} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
+      ) : <button className="rm-chip" onClick={() => setOpen(true)} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
       {canPlace(plan) && goalSpan(goal, start).until >= today && (slotOpen
         ? <SlotFields slot={slot} pick={plan.kind === 'date' ? 'none' : 'many'} onChange={next => { editSlot(next); if (!next) setSlotOpen(false) }} />
-        : <button className="rm-day" aria-expanded={false} onClick={() => { if (!slot && plan.kind === 'date') editSlot({ days: [] }); setSlotOpen(true) }}>
+        : <button className="rm-chip" aria-expanded={false} onClick={() => { if (!slot && plan.kind === 'date') editSlot({ days: [] }); setSlotOpen(true) }}>
             {shownSlot ? L.roadmap.inCalendar(slotLabel(shownSlot)) : L.roadmap.putInCalendar}
           </button>)}
       {saved && (

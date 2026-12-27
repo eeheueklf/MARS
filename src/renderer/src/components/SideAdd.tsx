@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { L } from '../i18n'
 import { Icon } from './Icon'
+import { PickList } from './PickList'
 import { RepeatPop, ruleLabel } from './RepeatPop'
 import { useBeside } from '../hooks/useBeside'
 import { useDismiss } from '../hooks/useDismiss'
@@ -20,9 +21,7 @@ function KindPop({ opener, kind, onPick, onClose }: { opener: HTMLElement; kind:
   useBeside(ref, opener)
   return createPortal(
     <div ref={ref} className="todo-repeat-pop side-kind-pop" role="dialog" aria-label={L.side.kind}>
-      {KINDS.map(k => (
-        <button key={k} className={k === kind ? 'active' : ''} aria-pressed={k === kind} onClick={() => onPick(k)}>{kindName(k)}</button>
-      ))}
+      <PickList items={KINDS.map(k => [k, kindName(k)] as const)} value={kind} onPick={onPick} />
     </div>,
     document.body,
   )
