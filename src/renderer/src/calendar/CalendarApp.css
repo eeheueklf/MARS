@@ -2021,7 +2021,6 @@ textarea.cal-draft-input {
 .view-only .todo-add-child-btn,
 .view-only .memo-row-actions,
 .view-only .wiki-row-actions,
-.view-only .wiki-bar-actions,
 .view-only .cal-event-resize {
   display: none;
 }
