@@ -158,20 +158,17 @@ export function TodoList({
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleAdd()
   }
 
-  const submitChild = (parentId: string) => {
+  // Enter 로 이어 적고, 빈 칸에서 Enter 를 누르거나 칸을 떠나면 닫는다
+  const submitChild = (parentId: string, more: boolean) => {
     const text = childInput.trim()
-    if (!text) {
-      setAddingChildOf(null)
-      setChildInput('')
-      return
-    }
-    onAdd(text, { parentId })
+    if (text) onAdd(text, { parentId })
     setChildInput('')
-    setAddingChildOf(null)
+    if (!text || !more) setAddingChildOf(null)
   }
 
   const handleChildKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, parentId: string) => {
-    if (e.key === 'Enter') submitChild(parentId)
+    if (e.nativeEvent.isComposing) return  // 한글을 조합하는 중의 Enter
+    if (e.key === 'Enter') submitChild(parentId, true)
     else if (e.key === 'Escape') {
       setAddingChildOf(null)
       setChildInput('')
@@ -383,7 +380,7 @@ export function TodoList({
                       value={childInput}
                       onChange={e => setChildInput(e.target.value)}
                       onKeyDown={e => handleChildKeyDown(e, t.id)}
-                      onBlur={() => submitChild(t.id)}
+                      onBlur={() => submitChild(t.id, false)}
                       placeholder={L.todo.childPlaceholder}
                       aria-label={L.todo.childPlaceholder}
                       autoFocus
