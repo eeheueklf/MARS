@@ -44,6 +44,15 @@ The interface is available in Korean and English.
 - Notes: documents organized in folders.
 - Journal: one entry per day, shown next to the 2-day view for the day you pick; days with an entry are marked in the mini calendar.
 
+**Roadmap**
+
+- Set one goal a year for each of money, me and people. Change a number, add up a count, or do something on set days, and write down why, an "if this, then that" sentence and how much is enough on a hard day.
+- Each goal is split into steps over 52 weeks, showing what to do this week and how far you have come. You can change the day week 1 starts.
+- Link todos and events to a goal. Count goals go up by the number you set each time a linked todo is done.
+- In the weekly check-in, write down this week's numbers, what helped and what got in the way, then pick times for next week to put them on the calendar as events. When it gets too much, you can lighten the plan for a few weeks.
+- Put photos, stickers and handwriting on the board, then drag, turn and resize them. A year holds up to 40 photos.
+- When the year changes, choose which goals to carry on. The boards of past years stay as they were.
+
 **Coding activity** (optional — reads the Claude Code transcripts on the same PC, and GitHub if you turn it on)
 
 - Token usage (on by default, can be turned off in Settings): shows the tokens used per day on the calendar, counted from the transcripts.
@@ -55,7 +64,7 @@ The interface is available in Korean and English.
 **App**
 
 - All data is stored as JSON files in the app data folder on your PC.
-- Your data is backed up once a day and the last 14 days are kept; restore any of them in Settings.
+- Your data is backed up once a day and the last 7 days are kept; restore any of them in Settings. Photos on the roadmap board are not copied every day, but are not deleted while a remaining backup uses them.
 - View another PC's records read-only by pointing the app at a folder synced from that PC (e.g. with Syncthing).
 - Light and dark themes, and a week that starts on Sunday or Monday.
 - Customizable color palette, with your own name for each color.
