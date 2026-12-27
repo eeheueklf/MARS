@@ -3,7 +3,6 @@ import { L } from '../i18n'
 import { AREAS, type Area, type Goal, type Roadmap } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import type { Todo } from '../types/todo'
 import { WEEKS, canStartNext, goalAt, shareOf } from './roadmap'
 import { areaVars } from './StairBars'
 
@@ -11,16 +10,15 @@ type Choice = 'keep' | 'new' | 'rest'
 const CHOICES: Choice[] = ['keep', 'new', 'rest']
 
 // 다음 해를 시작하기 — 지난해의 목표마다 이어 갈지, 새로 적을지, 쉴지 고른다. 지난해의 마지막 주부터 시작할 수 있다
-export function NextYear({ year, before, todos, today, onStart }: {
+export function NextYear({ year, before, today, onStart }: {
   year: number
   before: Roadmap
-  todos: Todo[]
   today: string
   onStart: (keep: Goal[], fresh: Area[]) => void
 }) {
   const goals = AREAS.flatMap(a => goalAt(before, a, WEEKS) ?? [])
   const [picked, setPicked] = useState<Partial<Record<Area, Choice>>>({})
-  const choice = (g: Goal): Choice => picked[g.area] ?? (g.ended || shareOf(g, todos, before.start) >= 1 ? 'new' : 'keep')
+  const choice = (g: Goal): Choice => picked[g.area] ?? (g.ended || shareOf(g, before.start) >= 1 ? 'new' : 'keep')
   const open = canStartNext(before, today)
   return (
     <section className="rm-card">

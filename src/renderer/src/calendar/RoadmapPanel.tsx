@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react'
 import { L } from '../i18n'
 import { AREAS, type Area, type Goal, type Roadmap } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
-import type { useTodos } from '../hooks/useTodos'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import { WEEKS, goalAt, goalsAt, isLight, lastDay, linkOf, nextStart, setLight, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
+import { WEEKS, goalAt, goalsAt, isLight, lastDay, nextStart, setLight, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
 import { GoalNumbersPop } from './GoalNumbers'
 import { MonthMarks, StairBars, areaVars } from './StairBars'
 
@@ -12,7 +11,6 @@ interface Props {
   year: number
   map: Roadmap
   roadmap: RoadmapState
-  todos: ReturnType<typeof useTodos>
   today: string
   week: number                                    // 지금 주 (1 ~ 52)
   onGoal: (area: Area, from?: string) => void     // 목표 적는 화면으로 — from 이 있으면 그날부터 할 다음 목표
@@ -24,19 +22,18 @@ const stepLabel = (step: Stair['steps'][number]): string =>
 
 const unitOf = (g: Goal) => g.plan.kind === 'date' || g.plan.unit === L.roadmap.defaultUnit ? L.roadmap.times : g.plan.unit
 
-// 판 아래의 계단 — 목표마다 한 줄, 52주. 할 일은 할 일 목록과 달력의 깃발 버튼에서 잇는다
-export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGoal, onCheck }: Props) {
+// 판 아래의 계단 — 목표마다 한 줄, 52주
+export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, onCheck }: Props) {
   const { start } = map
-  const records = todos.allTodos
   const over = today > lastDay(start, WEEKS)
   const goals = goalsAt(map, now)
 
   const rows = useMemo(() => AREAS.map(area => {
     const own = map.goals.filter(g => g.area === area)
     const stairs = own.map(g => stairOf(g, start))
-    const rates = new Map(stairs.map((s, i) => [s, Array.from({ length: WEEKS + 1 }, (_, w) => w && w <= now ? weekRate(own[i], records, start, w) : null)]))
+    const rates = new Map(stairs.map((s, i) => [s, Array.from({ length: WEEKS + 1 }, (_, w) => w && w <= now ? weekRate(own[i], start, w) : null)]))
     return { area, own, stairs, rates, next: own.length ? nextStart(own, start) : undefined }
-  }), [map, records, start, now])
+  }), [map, start, now])
 
   const to = lastDay(start, now)
   const light = isLight(map, now)
@@ -76,11 +73,11 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
                       aria-expanded={writing?.id === goal.id}
                       title={L.roadmap.writeNumber}
                     >
-                      <b>{valueOf(goal, records, start)}</b> {goal.plan.kind === 'change' ? '→' : '/'} {stair.total}{unitOf(goal)}
+                      <b>{valueOf(goal, start)}</b> {goal.plan.kind === 'change' ? '→' : '/'} {stair.total}{unitOf(goal)}
                     </button>
                     <small>{goal.ended ? L.roadmap.achieved : light && goal.lite ? goal.lite : step && L.roadmap.until(stepLabel(step), step.date ? '' : `${step.value}${unitOf(goal)}`)}</small>
                     {writing?.id === goal.id && writeWeek && (
-                      <GoalNumbersPop opener={writing.opener} goal={goal} start={start} week={writeWeek} today={today} records={records} onSave={g => roadmap.saveGoal(year, g)} onClose={() => setWriting(null)} />
+                      <GoalNumbersPop opener={writing.opener} goal={goal} start={start} week={writeWeek} today={today} onSave={g => roadmap.saveGoal(year, g)} onClose={() => setWriting(null)} />
                     )}
                   </div>
                 ) : <span />}
@@ -93,7 +90,6 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
 
       {!VIEW_ONLY && !over && goals.length > 0 && (
         <div className="rm-foot">
-          {!records.some(t => goals.some(g => t.goal === linkOf(g))) && <span className="rm-quiet">{L.roadmap.linkHint}</span>}
           {light && <button className="rm-soft-btn" onClick={() => roadmap.update(year, m => setLight(m, now, 0))}>{L.roadmap.lightEnd}</button>}
           <button className={today === to ? 'rm-main-btn' : 'rm-more'} onClick={onCheck}>{L.roadmap.checkOn(L.date.weekdayLong(new Date(to + 'T00:00:00').getDay()))}</button>
         </div>

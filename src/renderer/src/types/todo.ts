@@ -36,7 +36,6 @@ export interface Todo {
   items?: string[]  // 일정 전용: 하위 항목의 이름들 — 체크 없이 적어만 둔다 (체크하는 하위 할 일은 parentId)
   color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 둘째 색, 할 일은 첫 색)
   goal?: string     // 닿아 있는 로드맵 목표 (calendar/roadmap.ts 의 linkOf)
-  amount?: number   // 할 일 전용: 한 번 하면 그 목표의 숫자가 오르는 만큼 (없으면 1)
   work?: ActivityProposal['parts']  // 코딩 작업 제안을 확정한 블록 — 그 시간에 한 일들 (이름과 프로젝트)
 }
 

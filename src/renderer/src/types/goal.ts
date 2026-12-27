@@ -16,7 +16,7 @@ export type Plan =
   | { kind: 'date'; nth: number; dow: number; until: string }
 export type PlanKind = Plan['kind']
 
-// 적은 숫자 — 바꾸기는 그날 잰 값, 쌓기는 그 주에 한 수(이어진 할 일로 센 것 대신), 정한 날은 해낸 날(1)
+// 적은 숫자 — 바꾸기는 그날 잰 값, 쌓기는 그 주에 한 수, 정한 날은 해낸 날(1)
 export type Mark = { date: string; value: number }
 
 export interface Goal {
