@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { L } from '../i18n'
 import { useBeside } from '../hooks/useBeside'
+import { Icon } from './Icon'
 import { useDismiss } from '../hooks/useDismiss'
 import { useWeekStart } from '../hooks/useSettings'
 import { makeRepeat, nextRepeatDay, weekdaysOf } from '../hooks/todoOps'
@@ -11,24 +12,39 @@ import { EVERY, type Every } from '../../../shared/repeat'
 import { MonthPick } from '../calendar/MonthPick'
 import { weekdayHeads } from '../calendar/model'
 
-interface Props {
-  opener: HTMLElement   // 이 칸을 연 버튼 — 그 위나 아래에 뜬다
+interface FieldsProps {
   rule?: TodoRepeat
   today: string
   optional?: boolean    // '반복 안 함'을 고를 수 있나 (이미 만든 반복은 지워서 멈춘다)
   onChange: (rule: TodoRepeat | undefined) => void
+}
+
+interface PopProps extends FieldsProps {
+  opener: HTMLElement   // 이 칸을 연 버튼 — 그 위나 아래에 뜬다
+  onAll?: () => void    // '모든 반복 보기'
   onClose: () => void
 }
 
-// 할 일의 반복 고르기 — 주기, 요일, 시작하는 날과 끝나는 날
-export function RepeatPop({ opener, rule, today, optional, onChange, onClose }: Props) {
+// 할 일의 반복 고르기 — 사이드바의 버튼에서 띄운 칸
+export function RepeatPop({ opener, onAll, onClose, ...fields }: PopProps) {
   const ref = useRef<HTMLDivElement>(null)
+  useDismiss(ref, true, onClose, opener)
+  useBeside(ref, opener)
+
+  return createPortal(
+    <div ref={ref} className="todo-repeat-pop" role="dialog" aria-label={L.todo.repeat}>
+      <RepeatFields {...fields} />
+      {onAll && <button className="todo-repeat-all" onClick={onAll}>{L.repeat.showAll}<Icon name="right" size={14} /></button>}
+    </div>,
+    document.body,
+  )
+}
+
+// 주기, 요일, 시작하는 날과 끝나는 날
+export function RepeatFields({ rule, today, optional, onChange }: FieldsProps) {
   const weekStart = useWeekStart()
   const [picking, setPicking] = useState<'from' | 'until' | null>(null)  // 달력을 펼친 줄
   const [month, setMonth] = useState(today)
-  useDismiss(ref, true, onClose, opener)
-
-  useBeside(ref, opener)
 
   const pick = (every: Every) => {
     if (every === rule?.every) return
@@ -56,8 +72,8 @@ export function RepeatPop({ opener, rule, today, optional, onChange, onClose }: 
     </div>
   )
 
-  return createPortal(
-    <div ref={ref} className="todo-repeat-pop" role="dialog" aria-label={L.todo.repeat}>
+  return (
+    <div className="todo-repeat-fields">
       <div className={`cal-repeat-choices${optional ? '' : ' plain'}`}>
         {optional && choice(L.repeat.none, !rule, () => onChange(undefined))}
         {EVERY.map(e => choice(L.repeat.every[e], rule?.every === e, () => pick(e)))}
@@ -96,7 +112,6 @@ export function RepeatPop({ opener, rule, today, optional, onChange, onClose }: 
         </>}
         {next && <div className="todo-repeat-next">{L.repeat.startsOn(next === today ? null : formatShortDate(next))}</div>}
       </>}
-    </div>,
-    document.body,
+    </div>
   )
 }

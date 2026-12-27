@@ -5,7 +5,7 @@ import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShor
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
 import { useTodos } from '../hooks/useTodos'
-import { repeatDays } from '../hooks/todoOps'
+import { isRepeatDay, repeatDays, repeatOf } from '../hooks/todoOps'
 import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
@@ -25,7 +25,7 @@ import { NotePage } from './NotePage'
 import { RoadmapPage } from './RoadmapPage'
 import { goalsAt, openYear, weekOf } from './roadmap'
 import type { GoalLink } from '../components/GoalPop'
-import { SettingsPage } from './SettingsPage'
+import { SettingsPage, type SettingsTab } from './SettingsPage'
 import { HoverCard, CardOf } from './HoverCard'
 import { ReviewCard } from './ReviewCard'
 import { SearchDialog } from './SearchDialog'
@@ -146,7 +146,7 @@ export function CalendarApp() {
   const narrow = useNarrow(mainRef)
   const [view, setViewState] = useState<View>(loadView)
   // 본문 자리에 설정을 열었나 — 날짜나 일정으로 가는 동작을 하면 닫혀 달력이 보인다
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settings, setSettings] = useState<SettingsTab | null>(null)
   // 본문 자리에 연 노트 — 설정과 마찬가지로 달력을 잠시 대신한다. 지워지면 달력으로 돌아간다
   const [noteId, setNoteId] = useState<string | null>(null)
   const note = noteId ? wiki.nodes.find(n => n.id === noteId) : undefined
@@ -159,7 +159,7 @@ export function CalendarApp() {
     setDraftState(null)
   }
   const closePages = () => {
-    setSettingsOpen(false)
+    setSettings(null)
     setRoadmapOpen(false)
     setNoteId(null)
   }
@@ -173,9 +173,9 @@ export function CalendarApp() {
     closePages()
     document.querySelector<HTMLElement>('.cal-roadmap-btn')?.focus()
   }
-  const toggleSettings = () => {
+  const openSettings = (tab: SettingsTab | null) => {
     closePages()
-    setSettingsOpen(!settingsOpen)
+    setSettings(tab)
     setSelectedId(null)  // 안 보이는 것을 모르고 지우지 않게
     setDraftState(null)
   }
@@ -378,6 +378,8 @@ export function CalendarApp() {
     // 하위 할 일은 달력에 없으니 부모로
     const found = findItem(records, hit.id)
     const t = records.find(p => p.id === found?.parentId) ?? found
+    // 오늘 차례가 아닌 반복 할 일은 할 일 목록에 없다
+    if (t?.repeat && !isRepeatDay(repeatOf(t)!, today)) return openSettings('repeats')
     if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ tab: 'todo', id: hit.id })
     if (t) return showItem(t)
     closePages()
@@ -483,8 +485,8 @@ export function CalendarApp() {
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if ((settingsOpen || roadmapOpen || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
-      settingsOpen ? closeSettings() : roadmapOpen ? closeRoadmap() : closePages()
+    if ((settings || roadmapOpen || note) && e.key === 'Escape' && !target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) {
+      settings ? closeSettings() : roadmapOpen ? closeRoadmap() : closePages()
       e.preventDefault()
       return
     }
@@ -702,8 +704,9 @@ export function CalendarApp() {
           onSearch={() => setSearchOpen(true)}
           roadmapOpen={roadmapOpen}
           onRoadmap={toggleRoadmap}
-          settingsOpen={settingsOpen}
-          onSettings={toggleSettings}
+          onAllRepeats={() => openSettings('repeats')}
+          settingsOpen={!!settings}
+          onSettings={() => openSettings(settings ? null : 'main')}
         />
       </aside>
 
@@ -711,7 +714,18 @@ export function CalendarApp() {
         {/* 로드맵에서는 지운 것만 알린다 — 옮기고 고친 것은 알림 없이 Ctrl+Z 로 */}
         <UndoBar name={roadmapOpen && undo.last?.what ? undefined : undo.last?.name} what={undo.last?.what} count={roadmapOpen ? 1 : undo.count} onUndo={undo.undo} onHold={undo.hold} />
 
-        {settingsOpen ? <SettingsPage onClose={closeSettings} /> : roadmapOpen ? (
+        {settings ? (
+          <SettingsPage
+            tab={settings}
+            records={records}
+            today={today}
+            onTab={setSettings}
+            onClose={closeSettings}
+            onSave={(id, patch) => undoable(id, () => todoState.patchTodo(id, patch))}
+            onRemove={removeTodo}
+            onOpenEvent={showItem}
+          />
+        ) : roadmapOpen ? (
           <RoadmapPage roadmap={roadmap} todos={todoState} today={today} onClose={closeRoadmap} />
         ) : note ? (
           <NotePage

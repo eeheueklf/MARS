@@ -102,6 +102,23 @@ test('달력의 반복 할 일 — 한 날과 오늘만. 예전의 매일 반복
   assert.equal(ops.patchRepeatDay(all, 'a', TODAY, { date: TOMORROW }), all)
 })
 
+test('반복 관리의 목록 — 다음 차례가 가까운 것부터, 지운 것과 지난 일정은 뺀다', () => {
+  const event = (id, date, extra) => ({ id, text: id, done: false, kind: 'event', date, every: 'week', ...extra })
+  const list = ops.repeatList([
+    repeating('over', { every: 'day', from: '2026-12-01', until: '2026-12-09' }),
+    repeating('fri', { every: 'week', from: '2026-12-04' }),
+    repeating('old', 'daily'),
+    repeating('deleted', { every: 'day', from: '2026-12-01', ended: true }, ['2026-12-09']),
+    event('sat', '2026-12-05'),
+    event('thu', '2026-12-03'),
+    event('past', '2026-12-03', { until: '2026-12-08' }),
+    event('once', TODAY, { every: undefined }),
+    todo('plain'),
+  ], TODAY)
+  assert.deepEqual(list.todos.map(t => [t.todo.id, t.next]), [['old', TODAY], ['fri', TOMORROW], ['over', undefined]])
+  assert.deepEqual(list.events.map(t => [t.id, t.date]), [[`thu@${TODAY}`, TODAY], ['sat@2026-12-12', '2026-12-12']])
+})
+
 test('반복 할 일을 지우면 한 날의 기록은 남는다', () => {
   const all = [repeating('a', { every: 'day', from: '2026-12-01' }, ['2026-12-09']), repeating('old', 'daily', ['2026-12-08']), repeating('never', 'daily')]
   const gone = ['a', 'old', 'never'].reduce((list, id) => ops.endRepeat(list, id), all)

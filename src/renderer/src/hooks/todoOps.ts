@@ -55,6 +55,20 @@ export function patchRepeatDay(all: Todo[], id: string, date: string, patch: Par
   return patch.done !== undefined && patch.done !== isDone ? toggleTodo(renamed, id, date) : renamed
 }
 
+// 반복 관리에 보일 것 — 다음 차례가 가까운 것부터. 끝나는 날이 지난 할 일은 고치거나 지울 수 있게 맨 뒤에 남기고, 지난 일정은 뺀다
+export function repeatList(all: Todo[], today: string): { todos: { todo: Todo; rule: TodoRepeat; next?: string }[]; events: Todo[] } {
+  const todos = all.flatMap(todo => {
+    const rule = todo.kind !== 'event' && repeatOf(todo)
+    return rule && !rule.ended ? [{ todo, rule, next: nextRepeatDay(rule, today) }] : []
+  })
+  const events = all.flatMap(t => {
+    const next = t.kind === 'event' && t.every && nearestOccurrence(t, today)
+    return next && next.date! >= today ? [next] : []
+  })
+  const byDay = (a = '9999', b = '9999') => a < b ? -1 : a > b ? 1 : 0
+  return { todos: todos.sort((a, b) => byDay(a.next, b.next)), events: events.sort((a, b) => byDay(a.date, b.date)) }
+}
+
 // 지우기 — 앞으로의 반복만 멈추고 한 날의 기록은 남긴다. 한 날이 없으면 통째로 지운다
 export function endRepeat(all: Todo[], id: string): Todo[] {
   return all.flatMap(t => {

@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { L } from '../i18n'
+import { Icon } from './Icon'
 import { EVENT_COLORS } from '../types/todo'
 import type { RemindMinutes, ThemeSource, WeekStartDay } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
@@ -43,7 +44,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** 제목 아래 카드 한 장 — 안의 Row 들은 구분선으로 나뉜다. */
-function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="settings-group">
       <h3 className="settings-group-title">{title}</h3>
@@ -107,7 +108,13 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
   )
 }
 
-export function SettingsView() {
+interface Props {
+  repeats: number          // 반복하는 할 일과 일정의 수
+  backFromRepeats: boolean  // 반복 관리에서 돌아왔나 — 그 줄로 돌아간다
+  onRepeats: () => void
+}
+
+export function SettingsView({ repeats, backFromRepeats, onRepeats }: Props) {
   const [autoLaunch, setAutoLaunch] = useState(false)
   const { theme, language, weekStart, usageEnabled: usageOn, activityEnabled: activityOn, activityDays, activityNotify, githubEnabled, remindMinutes } = useSettings()
   const holidays = showsHolidays(useSettings())
@@ -190,12 +197,10 @@ export function SettingsView() {
       <Group title={S.appearance}>
         <Row
           title={S.theme}
-          desc={S.themeDesc}
           control={<Segmented label={S.theme} options={themes} value={theme} onChange={chooseTheme} />}
         />
         <Row
           title={S.language}
-          desc={S.languageDesc}
           control={<Segmented label={S.language} options={languages} value={language} onChange={language => updateSettings({ language })} />}
         />
         <Row
@@ -256,6 +261,13 @@ export function SettingsView() {
           desc={S.remindDesc}
           control={<Segmented label={S.remind} options={reminds} value={remindMinutes} onChange={remindMinutes => updateSettings({ remindMinutes })} />}
         />
+        <button type="button" className="settings-row settings-link" autoFocus={backFromRepeats} onClick={onRepeats}>
+          <span className="settings-row-head">
+            <span className="settings-row-title">{L.repeat.manage}</span>
+            <span className="settings-row-control">{L.repeat.count(repeats)}<Icon name="right" /></span>
+          </span>
+          <span className="settings-row-desc">{L.repeat.manageDesc}</span>
+        </button>
       </Group>
 
       <Group title={S.coding}>
@@ -310,7 +322,6 @@ export function SettingsView() {
       <Group title={S.app}>
         <Row
           title={S.autoLaunch}
-          desc={S.autoLaunchDesc}
           control={<Switch label={S.autoLaunchSwitch} checked={autoLaunch} onChange={toggleAutoLaunch} />}
         />
         <Row
@@ -319,7 +330,7 @@ export function SettingsView() {
             <p>{S.viewInfo}</p>
             <p>{S.viewInfoSync[0]}<code>settings.json</code>{S.viewInfoSync[1]}</p>
           </>}
-          desc={viewFolder ? <span className="settings-path" title={viewFolder}>{viewFolder}</span> : S.viewDesc}
+          desc={viewFolder && <span className="settings-path" title={viewFolder}>{viewFolder}</span>}
           control={viewFolder
             ? <button type="button" className="settings-btn" onClick={() => window.api.clearViewFolder()}>{S.viewStop}</button>
             : <button type="button" className="settings-btn" onClick={() => window.api.chooseViewFolder()}>{S.viewChoose}</button>}
@@ -330,7 +341,6 @@ export function SettingsView() {
         <Group title={S.records}>
           <Row
             title={S.dataFolder}
-            desc={S.dataFolderDesc}
             control={<button type="button" className="settings-btn" onClick={() => window.api.openDataFolder()}>{S.dataFolderOpen}</button>}
           />
           <Row
