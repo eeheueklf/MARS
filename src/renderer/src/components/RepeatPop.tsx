@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { L } from '../i18n'
+import { useBeside } from '../hooks/useBeside'
 import { useDismiss } from '../hooks/useDismiss'
 import { useWeekStart } from '../hooks/useSettings'
 import { makeRepeat, nextRepeatDay, weekdaysOf } from '../hooks/todoOps'
@@ -9,8 +10,6 @@ import { formatShortDate } from '../utils/date'
 import { EVERY, type Every } from '../../../shared/repeat'
 import { MonthPick } from '../calendar/MonthPick'
 import { weekdayHeads } from '../calendar/model'
-
-const GAP = 6
 
 interface Props {
   opener: HTMLElement   // 이 칸을 연 버튼 — 그 위나 아래에 뜬다
@@ -29,14 +28,7 @@ export function RepeatPop({ opener, rule, today, optional, onChange, onClose }: 
   const [month, setMonth] = useState(today)
   useDismiss(ref, true, onClose, opener)
 
-  // 사이드바가 스크롤되는 칸이라 밖에 띄운다. 달력을 펼치면 높이가 달라지니 그릴 때마다 다시 잰다
-  useLayoutEffect(() => {
-    const el = ref.current!
-    const at = opener.getBoundingClientRect()
-    const h = el.offsetHeight
-    const below = at.bottom + GAP
-    el.style.top = `${Math.max(GAP, below + h <= innerHeight - GAP ? below : Math.min(at.top - GAP - h, innerHeight - GAP - h))}px`
-  })
+  useBeside(ref, opener)
 
   const pick = (every: Every) => {
     if (every === rule?.every) return

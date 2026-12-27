@@ -2989,7 +2989,7 @@ textarea.cal-draft-input {
   font-size: var(--fs-md);
 }
 
-.cal-goal-pop button {
+.cal-goal-list button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3006,9 +3006,31 @@ textarea.cal-draft-input {
   cursor: pointer;
 }
 
-.cal-goal-pop button:hover { background: var(--cal-hover); }
-.cal-goal-pop button.active { background: var(--c-active); font-weight: var(--fw-bold); }
-.cal-goal-pop button .icon { flex-shrink: 0; }
+.cal-goal-list button:hover { background: var(--cal-hover); }
+.cal-goal-list button.active { background: var(--c-active); font-weight: var(--fw-bold); }
+.cal-goal-list button .icon { flex-shrink: 0; }
+
+.cal-goal-each {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 4px 8px 6px;
+  color: var(--c-text-2);
+  font-size: var(--fs-md);
+}
+
+.cal-goal-each input {
+  width: 40px;
+  border: none;
+  border-bottom: 1px solid var(--c-line-strong);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  outline: none;
+}
+
+.cal-goal-each input:focus { border-color: var(--c-text); }
 
 /* ── 상단 바 — 본문이 좁을 때 단계적으로 줄이기 (창 최소 폭이면 본문은 580px, 상세 패널이 열리면 300px) ── */
 /* 영어는 글자가 길어 더 일찍 줄인다 — 안 그러면 ‹ › 가 창 버튼 자리로 밀린다 */

@@ -6,6 +6,8 @@ import { useTodos } from '../hooks/useTodos'
 import { useNotes } from '../hooks/useNotes'
 import type { useWiki } from '../hooks/useWiki'
 import type { TodoRepeat } from '../types/todo'
+import type { Goal } from '../types/goal'
+import type { GoalLink } from '../components/GoalPop'
 import type { Deleted } from '../hooks/useUndo'
 import { TodoList } from '../components/TodoList'
 import { MemoView } from '../components/MemoView'
@@ -23,6 +25,8 @@ interface Props {
   onMoveToToday: (ids: string[]) => void  // 지난 할 일을 오늘로
   onOpenDate: (date: string) => void  // 캘린더 기준일 바꾸기
   onRule: (id: string, rule: TodoRepeat) => void  // 반복 할 일의 주기 바꾸기
+  goals: Goal[]                   // 할 일을 이을 로드맵 목표
+  onGoal: (id: string, link: GoalLink) => void
   onDeleted: (deleted: Deleted | null) => void  // 지운 것을 되돌릴 수 있게 알린다
   jump: SideJump | null
   onSearch: () => void
@@ -33,7 +37,7 @@ interface Props {
 }
 
 // 왼쪽 사이드바 아래쪽 — 예전 위젯의 탭들 (할 일 / 메모 / 노트). 일기는 2일 보기 시간표 옆에, 설정은 본문 자리에 열린다.
-export function Sidebar({ todos, wiki, openNoteId, onOpenNote, onMoveToToday, onOpenDate, onRule, onDeleted, jump, onSearch, roadmapOpen, onRoadmap, settingsOpen, onSettings }: Props) {
+export function Sidebar({ todos, wiki, openNoteId, onOpenNote, onMoveToToday, onOpenDate, onRule, goals, onGoal, onDeleted, jump, onSearch, roadmapOpen, onRoadmap, settingsOpen, onSettings }: Props) {
   const { notes, addNote, updateNote, removeNote, togglePin } = useNotes()
   const [memoDraft, setMemoDraft] = useState('')  // 쓰던 메모 — 다른 탭에 다녀와도 남게 여기 둔다
   const [tab, setTab] = useState<SideTab>('todo')
@@ -101,6 +105,8 @@ export function Sidebar({ todos, wiki, openNoteId, onOpenNote, onMoveToToday, on
             onUpdate={todos.updateTodo}
             onOpenDate={onOpenDate}
             onRule={onRule}
+            goals={goals}
+            onGoal={onGoal}
           />
         )}
         {tab === 'memo' && (

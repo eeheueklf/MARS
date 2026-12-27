@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
+import { GoalChoices, type GoalLink } from '../components/GoalPop'
 import { useDismiss } from '../hooks/useDismiss'
 import type { Goal } from '../types/goal'
 import type { Todo } from '../types/todo'
@@ -9,10 +10,10 @@ import { linkOf } from './roadmap'
 interface Props {
   item: Todo
   goals: Goal[]
-  onGoal: (link: string | undefined) => void
+  onGoal: (link: GoalLink) => void
 }
 
-// 일정·할 일이 닿을 로드맵 목표 고르기 — 막대의 깃발 버튼을 누르면 목표가 뜬다. 고른 것을 다시 누르면 뺀다.
+// 일정·할 일이 닿을 로드맵 목표 고르기 — 막대의 깃발 버튼을 누르면 목표가 뜬다.
 // 로드맵에 목표가 없으면 그리지 않는다
 export function GoalPicker({ item, goals, onGoal }: Props) {
   const [open, setOpen] = useState(false)
@@ -29,13 +30,8 @@ export function GoalPicker({ item, goals, onGoal }: Props) {
         <span className="cal-goal-label">{goal?.name ?? L.roadmap.goal}</span>
       </button>
       {open && (
-        <div className="cal-range-pop cal-goal-pop" role="dialog" aria-label={L.roadmap.pick}>
-          {goals.map(g => (
-            <button key={g.id} className={g === goal ? 'active' : ''} aria-pressed={g === goal} onClick={() => onGoal(g === goal ? undefined : linkOf(g))}>
-              <span>{g.name}</span>
-              {g === goal && <Icon name="check" size={14} />}
-            </button>
-          ))}
+        <div className="cal-range-pop cal-goal-pop cal-goal-list" role="dialog" aria-label={L.roadmap.pick}>
+          <GoalChoices goals={goals} link={item} countable={item.kind !== 'event'} onChange={onGoal} />
         </div>
       )}
     </div>

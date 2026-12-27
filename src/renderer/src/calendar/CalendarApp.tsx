@@ -24,6 +24,7 @@ import { TopTitle } from './TopTitle'
 import { NotePage } from './NotePage'
 import { RoadmapPage } from './RoadmapPage'
 import { goalsAt, openYear, weekOf } from './roadmap'
+import type { GoalLink } from '../components/GoalPop'
 import { SettingsPage } from './SettingsPage'
 import { HoverCard, CardOf } from './HoverCard'
 import { ReviewCard } from './ReviewCard'
@@ -109,6 +110,7 @@ export function CalendarApp() {
   const today = todayStr()  // useNowMinutes 가 30초마다 다시 그려 주므로 자정이 지나면 갱신된다
   const roadmap = useRoadmap(undo.push)
   const goalMap = roadmap.mapOf(openYear(roadmap.maps, today))
+  const goals = goalsAt(goalMap, weekOf(goalMap.start, today))
   // 기준일 — 2일 보기에서는 고른 날 (옆 칸의 일기가 이 날 것)
   const [anchor, setAnchorState] = useState(todayStr)
   // 2일 보기의 첫날 — 고른 날이 보이는 동안은 움직이지 않는다
@@ -231,7 +233,7 @@ export function CalendarApp() {
   // D-day 는 회차가 아니라 일정에 붙는다 — 이 날만 떼어 내지 않게 늘 모두 고친다
   const setDday = (id: string, on: boolean) => undoable(id, () => todoState.patchTodo(id, { dday: on || undefined }, 'all'))
   // 목표도 회차가 아니라 일정에 붙는다
-  const setGoal = (id: string, goal: string | undefined) => undoable(id, () => todoState.patchTodo(id, { goal }, 'all'))
+  const setGoal = (id: string, { goal, amount }: GoalLink) => undoable(id, () => todoState.patchTodo(id, { goal, amount }, 'all'))
   // 도구 막대에서 골라 둔, 다음에 그릴 일정의 색
   const [drawColor, setDrawColor] = useState(DEFAULT_EVENT_COLOR)
   // 색으로 걸러 보기 — 이 색의 일정·블록만 또렷하게, 나머지는 흐리게 (없으면 모두). 켤 때 그리는 색도 맞춰 새로 그린 것이 흐려지지 않게 한다
@@ -692,6 +694,8 @@ export function CalendarApp() {
           onOpenNote={openNote}
           onMoveToToday={ids => undoable(ids[0], () => ids.forEach(id => todoState.moveToDate(id, today)))}
           onOpenDate={goDay}
+          goals={goals}
+          onGoal={setGoal}
           onRule={(id, rule) => undoable(id, () => todoState.setRule(id, rule))}
           onDeleted={undo.push}
           jump={jump}
@@ -773,8 +777,8 @@ ${L.cal.liveTitle(live!.start)}`}>
             onUntil={until => panelItem && setUntil(panelItem.id, until)}
             scope={scope}
             onScope={s => panelItem && setScoped({ id: panelItem.id, scope: s })}
-            goals={goalsAt(goalMap, weekOf(goalMap.start, today))}
-            onGoal={goal => panelItem && setGoal(panelItem.id, goal)}
+            goals={goals}
+            onGoal={link => panelItem && setGoal(panelItem.id, link)}
             onDelete={() => { if (panelItem) { removeTodo(panelItem.id); setSelectedId(null) } }}
           />
 

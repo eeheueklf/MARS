@@ -256,6 +256,8 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
   cursor: pointer;
 }
 .rm-next { position: absolute; top: 4px; height: 24px; margin-left: var(--sp-1); padding: 0 10px; box-shadow: 0 1px 2px var(--c-shadow); }
+.rm-next:not(.due) { opacity: 0; transition: opacity var(--dur-fast) var(--ease); }  /* 하던 목표가 있으면 그 줄에 마우스를 올렸을 때만 */
+.rm-row:is(:hover, :focus-within) .rm-next { opacity: 1; }
 .rm-first { height: 32px; background: var(--c-track); }
 :is(.rm-next, .rm-first):hover { background: var(--c-active); }
 
@@ -286,7 +288,6 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 .rm-foot .rm-main-btn { margin-left: auto; }
 .rm-more { margin-left: auto; padding: 8px 10px; border: none; border-radius: var(--r-pill); background: none; color: var(--c-muted); font: inherit; cursor: pointer; }
 .rm-more:hover { background: var(--c-active); color: var(--c-text); }
-.rm-main-btn + .rm-more { margin-left: 0; }
 .rm-foot .rm-push + .rm-main-btn { margin-left: 0; }
 .rm-foot .rm-quiet { padding: 0 var(--sp-2); }
 .rm-todo {
@@ -314,24 +315,6 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
 }
 .rm-todo.done { color: var(--c-muted); }
 .rm-todo.done i { border-color: var(--goal); background: var(--goal); color: #fff; }
-
-/* 할 일 잇기 */
-.rm-links { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
-.rm-link { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: 18px; background: var(--c-bg); }
-.rm-link h3 { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-base); font-weight: var(--fw-bold); }
-.rm-link-row { display: flex; align-items: center; gap: var(--sp-3); min-height: 30px; }
-.rm-link-row > span { flex: 1; min-width: 0; }
-.rm-link-row small { color: var(--c-muted); font-size: var(--fs-md); }
-.rm-link-new { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
-.rm-scroll .rm-link-new > input { flex: 1; min-width: 130px; height: 30px; border-bottom: 1px solid var(--c-line-strong); }
-.rm-scroll .rm-select { justify-self: start; max-width: 100%; height: 30px; color: var(--c-text-2); }
-.rm-link .rm-soft-btn { background: var(--c-active); }
-.rm-days { display: flex; gap: 2px; }
-.rm-days button { min-width: 28px; height: 28px; padding: 0 4px; border: none; border-radius: var(--r-pill); background: none; color: var(--c-muted); font: inherit; font-size: var(--fs-md); cursor: pointer; }
-.rm-days button:hover { background: var(--c-hover); }
-.rm-days button[aria-pressed='true'] { background: var(--c-text); color: var(--c-bg); }
-.rm-each { display: flex; align-items: center; gap: var(--sp-1); color: var(--c-text-2); font-size: var(--fs-md); }
-.rm-each input { width: 40px; border-bottom: 1px solid var(--c-line-strong) !important; text-align: center; }
 
 /* ── 목표 적기 ── */
 .rm-form, .rm-check, .rm-light { display: block; padding: var(--sp-4) var(--sp-5) var(--bar-space); }

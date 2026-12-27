@@ -5,6 +5,7 @@ import type { Every, Scope } from '../../../shared/repeat'
 import { RepeatPicker } from './RepeatPicker'
 import { RangePicker } from './RangePicker'
 import { ItemsPicker } from './ItemsPicker'
+import type { GoalLink } from '../components/GoalPop'
 import { GoalPicker } from './GoalPicker'
 import { TimeFields } from './TimeFields'
 import { lastDayOf } from './model'
@@ -25,7 +26,7 @@ interface Props {
   scope: Scope                      // 반복 일정이면 고치고 지울 범위
   onScope: (scope: Scope) => void
   goals: Goal[]                     // 로드맵의 지금 목표 — 없으면 목표 버튼을 그리지 않는다
-  onGoal: (link: string | undefined) => void
+  onGoal: (link: GoalLink) => void
   onDelete: () => void
 }
 
