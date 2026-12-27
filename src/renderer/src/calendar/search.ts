@@ -1,5 +1,6 @@
 import type { Todo } from '../types/todo'
-import { nearestOccurrence } from '../../../shared/repeat'
+import { nearestOccurrence, occurrenceId } from '../../../shared/repeat'
+import { repeatOf } from '../hooks/todoOps'
 import type { Note } from '../types/note'
 import type { Journal } from '../types/journal'
 import type { WikiNode } from '../types/wiki'
@@ -58,6 +59,12 @@ export function searchRecords({ todos, notes, journals, wiki }: Records, query: 
 
   // 반복 일정은 한 번만 — 가장 가까운 다음 회차로
   for (const t of todos.map(t => nearestOccurrence(t, today) ?? t)) {
+    // 지운 반복 할 일은 마지막으로 한 날로
+    const last = repeatOf(t)?.ended && t.completedDates?.reduce((a, b) => (a > b ? a : b))
+    if (last) {
+      add({ kind: 'todo', id: occurrenceId(t.id, last), title: t.text, date: last })
+      continue
+    }
     add({ kind: t.kind === 'event' ? 'event' : 'todo', id: t.id, title: t.text, date: t.repeat ? undefined : t.date, time: t.start }, t.items?.join(' '))
   }
   for (const n of notes) {

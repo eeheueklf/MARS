@@ -38,8 +38,9 @@ test('예정 — 오늘 뒤의 안 끝낸 할 일, 다가오는 종일 일정은
 
 test('추가 — 오늘 날짜로, 매일 반복은 날짜 없이, 하위 할 일은 부모 날짜로', () => {
   assert.deepEqual(ops.addTodo([], 'n', '새 일', TODAY), [{ id: 'n', text: '새 일', done: false, date: TODAY }])
-  assert.deepEqual(ops.addTodo([], 'n', '매일', TODAY, { repeat: 'daily' }),
-    [{ id: 'n', text: '매일', done: false, repeat: 'daily', completedDates: [] }])
+  const rule = ops.makeRepeat('day', TODAY)
+  assert.deepEqual(ops.addTodo([], 'n', '매일', TODAY, { repeat: rule }),
+    [{ id: 'n', text: '매일', done: false, repeat: { every: 'day', from: TODAY }, completedDates: [] }])
   const parent = todo('p', { date: TOMORROW })
   assert.deepEqual(ops.addTodo([parent], 'c', '하위', TODAY, { parentId: 'p' })[1],
     { id: 'c', text: '하위', done: false, parentId: 'p', date: TOMORROW })
@@ -52,6 +53,64 @@ test('체크 — 매일 반복은 오늘 날짜만 넣고 뺀다', () => {
   assert.deepEqual(on[0].completedDates, ['2026-12-09', TODAY])
   assert.equal(on[0].done, false)
   assert.deepEqual(ops.toggleTodo(on, 'd', TODAY)[0].completedDates, ['2026-12-09'])
+})
+
+// TODAY(2026-12-10)는 목요일
+const repeating = (id, repeat, completedDates = []) => ({ id, text: id, done: false, repeat, completedDates })
+
+test('할 일의 반복 만들기 — 고른 요일 가운데 가장 가까운 날부터', () => {
+  assert.deepEqual(ops.makeRepeat('week', TODAY), { every: 'week', from: TODAY })
+  assert.deepEqual(ops.makeRepeat('week', TODAY, { days: [6, 4] }), { every: 'week', from: TODAY, days: [4, 6] })
+  assert.deepEqual(ops.makeRepeat('week', TODAY, { days: [2] }), { every: 'week', from: '2026-12-15' })
+  assert.deepEqual(ops.weekdaysOf(ops.makeRepeat('week', TODAY, { days: [2] })), [2])
+  assert.deepEqual(ops.makeRepeat('month', '2026-12-25', { until: '2027-03-01' }), { every: 'month', from: '2026-12-25', until: '2027-03-01' })
+  assert.deepEqual(ops.makeRepeat('month', '2026-12-25', { until: '2026-12-20' }), { every: 'month', from: '2026-12-25', until: '2026-12-25' })
+})
+
+test('반복 할 일은 할 날에만 오늘 목록에 나오고, 못 한 날은 쌓이지 않는다', () => {
+  const all = [
+    repeating('thu', ops.makeRepeat('week', '2026-12-01', { days: [2, 4] }), ['2026-12-08']),
+    repeating('fri', ops.makeRepeat('week', '2026-12-01', { days: [5] })),
+    repeating('over', { every: 'day', from: '2026-12-01', until: '2026-12-09' }),
+    repeating('deleted', { every: 'day', from: '2026-12-01', ended: true }, ['2026-12-09']),
+    repeating('later', { every: 'day', from: TOMORROW }),
+  ]
+  assert.deepEqual(ids(ops.todayTodos(all, TODAY)), ['thu'])
+  assert.deepEqual(ops.overdueTodos(all, TODAY, '2026-12-01'), [])
+  assert.deepEqual(ops.scheduledTodos(all, TODAY), [])
+  assert.deepEqual(all.map(t => ops.nextRepeatDay(t.repeat, TODAY)), [TODAY, TOMORROW, undefined, undefined, TOMORROW])
+})
+
+test('달력의 반복 할 일 — 한 날과 오늘만. 예전의 매일 반복도 같다', () => {
+  const all = [
+    repeating('a', ops.makeRepeat('week', '2026-12-01', { days: [2, 4] }), ['2026-12-03']),
+    repeating('old', 'daily', ['2026-12-09', TODAY]),
+    repeating('deleted', { every: 'day', from: '2026-12-01', ended: true }, ['2026-12-08']),
+    todo('plain'),
+  ]
+  assert.deepEqual(ops.repeatDays(all, TODAY), [
+    { id: 'a@2026-12-03', text: 'a', done: true, date: '2026-12-03' },
+    { id: `a@${TODAY}`, text: 'a', done: false, date: TODAY },
+    { id: 'old@2026-12-09', text: 'old', done: true, date: '2026-12-09' },
+    { id: `old@${TODAY}`, text: 'old', done: true, date: TODAY },
+    { id: 'deleted@2026-12-08', text: 'deleted', done: true, date: '2026-12-08' },
+  ])
+  const off = ops.patchRepeatDay(all, 'a', '2026-12-03', { done: false })
+  assert.deepEqual(off[0].completedDates, [])
+  assert.equal(ops.patchRepeatDay(all, 'a', TODAY, { text: '새 이름' })[0].text, '새 이름')
+  assert.equal(ops.patchRepeatDay(all, 'a', '2026-12-03', { done: true, text: 'a' }), all)
+  assert.equal(ops.patchRepeatDay(all, 'a', TODAY, { date: TOMORROW }), all)
+})
+
+test('반복 할 일을 지우면 한 날의 기록은 남는다', () => {
+  const all = [repeating('a', { every: 'day', from: '2026-12-01' }, ['2026-12-09']), repeating('old', 'daily', ['2026-12-08']), repeating('never', 'daily')]
+  const gone = ['a', 'old', 'never'].reduce((list, id) => ops.endRepeat(list, id), all)
+  assert.deepEqual(ids(gone), ['a', 'old'])
+  assert.deepEqual(ops.todayTodos(gone, TODAY), [])
+  assert.deepEqual(ids(ops.repeatDays(gone, TODAY)), ['a@2026-12-09', 'old@2026-12-08'])
+  // 남은 날의 체크를 모두 풀면 없어진다. 지우지 않은 것은 남는다
+  assert.deepEqual(ids(ops.toggleTodo(gone, 'a', '2026-12-09')), ['old'])
+  assert.deepEqual(ids(ops.toggleTodo(all, 'a', '2026-12-09')), ['a', 'old', 'never'])
 })
 
 test('지우면 하위 할 일도 같이', () => {

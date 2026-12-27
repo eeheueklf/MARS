@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useRecords } from './useRecords'
-import type { Todo } from '../types/todo'
+import type { Todo, TodoRepeat } from '../types/todo'
 import { type Every, type Scope, editOccurrence, expandRepeats, findItem, parseOccurrence, removeOccurrence, setRepeat, setUntil } from '../../../shared/repeat'
 import { addDays, todayStr } from '../utils/date'
 import { type Removed, putBack, revert } from '../utils/restore'
@@ -23,7 +23,9 @@ export function useTodos() {
   const patchTodo = (id: string, patch: Partial<Todo>, scope: Scope = 'one'): string => {
     let next = id
     save(all => {
-      if (!parseOccurrence(id)) return ops.patchTodoIn(all, id, patch)
+      const at = parseOccurrence(id)
+      if (!at) return ops.patchTodoIn(all, id, patch)
+      if (all.some(t => t.id === at.id && t.repeat)) return ops.patchRepeatDay(all, at.id, at.date, patch)
       const r = editOccurrence(all, id, patch, scope, crypto.randomUUID())
       next = r.id
       return r.all
@@ -80,13 +82,17 @@ export function useTodos() {
       let removed: Removed<Todo>[] = []
       save(all => {
         removed = ops.removedWith(all, id)
-        return ops.removeTodo(all, id)
+        return removed.some(r => r.item.id === id && r.item.repeat) ? ops.endRepeat(all, id) : ops.removeTodo(all, id)
       })
-      const target = removed.find(r => r.item.id === id)
-      return target ? { id, name: target.item.text, restore: () => save(all => putBack(all, removed)) } : null
+      const target = removed.find(r => r.item.id === id)?.item
+      if (!target) return null
+      // 한 날이 남아 있는 반복 할 일이면 반복만 다시 켠다
+      const revive = (t: Todo): Todo => t.id === id && target.repeat ? { ...t, repeat: target.repeat } : t
+      return { id, name: target.text, restore: () => save(all => putBack(all.map(revive), removed)) }
     },
     updateTodo: (id: string, text: string) => { patchTodo(id, { text }) },
     patchTodo,
+    setRule: (id: string, repeat: TodoRepeat) => { patchTodo(id, { repeat }) },
     // 반복을 켜고, 주기를 바꾸고, 끈다 — 이 회차부터 뒤로. 그 뒤에 이 일정을 가리키는 id 를 돌려준다
     setEvery: (id: string, every: Every | undefined, days?: number[]): string => {
       let next = id

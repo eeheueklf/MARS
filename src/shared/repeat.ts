@@ -70,7 +70,7 @@ function firstFrom(first: string, every: Every, day: string, days?: number[]): n
 
 // 회차의 id — 일정 id 뒤에 그 회차의 날짜를 붙인다
 const OCCURRENCE = /^(.+)@(\d{4}-\d{2}-\d{2})$/
-const occurrenceId = (id: string, date: string): string => `${id}@${date}`
+export const occurrenceId = (id: string, date: string): string => `${id}@${date}`
 export function parseOccurrence(id: string): { id: string; date: string } | null {
   const m = OCCURRENCE.exec(id)
   return m && { id: m[1], date: m[2] }

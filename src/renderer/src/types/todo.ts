@@ -5,13 +5,22 @@ import type { Every } from '../../../shared/repeat'
 import type { ActivityProposal, ClaudeHealth, GithubStatus, LiveActivity, UsageByDay } from '../../../shared/claude'
 import type { Settings, SettingsPatch } from '../../../shared/settings'
 
+// 할 일의 반복 — 회차는 기록에 두지 않는다. 오늘 할 차례인지만 보고, 한 날은 completedDates 에 남긴다
+export interface TodoRepeat {
+  every: Every
+  days?: number[]   // 매주 반복에서 고른 요일들 (일정의 days 와 같다)
+  from: string      // 첫 회차 'YYYY-MM-DD'
+  until?: string    // 끝나는 날 (없으면 끝없이)
+  ended?: boolean   // 지웠다 — 한 날의 기록만 남아 있다
+}
+
 export interface Todo {
   id: string
   text: string
   done: boolean
   date?: string
-  repeat?: 'daily'
-  completedDates?: string[]
+  repeat?: 'daily' | TodoRepeat  // 'daily' 는 예전에 저장한 매일 반복 (hooks/todoOps.ts 의 repeatOf 로 읽는다)
+  completedDates?: string[]      // 반복 할 일을 한 날들
   parentId?: string
   kind?: 'task' | 'event'
   // 시간 — 일정은 start 가 없으면 종일, 할 일은 start 가 있으면 시간표에 블록으로 (타임 블로킹)

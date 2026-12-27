@@ -309,15 +309,131 @@
 }
 
 .todo-repeat-badge {
-  font-size: var(--fs-sm);
-  color: var(--c-muted);
-  padding: 0 var(--sp-1);
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  line-height: 1;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
 }
 
-.todo-item.done .todo-repeat-badge {
+.todo-repeat-badge:disabled {
+  cursor: default;
+}
+
+.todo-repeat-badge:hover:not(:disabled),
+.todo-repeat-badge[aria-expanded='true'] {
+  background: var(--c-active);
+  color: var(--c-text);
+}
+
+/* 할 일의 반복 고르기 — 안의 버튼과 작은 달력은 일정의 것(.cal-repeat-*, .cal-range-*)을 같이 쓴다 */
+.todo-repeat-pop {
+  position: fixed;
+  left: var(--sp-2);
+  z-index: 30;
+  width: 264px;
+  max-height: calc(100vh - 12px);
+  overflow-y: auto;
+  padding: var(--sp-3);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  color: var(--c-text);
+  box-shadow: 0 6px 20px var(--c-shadow);
+  -webkit-app-region: no-drag;
+}
+
+.cal-repeat-choices.plain > :first-child {
+  grid-column: auto;
+}
+
+.todo-repeat-next {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
   color: var(--c-muted);
+}
+
+.todo-notice {
+  flex-shrink: 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-md);
+  color: var(--c-text-2);
+  overflow-wrap: anywhere;
+}
+
+/* 새 할 일 적는 칸 — 메모의 입력칸(.side-add-input)과 같은 모양이고, 안에 반복과 더하기 버튼이 있다 */
+.todo-add {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-0);
+  min-height: 28px;
+  padding: 1px var(--sp-0) 1px var(--sp-2);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+}
+
+.todo-add:focus-within {
+  border-color: var(--c-accent);
+}
+
+.todo-add input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--c-text);
+}
+
+.todo-add input::placeholder {
+  color: var(--c-text-2);
+}
+
+.todo-add button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.todo-add button:hover {
+  background: var(--c-hover);
+  color: var(--c-text);
+}
+
+.todo-add .todo-add-repeat.active {
+  background: var(--c-active);
+  color: var(--c-text);
+}
+
+.todo-add-repeat span {
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 하위 할 일의 남은 개수 고리 */
@@ -1362,8 +1478,7 @@
   border-color: var(--c-accent);
 }
 
-.side-add-btn,
-.side-add-toggle {
+.side-add-btn {
   flex-shrink: 0;
   height: 26px;
   margin-bottom: var(--sp-0);
@@ -1388,22 +1503,9 @@
   place-items: center;
 }
 
-.side-add-toggle {
-  padding: 0 var(--sp-2);
-  font-size: var(--fs-md);
-  font-weight: var(--fw-medium);
-}
-
-.side-add-btn:hover:not(:disabled),
-.side-add-toggle:hover {
+.side-add-btn:hover:not(:disabled) {
   background: var(--c-hover);
   color: var(--c-text);
-}
-
-.side-add-toggle.active {
-  background: var(--c-active);
-  color: var(--c-text);
-  font-weight: var(--fw-bold);
 }
 
 .side-add-btn:disabled {

@@ -5,6 +5,7 @@ import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShor
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
 import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
 import { useTodos } from '../hooks/useTodos'
+import { repeatDays } from '../hooks/todoOps'
 import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
 import { getSettings, useWeekStart } from '../hooks/useSettings'
 import { useJournal } from '../hooks/useJournal'
@@ -124,7 +125,16 @@ export function CalendarApp() {
   }
   // 달력에 그릴 목록 — 반복 일정을 보는 해와 그 앞뒤 한 달까지의 회차로 펼친 것
   const year = Number(anchor.slice(0, 4))
-  const todos = useMemo(() => expandRepeats(records, `${year - 1}-12-01`, `${year + 1}-01-31`), [records, year])
+  const todos = useMemo(
+    () => [...expandRepeats(records, `${year - 1}-12-01`, `${year + 1}-01-31`), ...repeatDays(records, today)],
+    [records, year, today]
+  )
+  // 반복 할 일의 하루 (repeatDays) — 기록에는 없어 체크와 이름만 고친다
+  const repeatDay = (id: string) => {
+    const at = parseOccurrence(id)
+    const t = at && records.find(r => r.id === at.id && r.repeat)
+    return t ? { date: at!.date, text: t.text } : null
+  }
   const mainRef = useRef<HTMLDivElement>(null)
   const narrow = useNarrow(mainRef)
   const [view, setViewState] = useState<View>(loadView)
@@ -168,14 +178,16 @@ export function CalendarApp() {
   const undoable = <R,>(id: string, run: () => R, merge?: string): R => {
     let out!: R
     const restore = todoState.track(() => { out = run() })
-    if (restore) undo.push({ name: findItem(records, id)?.text ?? '', restore, id, what: 'changed', merge })
+    if (restore) undo.push({ name: (findItem(records, id) ?? repeatDay(id))?.text ?? '', restore, id, what: 'changed', merge })
     return out
   }
   // 고치거나 지우기 — 반복 일정이면 고른 것은 그 범위만큼, 고르지 않은 것(바로 끌어 옮기기 등)은 그 날만
   const updateTodo = (id: string, patch: Partial<Todo>, merge?: string): string => {
     const run = () => todoState.patchTodo(id, patch, id === selectedId ? scope : 'one')
-    // 제목과 체크는 그 자리에서 다시 고치면 되니 알리지 않는다
-    const next = 'text' in patch || 'done' in patch ? run() : undoable(id, run, merge)
+    // 제목과 체크는 그 자리에서 다시 고치면 되니 알리지 않는다. 지난 날의 반복 할 일은 체크를 풀면 사라지니 알린다
+    const day = repeatDay(id)
+    const vanishes = 'done' in patch && !!day && day.date < today
+    const next = ('text' in patch || 'done' in patch) && !vanishes ? run() : undoable(id, run, merge)
     if (id === selectedId && next !== id) follow(next, scope)
     return next
   }
@@ -287,6 +299,7 @@ export function CalendarApp() {
 
   // 시간표에서 고르기 — 2일 보기에서는 고른 것의 날로 옆 칸의 일기도 바꾼다 (보이는 날일 때만 — 칸은 움직이지 않는다)
   const selectItem = (id: string | null) => {
+    if (id && repeatDay(id)) return  // 막대에서 고칠 것이 없다
     setSelectedId(id)
     if (!isTwoDay || !id) return
     const date = id.startsWith(PROPOSAL_ID_PREFIX)
@@ -335,6 +348,11 @@ export function CalendarApp() {
     setSearchOpen(false)
     if (hit.kind === 'note') openNote(hit.id)
     if (hit.kind === 'memo' || hit.kind === 'note') return setJump({ tab: hit.kind, id: hit.id })
+    // 지운 반복 할 일은 마지막으로 한 날로
+    if (hit.date && repeatDay(hit.id)) {
+      closePages()
+      return openDay(hit.date)
+    }
     // 하위 할 일은 달력에 없으니 부모로
     const found = findItem(records, hit.id)
     const t = records.find(p => p.id === found?.parentId) ?? found
@@ -528,7 +546,7 @@ export function CalendarApp() {
     if (p) return { proposal: true, estimated: p.estimated, todo: { id, text: p.name, done: false, date: p.date, start: p.start, end: p.end, work: p.parts } }
     const works = week?.todos.find(t => t.id === id && week.groups.has(id))
     if (works) return { proposal: false, todo: works }
-    const todo = findItem(records, id)
+    const todo = findItem(records, id) ?? todos.find(t => t.id === id)
     return todo && { proposal: false, todo, children: todoState.getChildren(todo.id) }
   }
 
@@ -539,8 +557,8 @@ export function CalendarApp() {
   // 월 칸이면 날짜만 (그날의 할 일이 된다 — 오늘 칸은 MonthView 가 받지 않는다).
   const dropTodo = (id: string, target: DropTarget) => {
     const t = findItem(records, id)
-    // 매일 반복·하위 할 일은 날짜 개념이 달라서 옮기지 않는다
-    if (!t || t.repeat === 'daily' || t.parentId) return
+    // 반복·하위 할 일은 날짜 개념이 달라서 옮기지 않는다
+    if (!t || t.repeat || t.parentId) return
     const patch: Partial<Todo> = { date: target.date }
     if (target.start === null) {
       patch.start = undefined
@@ -654,6 +672,7 @@ export function CalendarApp() {
           onOpenNote={openNote}
           onMoveToToday={ids => undoable(ids[0], () => ids.forEach(id => todoState.moveToDate(id, today)))}
           onOpenDate={goDay}
+          onRule={(id, rule) => undoable(id, () => todoState.setRule(id, rule))}
           onDeleted={undo.push}
           jump={jump}
           onSearch={() => setSearchOpen(true)}
@@ -737,7 +756,7 @@ ${L.cal.liveTitle(live!.start)}`}>
               ? <YearView
                   anchor={anchor} todos={todos} today={today} journals={journals} usage={usage} selectedId={selectedId}
                   focusColor={focusColor} onFocusColor={focusOn}
-                  onPick={setAnchor} onOpenDay={openDay} onSelect={setSelectedId}
+                  onPick={setAnchor} onOpenDay={openDay} onSelect={selectItem}
                 />
               : view.kind === 'month'
               ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
