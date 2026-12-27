@@ -1,23 +1,74 @@
-import { parseOccurrence } from '../../../shared/repeat'
-import { type Todo, withDate, patchTodo } from '../types/todo'
+import { type Every, type Repeating, expandRepeats, nearestOccurrence, occurrenceId, parseOccurrence, setRepeat } from '../../../shared/repeat'
+import { type Todo, type TodoRepeat, withDate, patchTodo } from '../types/todo'
 import { type Removed, pickRemoved } from '../utils/restore'
 
 // 할 일 목록을 고르고 바꾸는 순수 함수 — useTodos 가 쓴다 (React 없이 test/ 에서 바로 시험).
 // 바꾸는 함수는 새 목록을 돌려주고, 바꿀 것이 없으면 받은 목록을 그대로 돌려준다 (그러면 저장하지 않는다).
 
 export interface AddOptions {
-  repeat?: 'daily'
+  repeat?: TodoRepeat
   parentId?: string
+}
+
+// ── 할 일의 반복 ──
+
+const DAILY: TodoRepeat = { every: 'day', from: '2000-01-01' }  // 예전의 매일 반복 — 시작한 날을 적지 않았다
+export const repeatOf = (t: Todo): TodoRepeat | undefined => t.repeat === 'daily' ? DAILY : t.repeat
+const asSeries = ({ every, days, from, until }: TodoRepeat): Repeating => ({ id: '', date: from, every, days, until })
+
+// 이 주기로 start 나 그 뒤의 가장 가까운 고른 요일부터. 끝나는 날이 첫날보다 앞서면 첫날로 맞춘다 (setRepeat)
+export function makeRepeat(every: Every, start: string, { days, until }: { days?: number[]; until?: string } = {}): TodoRepeat {
+  const made = setRepeat<Repeating>([{ id: '', date: start, until }], '', every, '', days).all[0]
+  return { every, from: made.date!, ...(made.days && { days: made.days }), ...(made.until && { until: made.until }) }
+}
+
+export const weekdaysOf = (r: TodoRepeat): number[] => r.days ?? [new Date(r.from + 'T00:00:00').getDay()]
+
+export const isRepeatDay = (r: TodoRepeat, day: string): boolean => !r.ended && expandRepeats([asSeries(r)], day, day).length > 0
+
+// 오늘이나 그 뒤의 다음 차례 — 끝났으면 없다
+export function nextRepeatDay(r: TodoRepeat, today: string): string | undefined {
+  const day = r.ended ? undefined : nearestOccurrence(asSeries(r), today)?.date
+  return day && day >= today ? day : undefined
+}
+
+// 달력에 그릴 반복 할 일 — 한 날마다 끝낸 할 일 하나, 오늘 차례면 오늘 것도. 못 한 날과 앞으로 할 날은 없다.
+// id 는 일정의 회차처럼 날짜를 붙인다
+export function repeatDays(all: Todo[], today: string): Todo[] {
+  return all.flatMap(t => {
+    const rule = repeatOf(t)
+    if (!rule || t.kind === 'event') return []
+    const done = new Set(t.completedDates)
+    const days = done.has(today) || !isRepeatDay(rule, today) ? [...done] : [...done, today]
+    return days.map(date => ({ id: occurrenceId(t.id, date), text: t.text, done: done.has(date), date }))
+  })
+}
+
+// 달력에 그린 그날 것을 고친다 — 체크는 그날만, 이름은 반복 할 일 전체. 나머지는 바꿀 수 없다
+export function patchRepeatDay(all: Todo[], id: string, date: string, patch: Partial<Todo>): Todo[] {
+  const target = all.find(t => t.id === id)
+  if (!target) return all
+  const renamed = patch.text !== undefined && patch.text !== target.text ? patchTodoIn(all, id, { text: patch.text }) : all
+  const isDone = !!target.completedDates?.includes(date)
+  return patch.done !== undefined && patch.done !== isDone ? toggleTodo(renamed, id, date) : renamed
+}
+
+// 지우기 — 앞으로의 반복만 멈추고 한 날의 기록은 남긴다. 한 날이 없으면 통째로 지운다
+export function endRepeat(all: Todo[], id: string): Todo[] {
+  return all.flatMap(t => {
+    if (t.id !== id) return [t]
+    return t.completedDates?.length ? [{ ...t, repeat: { ...repeatOf(t)!, ended: true } }] : []
+  })
 }
 
 // ── 목록에 보일 것 고르기 ──
 // 시간을 잡은 할 일은 일정으로 본다 — 캘린더 시간표에서만 보이고 할 일 목록(오늘·예정)에는 안 띄운다
 
-// 오늘 할 일 — 매일 반복(오늘 했는지를 done 으로) → 오늘 날짜의 할 일
+// 오늘 할 일 — 오늘 차례인 반복 할 일(오늘 했는지를 done 으로) → 오늘 날짜의 할 일
 export function todayTodos(all: Todo[], today: string): Todo[] {
   return [
     ...all
-      .filter(t => t.kind !== 'event' && t.repeat === 'daily')
+      .filter(t => t.kind !== 'event' && t.repeat && isRepeatDay(repeatOf(t)!, today))
       .map(t => ({ ...t, done: t.completedDates?.includes(today) ?? false })),
     ...all.filter(t => t.kind !== 'event' && !t.repeat && !t.start && t.date === today),
   ]
@@ -64,25 +115,24 @@ export function childrenByParent(all: Todo[]): Map<string, Todo[]> {
 
 // ── 바꾸기 ──
 
-// 새 할 일 — 하위 할 일은 부모의 날짜를 따르고, 매일 반복은 날짜가 없고, 그 밖에는 오늘
+// 새 할 일 — 하위 할 일은 부모의 날짜를 따르고, 반복은 날짜가 없고, 그 밖에는 오늘
 export function addTodo(all: Todo[], id: string, text: string, today: string, options?: AddOptions): Todo[] {
   const base = { id, text, done: false }
   if (options?.parentId) {
     const parent = all.find(t => t.id === options.parentId)
     return [...all, { ...base, parentId: options.parentId, ...(parent?.date ? { date: parent.date } : {}) }]
   }
-  return [...all, options?.repeat === 'daily' ? { ...base, repeat: 'daily', completedDates: [] } : { ...base, date: today }]
+  return [...all, options?.repeat ? { ...base, repeat: options.repeat, completedDates: [] } : { ...base, date: today }]
 }
 
-// 체크 — 매일 반복은 오늘 날짜를 넣고 뺀다
-export function toggleTodo(all: Todo[], id: string, today: string): Todo[] {
-  return all.map(t => {
-    if (t.id !== id) return t
-    if (t.repeat === 'daily') {
-      const dates = t.completedDates ?? []
-      return { ...t, completedDates: dates.includes(today) ? dates.filter(d => d !== today) : [...dates, today] }
-    }
-    return { ...t, done: !t.done }
+// 체크 — 반복 할 일은 그날(day) 날짜를 넣고 뺀다. 지운 반복은 한 날이 하나도 안 남으면 없앤다
+export function toggleTodo(all: Todo[], id: string, day: string): Todo[] {
+  return all.flatMap(t => {
+    if (t.id !== id) return [t]
+    if (!t.repeat) return [{ ...t, done: !t.done }]
+    const dates = t.completedDates ?? []
+    const completedDates = dates.includes(day) ? dates.filter(d => d !== day) : [...dates, day]
+    return repeatOf(t)!.ended && !completedDates.length ? [] : [{ ...t, completedDates }]
   })
 }
 
@@ -122,7 +172,7 @@ export function moveToDate(all: Todo[], id: string, date: string): Todo[] {
 // 목록에서 끌어 순서 바꾸기 — dragId 를 targetId 의 앞·뒤로.
 // - 하위 할 일은 같은 부모 안에서만 옮긴다.
 // - 부모는 하위 할 일들과 한 덩어리로 옮기고, 놓는 곳의 날짜가 다르면 그 날짜로 바꾼다.
-// - 매일 반복 할 일은 날짜 개념이 달라 다른 것과 섞지 않는다.
+// - 반복 할 일은 날짜 개념이 달라 다른 것과 섞지 않는다.
 export function moveTodo(all: Todo[], dragId: string, targetId: string, position: 'before' | 'after'): Todo[] {
   if (dragId === targetId) return all
   const dragItem = all.find(t => t.id === dragId)
@@ -139,7 +189,7 @@ export function moveTodo(all: Todo[], dragId: string, targetId: string, position
   }
 
   if (targetItem.parentId) return all
-  if ((dragItem.repeat === 'daily') !== (targetItem.repeat === 'daily')) return all
+  if (!dragItem.repeat !== !targetItem.repeat) return all
 
   const needsConvert = !dragItem.repeat && !targetItem.repeat && dragItem.date !== targetItem.date
   const convert = (t: Todo): Todo => needsConvert ? withDate(t, targetItem.date!) : t

@@ -1,5 +1,6 @@
 import { PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react'
 import { Todo } from '../types/todo'
+import { parseOccurrence } from '../../../shared/repeat'
 import { daysBetween } from '../utils/date'
 import { VIEW_ONLY } from '../hooks/useRecords'
 
@@ -74,6 +75,7 @@ export function useDayDrag(
   const start = (e: ReactPointerEvent, todo: Todo, day: string) => {
     if (e.button !== 0) return
     e.stopPropagation()  // 칸의 '새 일정 만들기'로 이어지지 않게
+    if (todo.kind !== 'event' && parseOccurrence(todo.id)) return  // 반복 할 일의 하루는 옮길 수 없다
     setDrag({ todo, day, x0: e.clientX, y0: e.clientY, moved: false, copy: e.ctrlKey })
   }
   const startStretch = (e: ReactPointerEvent, todo: Todo) => {

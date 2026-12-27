@@ -16,10 +16,12 @@ export function weekdayHeads(start: WeekStartDay): { dow: number; label: string 
 }
 
 // 반복 주기의 이름 — 여러 요일이면 그 요일들을 월요일부터 적는다
-export function repeatLabel(every: Every, days?: number[]): string {
+// short: '매주' 를 빼고 요일만
+export function repeatLabel(every: Every, days?: number[], short = false): string {
   if (every !== 'week' || !days) return L.repeat.every[every]
   if (days.length === 7) return L.repeat.every.day
-  return L.repeat.onDays(weekdayHeads(1).filter(w => days.includes(w.dow)).map(w => w.label))
+  const names = weekdayHeads(1).filter(w => days.includes(w.dow)).map(w => w.label)
+  return short ? L.repeat.dayList(names) : L.repeat.onDays(names)
 }
 
 // 제목을 입력받는 중인 새 일정 (start 가 없으면 종일)
@@ -130,7 +132,7 @@ export function buildDays(todos: Todo[], days: string[], unfolded: (t: Todo) => 
   for (const t of todos) {
     if (!t.date) continue
     const isEvent = t.kind === 'event'
-    // 매일 반복·하위 할 일은 캘린더에 그리지 않는다
+    // 반복 할 일은 한 날의 것(todoOps 의 repeatDays)만 그리고, 하위 할 일은 그리지 않는다
     if (!isEvent && (t.repeat || t.parentId)) continue
     if (t.start) {
       // 시간 일정, 그리고 시간을 잡아 둔 할 일(타임 블로킹)
@@ -310,7 +312,7 @@ export function shiftMonth(anchor: string, n: number): string {
 }
 
 // 연 보기의 날짜별 기록량 — 그날 잡힌 일정·할 일 수 (끝냈든 아니든). 여러 날 일정은 걸친 날마다 하나씩.
-// 달력에 그리는 것만 센다 — 매일 반복(모든 날에 똑같이 더해질 뿐)과 하위 할 일은 빼고.
+// 달력에 그리는 것만 센다 — 반복 할 일은 한 날(과 오늘)만, 하위 할 일은 빼고.
 export function countByDate(todos: Todo[], color?: string): Map<string, number> {
   const out = new Map<string, number>()
   for (const t of todos) {
@@ -349,7 +351,7 @@ export function yearSummary(counts: Map<string, number>, year: number): { total:
 type Until = { day: string; min: number }
 
 // 이 날들(from ~ to)에 시간을 잡은 일정·블록의 길이(분)를 keysOf 가 준 이름마다 더한다. 이름이 없으면 세지 않는다.
-// 겹친 시간은 한 번만 센다 — 겹친 것들이 똑같이 나눠 갖는다. 종일 일정, 그리고 countByDate 처럼 매일 반복·하위 할 일은 뺀다.
+// 겹친 시간은 한 번만 센다 — 겹친 것들이 똑같이 나눠 갖는다. 종일 일정, 그리고 countByDate 처럼 반복·하위 할 일은 뺀다.
 function sumMinutes(todos: Todo[], from: string, to: string, keysOf: (t: Todo) => string[], until?: Until): Map<string, number> {
   const limit = until ? daysBetween(from, until.day) * DAY_MINUTES + until.min : Infinity
   const edges: { at: number; open: boolean; item: { key: string } }[] = []

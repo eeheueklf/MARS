@@ -49,6 +49,12 @@ test('매일 반복 할 일에는 날짜를 적지 않는다', () => {
   assert.equal(find('drink')[0].date, undefined)
 })
 
+test('지운 반복 할 일은 마지막으로 한 날로 찾는다', () => {
+  const gone = { id: 'gone', text: 'Stretch', done: false, repeat: { every: 'day', from: '2026-12-01', ended: true }, completedDates: ['2026-12-05', '2026-12-03'] }
+  const [hit] = searchRecords({ todos: [gone], notes: [], journals: [], wiki: [] }, 'stretch', TODAY)
+  assert.deepEqual([hit.id, hit.date], ['gone@2026-12-05', '2026-12-05'])
+})
+
 test('반복 일정은 가까운 다음 회차 하나로 찾는다', () => {
   const todos = [{ id: 'w', text: '운동', done: false, kind: 'event', date: '2026-12-01', every: 'week' }]
   assert.deepEqual(searchRecords({ ...records, todos }, '운동', TODAY).map(h => [h.id, h.date]), [['w@2026-12-29', '2026-12-29']])

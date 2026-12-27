@@ -53,6 +53,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 ## 보관과 삭제
 
 - 데이터는 사용자가 삭제할 때까지 기기에 보관됩니다.
+- 반복하는 할 일을 지우면 앞으로의 반복만 멈추고, 할 일의 이름과 한 날의 기록은 남습니다. 달력에서 한 날의 체크를 모두 풀면 이것도 지워집니다.
 - 설정의 '모든 기록 지우기'를 실행하면 일정·할 일, 메모, 노트, 일기와 저장된 날짜별 토큰 사용량, 코딩 작업 제안의 확정·무시 목록, 백업이 지워집니다. 설정과 창 위치는 남습니다.
 - 기록 파일이 깨져 읽을 수 없으면 앱은 그 파일을 지우지 않고 같은 폴더에 이름을 바꿔(`todos.corrupt-날짜-시각.json` 등) 남깁니다. 이 파일은 '모든 기록 지우기'로 지워지지 않으므로 기록 폴더에서 직접 지워야 합니다.
 - 토큰 사용량 표시를 켜 둔 채로 지우면, 앱은 컴퓨터에 남아 있는 Claude Code 대화 기록에서 사용량을 다시 셉니다.
@@ -122,6 +123,7 @@ Since nothing is collected, nothing is sold or shared. The app does use the foll
 ## Retention and Deletion
 
 - Data is kept on your device until you delete it.
+- Deleting a repeating todo only stops it from repeating. Its name and the days you did it stay. Unchecking all of those days on the calendar removes them too.
 - "Delete all data" in Settings erases events and todos, memos, notes, journal entries, the stored per-day token usage, the confirmed/dismissed list of coding work suggestions, and the backups. Settings and the window position stay.
 - If a data file is corrupted and can't be read, the app does not delete it but renames it in the same folder (for example `todos.corrupt-<date>-<time>.json`). "Delete all data" does not remove these files; delete them yourself from the data folder.
 - If the token usage display is on when you delete, the app counts usage again from the Claude Code transcripts that remain on the computer.

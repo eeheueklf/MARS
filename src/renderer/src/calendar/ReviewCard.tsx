@@ -2,6 +2,7 @@ import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Todo, EVENT_COLORS, shownColor } from '../types/todo'
+import { repeatDays } from '../hooks/todoOps'
 import { usePalette } from '../hooks/usePalette'
 import { useDismiss } from '../hooks/useDismiss'
 import { formatShortDate } from '../utils/date'
@@ -35,7 +36,7 @@ export function ReviewCard({ records, day, today, nowMin, span }: { records: Tod
   const { rows, total, before, planned, projects, summary } = useMemo(() => {
     if (!open) return { rows: [], total: 0, before: 0, planned: 0, projects: [], summary: '' }
     const { from, to, before } = reviewRange(span, day, today)
-    const todos = expandRepeats(records, before.from, to)
+    const todos = [...expandRepeats(records, before.from, to), ...repeatDays(records, today)]
     const now = { day: today, min: nowMin }
     const rows = minutesByColor(todos, from, to, EVENT_COLORS, now)
     const projects = minutesByProject(todos, from, to, now)

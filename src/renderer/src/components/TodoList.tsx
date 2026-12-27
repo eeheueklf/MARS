@@ -1,7 +1,10 @@
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { L } from '../i18n'
 import { Icon } from './Icon'
-import { Todo, TODO_DRAG_TYPE, eventColor } from '../types/todo'
+import { RepeatPop } from './RepeatPop'
+import { Todo, type TodoRepeat, TODO_DRAG_TYPE, eventColor } from '../types/todo'
+import { type AddOptions, isRepeatDay, nextRepeatDay, repeatOf, weekdaysOf } from '../hooks/todoOps'
+import { repeatLabel } from '../calendar/model'
 import { addDays, formatShortDate, todayStr } from '../utils/date'
 import { VIEW_ONLY } from '../hooks/useRecords'
 
@@ -38,12 +41,9 @@ const BITS = Array.from({ length: 8 }, (_, i) => i)  // 체크할 때 튀는 방
 
 const LATER_DAYS = 30  // '다음에'를 펼쳤을 때 며칠 뒤까지
 
-type AddMode = 'today' | 'daily'
+const NOTICE_MS = 5000
 
-interface AddOptions {
-  repeat?: 'daily'
-  parentId?: string
-}
+const ruleLabel = (r: TodoRepeat, short = false) => repeatLabel(r.every, r.every === 'week' ? weekdaysOf(r) : undefined, short)
 
 interface Props {
   todayTodos: Todo[]
@@ -58,6 +58,7 @@ interface Props {
   onMoveTodo: (dragId: string, targetId: string, position: 'before' | 'after') => void
   onUpdate: (id: string, text: string) => void
   onOpenDate: (date: string) => void
+  onRule: (id: string, rule: TodoRepeat) => void
 }
 
 type DropTarget = { id: string; position: 'before' | 'after' } | null
@@ -66,10 +67,33 @@ export function TodoList({
   todayTodos, upcomingEvents,
   scheduledTodos, overdueTodos, onMoveToToday,
   onToggle, onRemove, onAdd,
-  getChildren, onMoveTodo, onUpdate, onOpenDate,
+  getChildren, onMoveTodo, onUpdate, onOpenDate, onRule,
 }: Props) {
   const [input, setInput] = useState('')
-  const [mode, setMode] = useState<AddMode>('today')
+  const [rule, setRule] = useState<TodoRepeat>()  // 적고 있는 할 일의 반복
+  const [rulePop, setRulePop] = useState<HTMLElement | null>(null)  // 그 반복을 고르는 칸을 연 버튼
+  // 이미 만든 할 일의 반복 고치기 — 닫을 때 한 번에 바꾼다 (고르는 도중에 오늘 차례가 아니게 되어도 줄이 사라지지 않게)
+  const [editing, setEditing] = useState<{ todo: Todo; opener: HTMLElement; rule: TodoRepeat } | null>(null)
+  const editingRef = useRef(editing)
+  editingRef.current = editing
+  // 오늘 목록에 안 나오는 반복을 만들었을 때 언제부터 나오는지 잠깐 알린다
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    if (!notice) return
+    const id = setTimeout(() => setNotice(''), NOTICE_MS)
+    return () => clearTimeout(id)
+  }, [notice])
+  const tellStart = (name: string, r: TodoRepeat) => {
+    const day = isRepeatDay(r, todayStr()) ? undefined : nextRepeatDay(r, todayStr())
+    setNotice(day ? L.todo.startsLater(name, formatShortDate(day)) : '')
+  }
+  const closeEditing = () => {
+    const e = editingRef.current
+    setEditing(null)
+    if (!e || JSON.stringify(e.rule) === JSON.stringify(repeatOf(e.todo))) return
+    onRule(e.todo.id, e.rule)
+    tellStart(e.todo.text, e.rule)
+  }
   const [addingChildOf, setAddingChildOf] = useState<string | null>(null)
   const [childInput, setChildInput] = useState('')
   const [draggedId, setDraggedId] = useState<string | null>(null)
@@ -122,8 +146,11 @@ export function TodoList({
     const text = input.trim()
     if (!text) return
     // 날짜 지정·일정은 캘린더에서 (칸 클릭 / 끌어다 놓기)
-    onAdd(text, mode === 'daily' ? { repeat: 'daily' } : undefined)
+    onAdd(text, rule && { repeat: rule })
+    if (rule) tellStart(text, rule)
     setInput('')
+    setRule(undefined)
+    setRulePop(null)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -225,9 +252,7 @@ export function TodoList({
 
   const upcomingDateKeys = Object.keys(upcomingByDate).sort((a, b) => a.localeCompare(b))
 
-  const placeholder = mode === 'daily' ? L.todo.dailyPlaceholder : L.todo.placeholder
-
-  const canHaveChildren = (t: Todo) => t.repeat !== 'daily' && !t.parentId
+  const canHaveChildren = (t: Todo) => !t.repeat && !t.parentId
 
   // ── 줄마다 되풀이되는 조각 ──
 
@@ -318,7 +343,16 @@ export function TodoList({
                   {children.length > 0 ? collapse(t.id) : check(t)}
                   {title(t, 'todo-item-text')}
                   {children.length > 0 && <ChildRing items={children} />}
-                  {t.repeat === 'daily' && <span className="todo-repeat-badge" title={L.todo.repeatsDaily}><Icon name="repeat" size={12} /></span>}
+                  {t.repeat && (
+                    <button
+                      className="todo-repeat-badge"
+                      disabled={VIEW_ONLY}
+                      onClick={e => editing ? closeEditing() : setEditing({ todo: t, opener: e.currentTarget, rule: repeatOf(t)! })}
+                      aria-expanded={editing?.todo.id === t.id}
+                      title={ruleLabel(repeatOf(t)!)}
+                      aria-label={`${L.todo.repeat}: ${ruleLabel(repeatOf(t)!)}`}
+                    ><Icon name="repeat" size={12} /></button>
+                  )}
                   {canHaveChildren(t) && (
                     <button
                       className="todo-add-child-btn"
@@ -406,23 +440,35 @@ export function TodoList({
         </ul>
       </div>
 
+      {notice && <div className="todo-notice" role="status">{notice}</div>}
       <div className="side-add-row">
-        <button
-          className={`side-add-toggle${mode === 'daily' ? ' active' : ''}`}
-          onClick={() => setMode(m => m === 'daily' ? 'today' : 'daily')}
-          title={L.todo.saveAsDaily}
-        >
-          {L.todo.daily}
-        </button>
-        <input
-          className="side-add-input"
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-        />
-        <button className="side-add-btn" onClick={handleAdd} disabled={!input.trim()} title={L.common.add} aria-label={L.common.add}><Icon name="plus" /></button>
+        <div className="todo-add">
+          <input
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={L.todo.placeholder}
+          />
+          <button
+            className={`todo-add-repeat${rule || rulePop ? ' active' : ''}`}
+            onClick={e => setRulePop(rulePop ? null : e.currentTarget)}
+            aria-expanded={!!rulePop}
+            title={rule ? ruleLabel(rule) : L.todo.repeat}
+            aria-label={rule ? `${L.todo.repeat}: ${ruleLabel(rule)}` : L.todo.repeat}
+          ><Icon name="repeat" size={14} />{rule && <span>{ruleLabel(rule, true)}</span>}</button>
+          {input.trim() && <button className="todo-add-btn" onClick={handleAdd} title={L.common.add} aria-label={L.common.add}><Icon name="plus" /></button>}
+        </div>
       </div>
+      {rulePop && <RepeatPop opener={rulePop} rule={rule} today={todayStr()} optional onChange={setRule} onClose={() => setRulePop(null)} />}
+      {editing && (
+        <RepeatPop
+          opener={editing.opener}
+          rule={editing.rule}
+          today={todayStr()}
+          onChange={r => r && setEditing({ ...editing, rule: r })}
+          onClose={closeEditing}
+        />
+      )}
     </div>
   )
 }
