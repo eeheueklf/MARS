@@ -98,6 +98,8 @@
 .rm-year button:disabled { opacity: 0.25; pointer-events: none; }
 /* .rm-year button 은 해를 넘기는 화살표의 것이라 다시 정한다 */
 .rm-year .rm-try { display: block; width: auto; height: auto; margin: 6px auto 0; padding: 4px 10px; border-radius: var(--r-pill); font: var(--fs-lg) 'Pretendard'; text-decoration: underline; text-underline-offset: 4px; }
+.rm-year .rm-clear { display: block; width: auto; height: auto; margin: 4px auto 0; padding: 4px 10px; border-radius: var(--r-pill); font: var(--fs-md) 'Pretendard'; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.rm-year:is(:hover, :focus-within) .rm-clear { opacity: 1; }
 .rm-year small { font-family: var(--font-serif); font-size: var(--fs-lg); color: var(--c-text-2); }
 
 .rb-item {

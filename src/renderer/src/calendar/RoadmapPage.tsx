@@ -120,6 +120,14 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
     if (fresh.length) setWriting({ area: fresh[0] })
   }
 
+  const canClear = !VIEW_ONLY && !example && (own.goals.length > 0 || !!own.notes?.length || !!own.light?.length || !!own.carry?.length || roadmap.items.some(t => t.year === String(year)))
+  const clearYear = () => {
+    if (!window.confirm(L.roadmap.clearConfirm(year))) return
+    setPicked(year)  // 비우면 처음 여는 해가 바뀔 수 있다 — 보던 해에 머문다
+    setWriting(null)
+    roadmap.clearYear(year)
+  }
+
   const canTry = !VIEW_ONLY && screen.kind === 'board' && !writing && !turning && !past && !own.goals.length && !roadmap.items.some(t => t.year === String(year) && !t.area)
   const tryExample = () => {
     const { names, saving, notes } = L.roadmap.example
@@ -213,6 +221,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
                   </p>
                   <small>{subtitle}</small>
                   {canTry && <button className="rm-try" onClick={tryExample}>{L.roadmap.example.open}</button>}
+                  {canClear && <button className="rm-clear" onClick={clearYear}>{L.roadmap.clear}</button>}
                 </div>
               </RoadmapBoard>
               {past ? <CarryOver year={year} map={map} roadmap={roadmap} />
