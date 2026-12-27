@@ -28,9 +28,10 @@
   stroke-linejoin: round;
 }
 
-/* 목록 줄의 버튼 — 24px. 자리는 늘 비워 두고, 그 줄에 마우스나 키보드 포커스가 오면 보인다 (글자가 밀리지 않는다) */
+/* 목록 줄의 버튼 — 24px. 그 줄에 마우스나 키보드 포커스가 오면 보인다 */
 .todo-del-btn,
 .todo-add-child-btn,
+.memo-row-btn,
 .wiki-row-btn {
   display: grid;
   place-items: center;
@@ -54,26 +55,38 @@
 }
 
 .todo-item:is(:hover, :focus-within) :is(.todo-del-btn, .todo-add-child-btn),
-.todo-later-item:is(:hover, :focus-within) .todo-del-btn,
 .wiki-row:is(:hover, :focus-within) .wiki-row-actions,
 .memo-row:is(:hover, :focus-within) .memo-row-actions {
   opacity: 1;
 }
 
+/* 지우기 버튼의 자리를 메모·노트의 줄과 맞춘다 */
+.todo-item:is(:hover, :focus-within) > .todo-del-btn {
+  margin-right: calc(-1 * var(--sp-1));
+}
+
+/* 올리기 전에는 자리를 비워 두지 않는다 — 긴 이름과 반복 주기가 줄 끝까지 보이게 */
+.todo-item:not(:hover, :focus-within) > :is(.todo-del-btn, .todo-add-child-btn) {
+  width: 0;
+  margin-left: calc(-1 * var(--sp-2));
+  overflow: hidden;
+}
+
 /* 줄 끝의 버튼끼리는 메모·노트의 줄처럼 붙인다 */
 .todo-ring + .todo-add-child-btn,
-.todo-goal-btn + :is(.todo-ring, .todo-repeat-badge, .todo-add-child-btn, .todo-del-btn),
 :is(.todo-repeat-badge, .todo-add-child-btn) + .todo-del-btn {
   margin-left: calc(var(--sp-0) - var(--sp-2));
 }
 
 .todo-add-child-btn:hover,
+.memo-row-btn:is(:hover, .active),
 .wiki-row-btn:hover {
   background: var(--c-hover-strong);
   color: var(--c-text);
 }
 
 .todo-del-btn:hover,
+.memo-row-del:hover,
 .wiki-row-del:hover {
   background: var(--c-hover-strong);
   color: var(--c-red);
@@ -82,7 +95,7 @@
 .todo-del-btn:focus-visible,
 .todo-add-child-btn:focus-visible,
 .wiki-row-btn:focus-visible,
-.memo-row-actions button:focus-visible {
+.memo-row-btn:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: -2px;
 }
@@ -122,39 +135,127 @@
   background: color-mix(in srgb, var(--c-info) 85%, var(--c-text));
 }
 
-/* ============ Todo view ============ */
-.todo-view {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+/* ============ 사이드바의 한 흐름 (calendar/Sidebar.tsx) ============ */
+/* 할 일만 스크롤되고, 할 일이 적으면 메모와 노트가 바로 아래에 붙는다 */
+.side-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--sp-3);
+  mask-image: linear-gradient(#000 calc(100% - var(--sp-4)), transparent);
 }
 
-.todo-today {
+.side-open {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
 }
 
-.todo-today-header {
+.side-pinned {
+  flex-shrink: 0;
+  margin-bottom: auto;
+  padding-bottom: var(--sp-2);
+}
+
+.side-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
   font-size: var(--fs-md);
   font-weight: var(--fw-bold);
   color: var(--c-muted);
-  letter-spacing: 0;
-  text-transform: none;
-  padding: var(--sp-2) var(--sp-3) var(--sp-1);
-  flex-shrink: 0;
 }
 
+button.side-head,
+.side-back {
+  cursor: pointer;
+}
+
+button.side-head:hover {
+  color: var(--c-text);
+}
+
+.side-head span {
+  margin-left: auto;
+  font-weight: var(--fw-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+* + .side-head {
+  margin-top: var(--sp-2);
+}
+
+.side-back {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--sp-1);
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--c-text);
+}
+
+:is(.side-head, .side-back):focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+/* 창이 낮거나 D-day 가 많으면 메모와 노트는 제목만 남긴다 */
+@container side (max-height: 430px) {
+  .side-pinned :is(.memo-list, .wiki-list) {
+    display: none;
+  }
+
+  .side-pinned .side-head {
+    margin-top: 0;
+  }
+}
+
+.side-nav {
+  display: flex;
+  flex-shrink: 0;
+  padding-top: var(--sp-1);
+}
+
+.side-nav button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.side-nav button:hover {
+  background: var(--c-hover);
+}
+
+.side-nav button.active {
+  background: var(--c-active);
+  color: var(--c-text);
+}
+
+.side-nav .cal-settings-btn {
+  margin-left: auto;
+}
+
+/* ============ 할 일 ============ */
 .todo-today-list {
-  flex: 1;
-  overflow-y: auto;
   list-style: none;
-  padding: var(--sp-0) 0;
+  padding: 0;
   margin: 0;
 }
 
@@ -162,9 +263,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 28px;
-  margin: 0 var(--sp-2);
-  padding: var(--sp-0) var(--sp-1) var(--sp-0) var(--sp-2);
+  min-height: 30px;
+  padding: var(--sp-0) var(--sp-2);
   border-radius: var(--r-md);
   transition: background var(--dur-fast) var(--ease);
 }
@@ -298,10 +398,9 @@
 }
 
 .todo-empty {
-  padding: var(--sp-5) var(--sp-4);
+  padding: var(--sp-2);
   font-size: var(--fs-base);
   color: var(--c-text-2);
-  text-align: center;
 }
 
 /* 빈 화면에서 다음에 할 일을 알려 주는 줄 (할 일·메모·노트·일정 공통) — 보기 전용이면 만들 수 없으니 감춘다 */
@@ -315,19 +414,28 @@
   display: none;
 }
 
-.todo-repeat-badge,
-.todo-goal-btn {
-  display: grid;
-  place-items: center;
+.todo-repeat-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
   flex-shrink: 0;
-  width: 24px;
   height: 24px;
   padding: 0;
   border: none;
   border-radius: var(--r-sm);
   background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   cursor: pointer;
+}
+
+.todo-repeat-badge span,
+.side-add-btn span {
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .todo-repeat-badge:disabled {
@@ -335,21 +443,9 @@
 }
 
 .todo-repeat-badge:hover:not(:disabled),
-.todo-repeat-badge[aria-expanded='true'],
-.todo-goal-btn:hover,
-.todo-goal-btn[aria-expanded='true'] {
+.todo-repeat-badge[aria-expanded='true'] {
   background: var(--c-active);
   color: var(--c-text);
-}
-
-/* 목표에 잇는 깃발 — 이은 할 일은 늘 보이고, 나머지는 그 줄에 왔을 때만 */
-.todo-goal-btn:not(.linked, [aria-expanded='true']) {
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease);
-}
-
-.todo-item:is(:hover, :focus-within) .todo-goal-btn {
-  opacity: 1;
 }
 
 /* 할 일의 반복 고르기 — 안의 버튼과 작은 달력은 일정의 것(.cal-repeat-*, .cal-range-*)을 같이 쓴다 */
@@ -401,79 +497,10 @@
 
 .todo-notice {
   flex-shrink: 0;
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2);
   font-size: var(--fs-md);
   color: var(--c-text-2);
   overflow-wrap: anywhere;
-}
-
-/* 새 할 일 적는 칸 — 메모의 입력칸(.side-add-input)과 같은 모양이고, 안에 반복과 더하기 버튼이 있다 */
-.todo-add {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-0);
-  min-height: 28px;
-  padding: 1px var(--sp-0) 1px var(--sp-2);
-  border: 1px solid var(--c-line-strong);
-  border-radius: var(--r-md);
-  background: var(--c-bg);
-}
-
-.todo-add:focus-within {
-  border-color: var(--c-accent);
-}
-
-.todo-add input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--c-text);
-}
-
-.todo-add input::placeholder {
-  color: var(--c-text-2);
-}
-
-.todo-add button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-1);
-  flex-shrink: 0;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 5px;
-  border: none;
-  border-radius: var(--r-sm);
-  background: none;
-  font: inherit;
-  font-size: var(--fs-sm);
-  color: var(--c-muted);
-  cursor: pointer;
-}
-
-.todo-add button:hover {
-  background: var(--c-hover);
-  color: var(--c-text);
-}
-
-.todo-add .todo-add-repeat.active {
-  background: var(--c-active);
-  color: var(--c-text);
-}
-
-.todo-add-repeat span {
-  max-width: 88px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* 하위 할 일의 남은 개수 고리 */
@@ -510,7 +537,7 @@
 .todo-overdue-head {
   display: flex;
   justify-content: space-between;
-  padding: 0 var(--sp-2);
+  padding: 0 var(--sp-1);
 }
 
 .todo-fold {
@@ -541,54 +568,6 @@
   flex-shrink: 0;
   font-size: var(--fs-sm);
   color: var(--c-muted);
-}
-
-.todo-later {
-  list-style: none;
-  padding: var(--sp-2) var(--sp-3) var(--sp-1);
-  margin-top: var(--sp-1);
-  border-top: 1px solid var(--c-line);
-}
-
-.todo-later-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: var(--fs-md);
-  font-weight: var(--fw-bold);
-  color: var(--c-muted);
-  letter-spacing: 0;
-  text-transform: none;
-  margin-bottom: var(--sp-1);
-}
-
-.todo-later-date-group {
-  margin-bottom: var(--sp-1);
-}
-
-.todo-later-date-label {
-  font-size: var(--fs-sm);
-  color: var(--c-muted);
-  margin: var(--sp-1) 0 var(--sp-0);
-  padding-left: var(--sp-0);
-}
-
-.todo-later-item {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: 0;
-}
-
-.todo-later-text {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--fs-md);
-  color: var(--c-text-2);
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ============ Todo hierarchy (parent / child) ============ */
@@ -622,7 +601,7 @@
 
 /* 새 하위 할 일, 노트의 새 글과 이름 — 칸은 일정의 하위 항목 칸(.cal-items-input)과 같다 */
 .todo-child-input-row {
-  margin: var(--sp-0) var(--sp-2);
+  margin: var(--sp-0) 0;
   padding-left: var(--sp-5);
 }
 
@@ -631,33 +610,27 @@
 }
 
 /* ============ Drag & drop reorder ============ */
-.todo-item[draggable="true"],
-.todo-later-item[draggable="true"] {
+.todo-item[draggable="true"] {
   cursor: grab;
 }
 
-.todo-item[draggable="true"]:active,
-.todo-later-item[draggable="true"]:active {
+.todo-item[draggable="true"]:active {
   cursor: grabbing;
 }
 
-.todo-item.dragging,
-.todo-later-item.dragging {
+.todo-item.dragging {
   opacity: 0.35;
 }
 
-.todo-item.drop-before,
-.todo-later-item.drop-before {
+.todo-item.drop-before {
   box-shadow: inset 0 2px 0 0 var(--c-accent);
 }
 
-.todo-item.drop-after,
-.todo-later-item.drop-after {
+.todo-item.drop-after {
   box-shadow: inset 0 -2px 0 0 var(--c-accent);
 }
 
-.todo-item button,
-.todo-later-item button {
+.todo-item button {
   cursor: pointer;
 }
 
@@ -1216,35 +1189,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.todo-event-time {
-  border: none;
-  background: none;
-  padding: var(--sp-1) var(--sp-0);
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--c-muted);
-  cursor: pointer;
-  flex-shrink: 0;
-  border-radius: var(--r-sm);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-.todo-event-time:hover {
-  background: var(--c-hover-strong);
-}
-
-.todo-event-marker {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--c-red);
-  flex-shrink: 0;
-}
-
 /* ── 캘린더와 맞춘 상호작용 ── */
 .todo-item:hover {
   background: var(--c-hover);
@@ -1256,23 +1200,9 @@
   border-color: var(--c-muted);
 }
 
-/* ============ 메모 (캘린더 스타일) ============ */
-.memo-view {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.memo-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--sp-1) 0 var(--sp-2);
-}
-
+/* ============ 메모 ============ */
 .memo-section {
-  padding: var(--sp-2) var(--sp-3) var(--sp-1);
+  padding: var(--sp-2) var(--sp-2) var(--sp-1);
   font-size: var(--fs-md);
   font-weight: var(--fw-bold);
   color: var(--c-muted);
@@ -1285,8 +1215,12 @@
 }
 
 .memo-row {
-  margin: 0 var(--sp-2);
-  padding: var(--sp-1) var(--sp-2);
+  position: relative;
+  display: flex;
+  gap: var(--sp-2);
+  min-height: 30px;
+  box-sizing: border-box;
+  padding: 5px var(--sp-2);
   border-radius: var(--r-md);
 }
 
@@ -1298,27 +1232,9 @@
   background: var(--c-hover);
 }
 
-/* 메모 사이 구분선 — 마지막 메모 아래에는 없음 */
-.memo-row + .memo-row {
-  position: relative;
-}
-
-.memo-row + .memo-row::before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 0;
-  border-top: 1px solid var(--c-line);
-}
-
-/* 마우스를 올린 메모와 그 아래 메모 사이 선은 가린다 (배경과 겹쳐 지저분해지지 않게) */
-.memo-row:hover::before,
-.memo-row:hover + .memo-row::before {
-  border-top-color: transparent;
-}
-
 .memo-row-text {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--c-text);
@@ -1327,6 +1243,10 @@
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.memo-brief .memo-row-text {
+  -webkit-line-clamp: 1;
 }
 
 .memo-row-edit {
@@ -1351,72 +1271,41 @@
 }
 
 .memo-row-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-top: var(--sp-0);
+  flex-shrink: 0;
   font-size: var(--fs-sm);
+  line-height: 20px;
   color: var(--c-muted);
-  min-height: 20px;
 }
 
+/* 날짜 위에 덮어 글이 다시 줄바꿈되지 않게 */
 .memo-row-actions {
-  margin-left: auto;
+  position: absolute;
+  top: 3px;
+  right: var(--sp-1);
   display: flex;
   gap: var(--sp-0);
-}
-
-.memo-row-actions button {
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-sm);
-  color: var(--c-muted);
-  min-width: 24px;
-  height: 24px;
-  padding: 0 var(--sp-2);
+  padding-left: var(--sp-1);
   border-radius: var(--r-sm);
-  cursor: pointer;
+  background: linear-gradient(var(--c-hover), var(--c-hover)), var(--c-sidebar);
 }
 
-.memo-row-actions button:hover {
-  background: var(--c-hover-strong);
-  color: var(--c-text);
+.memo-row:not(:hover, :focus-within) .memo-row-actions,
+.memo-row:has(.memo-row-edit) :is(.memo-row-actions, .memo-row-meta) {
+  display: none;
 }
 
-.memo-row-actions .memo-row-del:hover {
-  color: var(--c-red);
-}
-
-.memo-empty {
-  padding: var(--sp-5) var(--sp-4);
+.memo-empty,
+.wiki-empty {
+  padding: var(--sp-2);
   font-size: var(--fs-base);
   color: var(--c-text-2);
-  text-align: center;
 }
 
 /* ============ 노트 (캘린더 스타일) ============ */
-.wiki-view {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 .wiki-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
   list-style: none;
   margin: 0;
-  padding: var(--sp-1) 0 var(--sp-2);
-}
-
-.wiki-empty {
-  padding: var(--sp-5) var(--sp-4);
-  font-size: var(--fs-base);
-  color: var(--c-text-2);
-  text-align: center;
+  padding: 0;
 }
 
 .wiki-save-status {
@@ -1520,9 +1409,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-1);
-  margin: 0 var(--sp-2);
   padding-right: var(--sp-1);
-  min-height: 28px;
+  min-height: 30px;
   border-radius: var(--r-md);
   list-style: none;
 }
@@ -1554,6 +1442,21 @@
   white-space: nowrap;
 }
 
+.wiki-row-folder {
+  flex-shrink: 0;
+  max-width: 96px;
+  margin-right: var(--sp-0);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+}
+
+.wiki-row:is(:hover, :focus-within) .wiki-row-folder {
+  display: none;
+}
+
 .wiki-row-actions {
   display: flex;
   align-items: center;
@@ -1563,8 +1466,7 @@
 
 /* 폴더 — 글 묶음 위의 작은 제목 (메모의 .memo-section 과 같은 글자와 자리). 좁으면 앞쪽 경로가 먼저 줄고 폴더 이름은 남는다 */
 .wiki-folder {
-  min-height: 24px;
-  margin-left: var(--sp-3);
+  min-height: 28px;
   color: var(--c-muted);
 }
 
@@ -1573,17 +1475,15 @@
 }
 
 .wiki-row-editing {
-  margin-left: var(--sp-2);
   padding: 0;
 }
 
 .wiki-row + .wiki-folder,
 .wiki-row-empty + .wiki-folder {
-  margin-top: var(--sp-1);
+  margin-top: var(--sp-2);
 }
 
 .wiki-folder .wiki-row-main {
-  padding-left: 0;
   font-size: var(--fs-md);
   color: inherit;
 }
@@ -1615,81 +1515,117 @@
 
 .wiki-row-empty {
   list-style: none;
-  margin: 0 var(--sp-2);
   padding: var(--sp-0) var(--sp-2);
   font-size: var(--fs-md);
   color: var(--c-text-2);
 }
 
-/* ============ 사이드바 입력줄 (할 일·메모·노트 공통) ============ */
-/* 막대의 하위 항목 칸(.cal-items-new)과 같은 모양 — 테두리가 늘 보이고, 쓰는 동안 파랗다 */
+/* ============ 사이드바의 적는 칸 (components/SideAdd.tsx) ============ */
 .side-add-row {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-2);
-  border-top: 1px solid var(--c-line);
   flex-shrink: 0;
 }
 
-.side-add-input {
+.side-add {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-0);
+  padding: 5px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  box-shadow: 0 1px 3px var(--c-shadow);
+}
+
+.side-add:focus-within {
+  border-color: var(--c-accent);
+}
+
+.side-add textarea {
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
   min-height: 28px;
-  border: 1px solid var(--c-line-strong);
-  border-radius: var(--r-md);
-  padding: 3px 30px 3px var(--sp-2);   /* 오른쪽은 더하기 버튼 자리 */
-  font: inherit;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--c-text);
-  background: var(--c-bg);
+  max-height: 120px;
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+  border: none;
   outline: none;
   resize: none;
-  field-sizing: content;   /* 메모: 줄 수만큼 늘어난다 (Shift+Enter) */
-  max-height: 120px;
+  field-sizing: content;   /* 줄 수만큼 늘어난다 */
+  background: none;
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: 20px;
+  color: var(--c-text);
 }
 
-.side-add-input::placeholder {
+.side-add textarea::placeholder {
   color: var(--c-text-2);
 }
 
-.side-add-input:focus {
-  border-color: var(--c-accent);
-}
-
-.side-add-btn {
+.side-add button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
   flex-shrink: 0;
-  height: 26px;
-  margin-bottom: var(--sp-0);
+  min-width: 24px;
+  height: 28px;
+  padding: 0 var(--sp-1);
   border: none;
   border-radius: var(--r-md);
   background: none;
   font: inherit;
+  font-size: var(--fs-md);
   color: var(--c-muted);
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
-/* 칸 안 오른쪽 끝에 — 적은 것이 있을 때만 보인다 */
-.side-add-btn {
-  position: absolute;
-  right: calc(var(--sp-2) + 2px);
-  bottom: calc(var(--sp-2) + 2px);
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  display: grid;
-  place-items: center;
-}
-
-.side-add-btn:hover:not(:disabled) {
+.side-add button:hover {
   background: var(--c-hover);
   color: var(--c-text);
 }
 
-.side-add-btn:disabled {
-  visibility: hidden;
+.side-add button:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.side-add .side-add-btn.active,
+.side-add .side-add-kind {
+  background: var(--c-active);
+  color: var(--c-text);
+}
+
+.side-add .side-add-kind {
+  gap: var(--sp-0);
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+  font-weight: var(--fw-medium);
+}
+
+.side-kind-pop {
+  left: var(--sp-3);
+  width: 140px;
+  padding: var(--sp-1);
+}
+
+.side-kind-pop button {
+  display: block;
+  width: 100%;
+  padding: 6px var(--sp-2);
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-base);
+  text-align: left;
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.side-kind-pop button:hover {
+  background: var(--c-hover);
+}
+
+.side-kind-pop button.active {
+  background: var(--c-active);
 }

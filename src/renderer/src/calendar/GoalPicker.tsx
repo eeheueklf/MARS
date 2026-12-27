@@ -1,11 +1,40 @@
 import { useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
-import { GoalChoices, type GoalLink } from '../components/GoalPop'
+import { NumberField } from '../components/NumberField'
 import { useDismiss } from '../hooks/useDismiss'
 import type { Goal } from '../types/goal'
 import type { Todo } from '../types/todo'
 import { linkOf } from './roadmap'
+
+export interface GoalLink { goal?: string; amount?: number }
+
+interface ChoicesProps {
+  goals: Goal[]
+  link: GoalLink
+  countable: boolean   // 끝낼 때마다 숫자가 오르나 — 일정은 오르지 않는다
+  onChange: (link: GoalLink) => void
+}
+
+// 이을 목표 고르기 — 고른 것을 다시 누르면 뺀다. 횟수를 쌓는 목표면 한 번에 오를 숫자도 적는다
+function GoalChoices({ goals, link, countable, onChange }: ChoicesProps) {
+  return <>
+    {goals.map(g => {
+      const picked = linkOf(g) === link.goal
+      return (
+        <div key={g.id}>
+          <button className={picked ? 'active' : ''} aria-pressed={picked} onClick={() => onChange(picked ? {} : { goal: linkOf(g) })}>
+            <span>{g.name}</span>
+            {picked && <Icon name="check" size={14} />}
+          </button>
+          {picked && countable && g.plan.kind === 'sum' && (
+            <label className="cal-goal-each">{L.roadmap.each}<NumberField value={link.amount ?? 1} label={L.roadmap.each} positive onChange={v => onChange({ goal: link.goal, amount: v ?? undefined })} />{g.plan.unit}</label>
+          )}
+        </div>
+      )
+    })}
+  </>
+}
 
 interface Props {
   item: Todo

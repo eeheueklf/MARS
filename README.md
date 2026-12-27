@@ -33,13 +33,14 @@ The interface is available in Korean and English.
 
 **Todos and time blocking**
 
-- Today's and upcoming todos, with sub-todos.
+- Today's todos, with sub-todos. Todos planned for later show up on the calendar.
 - Repeating todos: daily, on weekdays, weekly on one or more days, every 2 weeks, monthly or yearly, with an optional end date. They show up only on their day, and missed days don't pile up. Days you did them stay on the calendar, even after you delete the todo. "Repeats" in Settings lists every repeating todo and event in one place.
 - Todos left unfinished in the last 7 days are summed up in one line, and you can move them to today.
 - Drag a todo from the list onto the calendar to give it a time — it becomes a time block.
 
 **Notes and records**
 
+- The sidebar shows today's todos with your latest memos and notes below, and one box at the bottom adds any of them. Click "Memos" or "Notes" to see them all.
 - Memos: quick notes you can pin.
 - Notes: documents organized in folders. A note opens in a small window over the calendar, and you can expand it.
 - Journal: one entry per day, shown next to the 2-day view for the day you pick; days with an entry are marked in the mini calendar.
@@ -48,7 +49,7 @@ The interface is available in Korean and English.
 
 - Set one goal a year for each of money, me and people. Keep something up (so many times a week or a month) or reach a number (from one value to another). A monthly goal can also have a set day, such as the third Saturday. A name is enough to start; you can change how much and until when later.
 - Each goal is split into steps over 52 weeks, showing what to do this week and how far you have come. Pick the first and last month of each goal; a goal added mid-year counts from that week.
-- Link todos and events to a goal with the flag button in the todo list and the calendar toolbar. Goals you keep up go up by the number you set each time a linked todo is done.
+- Pick a todo or event in the calendar and link it to a goal with the flag button in the toolbar. Repeating todos can't be newly linked; ones linked before still count. Goals you keep up go up by the number you set each time a linked todo is done.
 - Click the number to the right of a goal to write down this week's number.
 - In the weekly check-in, write down this week's numbers, what helped and what got in the way, then pick times for next week to put them on the calendar as events. When it gets too much, you can lighten the plan for a few weeks.
 - Double-click an empty spot on the board to add photos, stickers and handwriting, then drag, turn and resize them. A year holds up to 40 photos. Each goal's 3D icon comes in ten shapes.

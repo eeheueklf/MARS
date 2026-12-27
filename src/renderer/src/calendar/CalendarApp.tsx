@@ -24,7 +24,7 @@ import { TopTitle } from './TopTitle'
 import { NotePage } from './NotePage'
 import { RoadmapPage } from './RoadmapPage'
 import { goalsAt, openYear, weekOf } from './roadmap'
-import type { GoalLink } from '../components/GoalPop'
+import type { GoalLink } from './GoalPicker'
 import { SettingsPage, type SettingsTab } from './SettingsPage'
 import { HoverCard, CardOf } from './HoverCard'
 import { ReviewCard } from './ReviewCard'
@@ -373,13 +373,13 @@ export function CalendarApp() {
   }, [isTwoDay])
   const proposalIndex = selectedProposal ? proposals.indexOf(selectedProposal) : -1
 
-  // 빠른 검색에서 고른 것으로 간다 — 날짜가 있으면 그날의 2일 보기에서 고르고, 없으면 사이드바의 그 탭을 연다
+  // 빠른 검색에서 고른 것으로 간다 — 날짜가 있으면 그날의 2일 보기에서 고르고, 없으면 사이드바에서 보여 준다
   const [searchOpen, setSearchOpen] = useState(false)
   const [jump, setJump] = useState<SideJump | null>(null)
   const openHit = (hit: Hit) => {
     setSearchOpen(false)
     if (hit.kind === 'note') openNote(hit.id)
-    if (hit.kind === 'memo' || hit.kind === 'note') return setJump({ tab: hit.kind, id: hit.id })
+    if (hit.kind === 'memo' || hit.kind === 'note') return setJump({ kind: hit.kind, id: hit.id })
     // 지운 반복 할 일은 마지막으로 한 날로
     if (hit.date && repeatDay(hit.id)) {
       closePages()
@@ -390,7 +390,7 @@ export function CalendarApp() {
     const t = records.find(p => p.id === found?.parentId) ?? found
     // 오늘 차례가 아닌 반복 할 일은 할 일 목록에 없다
     if (t?.repeat && !isRepeatDay(repeatOf(t)!, today)) return openSettings('repeats')
-    if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ tab: 'todo', id: hit.id })
+    if (hit.kind === 'todo' && !(t?.date && !t.repeat)) return setJump({ kind: 'todo', id: hit.id })
     if (t) return showItem(t)
     closePages()
     openDay(hit.date!)
@@ -666,48 +666,48 @@ export function CalendarApp() {
             ))}
           </div>
         )}
-        <div className="cal-agenda">
-          <button className="cal-agenda-title" onClick={toggleAgenda} aria-expanded={agendaOpen}>
-            {anchor === today ? L.common.today : formatShortDate(anchor)}
-            {!agendaOpen && agenda.length > 0 && <span className="cal-agenda-count">{agenda.length}</span>}
-            <Icon name={agendaOpen ? 'down' : 'right'} size={12} />
-          </button>
-          {agendaOpen && <div className="cal-agenda-list">
-          {agenda.length === 0 && dayProposals.length === 0 && (
-            <div className="cal-agenda-empty">
-              {L.cal.noEvents}
-              {/* 연 보기에는 일정을 만들 빈 칸이 없다 */}
-              {view.kind !== 'year' && <div className="empty-hint">{L.cal.noEventsHint}</div>}
-            </div>
-          )}
-          {agenda.map(({ todo, time }) => (
-            <button
-              key={todo.id}
-              className={`cal-agenda-item${todo.id === selectedId ? ' selected' : offFocus(todo, focusColor) ? ' dim' : ''}`}
-              style={{ '--ev': markColor(todo) } as CSSProperties}
-              onClick={() => { closePages(); setSelectedId(todo.id) }}
-            >
-              <span className="cal-agenda-dot" />
-              <span className="cal-agenda-text">{todo.text}</span>
-              <span className="cal-agenda-time">{time ?? L.common.allDay}</span>
-            </button>
-          ))}
-          {dayProposals.length > 0 && (
-            <button className="cal-agenda-item cal-agenda-proposals" onClick={() => openProposal(dayProposals[0])}>
-              {L.cal.dayProposals(dayProposals.length)}
-            </button>
-          )}
-          </div>}
-        </div>
         <Sidebar
           todos={todoState}
           wiki={wiki}
           openNoteId={note?.id ?? null}
           onOpenNote={openNote}
           onMoveToToday={ids => undoable(ids[0], () => ids.forEach(id => todoState.moveToDate(id, today)))}
-          onOpenDate={goDay}
-          goals={goals}
-          onGoal={setGoal}
+          day={anchor}
+          agenda={
+            <div className="cal-agenda">
+              <button className="cal-agenda-title" onClick={toggleAgenda} aria-expanded={agendaOpen}>
+                {anchor === today ? L.common.today : formatShortDate(anchor)}
+                {!agendaOpen && agenda.length > 0 && <span className="cal-agenda-count">{agenda.length}</span>}
+                <Icon name={agendaOpen ? 'down' : 'right'} size={12} />
+              </button>
+              {agendaOpen && <div className="cal-agenda-list">
+              {anchor !== today && agenda.length === 0 && dayProposals.length === 0 && (
+                <div className="cal-agenda-empty">
+                  {L.cal.noEvents}
+                  {/* 연 보기에는 일정을 만들 빈 칸이 없다 */}
+                  {view.kind !== 'year' && <div className="empty-hint">{L.cal.noEventsHint}</div>}
+                </div>
+              )}
+              {agenda.map(({ todo, time }) => (
+                <button
+                  key={todo.id}
+                  className={`cal-agenda-item${todo.id === selectedId ? ' selected' : offFocus(todo, focusColor) ? ' dim' : ''}`}
+                  style={{ '--ev': markColor(todo) } as CSSProperties}
+                  onClick={() => { closePages(); setSelectedId(todo.id) }}
+                >
+                  <span className="cal-agenda-dot" />
+                  <span className="cal-agenda-text">{todo.text}</span>
+                  <span className="cal-agenda-time">{time ?? L.common.allDay}</span>
+                </button>
+              ))}
+              {dayProposals.length > 0 && (
+                <button className="cal-agenda-item cal-agenda-proposals" onClick={() => openProposal(dayProposals[0])}>
+                  {L.cal.dayProposals(dayProposals.length)}
+                </button>
+              )}
+              </div>}
+            </div>
+          }
           onRule={(id, rule) => undoable(id, () => todoState.setRule(id, rule))}
           onDeleted={undo.push}
           jump={jump}

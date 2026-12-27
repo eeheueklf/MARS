@@ -10,7 +10,9 @@ import type { TodoRepeat } from '../types/todo'
 import { formatShortDate } from '../utils/date'
 import { EVERY, type Every } from '../../../shared/repeat'
 import { MonthPick } from '../calendar/MonthPick'
-import { weekdayHeads } from '../calendar/model'
+import { repeatLabel, weekdayHeads } from '../calendar/model'
+
+export const ruleLabel = (r: TodoRepeat, short = false) => repeatLabel(r.every, r.every === 'week' ? weekdaysOf(r) : undefined, short)
 
 interface FieldsProps {
   rule?: TodoRepeat

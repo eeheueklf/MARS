@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { trackChange, useRecords } from './useRecords'
 import type { Todo, TodoRepeat } from '../types/todo'
-import { type Every, type Scope, editOccurrence, expandRepeats, findItem, parseOccurrence, removeOccurrence, setRepeat, setUntil } from '../../../shared/repeat'
+import { type Every, type Scope, editOccurrence, findItem, parseOccurrence, removeOccurrence, setRepeat, setUntil } from '../../../shared/repeat'
 import { addDays, todayStr } from '../utils/date'
 import { type Removed, putBack } from '../utils/restore'
 import type { Deleted } from './useUndo'
@@ -16,8 +16,6 @@ export function useTodos() {
   const childrenByParent = useMemo(() => ops.childrenByParent(allTodos), [allTodos])
   const todayTodos = useMemo(() => ops.todayTodos(allTodos, today), [allTodos, today])
   const overdueTodos = useMemo(() => ops.overdueTodos(allTodos, today, addDays(today, -ops.OVERDUE_DAYS)), [allTodos, today])
-  const scheduledTodos = useMemo(() => ops.scheduledTodos(allTodos, today), [allTodos, today])
-  const upcomingEvents = useMemo(() => ops.upcomingEvents(expandRepeats(allTodos, addDays(today, 1), addDays(today, 366)), today), [allTodos, today])
 
   // 고치고, 그 뒤에 이것을 가리키는 id 를 돌려준다 — 반복 일정의 회차면 scope 만큼 고치는데, 떼어 내면 id 가 바뀐다
   const patchTodo = (id: string, patch: Partial<Todo>, scope: Scope = 'one'): string => {
@@ -39,8 +37,6 @@ export function useTodos() {
     allTodos,
     track,
     todayTodos,
-    upcomingEvents,
-    scheduledTodos,
     overdueTodos,
     getChildren: (parentId: string) => childrenByParent.get(parentId) ?? [],
     addTodo: (text: string, options?: ops.AddOptions) => {

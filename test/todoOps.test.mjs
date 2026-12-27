@@ -23,19 +23,6 @@ test('오늘 목록 — 매일 반복이 먼저, 시간을 잡은 할 일과 일
   assert.deepEqual(today.map(t => t.done), [true, false, false])  // 매일 반복은 오늘 했는지
 })
 
-test('예정 — 오늘 뒤의 안 끝낸 할 일, 다가오는 종일 일정은 가까운 날부터', () => {
-  const all = [
-    todo('a'),
-    todo('later', { date: TOMORROW }),
-    todo('later-done', { date: TOMORROW, done: true }),
-    todo('ev-far', { kind: 'event', date: '2026-12-20' }),
-    todo('ev-near', { kind: 'event', date: TOMORROW }),
-    todo('ev-timed', { kind: 'event', date: TOMORROW, start: '09:00' }),
-  ]
-  assert.deepEqual(ids(ops.scheduledTodos(all, TODAY)), ['later'])
-  assert.deepEqual(ids(ops.upcomingEvents(all, TODAY)), ['ev-near', 'ev-far'])
-})
-
 test('추가 — 오늘 날짜로, 매일 반복은 날짜 없이, 하위 할 일은 부모 날짜로', () => {
   assert.deepEqual(ops.addTodo([], 'n', '새 일', TODAY), [{ id: 'n', text: '새 일', done: false, date: TODAY }])
   const rule = ops.makeRepeat('day', TODAY)
@@ -77,7 +64,6 @@ test('반복 할 일은 할 날에만 오늘 목록에 나오고, 못 한 날은
   ]
   assert.deepEqual(ids(ops.todayTodos(all, TODAY)), ['thu'])
   assert.deepEqual(ops.overdueTodos(all, TODAY, '2026-12-01'), [])
-  assert.deepEqual(ops.scheduledTodos(all, TODAY), [])
   assert.deepEqual(all.map(t => ops.nextRepeatDay(t.repeat, TODAY)), [TODAY, TOMORROW, undefined, undefined, TOMORROW])
 })
 
@@ -243,17 +229,4 @@ test('복제 — 반복과 작업 기록은 떼고, 하위 할 일과 함께 안
     { id: 'n3', text: 'c', done: false, date: TOMORROW, parentId: 'n2' },
   ])
   assert.deepEqual(ops.copyTodo([], undefined, {}, newId), [])
-})
-
-test('다가오는 일정 — 매일·평일마다 되풀이하는 것은 가장 가까운 하나만', () => {
-  const day = (d, every) => ({ id: `${every}@${d}`, text: every, kind: 'event', done: false, date: d, every })
-  const all = [day('2026-12-11', 'day'), day('2026-12-12', 'day'), day('2026-12-11', 'week'), day('2026-12-18', 'week')]
-  const many = ['2026-12-12', '2026-12-15'].map(d => ({ ...day(d, 'week'), id: `many@${d}`, days: [2, 6] }))
-  assert.deepEqual(ids(ops.upcomingEvents(many, TODAY)), ['many@2026-12-12'])
-  assert.deepEqual(ids(ops.upcomingEvents(all, TODAY)), ['day@2026-12-11', 'week@2026-12-11', 'week@2026-12-18'])
-})
-
-test('목표에 이은 할 일 — 목표와 한 번에 오르는 숫자를 적고, 잇지 않으면 적지 않는다', () => {
-  assert.deepEqual(ops.addTodo([], 'a', '글', TODAY, { goal: 'g', amount: 3 }), [{ id: 'a', text: '글', done: false, goal: 'g', amount: 3, date: TODAY }])
-  assert.deepEqual(ops.addTodo([], 'a', '글', TODAY, { amount: 3 }), [{ id: 'a', text: '글', done: false, date: TODAY }])
 })

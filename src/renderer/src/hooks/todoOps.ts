@@ -1,4 +1,4 @@
-import { type Every, type Repeating, expandRepeats, nearestOccurrence, occurrenceId, parseOccurrence, setRepeat } from '../../../shared/repeat'
+import { type Every, type Repeating, expandRepeats, nearestOccurrence, occurrenceId, setRepeat } from '../../../shared/repeat'
 import { type Todo, type TodoRepeat, withDate, patchTodo } from '../types/todo'
 import { type Removed, pickRemoved } from '../utils/restore'
 
@@ -8,8 +8,6 @@ import { type Removed, pickRemoved } from '../utils/restore'
 export interface AddOptions {
   repeat?: TodoRepeat
   parentId?: string
-  goal?: string    // 이을 로드맵 목표와, 한 번 하면 오르는 숫자
-  amount?: number
 }
 
 // ── 할 일의 반복 ──
@@ -98,25 +96,6 @@ export function overdueTodos(all: Todo[], today: string, from: string): Todo[] {
     .sort((a, b) => b.date!.localeCompare(a.date!))
 }
 
-// 오늘 뒤로 잡아 둔 안 끝낸 할 일
-export function scheduledTodos(all: Todo[], today: string): Todo[] {
-  return all.filter(t => t.kind !== 'event' && !t.repeat && !t.start && !!t.date && t.date > today && !t.done)
-}
-
-// 다가오는 종일 일정 (가까운 날부터) — 시간 잡힌 일정은 캘린더 시간표에서만 보인다
-// 날마다·평일마다·여러 요일에 되풀이하는 것은 가장 가까운 하나만 — 목록이 그것으로 가득 차지 않게
-export function upcomingEvents(all: Todo[], today: string): Todo[] {
-  const seen = new Set<string>()
-  return all
-    .filter(t => t.kind === 'event' && !t.start && !!t.date && t.date > today)
-    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
-    .filter(t => {
-      if (t.every !== 'day' && t.every !== 'weekday' && !t.days) return true
-      const series = parseOccurrence(t.id)?.id ?? t.id
-      return !seen.has(series) && !!seen.add(series)
-    })
-}
-
 // 부모 id → 하위 할 일들
 export function childrenByParent(all: Todo[]): Map<string, Todo[]> {
   const map = new Map<string, Todo[]>()
@@ -133,7 +112,7 @@ export function childrenByParent(all: Todo[]): Map<string, Todo[]> {
 
 // 새 할 일 — 하위 할 일은 부모의 날짜를 따르고, 반복은 날짜가 없고, 그 밖에는 오늘
 export function addTodo(all: Todo[], id: string, text: string, today: string, options?: AddOptions): Todo[] {
-  const base = { id, text, done: false, ...(options?.goal ? { goal: options.goal, ...(options.amount ? { amount: options.amount } : {}) } : {}) }
+  const base = { id, text, done: false }
   if (options?.parentId) {
     const parent = all.find(t => t.id === options.parentId)
     return [...all, { ...base, parentId: options.parentId, ...(parent?.date ? { date: parent.date } : {}) }]
