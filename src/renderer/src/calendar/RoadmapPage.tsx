@@ -102,11 +102,11 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
       turn: made.length % 2 ? 2 : -3, z: topZ(items) + 1, text: g.name, paper: 1 + AREAS.indexOf(g.area),
     }]
   }, [])
-  const saveGoals = (list: Goal[]) => {
-    const fresh = list.filter(g => !map.goals.some(x => x.id === g.id))
-    list.forEach(g => roadmap.saveGoal(year, g))
-    if (fresh.length) roadmap.addItems(fresh[0].name, stickers(fresh, boardOf(roadmap.items, String(year), true)))
-    setWhose(list.at(-1)!.area)
+  const saveGoal = (goal: Goal) => {
+    const fresh = !map.goals.some(g => g.id === goal.id)
+    roadmap.saveGoal(year, goal)
+    if (fresh) roadmap.addItems(goal.name, stickers([goal], boardOf(roadmap.items, String(year), true)))
+    setWhose(goal.area)
     setScreen(BOARD)
   }
   const startYear = (keep: Goal[], fresh: Area[]) => {
@@ -117,13 +117,14 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
   }
 
   const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : today < map.start ? L.roadmap.startsOn(L.date.monthDay(new Date(map.start + 'T00:00:00'))) : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
+  const inner = screen.kind === 'check' || screen.kind === 'light'
   const emptyArea = AREAS.find(a => !goalAt(map, a, week))
 
   return (
     <>
       <header className="cal-top rm-top">
-        {/* 보드에는 해가 크게 적혀 있다 */}
-        {screen.kind !== 'board' && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
+        {/* 보드에는 해가 크게 적혀 있고, 목표 화면에는 제목과 취소가 안에 있다 */}
+        {inner && <h1 className="cal-title rm-title">{L.roadmap.my(year)}</h1>}
         <div className="cal-nav">
           {!VIEW_ONLY && screen.kind === 'board' && <AddMenu items={[
             ...(!turning && !past && emptyArea ? [{ label: L.roadmap.goal, onPick: () => setScreen({ kind: 'goal', area: emptyArea }) }] : []),
@@ -131,7 +132,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
             { label: L.roadmap.sticker, onPick: () => boardRef.current?.write('paper') },
             { label: L.roadmap.hand, onPick: () => boardRef.current?.write('hand') },
           ]} />}
-          {screen.kind !== 'board' && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
+          {inner && <button className="cal-btn" onClick={() => setScreen(BOARD)}>{L.roadmap.board}</button>}
           <button ref={closeRef} className="cal-icon-btn" onClick={onClose} title={L.common.close} aria-label={L.common.close}><Icon name="close" /></button>
         </div>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={e => {
@@ -158,7 +159,7 @@ export function RoadmapPage({ roadmap, todos, today, onClose }: Props) {
             <GoalForm
               map={map} area={screen.area} from={screen.from} week={week} today={today}
               onLater={text => roadmap.update(year, m => ({ ...m, later: text || undefined }))}
-              onSave={saveGoals}
+              onSave={saveGoal}
               onRemove={g => { roadmap.removeGoal(year, g); setScreen(BOARD) }}
               onClose={() => setScreen(BOARD)}
             />
