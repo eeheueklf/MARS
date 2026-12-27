@@ -158,7 +158,7 @@ test('바꾼 것 무르기 — 바뀐 칸만 되돌리고, 그 사이 고친 것
 test('복제 — 반복과 작업 기록은 떼고, 하위 할 일과 함께 안 끝낸 것으로', () => {
   let n = 0
   const newId = () => `n${++n}`
-  const occ = { id: 'w@2026-12-10', text: '회의', kind: 'event', done: false, date: TODAY, start: '10:00', end: '11:00', every: 'week', until: '2027-01-01', skip: [] }
+  const occ = { id: 'w@2026-12-10', text: '회의', kind: 'event', done: false, date: TODAY, start: '10:00', end: '11:00', every: 'week', days: [2, 4], until: '2027-01-01', skip: [] }
   assert.deepEqual(ops.copyTodo([], occ, { date: TOMORROW }, newId), [{ id: 'n1', text: '회의', kind: 'event', done: false, date: TOMORROW, start: '10:00', end: '11:00' }])
   const block = todo('b', { done: true, start: '09:00', end: '10:00', work: [{ name: 'x', project: 'mars' }] })
   const child = todo('c', { parentId: 'b', done: true })
@@ -172,5 +172,7 @@ test('복제 — 반복과 작업 기록은 떼고, 하위 할 일과 함께 안
 test('다가오는 일정 — 매일·평일마다 되풀이하는 것은 가장 가까운 하나만', () => {
   const day = (d, every) => ({ id: `${every}@${d}`, text: every, kind: 'event', done: false, date: d, every })
   const all = [day('2026-12-11', 'day'), day('2026-12-12', 'day'), day('2026-12-11', 'week'), day('2026-12-18', 'week')]
+  const many = ['2026-12-12', '2026-12-15'].map(d => ({ ...day(d, 'week'), id: `many@${d}`, days: [2, 6] }))
+  assert.deepEqual(ids(ops.upcomingEvents(many, TODAY)), ['many@2026-12-12'])
   assert.deepEqual(ids(ops.upcomingEvents(all, TODAY)), ['day@2026-12-11', 'week@2026-12-11', 'week@2026-12-18'])
 })

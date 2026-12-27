@@ -18,7 +18,7 @@ interface Props {
   viewOnly: boolean                 // 보기 전용 — 색 줄만 그린다 (걸러 보기)
   onChange: (patch: Partial<Todo>) => void
   onDday: (on: boolean) => void     // 사이드바에 며칠 남았는지 보이기 (반복 일정이면 범위와 상관없이 모두)
-  onEvery: (every: Every | undefined) => void
+  onEvery: (every: Every | undefined, days?: number[]) => void
   onUntil: (until: string | undefined) => void  // 반복이 끝나는 날
   scope: Scope                      // 반복 일정이면 고치고 지울 범위
   onScope: (scope: Scope) => void

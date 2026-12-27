@@ -17,7 +17,7 @@ The interface is available in Korean and English.
 
 - 2-day, week, month and year views.
 - Timed, all-day and multi-day events, each with a color.
-- Events that repeat daily, on weekdays, weekly, every 2 weeks, monthly or yearly, with an optional end date. Change or delete just one, everything from that day on, or all of them.
+- Events that repeat daily, on weekdays, weekly on one or more days, every 2 weeks, monthly or yearly, with an optional end date. Change or delete just one, everything from that day on, or all of them.
 - Drag on the time grid to create an event; drag to move it or resize it. Hold `Ctrl` while dragging to duplicate it.
 - List items inside an event. On single-day all-day events you can fold and unfold them in the 2-day and week views.
 - For all-day events, pick the first and last day on a small calendar.

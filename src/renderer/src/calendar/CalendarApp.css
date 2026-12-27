@@ -2554,6 +2554,36 @@ textarea.cal-draft-input {
   grid-column: 1 / -1;
 }
 
+.cal-repeat-days {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--sp-3);
+}
+
+.cal-repeat-days button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--cal-line-strong);
+  border-radius: 50%;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--cal-text);
+  cursor: pointer;
+}
+
+.cal-repeat-days button:hover {
+  background: var(--cal-hover);
+}
+
+.cal-repeat-days button.active {
+  border-color: var(--c-accent-fill);
+  background: var(--c-accent-fill);
+  color: #fff;
+  font-weight: var(--fw-bold);
+}
+
 .cal-repeat-until {
   display: flex;
   align-items: center;
@@ -2981,6 +3011,8 @@ textarea.cal-draft-input {
   .cal-bar:has(.cal-repeat) .cal-swatches { gap: 5px; margin-right: var(--sp-1); }
   .cal-bar:has(.cal-repeat) .cal-swatch { width: 16px; height: 16px; }
   .cal-bar-text { padding: 0 6px; }
+  /* 고른 요일이 많으면 말줄임 */
+  .cal-repeat > .cal-bar-text { display: block; max-width: 76px; overflow: hidden; text-overflow: ellipsis; }
 }
 
 @container (max-width: 460px) {

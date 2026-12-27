@@ -186,7 +186,7 @@ export function CalendarApp() {
     setScoped({ id, scope: s })
   }
   // 반복을 막 켠 뒤에는 색이나 시각을 이어 고치기 쉬우니 모두 고치게 해 둔다
-  const setEvery = (id: string, every: Every | undefined) => follow(undoable(id, () => todoState.setEvery(id, every)), 'all')
+  const setEvery = (id: string, every: Every | undefined, days?: number[]) => follow(undoable(id, () => todoState.setEvery(id, every, days)), 'all')
   const setUntil = (id: string, until: string | undefined) => undoable(id, () => todoState.setUntil(id, until), `until:${id}`)
   // Ctrl 을 누르고 끌어 놓으면 복제 — 만든 것을 골라 둔다
   const copyItem = (id: string, patch: Partial<Todo>) => {
@@ -725,7 +725,7 @@ ${L.cal.liveTitle(live!.start)}`}>
             viewOnly={VIEW_ONLY}
             onChange={changeItem}
             onDday={on => panelItem && setDday(panelItem.id, on)}
-            onEvery={every => panelItem && setEvery(panelItem.id, every)}
+            onEvery={(every, days) => panelItem && setEvery(panelItem.id, every, days)}
             onUntil={until => panelItem && setUntil(panelItem.id, until)}
             scope={scope}
             onScope={s => panelItem && setScoped({ id: panelItem.id, scope: s })}

@@ -19,6 +19,7 @@ export interface Todo {
   end?: string      // 'HH:MM'
   endDate?: string  // 일정 전용: 여러 날 일정의 마지막 날 'YYYY-MM-DD' (date 부터 이어짐)
   every?: Every     // 일정 전용: 매주·매월·매년 반복 — 회차는 보일 때 펼친다 (shared/repeat.ts)
+  days?: number[]   // 매주 반복에서 고른 요일들 (0 일요일 ~ 6 토요일, 둘 이상일 때만)
   until?: string    // 반복이 끝나는 날 'YYYY-MM-DD' (없으면 끝없이)
   skip?: string[]   // 건너뛰는 회차의 날짜들
   dday?: boolean    // 일정 전용: 사이드바에 며칠 남았는지 보인다
