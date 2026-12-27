@@ -3,7 +3,7 @@ import { L } from '../i18n'
 import { parseTime, formatMinutes, addDays, daysBetween, weekStartStr, localDateStr } from '../utils/date'
 import type { WeekStartDay } from '../../../shared/settings'
 import type { ReviewSpan } from '../../../shared/i18n'
-import { nearestOccurrence } from '../../../shared/repeat'
+import { type Every, nearestOccurrence } from '../../../shared/repeat'
 import { layoutDay, slotEnd, type Placed } from './layout'
 
 export const DAY_MINUTES = 24 * 60
@@ -13,6 +13,13 @@ export const GAP_ID = '__gap__'  // 종일 칸의 빈 자리 — 여러 날 일�
 // 요일 머리글 — 한 주 시작 요일부터 ({ dow: getDay() 값, label })
 export function weekdayHeads(start: WeekStartDay): { dow: number; label: string }[] {
   return Array.from({ length: 7 }, (_, i) => (start + i) % 7).map(dow => ({ dow, label: L.date.weekdays[dow] }))
+}
+
+// 반복 주기의 이름 — 여러 요일이면 그 요일들을 월요일부터 적는다
+export function repeatLabel(every: Every, days?: number[]): string {
+  if (every !== 'week' || !days) return L.repeat.every[every]
+  if (days.length === 7) return L.repeat.every.day
+  return L.repeat.onDays(weekdayHeads(1).filter(w => days.includes(w.dow)).map(w => w.label))
 }
 
 // 제목을 입력받는 중인 새 일정 (start 가 없으면 종일)

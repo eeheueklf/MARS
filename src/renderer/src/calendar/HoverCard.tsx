@@ -4,7 +4,7 @@ import { Todo, markColor, colorKey } from '../types/todo'
 import { groupParts } from '../types/activity'
 import { usePalette } from '../hooks/usePalette'
 import { formatShortDate } from '../utils/date'
-import { DAY_MINUTES, lastDayOf, timeRange, timeSpan } from './model'
+import { DAY_MINUTES, lastDayOf, repeatLabel, timeRange, timeSpan } from './model'
 
 const DELAY_MS = 350
 const GAP = 8
@@ -84,7 +84,7 @@ export function HoverCard({ cardOf }: { cardOf: CardOf }) {
   const names = work.flatMap(g => g.works.map(({ name }) => ({ name, project: g.project })))
   const about = [
     proposal ? L.proposal.kicker : color && nameOf(color),
-    t.every && L.repeat.every[t.every],
+    t.every && repeatLabel(t.every, t.days),
     t.every && t.until && L.repeat.untilDay(formatShortDate(t.until)),
     estimated && L.proposal.estimated,
   ].filter(Boolean).join(' · ')

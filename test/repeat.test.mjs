@@ -121,6 +121,48 @@ test('어느 요일에 시작하든, 멀리 떨어진 기간만 펼쳐도 처음
   }
 })
 
+test('매주 여러 요일 — 어디서 펼쳐도 같고, 건너뛴 날과 끝나는 날을 지킨다', () => {
+  // 12월 3일은 목요일
+  const days = [0, 2, 4, 6]
+  const all = [weekly({ days })]
+  assert.deepEqual(dates(all, '2026-12-01', '2026-12-14').map(d => d.slice(8)), ['03', '05', '06', '08', '10', '12', '13'])
+  const whole = dates(all, '2026-12-01', '2027-03-31')
+  for (const from of ['2027-02-01', '2027-02-02', '2027-02-06', '2027-02-07']) {
+    assert.deepEqual(dates(all, from, '2027-02-28'), whole.filter(x => x >= from && x <= '2027-02-28'), from)
+  }
+  assert.equal(findItem(all, 'w@2026-12-09'), undefined)
+  assert.equal(nearestOccurrence(weekly({ days, skip: ['2026-12-08'] }), '2026-12-07').date, '2026-12-10')
+  assert.equal(nearestOccurrence(weekly({ days, until: '2026-12-09' }), '2027-05-01').date, '2026-12-08')
+})
+
+test('요일 고르기 — 이 회차부터 바뀌고, 건너뛴 회차와 끝나는 날은 남는다', () => {
+  const on = setRepeat([weekly({ skip: ['2026-12-17'], until: '2026-12-20' })], 'w@2026-12-10', 'week', 'new', [6, 4])
+  assert.equal(on.id, 'new@2026-12-10')
+  assert.deepEqual(on.all[1].days, [4, 6])
+  assert.deepEqual(dates(on.all), ['2026-12-03', '2026-12-10', '2026-12-12', '2026-12-19'])
+  // 이 회차의 요일을 빼면 다음에 오는 고른 요일부터. 하나만 남으면 days 를 두지 않는다
+  const moved = setRepeat(on.all, 'new@2026-12-10', 'week', 'n2', [6])
+  assert.equal(moved.id, 'new@2026-12-12')
+  assert.equal('days' in moved.all[1], false)
+  assert.deepEqual(dates(moved.all), ['2026-12-03', '2026-12-12', '2026-12-19'])
+  assert.equal(setRepeat(on.all, 'new@2026-12-10', 'week', 'n2', [4, 6]).all, on.all)
+  // 끝나는 날을 지나서 시작하게 되면 그 하나는 남긴다
+  const late = setRepeat([weekly({ until: '2026-12-04' })], 'w@2026-12-03', 'week', 'new', [6])
+  assert.deepEqual(dates(late.all), ['2026-12-05'])
+  assert.equal('days' in setRepeat(on.all, 'new@2026-12-10', 'month', 'n2', [4, 6]).all[1], false)
+})
+
+test('여러 요일 반복을 옮기면 요일들도 같은 만큼 옮긴다, 이 날만 떼면 요일도 뗀다', () => {
+  const all = [weekly({ days: [4, 6], skip: ['2026-12-12'] })]
+  const r = editOccurrence(all, 'w@2026-12-10', { date: '2026-12-11' }, 'all', 'new')
+  assert.equal(r.id, 'w@2026-12-11')
+  assert.deepEqual(r.all[0].days, [0, 5])
+  assert.deepEqual(dates(r.all, '2026-12-01', '2026-12-20'), ['2026-12-04', '2026-12-06', '2026-12-11', '2026-12-18', '2026-12-20'])
+  const after = editOccurrence(all, 'w@2026-12-17', { date: '2026-12-16' }, 'after', 'new')
+  assert.deepEqual(dates(after.all, '2026-12-01', '2026-12-25'), ['2026-12-03', '2026-12-05', '2026-12-10', '2026-12-16', '2026-12-18', '2026-12-23', '2026-12-25'])
+  assert.equal('days' in editOccurrence(all, 'w@2026-12-10', { start: '15:00' }, 'one', 'new').all[1], false)
+})
+
 test('끝나는 날 — 일정 전체에 걸고, 주기를 바꿔도 남는다', () => {
   const ended = setUntil([weekly(), other], 'w@2026-12-10', '2026-12-20')
   assert.deepEqual(dates([ended[0]]), ['2026-12-03', '2026-12-10', '2026-12-17'])

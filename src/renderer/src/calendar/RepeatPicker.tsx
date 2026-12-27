@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import { L } from '../i18n'
 import { useDismiss } from '../hooks/useDismiss'
 import { EVERY, type Every } from '../../../shared/repeat'
+import { useWeekStart } from '../hooks/useSettings'
 import type { Todo } from '../types/todo'
 import { MonthPick } from './MonthPick'
-import { lastDayOf } from './model'
+import { lastDayOf, repeatLabel, weekdayHeads } from './model'
 
 interface Props {
   item: Todo   // 고른 일정 (반복이면 그 회차)
-  onEvery: (every: Every | undefined) => void
+  onEvery: (every: Every | undefined, days?: number[]) => void
   onUntil: (until: string | undefined) => void
 }
 
@@ -16,6 +17,7 @@ interface Props {
 export function RepeatPicker({ item, onEvery, onUntil }: Props) {
   const [open, setOpen] = useState(false)
   const [month, setMonth] = useState(item.date!)
+  const weekStart = useWeekStart()
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(ref, open, () => setOpen(false))
 
@@ -24,11 +26,18 @@ export function RepeatPicker({ item, onEvery, onUntil }: Props) {
     setOpen(!open)
   }
   const pick = (every: Every | undefined) => {
-    onEvery(every)
+    onEvery(every, item.days)
     if (!every) setOpen(false)
   }
   // 여러 날 일정은 날마다 되풀이하면 저희끼리 겹친다
-  const choices = lastDayOf(item) === item.date ? EVERY : EVERY.filter(e => (e !== 'day' && e !== 'weekday') || e === item.every)
+  const single = lastDayOf(item) === item.date
+  const choices = single ? EVERY : EVERY.filter(e => (e !== 'day' && e !== 'weekday') || e === item.every)
+  // 매주면 요일을 여러 개 고를 수 있다. 하나는 남아야 한다
+  const days = item.days ?? [new Date(`${item.date}T00:00`).getDay()]
+  const toggleDay = (dow: number) => {
+    const next = days.includes(dow) ? days.filter(d => d !== dow) : [...days, dow]
+    if (next.length) onEvery('week', next)
+  }
   const choice = (every: Every | undefined, label: string) => (
     <button key={label} className={`cal-range-preset${item.every === every ? ' active' : ''}`} aria-pressed={item.every === every} onClick={() => pick(every)}>{label}</button>
   )
@@ -36,7 +45,7 @@ export function RepeatPicker({ item, onEvery, onUntil }: Props) {
   return (
     <div className="cal-range cal-repeat" ref={ref}>
       <button className={`cal-bar-btn cal-bar-text${item.every || open ? ' active' : ''}`} onClick={toggle} aria-expanded={open} title={L.repeat.title}>
-        {item.every ? L.repeat.every[item.every] : L.repeat.none}
+        {item.every ? repeatLabel(item.every, item.days) : L.repeat.none}
       </button>
       {open && (
         <div className="cal-range-pop" role="dialog" aria-label={L.repeat.title}>
@@ -44,6 +53,13 @@ export function RepeatPicker({ item, onEvery, onUntil }: Props) {
             {choice(undefined, L.repeat.none)}
             {choices.map(e => choice(e, L.repeat.every[e]))}
           </div>
+          {item.every === 'week' && (single || item.days) && (
+            <div className="cal-repeat-days" role="group" aria-label={L.repeat.days}>
+              {weekdayHeads(weekStart).map(w => (
+                <button key={w.dow} className={days.includes(w.dow) ? 'active' : ''} aria-pressed={days.includes(w.dow)} aria-label={L.date.weekdayLong(w.dow)} onClick={() => toggleDay(w.dow)}>{w.label}</button>
+              ))}
+            </div>
+          )}
           {item.every && <>
             <div className="cal-repeat-until">
               <span>{L.repeat.until}</span>

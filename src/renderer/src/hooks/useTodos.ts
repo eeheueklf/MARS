@@ -88,10 +88,10 @@ export function useTodos() {
     updateTodo: (id: string, text: string) => { patchTodo(id, { text }) },
     patchTodo,
     // 반복을 켜고, 주기를 바꾸고, 끈다 — 이 회차부터 뒤로. 그 뒤에 이 일정을 가리키는 id 를 돌려준다
-    setEvery: (id: string, every: Every | undefined): string => {
+    setEvery: (id: string, every: Every | undefined, days?: number[]): string => {
       let next = id
       save(all => {
-        const r = setRepeat(all, id, every, crypto.randomUUID())
+        const r = setRepeat(all, id, every, crypto.randomUUID(), days)
         next = r.id
         return r.all
       })
