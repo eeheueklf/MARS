@@ -6,7 +6,8 @@ const PX = 420          // 그림의 폭 — 화면에는 이보다 작게 놓�
 const PICTURE_PX = 128  // 모양을 고르는 창의 그림
 const FRAME_MS = 32     // 1초에 서른 번
 const FILL = 0.06       // 한 번 그릴 때마다 찬 만큼이 따라가는 정도
-const UNIFORMS = ['T', 'L', 'K', 'C', 'H', 'M', 'R'] as const
+const UNIFORMS = ['T', 'L', 'K', 'C', 'H', 'M', 'R', 'N'] as const
+const DARK = matchMedia('(prefers-color-scheme: dark)')
 
 type Uniforms = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>
 
@@ -32,6 +33,7 @@ function setUp(canvas: HTMLCanvasElement, area: Area, preserveDrawingBuffer = fa
   const u = Object.fromEntries(UNIFORMS.map(n => [n, gl.getUniformLocation(made, n)])) as Uniforms
   gl.uniform1f(u.C, AREAS.indexOf(area))
   gl.uniform1f(u.R, canvas.width)
+  gl.uniform1f(u.N, Number(DARK.matches))
   return { gl, u }
 }
 
@@ -85,10 +87,18 @@ export function GoalOrb({ area, shape, share, hit }: { area: Area; shape: Shape;
       gl.uniform2f(u.M, mouse, 0)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
+    const onTheme = () => {
+      gl.uniform1f(u.N, Number(DARK.matches))
+      redraw.current()
+    }
+    DARK.addEventListener('change', onTheme)
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       redraw.current = () => { level = now.current.share; now.current.hit = 0; draw(1) }
       redraw.current()
-      return () => { redraw.current = () => {} }
+      return () => {
+        redraw.current = () => {}
+        DARK.removeEventListener('change', onTheme)
+      }
     }
 
     let frame = 0
@@ -111,6 +121,7 @@ export function GoalOrb({ area, shape, share, hit }: { area: Area; shape: Shape;
     return () => {
       cancelAnimationFrame(frame)
       seen.disconnect()
+      DARK.removeEventListener('change', onTheme)
       window.removeEventListener('pointermove', onMove)
     }
   }, [area, shape])
