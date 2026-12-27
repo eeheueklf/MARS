@@ -36,7 +36,11 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
     id: crypto.randomUUID(), area, name: '', plan: newPlan('sum', months[11], L.roadmap.defaultUnit), from: begin,
   })
   const [open, setOpen] = useState(false)
-  const [tip, setTip] = useState(lastTip)
+  const [tip] = useState(lastTip)
+  useEffect(() => {
+    const t = setTimeout(() => { lastTip++ })  // 개발 앱은 effect 를 두 번 불러서, 바로 올리면 하나씩 건너뛴다
+    return () => clearTimeout(t)
+  }, [])
   const { plan } = goal
   const steady = plan.kind !== 'change'
   // 숫자 칸은 바깥을 누르는 순간에 값을 넣는다 — 바로 이어서 저장할 때 그 값이 빠지지 않게 여기에도 둔다
@@ -135,7 +139,7 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
     <div ref={ref} className="rm-note" style={areaVars(area)} role="dialog" aria-label={L.roadmap.writeGoal}>
       <small><span className="rm-dot" />{L.roadmap.area[area]}{from && `, ${L.roadmap.nextGoal}`}</small>
       <textarea
-        value={goal.name} rows={1} autoFocus placeholder={L.roadmap.namePlaceholder[area]} aria-label={L.roadmap.name}
+        value={goal.name} rows={1} autoFocus placeholder={L.roadmap.nameExamples[area][tip % L.roadmap.nameExamples[area].length]} aria-label={L.roadmap.name}
         onFocus={e => e.currentTarget.setSelectionRange(goal.name.length, goal.name.length)}
         onChange={e => edit({ name: e.target.value.replace(/\n/g, ' ') })}
         onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); finish() } }}
@@ -145,14 +149,14 @@ export function GoalNote({ map, area, from, week, opener, today, onSave, onRemov
           <div className="rm-kinds" role="group" aria-label={L.roadmap.kindLabel}>
             {KINDS.map(k => {
               const on = steady === (k === 'sum')
-              return <button key={k} aria-pressed={on} onClick={() => { if (!on) setKind(k === 'sum' && saved?.plan.kind === 'date' ? 'date' : k) }}><span>{L.roadmap.kind[k]}</span><small>{L.roadmap.example(L.roadmap.examples[k][tip % L.roadmap.examples[k].length])}</small></button>
+              return <button key={k} aria-pressed={on} onClick={() => { if (!on) setKind(k === 'sum' && saved?.plan.kind === 'date' ? 'date' : k) }}><span>{L.roadmap.kind[k]}</span><small>{L.roadmap.examples[k][tip % L.roadmap.examples[k].length]}</small></button>
             })}
           </div>
           <p>{sentence}</p>
           {plan.kind === 'date' && <button className="rm-day" onClick={() => setMonthly(true)}>{L.roadmap.anyDay}</button>}
           {plan.kind === 'sum' && plan.monthly && <button className="rm-day" onClick={() => setKind('date')}>{L.roadmap.pickDay}</button>}
         </div>
-      ) : <button className="rm-summary" onClick={() => { setTip(++lastTip); setOpen(true) }} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
+      ) : <button className="rm-summary" onClick={() => setOpen(true)} aria-expanded={false} title={L.roadmap.editPlan}>{summary}</button>}
       {saved && (
         <div className="rm-note-end">
           {goal.ended

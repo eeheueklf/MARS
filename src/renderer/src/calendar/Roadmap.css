@@ -385,6 +385,7 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
   overflow-wrap: anywhere;
   user-select: text;
 }
+.rm-note textarea::placeholder { opacity: 0.55; }  /* 적은 이름으로 보이지 않게 */
 .rm-note button { padding: 2px 4px; border: none; border-radius: var(--r-sm); background: none; color: var(--paper-muted); font: inherit; cursor: pointer; }
 .rm-note button:hover { color: var(--paper-text); }
 .rm-note .rm-summary { margin-left: -4px; text-align: left; text-decoration: underline dotted 1px; text-underline-offset: 5px; }

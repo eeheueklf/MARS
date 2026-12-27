@@ -404,7 +404,6 @@ const ko = {
       sum: '꾸준히 하기',
       change: '수치 달성하기',
     },
-    example: (text: string) => `예: ${text}`,
     examples: {
       sum: ['달리기 매주 3번', '책 읽기 매달 2권', '글쓰기 매주 2편', '가족과 저녁 매달 1번', '영어 회화 매주 2번', '집밥 매주 5번', '부모님께 전화 매주 1번', '근력 운동 매주 2번', '그림 매주 1장', '친구 만나기 매달 2번'],
       change: ['5km 40분에서 30분', '저축 0에서 500만 원', '모의고사 60점에서 80점', '턱걸이 1개에서 10개', '배달 주 5번에서 1번', '타자 300타에서 500타', '휴대폰 하루 5시간에서 2시간', '단골 0명에서 20명', '스쿼트 40kg에서 80kg', '구독자 100명에서 1000명'],
@@ -415,7 +414,11 @@ const ko = {
     anyDay: '날짜 안 정하기',
     inMonth: (m: number, n: number) => `${m}월 ${n}`,
     name: '목표 이름',
-    namePlaceholder: { money: '예: 매주 글 두 편 팔기', me: '예: 5km 30분 안에', people: '예: 매달 부모님과 저녁' },
+    nameExamples: {
+      money: ['글 팔아 첫 수익 내기', '비상금 300만 원', '매달 저축하기', '커피값 줄이기', '작은 가게 열기', '내 앱 출시하기', '가계부 쓰기', '외주 세 건 하기', '연봉 올리기', '강의 만들기'],
+      me: ['5km 30분 안에', '책 24권 읽기', '영어로 말하기', '일찍 자기', '턱걸이 10개', '그림 배우기', '자격증 따기', '일기 쓰기', '혼자 여행하기', '피아노 한 곡 치기'],
+      people: ['매달 부모님과 저녁', '먼저 연락하기', '생일 챙기기', '새 모임 나가기', '함께 여행 가기', '고마운 사람에게 편지', '같이 운동하기', '매주 전화하기', '집에 초대하기', '봉사 활동 하기'],
+    },
     sentence: {
       change: '{from} 에서 {to}{unit} 까지, {since} ~ {until}',
       sum: '{every} {per}{unit}, {since} ~ {until}',
@@ -886,7 +889,6 @@ const en: Strings = {
       sum: 'Keep it up',
       change: 'Reach a number',
     },
-    example: text => text,
     examples: {
       sum: ['run 3 times a week', 'read 2 books a month', 'write twice a week', 'family dinner monthly', 'practise English weekly', 'cook 5 times a week', 'call my parents weekly', 'lift twice a week', 'one drawing a week', 'see friends monthly'],
       change: ['5 km 40 to 30 min', 'save 0 to 5,000', 'score 60 to 80', 'pull-ups 1 to 10', 'takeout 5 to 1', 'typing 40 to 70', 'phone 5 to 2 h', 'regulars 0 to 20', 'squat 40 to 80', 'fans 100 to 1,000'],
@@ -897,7 +899,11 @@ const en: Strings = {
     anyDay: 'Any day',
     inMonth: (m, n) => `${EN_MONTHS[m - 1].slice(0, 3)} ${n}`,
     name: 'Goal name',
-    namePlaceholder: { money: 'e.g. Sell two articles a week', me: 'e.g. 5 km in 30 minutes', people: 'e.g. Dinner with my parents every month' },
+    nameExamples: {
+      money: ['Sell my first article', 'Emergency fund', 'Save every month', 'Spend less on coffee', 'Open a small shop', 'Launch my app', 'Keep a budget', 'Three freelance jobs', 'Get a raise', 'Make a course'],
+      me: ['5 km in 30 minutes', 'Read 24 books', 'Speak English', 'Sleep early', 'Ten pull-ups', 'Learn to draw', 'Get certified', 'Keep a diary', 'Travel alone', 'Learn a piano piece'],
+      people: ['Dinner with my parents', 'Reach out first', 'Remember birthdays', 'Join a new group', 'Take a trip together', 'Write thank-you letters', 'Exercise together', 'Call every week', 'Have friends over', 'Volunteer'],
+    },
     sentence: {
       change: 'From {from} to {to}{unit}, {since} – {until}',
       sum: '{per}{unit} {every}, {since} – {until}',
