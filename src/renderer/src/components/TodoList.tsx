@@ -59,6 +59,7 @@ interface Props {
   onUpdate: (id: string, text: string) => void
   onOpenDate: (date: string) => void
   onRule: (id: string, rule: TodoRepeat) => void
+  onAllRepeats: () => void  // 설정의 반복 관리 열기
 }
 
 type DropTarget = { id: string; position: 'before' | 'after' } | null
@@ -67,7 +68,7 @@ export function TodoList({
   todayTodos, upcomingEvents,
   scheduledTodos, overdueTodos, onMoveToToday,
   onToggle, onRemove, onAdd,
-  getChildren, onMoveTodo, onUpdate, onOpenDate, onRule,
+  getChildren, onMoveTodo, onUpdate, onOpenDate, onRule, onAllRepeats,
 }: Props) {
   const [input, setInput] = useState('')
   const [rule, setRule] = useState<TodoRepeat>()  // 적고 있는 할 일의 반복
@@ -466,6 +467,7 @@ export function TodoList({
           rule={editing.rule}
           today={todayStr()}
           onChange={r => r && setEditing({ ...editing, rule: r })}
+          onAll={() => { closeEditing(); onAllRepeats() }}
           onClose={closeEditing}
         />
       )}

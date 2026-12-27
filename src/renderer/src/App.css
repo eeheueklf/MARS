@@ -359,6 +359,26 @@
   color: var(--c-muted);
 }
 
+.todo-repeat-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) 0 0;
+  border: none;
+  border-top: 1px solid var(--c-line);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.todo-repeat-all:hover {
+  color: var(--c-text);
+}
+
 .todo-notice {
   flex-shrink: 0;
   padding: var(--sp-2) var(--sp-3);
@@ -735,6 +755,161 @@
 
 .settings-row.warn .settings-row-title {
   color: var(--c-red);
+}
+
+/* 누르면 다음 화면으로 가거나 펼쳐지는 줄 */
+.settings-link {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-link:first-child {
+  border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
+}
+
+.settings-link:last-child {
+  border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px);
+}
+
+.settings-link:only-child {
+  border-radius: calc(var(--r-lg) - 1px);
+}
+
+.settings-link:hover:not(:disabled) {
+  background: var(--c-hover);
+}
+
+.settings-link:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.settings-link:disabled {
+  cursor: default;
+}
+
+.settings-link .settings-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-link .settings-row-control {
+  gap: var(--sp-2);
+  padding-left: var(--sp-3);
+  font-size: var(--fs-md);
+  color: var(--c-muted);
+}
+
+.settings-link .cal-agenda-dot {
+  margin-right: var(--sp-2);
+}
+
+.settings-add {
+  flex-direction: row;
+  align-items: center;
+  font-size: var(--fs-md);
+  color: var(--c-muted);
+}
+
+.settings-crumb {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.settings-crumb:hover {
+  color: var(--c-text);
+}
+
+.settings-crumb + .icon {
+  display: inline-block;
+  margin: 0 var(--sp-1);
+  vertical-align: -2px;
+  color: var(--c-muted);
+}
+
+/* 펼친 반복 할 일 — 주기는 한 줄로, 달력은 사이드바의 칸(.todo-repeat-pop)만큼만 넓게 */
+.settings-repeat-edit > input {
+  padding: var(--sp-2);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-md);
+  outline: none;
+  background: var(--c-bg);
+  font: inherit;
+  font-size: var(--fs-base);
+  color: var(--c-text);
+}
+
+.settings-repeat-edit > input:focus {
+  border-color: var(--c-accent);
+}
+
+.settings-repeat-edit .cal-repeat-choices {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+}
+
+.settings-repeat-edit .cal-repeat-days {
+  justify-content: flex-start;
+  gap: var(--sp-2);
+}
+
+.settings-repeat-edit .cal-repeat-until .cal-range-preset {
+  margin-left: var(--sp-3);
+}
+
+.settings-repeat-edit :is(.cal-mini-head, .cal-mini-grid, .cal-range-foot) {
+  max-width: 240px;
+}
+
+.settings-repeat-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.settings-repeat-foot button {
+  padding: var(--sp-2) var(--sp-3);
+  border: none;
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.settings-repeat-foot button:hover {
+  background: var(--c-hover);
+}
+
+.settings-repeat-foot .danger {
+  margin-left: calc(-1 * var(--sp-3));  /* 글자를 위의 칸들과 맞춘다 */
+  color: var(--c-red);
+}
+
+.settings-repeat-foot .cancel {
+  margin-left: auto;
+}
+
+.settings-repeat-foot .primary {
+  background: var(--c-accent-fill);
+  color: #fff;
+  font-weight: var(--fw-bold);
+}
+
+.settings-repeat-foot .primary:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* 말풍선(.settings-info-pop)은 이 줄 아래에 줄 너비만큼 뜬다 */

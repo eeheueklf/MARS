@@ -34,7 +34,7 @@ The interface is available in Korean and English.
 **Todos and time blocking**
 
 - Today's and upcoming todos, with sub-todos.
-- Repeating todos: daily, on weekdays, weekly on one or more days, every 2 weeks, monthly or yearly, with an optional end date. They show up only on their day, and missed days don't pile up. Days you did them stay on the calendar, even after you delete the todo.
+- Repeating todos: daily, on weekdays, weekly on one or more days, every 2 weeks, monthly or yearly, with an optional end date. They show up only on their day, and missed days don't pile up. Days you did them stay on the calendar, even after you delete the todo. "Repeats" in Settings lists every repeating todo and event in one place.
 - Todos left unfinished in the last 7 days are summed up in one line, and you can move them to today.
 - Drag a todo from the list onto the calendar to give it a time — it becomes a time block.
 

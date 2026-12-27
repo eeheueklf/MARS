@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { L } from '../i18n'
+import { Icon } from './Icon'
 import { useDismiss } from '../hooks/useDismiss'
 import { useWeekStart } from '../hooks/useSettings'
 import { makeRepeat, nextRepeatDay, weekdaysOf } from '../hooks/todoOps'
@@ -12,31 +13,53 @@ import { weekdayHeads } from '../calendar/model'
 
 const GAP = 6
 
-interface Props {
-  opener: HTMLElement   // 이 칸을 연 버튼 — 그 위나 아래에 뜬다
+interface FieldsProps {
   rule?: TodoRepeat
   today: string
   optional?: boolean    // '반복 안 함'을 고를 수 있나 (이미 만든 반복은 지워서 멈춘다)
   onChange: (rule: TodoRepeat | undefined) => void
+}
+
+interface PopProps extends FieldsProps {
+  opener: HTMLElement   // 이 칸을 연 버튼 — 그 위나 아래에 뜬다
+  onAll?: () => void    // '모든 반복 보기'
   onClose: () => void
 }
 
-// 할 일의 반복 고르기 — 주기, 요일, 시작하는 날과 끝나는 날
-export function RepeatPop({ opener, rule, today, optional, onChange, onClose }: Props) {
+// 할 일의 반복 고르기 — 사이드바의 버튼에서 띄운 칸
+export function RepeatPop({ opener, onAll, onClose, ...fields }: PopProps) {
   const ref = useRef<HTMLDivElement>(null)
+  useDismiss(ref, true, onClose, opener)
+
+  // 사이드바가 스크롤되는 칸이라 밖에 띄운다. 달력을 펼치면 높이가 달라지니 그때마다 다시 잰다
+  useLayoutEffect(() => {
+    const el = ref.current!
+    const place = () => {
+      const at = opener.getBoundingClientRect()
+      const h = el.offsetHeight
+      const below = at.bottom + GAP
+      el.style.top = `${Math.max(GAP, below + h <= innerHeight - GAP ? below : Math.min(at.top - GAP - h, innerHeight - GAP - h))}px`
+    }
+    place()
+    const ob = new ResizeObserver(place)
+    ob.observe(el)
+    return () => ob.disconnect()
+  }, [opener])
+
+  return createPortal(
+    <div ref={ref} className="todo-repeat-pop" role="dialog" aria-label={L.todo.repeat}>
+      <RepeatFields {...fields} />
+      {onAll && <button className="todo-repeat-all" onClick={onAll}>{L.repeat.showAll}<Icon name="right" size={14} /></button>}
+    </div>,
+    document.body,
+  )
+}
+
+// 주기, 요일, 시작하는 날과 끝나는 날
+export function RepeatFields({ rule, today, optional, onChange }: FieldsProps) {
   const weekStart = useWeekStart()
   const [picking, setPicking] = useState<'from' | 'until' | null>(null)  // 달력을 펼친 줄
   const [month, setMonth] = useState(today)
-  useDismiss(ref, true, onClose, opener)
-
-  // 사이드바가 스크롤되는 칸이라 밖에 띄운다. 달력을 펼치면 높이가 달라지니 그릴 때마다 다시 잰다
-  useLayoutEffect(() => {
-    const el = ref.current!
-    const at = opener.getBoundingClientRect()
-    const h = el.offsetHeight
-    const below = at.bottom + GAP
-    el.style.top = `${Math.max(GAP, below + h <= innerHeight - GAP ? below : Math.min(at.top - GAP - h, innerHeight - GAP - h))}px`
-  })
 
   const pick = (every: Every) => {
     if (every === rule?.every) return
@@ -64,8 +87,8 @@ export function RepeatPop({ opener, rule, today, optional, onChange, onClose }: 
     </div>
   )
 
-  return createPortal(
-    <div ref={ref} className="todo-repeat-pop" role="dialog" aria-label={L.todo.repeat}>
+  return (
+    <div className="todo-repeat-fields">
       <div className={`cal-repeat-choices${optional ? '' : ' plain'}`}>
         {optional && choice(L.repeat.none, !rule, () => onChange(undefined))}
         {EVERY.map(e => choice(L.repeat.every[e], rule?.every === e, () => pick(e)))}
@@ -104,7 +127,6 @@ export function RepeatPop({ opener, rule, today, optional, onChange, onClose }: 
         </>}
         {next && <div className="todo-repeat-next">{L.repeat.startsOn(next === today ? null : formatShortDate(next))}</div>}
       </>}
-    </div>,
-    document.body,
+    </div>
   )
 }
