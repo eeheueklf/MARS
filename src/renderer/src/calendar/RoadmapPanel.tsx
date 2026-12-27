@@ -108,7 +108,7 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
                     <span>
                       <b>{valueOf(goal, records, start)}</b> {goal.plan.kind === 'change' ? '→' : '/'} {stair.total}{unitOf(goal)}
                     </span>
-                    {open && <small>{goal.ended ? L.roadmap.achieved : light && goal.lite ? goal.lite : step && L.roadmap.until(stepLabel(step), step.date ? '' : `${step.value}${unitOf(goal)}`)}</small>}
+                    <small>{goal.ended ? L.roadmap.achieved : light && goal.lite ? goal.lite : step && L.roadmap.until(stepLabel(step), step.date ? '' : `${step.value}${unitOf(goal)}`)}</small>
                   </span>
                 ) : <span />}
               </div>
@@ -116,7 +116,7 @@ export function RoadmapPanel({ year, map, roadmap, todos, today, week: now, onGo
           })}
           <div className="rm-row rm-pointer" aria-hidden="true"><span /><div><i style={{ left: `${(week - 1) / WEEKS * 100}%` }} /></div><span /></div>
         </div>
-        {open && <div className="rm-row"><span /><WeekMarks /><span /></div>}
+        <div className="rm-row"><span /><WeekMarks /><span /></div>
       </div>
 
       {!over && (
