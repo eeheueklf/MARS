@@ -5,6 +5,7 @@
   "description": "Local-first desktop calendar for Windows with todos, time blocking, notes and a journal",
   "main": "out/main/index.js",
   "scripts": {
+    "predev": "install-electron",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
