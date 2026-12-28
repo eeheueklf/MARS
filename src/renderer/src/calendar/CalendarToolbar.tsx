@@ -7,7 +7,7 @@ import { RangePicker } from './RangePicker'
 import { ItemsPicker } from './ItemsPicker'
 import { TimeFields } from './TimeFields'
 import { lastDayOf } from './model'
-import { Todo, EVENT_COLORS, DEFAULT_EVENT_COLOR, TASK_COLOR, colorKey, shownColor } from '../types/todo'
+import { Todo, EVENT_COLORS, colorKey, defaultColor, shownColor } from '../types/todo'
 
 interface Props {
   item?: Todo                       // 선택한 일정·할 일 — 없으면 시각·종일·삭제는 그리지 않는다
@@ -36,11 +36,11 @@ export function CalendarToolbar({ item, drawColor, focusColor, onDrawColor, onFo
   const colorable = viewOnly || !item || isEvent || !allDay
   const activeColor = item ? colorKey(item) : drawColor
 
-  // 색 — 늘 하나. 기본 색(일정은 둘째 색, 시간을 잡은 할 일은 첫 색)을 고르면 '고르지 않음'으로 둔다
+  // 색 — 늘 하나. 기본 색(types/todo.ts 의 defaultColor)을 고르면 '고르지 않음'으로 둔다
   const pickColor = (c: string) => {
     if (viewOnly) onFocusColor(focusColor === c ? null : c)
     else if (!item) onDrawColor(c)
-    else onChange({ color: c === (isEvent ? DEFAULT_EVENT_COLOR : TASK_COLOR) ? undefined : c })
+    else onChange({ color: c === defaultColor(item) ? undefined : c })
   }
 
   const toggleAllDay = () => {

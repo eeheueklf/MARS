@@ -2991,8 +2991,8 @@ textarea.cal-draft-input {
   /* 시각·반복까지 보이면 막대가 본문을 넘친다 */
   .cal-bar-color-name { max-width: 5em; }
   .cal-bar:has(.cal-repeat) :is(.cal-bar-color-name, .cal-bar-sep) { display: none; }
-  .cal-bar:has(.cal-repeat) .cal-swatches { gap: 5px; margin-right: var(--sp-1); }
-  .cal-bar:has(.cal-repeat) .cal-swatch { width: 16px; height: 16px; }
+  .cal-bar:has(.cal-repeat) .cal-swatches { gap: 3px; margin-right: var(--sp-1); }
+  .cal-bar:has(.cal-repeat) .cal-swatch { width: 14px; height: 14px; }
   .cal-bar-text { padding: 0 6px; }
   /* 고른 요일이 많으면 말줄임 */
   .cal-repeat > .cal-bar-text { display: block; max-width: 76px; overflow: hidden; text-overflow: ellipsis; }

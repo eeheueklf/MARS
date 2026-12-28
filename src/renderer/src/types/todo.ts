@@ -35,7 +35,7 @@ export interface Todo {
   skip?: string[]   // 건너뛰는 회차의 날짜들
   dday?: boolean    // 일정 전용: 사이드바에 며칠 남았는지 보인다
   items?: string[]  // 일정 전용: 하위 항목의 이름들 — 체크 없이 적어만 둔다 (체크하는 하위 할 일은 parentId)
-  color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 일정은 둘째 색, 할 일은 첫 색)
+  color?: string    // 일정, 그리고 시간을 잡은 할 일 (고르지 않으면 defaultColor)
   goal?: string     // 이 일정을 넣은 로드맵 목표나 주간 점검 (calendar/goalEvents.ts)
   work?: ActivityProposal['parts']  // 코딩 작업 제안을 확정한 블록 — 그 시간에 한 일들 (이름과 프로젝트)
 }
@@ -51,12 +51,14 @@ export function patchTodo(t: Todo, patch: Partial<Todo>): Todo {
   return next as unknown as Todo
 }
 
-// 일정 색 — 한 톤으로 맞춘 파스텔 여덟 가지 (회색·파랑·빨강·노랑·초록·분홍·주황·보라 — 처음 이름이 붙은 다섯 색이 앞). 캘린더와 사이드바가 같이 쓴다.
-// 고르지 않은 일정(color 없음)은 둘째(파랑), 시간을 잡은 할 일은 첫째(회색 — 푸른 기 없는 중성 회색). 이름은 설정에서 붙인다 (hooks/usePalette.ts)
-export const EVENT_COLORS = ['#D9D9D9', '#BBC9E2', '#F7A3A7', '#EEDC9A', '#CAE0B8', '#E7B5BF', '#F2C4A0', '#BCADCD']
+// 일정 색 — 한 톤으로 맞춘 파스텔 아홉 가지 (회색·파랑·빨강·노랑·초록·분홍·주황·보라·장미 — 처음 이름이 붙은 다섯 색이 앞). 캘린더와 사이드바가 같이 쓴다.
+// 고르지 않은 일정(color 없음)은 둘째(파랑), 로드맵에서 넣은 일정은 마지막(장미), 시간을 잡은 할 일은 첫째(회색 — 푸른 기 없는 중성 회색). 이름은 설정에서 붙인다 (hooks/usePalette.ts)
+export const EVENT_COLORS = ['#D9D9D9', '#BBC9E2', '#F7A3A7', '#EEDC9A', '#CAE0B8', '#E7B5BF', '#F2C4A0', '#BCADCD', '#D2AEAE']
 export const DEFAULT_EVENT_COLOR = EVENT_COLORS[1]
 // 시간 블록(시간을 잡은 할 일)의 색 — 팔레트의 첫 색. 색을 고르지 않은 블록, 코딩 작업 제안과 그것을 확정한 블록이 이 색이다
 export const TASK_COLOR = EVENT_COLORS[0]
+// 로드맵에서 넣은 일정(목표와 주간 점검)의 색 — 다른 데 쓰던 색과 섞이지 않게 따로 둔다
+export const GOAL_COLOR = EVENT_COLORS[8]
 // 예전 팔레트로 저장된 색 → 지금 팔레트의 같은 자리 색
 const LEGACY_COLORS: Record<string, string> = {
   '#5b8def': '#BBC9E2',
@@ -69,10 +71,11 @@ const LEGACY_COLORS: Record<string, string> = {
 }
 // 저장된 색 → 지금 팔레트의 색 (일정에 저장된 색, 설정에서 색에 걸어 둔 것 모두 이걸로 읽는다)
 export const paletteKey = (c: string): string => LEGACY_COLORS[c] ?? c
-// 색 (팔레트의 원래 색) — 고르지 않으면 일정은 둘째 색, 시간을 잡은 할 일은 첫 색. 시간 없는 할 일에는 없다
+export const defaultColor = (t: Todo): string => t.kind !== 'event' ? TASK_COLOR : t.goal ? GOAL_COLOR : DEFAULT_EVENT_COLOR
+// 색 (팔레트의 원래 색) — 고르지 않으면 defaultColor. 시간 없는 할 일에는 없다
 export function colorKey(t: Todo): string | undefined {
-  const c = t.color && paletteKey(t.color)
-  return t.kind === 'event' ? c || DEFAULT_EVENT_COLOR : t.start ? c || TASK_COLOR : undefined
+  if (t.kind !== 'event' && !t.start) return undefined
+  return (t.color && paletteKey(t.color)) || defaultColor(t)
 }
 // 화면에 그릴 색 — 팔레트 색은 설정에서 바꿀 수 있어서 CSS 변수로 그린다 (hooks/usePalette.ts 가 채운다)
 export function shownColor(c: string): string {

@@ -117,3 +117,14 @@ test('점검 요일이 한 주의 첫머리면 그날까지는 앞의 주를 연
   assert.equal(checkWeek(START, 11, '2027-03-14', 6), 11)
   assert.equal(checkWeek(START, 1, '2027-01-03', 0), 1)
 })
+
+test('로드맵에서 넣은 일정은 색을 고르지 않으면 로드맵 색, 고르면 그 색 — 보통 일정과 할 일의 기본 색은 그대로', async () => {
+  const { colorKey, DEFAULT_EVENT_COLOR, GOAL_COLOR, TASK_COLOR } = await import('../src/renderer/src/types/todo.ts')
+  const [t] = ge.placeEvents([], null, run(), THU_SAT, '2027-01-01', ids())
+  const [review] = ge.placeEvents([], null, ge.reviewSpan(2027, '주간 점검'), { days: [0] }, '2027-01-01', ids())
+  assert.deepEqual([t.color, colorKey(t), colorKey(review)], [undefined, GOAL_COLOR, GOAL_COLOR])
+  assert.equal(colorKey({ ...t, color: DEFAULT_EVENT_COLOR }), DEFAULT_EVENT_COLOR)
+  assert.equal(colorKey(other), DEFAULT_EVENT_COLOR)
+  assert.equal(colorKey({ id: 'y', text: '', done: false, date: '2027-02-06', start: '09:00' }), TASK_COLOR)
+  assert.equal(colorKey({ id: 'z', text: '', done: false, date: '2027-02-06' }), undefined)
+})
