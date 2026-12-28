@@ -49,14 +49,14 @@ export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, rev
     const stair = stairOf(g, start)
     const cell = stair.weeks[week]
     const step = stair.steps.find(s => s.date && s.week === week)
-    return cell ? `${L.roadmap.area[g.area]} ${step ? stepLabel(step) : `${cell.value}${unitOf(g)}`}` : []
-  }).join(' / ')
+    return cell ? <span key={g.id} style={areaVars(g.area)} title={g.name}><span className="rm-dot" />{step ? stepLabel(step) : `${cell.value}${unitOf(g)}`}</span> : []
+  })
   const [writing, setWriting] = useState<{ id: string; opener: HTMLElement } | null>(null)  // 숫자를 적고 있는 목표
 
   return (
     <section className="rm-card" aria-label={L.roadmap.stairs}>
       <div className="rm-card-head">
-        <p><b>{[L.roadmap.weekName(week), ...tag].join(', ')}</b><span>{plan}</span></p>
+        <p><b>{[L.roadmap.weekName(week), ...tag].join(', ')}</b>{plan}</p>
         <span className="rm-span">{L.roadmap.range(new Date(firstDay(start, week) + 'T00:00:00'), new Date(lastDay(start, week) + 'T00:00:00'))}</span>
       </div>
       <div className="rm-plate">
@@ -76,8 +76,8 @@ export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, rev
                 : now >= stair.first && now <= stair.last ? now : undefined
             return (
               <div key={area} className="rm-row" style={areaVars(area)}>
-                <button className="rm-row-name" onClick={() => onGoal(area)} disabled={VIEW_ONLY} title={goal?.name}>
-                  <span className="rm-dot" /><b>{L.roadmap.area[area]}</b>{goal && <span>{goal.name}</span>}
+                <button className="rm-row-name" onClick={() => onGoal(area)} disabled={VIEW_ONLY} title={goal?.name} aria-label={goal?.name ?? L.roadmap.writeGoal}>
+                  <span className="rm-dot" />{goal && <b>{goal.name}</b>}
                 </button>
                 {own.length ? (
                   <div className="rm-lane">

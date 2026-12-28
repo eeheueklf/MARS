@@ -26,7 +26,7 @@ export function NextYear({ year, before, today, onStart }: {
       <div className="rm-plate">
         {goals.map(g => (
           <div key={g.id} className="rm-turn-row" style={areaVars(g.area)}>
-            <span className="rm-dot" /><b>{L.roadmap.area[g.area]}</b><span>{g.name}</span>
+            <span className="rm-dot" /><b>{g.name}</b>
             <div className="cal-seg" role="group" aria-label={g.name}>
               {CHOICES.map(c => <button key={c} className={choice(g) === c ? 'active' : ''} aria-pressed={choice(g) === c} disabled={VIEW_ONLY} onClick={() => setPicked({ ...picked, [g.area]: c })}>{L.roadmap.turn[c]}</button>)}
             </div>

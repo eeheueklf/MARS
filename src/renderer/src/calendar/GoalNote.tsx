@@ -142,7 +142,7 @@ export function GoalNote({ map, area, from, week, opener, today, records, onSave
 
   return (
     <div ref={ref} className="rm-note" style={areaVars(area)} role="dialog" aria-label={L.roadmap.writeGoal}>
-      <small><span className="rm-dot" />{L.roadmap.area[area]}{from && `, ${L.roadmap.nextGoal}`}</small>
+      <small><span className="rm-dot" />{from && L.roadmap.nextGoal}</small>
       <textarea
         value={goal.name} rows={1} autoFocus placeholder={L.roadmap.nameExamples[area][tip % L.roadmap.nameExamples[area].length]} aria-label={L.roadmap.name}
         onFocus={e => e.currentTarget.setSelectionRange(goal.name.length, goal.name.length)}
