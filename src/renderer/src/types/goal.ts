@@ -44,8 +44,7 @@ export interface WeekNote {
 
 export interface Roadmap {
   id: string           // 해 'YYYY'
-  start: string        // 첫 주가 시작하는 날. 고르지 않으면 해로 정해진다 (calendar/roadmap.ts 의 firstStart)
-  picked?: true        // start 를 직접 골랐다
+  start: string        // 그해 첫 주가 시작하는 날 — 해로 정해진다 (calendar/roadmap.ts 의 firstStart)
   goals: Goal[]
   notes?: WeekNote[]
   light?: string[]     // 가볍게 하는 주의 첫날들

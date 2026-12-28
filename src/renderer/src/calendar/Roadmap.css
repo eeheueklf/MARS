@@ -2,14 +2,8 @@
 .rm-top { padding-left: var(--sp-5); }
 /* 보드에는 제목이 없으니 버튼을 오른쪽에 둔다 */
 .rm-top .cal-nav { margin-left: auto; }
-.rm-menu { padding: 3px; border-radius: var(--r-pill); }
-.rm-menu > div { position: relative; }
-.cal-seg.rm-menu > button, .rm-menu > div > button { padding: 5px 14px; border-radius: var(--r-pill); font-size: var(--fs-base); }
-.cal-seg.rm-menu::before { border-radius: var(--r-pill); }
-.rm-menu:not(:has(.active))::before { display: none; }
-.rm-menu button:is(:hover:not(:disabled), [aria-expanded='true']) { color: var(--c-text); }
-.rm-menu button:disabled { opacity: 0.4; cursor: default; }
-.rm-menu .cal-range-pop { top: calc(100% + var(--sp-2)); bottom: auto; z-index: 1000; width: 120px; }
+.rm-back { display: flex; align-items: center; gap: 2px; margin-left: -8px; padding: 6px 12px 6px 4px; border: none; border-radius: var(--r-md); background: none; color: var(--c-text); font: inherit; font-size: var(--fs-xl); font-weight: var(--fw-bold); cursor: pointer; }
+.rm-back:hover { background: var(--c-active); }
 
 .cal-sheet.rm-sheet { background: var(--c-board); }
 
@@ -229,11 +223,6 @@ textarea:is(.rb-paper, .rb-hand) { field-sizing: content; min-width: 100%; user-
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.rm-start { position: relative; }
-.rm-start .rm-span { border: none; background: var(--c-bg); color: var(--c-text); font: inherit; cursor: pointer; }
-.rm-start .rm-span:hover:not(:disabled) { background: var(--c-hover-strong); }
-.rm-start .rm-span:disabled { cursor: default; }
-.rm-start .cal-range-pop { z-index: 30; }
 
 .rm-plate { padding: var(--sp-3) var(--sp-4); border-radius: 18px; background: var(--c-bg); }
 .rm-rows { position: relative; }

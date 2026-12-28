@@ -59,15 +59,6 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
     // restoreEvents 는 함께 바꾼 달력의 일정을 되돌린다
     changeGoal: (year: number, goal: Goal, restoreEvents: (() => void) | null) => editGoal(year, goal, false, restoreEvents),
     removeGoal: (year: number, goal: Goal) => editGoal(year, goal, true),
-    // 시작일을 바꾼다 — 적은 숫자와 글은 그대로 두고 주차만 다시 센다
-    changeStart: (year: number, next: Pick<Roadmap, 'start' | 'picked'>, restoreEvents: () => void) => {
-      let old: Pick<Roadmap, 'start' | 'picked'> = next
-      update(year, m => {
-        old = { start: m.start, picked: m.picked }
-        return { ...m, ...next }
-      })
-      onChanged({ name: `${year} ${L.roadmap.title}`, what: 'changed', restore: () => { update(year, m => ({ ...m, ...old })); restoreEvents() } })
-    },
     // 한 해를 처음 상태로 — 목표와 판을 한 번에 되돌린다
     clearYear: (year: number) => {
       const restoreMap = track(() => save(all => all.filter(m => m.id !== String(year))))

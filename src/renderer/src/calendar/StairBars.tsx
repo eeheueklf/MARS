@@ -28,11 +28,9 @@ export function StairBars({ stairs, rests = true, rate }: { stairs: Stair[]; res
 const left = (week: number) => `${(week - 1) / WEEKS * 100}%`
 
 export function MonthMarks({ start }: { start: string }) {
-  const marks = monthsOf(start).map((ym, i) => ({ ym, week: i ? weekOf(start, `${ym}-01`) : 1 }))
-  if (marks[1].week < 4) marks.shift()  // 달 끝에 시작하면 첫 두 달의 글자가 겹친다
   return (
     <div className="rm-marks">
-      {marks.map(({ ym, week }) => <span key={ym} style={{ left: left(week) }}>{L.date.monthShort(Number(ym.slice(5)))}</span>)}
+      {monthsOf(start).map((ym, i) => <span key={ym} style={{ left: left(i ? weekOf(start, `${ym}-01`) : 1) }}>{L.date.monthShort(Number(ym.slice(5)))}</span>)}
     </div>
   )
 }

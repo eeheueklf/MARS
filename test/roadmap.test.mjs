@@ -153,42 +153,6 @@ test('처음 여는 해', () => {
   assert.equal(rm.openYear([map([sum()])], '2028-01-02'), 2028)
 })
 
-test('시작일을 고르면 그날부터 52주를 세고 다음 해로 넘어간다', () => {
-  const start = '2027-03-10'
-  assert.deepEqual(['2027-03-09', '2027-03-10', '2027-03-16', '2027-03-17', '2028-03-07', '2028-03-08'].map(d => rm.weekOf(start, d)), [0, 1, 1, 2, 52, 53])
-  assert.deepEqual([rm.firstDay(start, 1), rm.lastDay(start, 52)], ['2027-03-10', '2028-03-07'])
-  assert.equal(rm.openYear([map([sum()], { start, picked: true })], '2028-02-01'), 2027)
-  assert.equal(rm.openYear([map([sum()], { start, picked: true })], '2028-03-08'), 2028)
-  // 시작일 앞의 정한 날은 세지 않는다 — 3월의 셋째 토요일은 20일, 첫째 토요일은 6일
-  assert.equal(rm.stairOf(date(), start).steps[0].date, '2027-03-20')
-  assert.equal(rm.stairOf(date({ from: '2027-01-04', plan: { ...date().plan, nth: 1 } }), start).steps[0].date, '2027-04-03')
-})
-
-test('시작일을 저장하고 되돌린다 — 고르지 않은 시작일은 1월 첫 주에 있어야 한다', () => {
-  const picked = { ...map([]), ...rm.startFrom('2027-03-10') }
-  assert.deepEqual(rm.withStart(picked), picked)
-  assert.equal(rm.beginOf(picked), '2027-03-10')
-  assert.equal(rm.beginOf({ ...map([]), ...rm.startFrom('2027-01-04') }), '2027-01-04')
-  assert.equal(rm.beginOf(map([])), '2027-01-01')
-  assert.deepEqual(rm.startFrom('2027-01-01'), { start: rm.firstStart(2027), picked: undefined })
-  assert.equal(rm.withStart(map([], { start: '2027-03-10' })).start, rm.firstStart(2027))
-})
-
-test('시작일을 바꿔도 적은 숫자가 빠지지 않는다', () => {
-  const log = [{ date: '2027-01-17', value: 3 }, { date: '2027-01-18', value: 4 }]
-  const g = sum({ log })
-  assert.equal(rm.valueOf(g, START), 7)
-  assert.equal(rm.valueOf(g, '2027-01-13'), 7)  // 두 주에 적은 것이 한 주에 든다
-  assert.equal(rm.weekMark(g, '2027-01-13', 1), 7)
-  assert.deepEqual(rm.startRange(map([g])), { min: '2027-01-01', max: '2027-01-17' })
-  assert.deepEqual(rm.startRange(map([])), { min: '2027-01-01', max: '2027-12-31' })
-  assert.deepEqual(rm.startRange(map([], { notes: [{ date: '2027-01-01', helped: '-' }] })), { min: '2027-01-01', max: '2027-01-07' })
-  const late = map([sum({ log: [{ date: '2027-04-01', value: 1 }, { date: '2028-02-01', value: 1 }] })], { start: '2027-03-10', picked: true })
-  const { min, max } = rm.startRange(late)
-  assert.equal(max, '2027-04-01')
-  for (const day of [min, max]) assert.equal(rm.valueOf({ ...late.goals[0], plan: { ...sum().plan, until: '2028-12' } }, day), 2)
-})
-
 test('주차 이름', () => {
   assert.deepEqual([1, 2, 10, 11, 20, 21, 52].map(STRINGS.ko.roadmap.weekName), ['첫 번째 주', '두 번째 주', '열 번째 주', '열한 번째 주', '스무 번째 주', '스물한 번째 주', '쉰두 번째 주'])
 })

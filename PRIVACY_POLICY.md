@@ -8,7 +8,7 @@ MARS는 계정이나 로그인이 없는 앱입니다. 작성한 데이터와 �
 
 - 개인정보를 수집하지 않습니다.
 - 작성한 데이터(일정·할 일, 메모, 노트, 일기, 로드맵)는 사용자 PC의 앱 데이터 폴더에만 저장됩니다. 하루에 한 번 같은 폴더 안의 `backups`에 복사해 최근 7일 치를 남깁니다. 백업으로 되돌리면 그 직전의 기록도 같은 곳에 복사하며, 이것은 최근 5개까지 남깁니다.
-- 로드맵에 적은 목표와 숫자, 시작일, 점검 글, 보드의 스티커와 손글씨는 `roadmap.json`과 `board.json`에 저장합니다. 보드에 붙인 사진은 크기를 줄인 복사본을 만들어 같은 폴더 안의 `photos`에 저장하며, 고른 원본 파일은 바꾸지 않습니다. 사진은 날마다 `backups`에 복사하지 않습니다. 보드에서 지운 사진 파일은 그 사진을 쓰는 백업이 남아 있는 동안 지우지 않고, 쓰는 곳이 없어지면 앱이 하루에 한 번 정리할 때 지웁니다.
+- 로드맵에 적은 목표와 숫자, 점검 글, 보드의 스티커와 손글씨는 `roadmap.json`과 `board.json`에 저장합니다. 보드에 붙인 사진은 크기를 줄인 복사본을 만들어 같은 폴더 안의 `photos`에 저장하며, 고른 원본 파일은 바꾸지 않습니다. 사진은 날마다 `backups`에 복사하지 않습니다. 보드에서 지운 사진 파일은 그 사진을 쓰는 백업이 남아 있는 동안 지우지 않고, 쓰는 곳이 없어지면 앱이 하루에 한 번 정리할 때 지웁니다.
 - 일정 시작 전 알림을 켜 두면(기본값) 일정 제목과 시각을 Windows 알림으로 띄웁니다. 띄운 알림은 Windows 알림 센터에 남을 수 있습니다.
 
 **Claude Code 대화 기록 읽기**
@@ -79,7 +79,7 @@ MARS has no accounts and no sign-in. The data you create and the transcripts the
 
 - We do not collect any personal information.
 - The data you create (events and todos, memos, notes, journal entries, the roadmap) is stored only in the app data folder on your PC. Once a day it is copied to `backups` in the same folder, and the last 7 days are kept. When you restore a backup, your data from just before the restore is copied there too, and the last 5 of these copies are kept.
-- The goals, numbers, start day and check-in notes in the roadmap and the stickers and handwriting on its board are stored in `roadmap.json` and `board.json`. Photos you put on the board are saved as smaller copies in `photos` in the same folder, and the files you picked are not changed. Photos are not copied to `backups` every day. The file of a photo you removed from the board is kept while a remaining backup uses it, and the app deletes it in its once-a-day cleanup when nothing uses it.
+- The goals, numbers and check-in notes in the roadmap and the stickers and handwriting on its board are stored in `roadmap.json` and `board.json`. Photos you put on the board are saved as smaller copies in `photos` in the same folder, and the files you picked are not changed. Photos are not copied to `backups` every day. The file of a photo you removed from the board is kept while a remaining backup uses it, and the app deletes it in its once-a-day cleanup when nothing uses it.
 - When event reminders are on (the default), the app shows the event title and time as a Windows notification, which may stay in the Windows notification center.
 
 **Reading Claude Code transcripts**

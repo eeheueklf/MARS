@@ -3,7 +3,7 @@ import type { Todo } from '../types/todo'
 import { nearestOccurrence, occurrenceId, removeOccurrence } from '../../../shared/repeat'
 import { addDays, daysBetween, parseTime } from '../utils/date'
 import { DEFAULT_DURATION, moveStart, timeSpan } from './model'
-import { WEEKS, firstDay, lastDay, linkOf, stairOf } from './roadmap'
+import { firstDay, lastDay, linkOf, stairOf } from './roadmap'
 
 // 목표와 주간 점검을 달력에 일정으로 넣는 규칙 — 화면과 나눠 두어 test/ 에서 바로 시험한다.
 // 고른 요일과 시각은 따로 적지 않고 달력의 일정에서 읽는다. 지난 회차는 바꾸지 않는다
@@ -24,7 +24,7 @@ export function goalSpan(g: Goal, start: string): Span {
   const dates = stair.steps.map(s => s.date!)
   return { ...span, until: later(until, dates.at(-1) ?? ''), dates }  // 달의 마지막 주는 다음 달에 들 수 있어, 정한 날이 그 뒤에 온다
 }
-export const reviewSpan = (start: string, text: string): Span => ({ link: REVIEW, text, from: firstDay(start, 1), until: lastDay(start, WEEKS) })
+export const reviewSpan = (year: number, text: string): Span => ({ link: REVIEW, text, from: `${year}-01-01`, until: `${year}-12-31` })
 
 const dowOf = (day: string): number => new Date(day + 'T00:00:00').getDay()
 const later = (a: string, b: string): string => a > b ? a : b
