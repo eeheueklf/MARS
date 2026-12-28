@@ -287,7 +287,7 @@ const ko = {
     light: '밝게',
     dark: '어둡게',
     language: '언어',
-    colorsDesc: '첫 색은 색을 고르지 않은 할 일 블록과 코딩 작업 제안에 써요.',
+    colorsDesc: '첫 색은 색을 고르지 않은 할 일 블록과 코딩 작업 제안에, 마지막 색은 로드맵에서 넣은 일정에 써요.',
     resetColor: '이 색을 기본으로',
     resetColorOf: (name: string) => `${name} 색을 기본으로`,
     colorOf: (name: string) => `${name} 색`,
@@ -296,10 +296,10 @@ const ko = {
     // 팔레트 색의 이름 — 풍선말과 화면 낭독기용. 화면에는 사용자가 붙인 이름만 적는다 (키는 types/todo.ts 의 EVENT_COLORS)
     colorNames: {
       '#BBC9E2': '파랑', '#F7A3A7': '빨강', '#E7B5BF': '분홍', '#F2C4A0': '주황',
-      '#EEDC9A': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#D9D9D9': '회색',
+      '#EEDC9A': '노랑', '#CAE0B8': '초록', '#BCADCD': '보라', '#D9D9D9': '회색', '#D2AEAE': '장미',
     } as Record<string, string>,
-    // 처음부터 붙어 있는 이름 — 다섯 색만. 나머지는 이름 없이 시작한다. 설정에서 고쳐 쓴다
-    colorDefaultNames: { '#BBC9E2': '업무', '#F7A3A7': '마감', '#EEDC9A': '약속', '#CAE0B8': '생활', '#D9D9D9': '할 일' } as Record<string, string | undefined>,
+    // 처음부터 붙어 있는 이름 — 여섯 색만. 나머지는 이름 없이 시작한다. 설정에서 고쳐 쓴다
+    colorDefaultNames: { '#BBC9E2': '업무', '#F7A3A7': '마감', '#EEDC9A': '약속', '#CAE0B8': '생활', '#D9D9D9': '할 일', '#D2AEAE': '로드맵' } as Record<string, string | undefined>,
     calendar: '달력',
     weekStart: '한 주 시작',
     weekStartLabel: '한 주 시작 요일',
@@ -776,7 +776,7 @@ const en: Strings = {
     light: 'Light',
     dark: 'Dark',
     language: 'Language',
-    colorsDesc: 'The first color is used for to-do blocks without a color and for coding work suggestions.',
+    colorsDesc: 'The first color is used for to-do blocks without a color and for coding work suggestions. The last one is used for events added from the roadmap.',
     resetColor: 'Reset this color',
     resetColorOf: name => `Reset the ${name} color`,
     colorOf: name => `${name} color`,
@@ -784,9 +784,9 @@ const en: Strings = {
     colorNamePlaceholder: 'Add a name',
     colorNames: {
       '#BBC9E2': 'Blue', '#F7A3A7': 'Red', '#E7B5BF': 'Pink', '#F2C4A0': 'Orange',
-      '#EEDC9A': 'Yellow', '#CAE0B8': 'Green', '#BCADCD': 'Purple', '#D9D9D9': 'Gray',
+      '#EEDC9A': 'Yellow', '#CAE0B8': 'Green', '#BCADCD': 'Purple', '#D9D9D9': 'Gray', '#D2AEAE': 'Rose',
     },
-    colorDefaultNames: { '#BBC9E2': 'Work', '#F7A3A7': 'Deadline', '#EEDC9A': 'Appointment', '#CAE0B8': 'Personal', '#D9D9D9': 'To-do' },
+    colorDefaultNames: { '#BBC9E2': 'Work', '#F7A3A7': 'Deadline', '#EEDC9A': 'Appointment', '#CAE0B8': 'Personal', '#D9D9D9': 'To-do', '#D2AEAE': 'Roadmap' },
     calendar: 'Calendar',
     weekStart: 'Week starts on',
     weekStartLabel: 'First day of the week',
