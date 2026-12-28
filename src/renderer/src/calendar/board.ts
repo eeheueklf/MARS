@@ -4,7 +4,7 @@ import { AREAS, SHAPES, type Area, type BoardItem, type Goal, type Shape } from 
 
 export const BOARD_WIDTH = 1000   // 판의 폭 — 창 크기에 맞춰 통째로 늘이고 줄인다
 export const BOARD_HEIGHT = 460   // 적어도 이만큼. 아래에 더 놓으면 늘어난다
-export const MAX_PHOTOS = 40      // 한 해에
+export { MAX_PHOTOS } from '../../../shared/photos'
 const EDGE = 32                   // 판 밖으로 끌어도 이만큼은 남는다
 const MARGIN = 16
 const STEP = 20                   // 빈자리를 찾는 간격

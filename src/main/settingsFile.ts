@@ -20,9 +20,16 @@ export function loadSettings(dir: string): Settings {
     if (old.state === 'corrupt') throw new Error(`[settings] invalid ${file}`)
     return old.state === 'ok' ? old.value : undefined
   }
+  let activity
+  try { activity = legacy('claude-activity.json') } catch (err) {
+    // 선택 기능만 잠겼으면 다른 설정은 읽고, 이전 파일을 남겨 다음 시작 때 다시 옮긴다.
+    console.warn('[settings] activity migration deferred', err)
+    fs.mkdirSync(dir, { recursive: true })
+    return settingsFromLegacy({ theme: legacy('theme.json'), colors: legacy('colors.json'), view: legacy('view.json') })
+  }
   const next = settingsFromLegacy({
     theme: legacy('theme.json'), colors: legacy('colors.json'),
-    view: legacy('view.json'), activity: legacy('claude-activity.json'),
+    view: legacy('view.json'), activity,
   })
   fs.mkdirSync(dir, { recursive: true })
   if (!writeJsonSync(path, next)) throw new Error(`[settings] migration failed ${path}`)

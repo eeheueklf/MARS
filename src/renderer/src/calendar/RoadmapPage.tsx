@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import { AREAS, type Area, type BoardItem, type Goal, type Roadmap } from '../types/goal'
@@ -16,6 +16,7 @@ import { CarryOver, NextYear } from './YearTurn'
 import { areaVars } from './StairBars'
 import { boardOf, freeSpot, topZ } from './board'
 import { previewPhoto, storeBundled } from './BoardPhoto'
+import { preparePhotos } from './photoWork'
 import { EXAMPLE_NOTES, EXAMPLE_PHOTOS, EXAMPLE_STICKERS } from './exampleBoard'
 import { type Slot, goalSpan, reviewSpan, slotOf } from './goalEvents'
 import { WEEKS, carried, checkWeek, exampleGoals, goalAt, goalsAt, isLight, openYear, shareOf, weekOf } from './roadmap'
@@ -150,15 +151,26 @@ export function RoadmapPage({ roadmap, todos, today, onChanged, onClose }: Props
     ]
     setScreen({ kind: 'example', goals: made, items: [...shown, ...added.map((t, i) => ({ ...t, id: crypto.randomUUID(), year: String(year), z: top + 1 + i }))] })
   }
+  const exampleJob = useRef<symbol>()
+  useLayoutEffect(() => () => { exampleJob.current = undefined }, [year, example])
   const startExample = async ({ goals: made, items }: { goals: Goal[]; items: BoardItem[] }) => {
+    if (exampleJob.current) return
+    const job = exampleJob.current = Symbol()
+    const active = () => job === exampleJob.current
+    const urls = items.flatMap(t => t.photo ?? [])
+    const photos = await preparePhotos(urls, storeBundled, active)
+    if (!photos || !active()) return
+    exampleJob.current = undefined
+    if (photos.length !== urls.length) return setNotice(L.roadmap.photoFailed)
+    let i = 0
+    const placed = items.filter(t => !t.area).map(t => {
+      if (!t.photo) return t
+      const { photo, ratio } = photos[i++]
+      return { ...t, photo, ratio }
+    })
+    if (!roadmap.addPhotos(made[0].name, placed, photos)) return setNotice(L.roadmap.photoFailed)
     roadmap.update(year, m => ({ ...m, goals: made }))
     setScreen(BOARD)
-    const stored = await Promise.allSettled(items.filter(t => !t.area).map(async t => t.photo ? { ...t, ...await storeBundled(t.photo) } : t))
-    const failed = stored.filter(r => r.status === 'rejected')
-    roadmap.addItems(made[0].name, stored.flatMap(r => r.status === 'fulfilled' ? r.value : []))
-    if (!failed.length) return
-    console.error('[board] example photo failed', failed)
-    setNotice(L.roadmap.photoFailed)
   }
 
   const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)

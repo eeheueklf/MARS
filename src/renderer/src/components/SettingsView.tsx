@@ -161,7 +161,8 @@ export function SettingsView({ repeats, backFromRepeats, onRepeats }: Props) {
     if (!githubOn) return
     let alive = true
     window.api.loadGithubStatus().then(s => { if (alive) setGithub(s) }).catch(() => {})
-    return () => { alive = false }
+    const off = window.api.onGithubStatus(s => { alive = false; setGithub(s) })
+    return () => { alive = false; off() }
   }, [githubOn, activityDays])
   const githubState = !githubOn ? null
     : !github || github.status === 'off' ? S.githubReading

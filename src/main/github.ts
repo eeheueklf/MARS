@@ -69,7 +69,7 @@ async function pages(get: Get, path: string, params: Record<string, string>, ite
 type Cached = { updated: string; pull: GithubPull }
 
 // on: 지금 읽어도 되나 — 요청할 때마다 묻는다. 끄면 하던 읽기도 멈추고 읽어 둔 것을 버린다
-export function createGithub(on: () => boolean, get: Get = ghGet) {
+export function createGithub(on: () => boolean, get: Get = ghGet, changed?: (status: GithubStatus) => void) {
   let status: GithubStatus = { status: 'off', repos: [] }
   let cache = new Map<string, Cached>()  // PR 이 바뀌지 않았으면 커밋을 다시 읽지 않는다
   let pulls: GithubPull[] = []
@@ -77,12 +77,22 @@ export function createGithub(on: () => boolean, get: Get = ghGet) {
   let running: { since: number; p: Promise<void> } | null = null
   let round = 0  // 껐다 바로 다시 켰을 때, 끄기 전에 시작한 읽기가 이어지지 않게
 
+  const reset = (reason: GithubStatus['status']) => {
+    cache.clear()
+    pulls = []
+    status = { status: reason, repos: [] }
+    changed?.(status)
+  }
+
   async function read(since: number, mine: number): Promise<void> {
     const ask: Get = (path, params) => {
       if (!on() || mine !== round) throw new Stopped()
       return get(path, params)
     }
     const login: string = (await ask('user')).login
+    if (!on() || mine !== round) return
+    if (!login) throw new GithubError('signed-out')
+    if (status.login && status.login !== login) reset('off')
     const found = await pages(ask, 'search/issues', {
       q: `type:pr author:${login} updated:>=${new Date(since).toISOString().slice(0, 19)}Z`,
       sort: 'updated',
@@ -113,7 +123,6 @@ export function createGithub(on: () => boolean, get: Get = ghGet) {
           pull: { repo, number: pr.number, title: String(pr.title ?? ''), createdMs: Date.parse(pr.created_at), commits },
         }
         next.set(key, entry)
-        if (mine === round) cache.set(key, entry)  // 도중에 실패해도 다음에는 남은 것만 읽게
       }
     }
     await Promise.all(Array.from({ length: PARALLEL }, work))
@@ -122,6 +131,7 @@ export function createGithub(on: () => boolean, get: Get = ghGet) {
     cache = next
     pulls = [...next.values()].map(c => c.pull)
     status = { status: 'ok', login, repos: [...new Set(pulls.map(p => p.repo))].sort() }
+    changed?.(status)
   }
 
   return {
@@ -136,8 +146,7 @@ export function createGithub(on: () => boolean, get: Get = ghGet) {
         .then(() => read(since, mine))
         .catch(err => {
           if (err instanceof Stopped || !on() || mine !== round) return
-          // 읽지 못했으면 전에 읽은 것을 그대로 둔다
-          status = { ...status, status: err instanceof GithubError ? err.status : 'failed' }
+          reset(err instanceof GithubError ? err.status : 'failed')
         })
         .finally(() => {
           if (mine === round) fetched = { at: Date.now(), since }
@@ -150,10 +159,8 @@ export function createGithub(on: () => boolean, get: Get = ghGet) {
     clear(): void {
       round++
       running = null
-      cache = new Map()
-      pulls = []
       fetched = { at: 0, since: Infinity }
-      status = { status: 'off', repos: [] }
+      reset('off')
     },
     pulls: (): GithubPull[] => pulls,
     status: (): GithubStatus => status,

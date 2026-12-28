@@ -157,3 +157,39 @@ test('저장소 하나를 못 읽어도 나머지는 읽는다. 모두 못 읽�
   await none.refresh(0, 0)
   assert.equal(none.status().status, 'failed')
 })
+
+test('로그아웃 즉시 이전 로그인, 저장소, PR과 커밋을 폐기한다', async () => {
+  const { calls, get } = fake()
+  let signed = true
+  const changes = []
+  const g = createGithub(() => true, async path => {
+    if (!signed) throw new GithubError('signed-out')
+    return get(path)
+  }, s => changes.push(s.status))
+  await g.refresh(0, 0)
+  signed = false
+  await g.refresh(0, 0)
+  assert.deepEqual(g.status(), { status: 'signed-out', repos: [] })
+  assert.deepEqual(g.pulls(), [])
+  signed = true
+  await g.refresh(0, 0)
+  assert.equal(calls.filter(p => p.includes('/commits')).length, 2)
+  assert.deepEqual(changes, ['ok', 'signed-out', 'ok'])
+})
+
+test('계정 전환 시 PR 번호와 수정 시각이 같아도 커밋을 다시 읽는다', async () => {
+  let login = 'first'
+  const g = createGithub(() => true, async path => {
+    if (path === 'user') return { login }
+    if (path === 'search/issues') {
+      if (login === 'second') assert.deepEqual(g.pulls(), [])
+      return { items: [{ ...PR, title: login }] }
+    }
+    return [{ ...COMMIT, sha: login }]
+  })
+  await g.refresh(0, 0)
+  login = 'second'
+  await g.refresh(0, 0)
+  assert.equal(g.status().login, 'second')
+  assert.equal(g.pulls()[0].commits[0].sha, 'second')
+})

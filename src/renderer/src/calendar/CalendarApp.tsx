@@ -4,7 +4,7 @@ import { flushEditors } from '../utils/editorSave'
 import { Icon } from '../components/Icon'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
-import { type Every, type Scope, expandRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
+import { type Every, type Scope, visibleRepeats, findItem, nearestOccurrence, parseOccurrence } from '../../../shared/repeat'
 import { useTodos } from '../hooks/useTodos'
 import { isRepeatDay, repeatDays, repeatOf } from '../hooks/todoOps'
 import { VIEW_ONLY, useLoadFailed, useSaveFailing } from '../hooks/useRecords'
@@ -127,12 +127,6 @@ export function CalendarApp() {
     setAnchorState(day)
     setFirstDay(addDays(day, -1))
   }
-  // 달력에 그릴 목록 — 반복 일정을 보는 해와 그 앞뒤 한 달까지의 회차로 펼친 것
-  const year = Number(anchor.slice(0, 4))
-  const todos = useMemo(
-    () => [...expandRepeats(records, `${year - 1}-12-01`, `${year + 1}-01-31`), ...repeatDays(records, today)],
-    [records, year, today]
-  )
   // 반복 할 일의 하루 (repeatDays) — 기록에는 없어 체크와 이름만 고친다
   const repeatDay = (id: string) => {
     const at = parseOccurrence(id)
@@ -298,6 +292,13 @@ export function CalendarApp() {
     const start = isTwoDay ? first : weekStartStr(anchor)
     return Array.from({ length: view.count }, (_, i) => addDays(start, i))
   }, [anchor, first, narrow, view, weekStart])
+
+  // 자정을 넘긴 일정은 전날부터, 여러 날에 걸친 회차는 expandRepeats가 길이만큼 더 읽는다.
+  const year = anchor.slice(0, 4)
+  const todos = useMemo(() => [
+    ...visibleRepeats(records, days, year),
+    ...repeatDays(records, today),
+  ], [records, days, year, today])
 
   // 주 보기에서는 겹치거나 맞닿는 작업 블록을 합쳐 그린다 (2일 보기는 프로젝트마다 따로). 기록은 그대로다
   const isWeek = view.kind === 'days' && view.count === 7

@@ -9,6 +9,7 @@ export type Repeating = {
   date?: string
   endDate?: string
   every?: Every
+  anchorDay?: number  // 월말·윤일 보정 회차에서 시리즈를 나눌 때 원래 일자를 유지한다
   days?: number[]  // 매주 반복에서 고른 요일들 (0 일요일 ~ 6 토요일, 둘 이상일 때만). date 의 요일은 늘 들어 있다
   until?: string   // 이 날까지 되풀이한다 (없으면 끝없이)
   skip?: string[]  // 건너뛰는 회차의 날짜 — 그 회차만 지웠거나 따로 고쳤다
@@ -40,7 +41,7 @@ const offsets = (first: string, days: number[]): number[] =>
   [...new Set([0, ...days.map(d => (d - dowOf(first) + 7) % 7)])].sort((a, b) => a - b)
 
 // n 번째 회차의 날짜 (첫 회차가 0). 그 달에 없는 날(31일, 2월 29일)은 그 달의 마지막 날로 한다
-export function nthDate(first: string, every: Every, n: number, days?: number[]): string {
+export function nthDate(first: string, every: Every, n: number, days?: number[], anchorDay?: number): string {
   if (every === 'week' && days) {
     const at = offsets(first, days)
     return plusDays(first, Math.floor(n / at.length) * 7 + at[n % at.length])
@@ -51,11 +52,11 @@ export function nthDate(first: string, every: Every, n: number, days?: number[])
   const [y, m, d] = parts(first)
   const month = m - 1 + n * (every === 'year' ? 12 : 1)
   const last = new Date(Date.UTC(y, month + 1, 0)).getUTCDate()
-  return str(Date.UTC(y, month, Math.min(d, last)))
+  return str(Date.UTC(y, month, Math.min(n ? anchorDay ?? d : d, last)))
 }
 
 // day 이후(그날 포함)의 첫 회차가 몇 번째인가
-function firstFrom(first: string, every: Every, day: string, days?: number[]): number {
+function firstFrom(first: string, every: Every, day: string, days?: number[], anchorDay?: number): number {
   if (day <= first) return 0
   const [y, m] = parts(first)
   const [ty, tm] = parts(day)
@@ -64,7 +65,7 @@ function firstFrom(first: string, every: Every, day: string, days?: number[]): n
     : step ? Math.floor(dayGap(first, day) / step)
     : every === 'weekday' ? Math.floor(dayGap(first, day) / 7) * 5  // 한 주에 다섯 번
     : every === 'year' ? ty - y : (ty - y) * 12 + tm - m
-  while (nthDate(first, every, n, days) < day) n++
+  while (nthDate(first, every, n, days, anchorDay) < day) n++
   return n
 }
 
@@ -89,12 +90,17 @@ export function expandRepeats<T extends Repeating>(all: T[], from: string, to: s
     const length = t.endDate && t.endDate > t.date ? dayGap(t.date, t.endDate) : 0
     const last = t.until && t.until < to ? t.until : to
     const out: T[] = []
-    for (let n = firstFrom(t.date, t.every, plusDays(from, -length), t.days); ; n++) {
-      const date = nthDate(t.date, t.every, n, t.days)
+    for (let n = firstFrom(t.date, t.every, plusDays(from, -length), t.days, t.anchorDay); ; n++) {
+      const date = nthDate(t.date, t.every, n, t.days, t.anchorDay)
       if (date > last) return out
       if (!t.skip?.includes(date)) out.push(occurrence(t, date))
     }
   })
+}
+
+// 보이는 날짜만 펼친다. 연 보기는 날짜 목록이 없고, 자정을 넘긴 일정은 전날부터 필요하다.
+export function visibleRepeats<T extends Repeating>(all: T[], days: string[], year: string): T[] {
+  return expandRepeats(all, plusDays(days[0] ?? `${year}-01-01`, -1), days.at(-1) ?? `${year}-12-31`)
 }
 
 // id 로 찾기 — 회차의 id 면 그 회차를 만들어 준다. 없는 회차(건너뛰었거나 끝난 뒤)면 없다
@@ -108,16 +114,16 @@ export function findItem<T extends Repeating>(all: T[], id: string): T | undefin
 // 오늘이나 그 뒤의 가장 가까운 회차, 모두 지났으면 마지막 회차
 export function nearestOccurrence<T extends Repeating>(t: T, today: string): T | undefined {
   if (!t.every || !t.date) return t
-  const start = firstFrom(t.date, t.every, today, t.days)
+  const start = firstFrom(t.date, t.every, today, t.days, t.anchorDay)
   const ok = (d: string) => !t.skip?.includes(d) && !(t.until && d > t.until)
   const tries = (t.skip?.length ?? 0) + 1
   for (let n = start; n < start + tries; n++) {
-    const d = nthDate(t.date, t.every, n, t.days)
+    const d = nthDate(t.date, t.every, n, t.days, t.anchorDay)
     if (ok(d)) return occurrence(t, d)
   }
-  const end = t.until ? Math.min(start, firstFrom(t.date, t.every, plusDays(t.until, 1), t.days)) : start
+  const end = t.until ? Math.min(start, firstFrom(t.date, t.every, plusDays(t.until, 1), t.days, t.anchorDay)) : start
   for (let n = end - 1; n >= 0; n--) {
-    const d = nthDate(t.date, t.every, n, t.days)
+    const d = nthDate(t.date, t.every, n, t.days, t.anchorDay)
     if (ok(d)) return occurrence(t, d)
   }
   return undefined
@@ -135,9 +141,10 @@ const dropUndefined = <T extends object>(t: T): T =>
 function moveSeries<T extends Repeating>(t: T, date: string): Partial<Repeating> {
   const every = t.every!
   const gap = dayGap(t.date!, date)
+  if (!gap) return { date }
   const days = t.days?.map(d => (((d + gap) % 7) + 7) % 7).sort((a, b) => a - b)
-  const skip = t.skip?.map(d => nthDate(date, every, firstFrom(t.date!, every, d, t.days), days))
-  return { date, days, skip, until: t.until && plusDays(t.until, gap) }
+  const skip = t.skip?.map(d => nthDate(date, every, firstFrom(t.date!, every, d, t.days, t.anchorDay), days))
+  return { date, days, skip, anchorDay: undefined, until: t.until && plusDays(t.until, gap) }
 }
 
 // 이 날 앞까지만 남긴다 — 남는 회차가 없으면 null
@@ -159,11 +166,15 @@ export function editOccurrence<T extends Repeating>(all: T[], id: string, patch:
   const swap = (...made: (T | null)[]) => all.flatMap(t => (t.id === series.id ? made.filter((x): x is T => !!x) : [t]))
 
   if (scope === 'one') {
-    const { every: _, days: _d, until: _u, skip: _s, ...single } = next
+    const { every: _, days: _d, until: _u, skip: _s, anchorDay: _a, ...single } = next
     return { all: swap({ ...series, skip: [...(series.skip ?? []), date] }, { ...single, id: newId } as T), id: newId }
   }
   if (scope === 'after' && !isFirst) {
     const rest = { ...next, id: newId, skip: series.skip?.filter(d => d > date) }
+    if (series.every === 'month' || series.every === 'year') {
+      const day = series.anchorDay ?? parts(series.date!)[2]
+      if (day !== parts(date)[2]) rest.anchorDay = day
+    }
     const made = dropUndefined({ ...rest, ...moveSeries({ ...rest, date }, next.date!) })
     return { all: swap(endBefore(series, date), made), id: occurrenceId(newId, next.date!) }
   }
@@ -173,7 +184,8 @@ export function editOccurrence<T extends Repeating>(all: T[], id: string, patch:
   const moved = dropUndefined({
     ...next, id: series.id, ...moveSeries(series, first), endDate: length > 0 ? plusDays(first, length) : undefined,
   })
-  return { all: swap(moved), id: occurrenceId(series.id, nthDate(first, series.every!, firstFrom(series.date!, series.every!, date, series.days), moved.days)) }
+  const index = firstFrom(series.date!, series.every!, date, series.days, series.anchorDay)
+  return { all: swap(moved), id: occurrenceId(series.id, nthDate(first, series.every!, index, moved.days, moved.anchorDay)) }
 }
 
 // 회차를 지운다
@@ -198,7 +210,7 @@ export function setRepeat<T extends Repeating>(all: T[], id: string, every: Ever
   const before = item.days ?? [dowOf(item.date)]
   if (item.every === every && picked.join() === before.join()) return { all, id }
   const at = parseOccurrence(id)
-  const { every: _, days: _d, until, skip, ...plain } = item
+  const { every: _, days: _d, until, skip, anchorDay: _a, ...plain } = item
   const series = at && all.find(t => t.id === at.id)!
   const past = series ? endBefore(series, item.date) : null
   const own = past ? newId : at?.id ?? id

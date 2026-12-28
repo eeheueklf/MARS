@@ -1,5 +1,9 @@
 import { app } from 'electron'
-import { join } from 'path'
+import { basename, join } from 'path'
+import { watchFolder } from './watchFolder'
+import { randomUUID } from 'crypto'
+import { recordChecks, validTodo } from './recordValidation'
+import { isPhotoName, MAX_PHOTOS } from '../shared/photos'
 import fs from 'fs'
 import { flushPendingWritesSync, onWriteStuck, pendingData, stuckWrites, readJsonFile, scheduleWrite, setAsideCorrupt, writeJsonSync } from './jsonFile'
 import { listBackups, makeBackup, readBackup, type Records } from './backup'
@@ -78,7 +82,11 @@ function readJson<T>(path: string, fallback: T, valid: (v: unknown) => boolean, 
   const pending = pendingData(path)
   if (pending) return pending.data as T
   const r = readJsonFile(path)
-  if (r.state === 'missing') return fallback
+  if (r.state === 'missing') {
+    // 연결이 끊긴 폴더와, 연결된 폴더에 아직 없는 파일을 구분한다.
+    if (opts.readOnly && !fs.statSync(recordDir).isDirectory()) throw new Error('[storage] view folder unavailable')
+    return fallback
+  }
   if (r.state === 'ok' && valid(r.value)) return r.value as T
   // 동기화 도구가 받는 중인 파일일 수 있다 — 화면은 앞서 읽은 것을 그대로 둔다
   if (opts.readOnly) throw new Error(`[storage] unreadable ${path}`)
@@ -113,7 +121,29 @@ function defineRecordStore<T>(path: string, fallback: T, valid: (v: unknown) => 
   const store = defineJsonStore<T>(path, fallback, valid, { record: true, readOnly: !!viewFolder })
   return viewFolder ? { ...store, save: () => {} } : store
 }
-const defineListStore = (path: string) => defineRecordStore<unknown[]>(path, [], Array.isArray)
+function defineListStore(path: string) {
+  const store = defineRecordStore<unknown[]>(path, [], Array.isArray)
+  const valid = recordChecks[basename(path)]
+  return {
+    load() {
+      const rows = store.load()
+      const good = rows.filter(valid)
+      if (rows.length === good.length) return rows
+      if (!viewFolder) {
+        // 원본 전체를 보관한 뒤 정상 행만 교체한다. 복사 실패 시 원본을 그대로 둔다.
+        const copy = path.replace(/\.json$/, `.corrupt-${randomUUID()}.json`)
+        fs.copyFileSync(path, copy, fs.constants.COPYFILE_EXCL)
+        if (!writeJsonSync(path, good)) throw new Error(`[storage] cannot repair ${path}`)
+        corruptListener(path, copy)
+      }
+      return good
+    },
+    save(rows: unknown[]) {
+      if (!Array.isArray(rows) || !rows.every(valid)) throw new TypeError(`[storage] invalid records ${path}`)
+      store.save(rows)
+    },
+  }
+}
 
 const todosStore    = defineListStore(paths.todos)
 const notesStore    = defineListStore(paths.notes)
@@ -134,16 +164,7 @@ export function setViewFolder(folder: string | null): void {
 
 // 보기 전용일 때 폴더의 기록 파일이 바뀌면 알린다 (동기화 도구가 임시 파일을 거쳐 바꾸므로 잠깐 모았다가 한 번)
 export function watchViewFolder(onChange: () => void): void {
-  if (!viewFolder) return
-  let timer: NodeJS.Timeout | undefined
-  try {
-    fs.watch(viewFolder, () => {
-      clearTimeout(timer)
-      timer = setTimeout(onChange, 300)
-    })
-  } catch (err) {
-    console.error('[storage] watch failed', viewFolder, err)
-  }
+  if (viewFolder) watchFolder(viewFolder, onChange)
 }
 
 // ── 백업 ── 이 기기의 기록만 (보기 전용이면 하지 않는다)
@@ -192,7 +213,7 @@ export const backups = {
 
 export const storage = {
   acceptProposal: (block: unknown, handled: ClaudeActivityState['handled']): void => {
-    if (viewFolder || !isRecord(block)) throw new Error('[storage] invalid proposal')
+    if (viewFolder || !validTodo(block)) throw new Error('[storage] invalid proposal')
     const todos = todosStore.load()
     replaceRecords(dataDir, { 'todos.json': [...todos, block], 'claude-activity.json': { handled } })
   },
@@ -209,7 +230,29 @@ export const storage = {
   loadBoard:    () => boardStore.load(),
   saveBoard:    (data: unknown[]) => boardStore.save(data),
   loadPhoto:    (name: string) => { ensureRecovered(); return readPhoto(photoDir, name) },
-  savePhoto:    (name: string, bytes: Uint8Array) => { ensureRecovered(); if (!viewFolder) savePhoto(photoDir, name, bytes) },
+  addPhotos: (items: { year: string; photo?: string }[], photos: { photo: string; bytes: Uint8Array }[]) => {
+    if (viewFolder || !Array.isArray(items) || !items.length || !items.every(recordChecks['board.json'])
+        || !Array.isArray(photos)) throw Error('[board] invalid items')
+    const board = boardStore.load() as typeof items
+    const year = items[0].year
+    const names = new Set(items.flatMap(t => t.photo ?? []))
+    if (items.some(t => t.year !== year) || names.size !== photos.length || items.filter(t => t.photo).length !== photos.length
+        || board.filter(t => t.year === year && t.photo).length + photos.length > MAX_PHOTOS) throw Error('[board] invalid batch')
+    const created: string[] = []
+    try {
+      for (const { photo, bytes } of photos) {
+        if (!isPhotoName(photo) || !names.delete(photo) || fs.lstatSync(join(photoDir, photo), { throwIfNoEntry: false })) throw Error('[board] invalid photo')
+        savePhoto(photoDir, photo, bytes)
+        created.push(photo)
+      }
+      replaceRecords(dataDir, { 'board.json': [...board, ...items] })
+    } catch (err) {
+      for (const photo of created) {
+        try { fs.unlinkSync(join(photoDir, photo)) } catch (e) { console.warn('[board] cleanup deferred', e) }
+      }
+      throw err
+    }
+  },
   // 창 위치는 못 읽어도 켜져야 한다 — 기본 위치로
   loadWindowState: (): WindowState | null => { try { return windowStore.load() } catch { return null } },
   saveWindowState: (data: WindowState) => windowStore.save(data),

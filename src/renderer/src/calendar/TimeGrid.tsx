@@ -230,6 +230,7 @@ export function TimeGrid({
   handlers.current.up = e => {
     if (!drag) return
     setDrag(null)
+    if (e.type !== 'pointerup') return
     if (drag.kind === 'create') {
       if (drag.dismissOnly) return
       let s = Math.min(drag.anchor, drag.cur)

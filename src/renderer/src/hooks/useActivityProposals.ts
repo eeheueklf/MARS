@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ActivityProposal, LiveActivity } from '../../../shared/claude'
 import { useSettings } from './useSettings'
 import { isSampleProposal, markSampleHandled, sampleProposals } from './sampleProposals'
@@ -10,14 +10,25 @@ export function useActivityProposals(today: string) {
   const [reload, setReload] = useState(0)
   const enabled = useSettings().activityEnabled  // 설정에서 켰나 (새로 받기 버튼을 보일지)
   const [loading, setLoading] = useState(false)
+  const generation = useRef(0)
+  useEffect(() => window.api.onGithubStatus(status => {
+    if (status.status === 'ok') return
+    generation.current++
+    setProposals(ps => ps.filter(p => !p.estimated))
+  }), [])
 
   useEffect(() => {
     if (window.api.viewFolder) return  // 보기 전용 — 확정해도 저장되지 않으므로 제안하지 않는다
     let alive = true
+    const account = generation.current
     setLoading(true)
     window.api.loadActivityProposals()
       // 개발 모드에서는 설정을 켰을 때 예시 제안을 앞에 붙인다
-      .then(p => { if (alive) setProposals(import.meta.env.DEV && enabled ? [...sampleProposals(today), ...p] : p) })
+      .then(p => {
+        if (!alive) return
+        const visible = account === generation.current ? p : p.filter(item => !item.estimated)
+        setProposals(import.meta.env.DEV && enabled ? [...sampleProposals(today), ...visible] : visible)
+      })
       .catch(() => { /* 다음에 다시 */ })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }

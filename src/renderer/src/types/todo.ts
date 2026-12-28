@@ -29,6 +29,7 @@ export interface Todo {
   end?: string      // 'HH:MM'
   endDate?: string  // 일정 전용: 여러 날 일정의 마지막 날 'YYYY-MM-DD' (date 부터 이어짐)
   every?: Every     // 일정 전용: 매주·매월·매년 반복 — 회차는 보일 때 펼친다 (shared/repeat.ts)
+  anchorDay?: number
   days?: number[]   // 매주 반복에서 고른 요일들 (0 일요일 ~ 6 토요일, 둘 이상일 때만)
   until?: string    // 반복이 끝나는 날 'YYYY-MM-DD' (없으면 끝없이)
   skip?: string[]   // 건너뛰는 회차의 날짜들
@@ -105,7 +106,7 @@ declare global {
       loadBoard: () => Promise<BoardItem[]>
       saveBoard: (items: BoardItem[]) => Promise<void>
       loadPhoto: (name: string) => Promise<string | null>  // data: 주소, 없는 사진이면 null
-      savePhoto: (name: string, bytes: Uint8Array) => Promise<void>
+      addPhotos: (items: BoardItem[], photos: { photo: string; bytes: Uint8Array }[]) => boolean
       settings: Settings  // 켤 때의 설정 — 화면에서는 hooks/useSettings.ts 를 거쳐 쓴다
       setSettings: (patch: SettingsPatch) => Promise<void>
       onUpdateAvailable: (cb: () => void) => () => void
@@ -118,6 +119,7 @@ declare global {
       loadClaudeUsage: () => Promise<UsageByDay>
       loadClaudeHealth: () => Promise<ClaudeHealth>
       loadGithubStatus: () => Promise<GithubStatus>
+      onGithubStatus: (cb: (status: GithubStatus) => void) => () => void
       loadActivityProposals: () => Promise<ActivityProposal[]>
       acceptActivityProposal: (id: string, block: Todo) => boolean
       dismissActivityProposal: (id: string) => Promise<void>

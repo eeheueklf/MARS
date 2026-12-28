@@ -1,5 +1,6 @@
 import { useRecords } from './useRecords'
-import { WikiNode } from '../types/wiki'
+import { flushEditors } from '../utils/editorSave'
+import type { WikiNode } from '../types/wiki'
 import { type Removed, pickRemoved, putBack } from '../utils/restore'
 import type { Deleted } from './useUndo'
 
@@ -52,6 +53,7 @@ export function useWiki() {
       save(all => all.map(n => n.id === id ? { ...n, content, updatedAt: new Date().toISOString() } : n)),
     // 폴더면 안에 든 것까지 지우고, 되돌릴 방법을 돌려준다 (지운 것이 없으면 null)
     removeNode: (id: string): Deleted | null => {
+      if (!flushEditors()) return null
       let removed: Removed<WikiNode>[] = []
       save(all => {
         const toRemove = collectDescendants(id, all)

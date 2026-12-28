@@ -29,3 +29,7 @@ test('반복 일정은 오늘 회차로, 자정 바로 뒤의 일정도 알린�
   assert.deepEqual(due([ev('w', { date: '2026-12-10', every: 'week' })], '09:49:30', '09:50:00'), ['w@2026-12-24'])
   assert.deepEqual(due([ev('n', { date: '2026-12-25', start: '00:05', end: '00:30' })], '23:54:30', '23:55:00'), ['n'])
 })
+
+test('손상된 항목과 반복 날짜를 제외하고 정상 일정은 알린다', () => {
+  assert.deepEqual(due([null, 42, {}, ev('bad', { every: 'day', date: 'x' }), ev('good')], '09:49', '09:50'), ['good'])
+})

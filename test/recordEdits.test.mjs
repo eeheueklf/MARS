@@ -21,6 +21,7 @@ const hooks = registerHooks({
 globalThis.window = { api: {} }
 const { useRoadmap } = await import('../src/renderer/src/hooks/useRoadmap.ts')
 const { useTodos } = await import('../src/renderer/src/hooks/useTodos.ts')
+const { useWiki } = await import('../src/renderer/src/hooks/useWiki.ts')
 hooks.deregister()
 
 const a = { id: 'a', name: 'A', plan: { kind: 'sum', per: 5, until: '2026-12' },
@@ -108,3 +109,17 @@ test('일기와 노트의 마지막 입력을 디스크 반영 전에 전송하�
   assert.ok(flushEditors())
   assert.equal(calls.length, 4)
 })
+
+for (const target of ['doc', 'folder']) {
+  test(target + ' 삭제 직후 실행 취소하면 입력 지연 중이던 노트까지 복구한다', async () => {
+    let nodes = [{ id: 'folder', parentId: null }, { id: 'doc', parentId: 'folder', content: 'old' }]
+    window.api = { loadWiki: async () => nodes, saveWiki: value => { nodes = value }, flushRecords: () => true }
+    const wiki = useWiki()
+    await Promise.resolve()
+    editorBuffer().schedule(() => wiki.updateContent('doc', 'latest'), 800, assert.fail)
+    const undo = wiki.removeNode(target)
+    assert.ok(!nodes.some(n => n.id === 'doc'))
+    undo.restore()
+    assert.equal(nodes[1].content, 'latest')
+  })
+}
