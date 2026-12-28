@@ -1,27 +1,30 @@
 import { AREAS, type Area, type Goal, type Plan, type PlanKind, type Roadmap } from '../types/goal'
 import { addDays, daysBetween, localDateStr, weekStartStr } from '../utils/date'
 
-// 로드맵의 규칙 — 화면과 나눠 두어 test/ 에서 바로 시험한다. 한 해는 1월 1일부터 12월 31일까지 52주다.
-// start 는 그해 첫 주가 시작하는 날(1월 1 ~ 7일). 그 앞의 며칠은 1주차에, 남는 끝 며칠은 52주차에 넣는다
+// 로드맵의 규칙 — 화면과 나눠 두어 test/ 에서 바로 시험한다. start 는 첫 주가 시작하는 날이다.
+// 1월 1 ~ 7일이면 1월 1일부터 12월 31일까지를 52주로 센다 — 앞의 며칠은 1주차에, 남는 끝 며칠은 52주차에 넣는다.
+// 그 뒤의 날을 골랐으면 그날부터 꼭 52주라 다음 해로 넘어간다
 
 export const WEEKS = 52
 const CHECK_WEEK = 6      // 시작하고 이만큼 되면 숫자를 한 번 고친다
 const QUARTER = 13
 export const MAX_LIGHT = 2       // 가볍게 하는 주는 잇달아 이만큼까지
 
+const wholeYear = (start: string) => start.slice(5) <= '01-07'
 export const isRest = (week: number): boolean => week % QUARTER === 0  // 분기 끝 — 밀린 것을 따라잡는 주
 export function weekOf(start: string, day: string): number {
   const week = Math.floor(daysBetween(start, day) / 7) + 1
+  if (!wholeYear(start)) return week
   const years = Number(day.slice(0, 4)) - Number(start.slice(0, 4))
   return years < 0 ? Math.min(0, week) : years > 0 ? Math.max(WEEKS + 1, week) : clamp(week, 1, WEEKS)
 }
-export const firstDay = (start: string, week: number): string => week === 1 ? `${start.slice(0, 4)}-01-01` : addDays(start, (week - 1) * 7)
-export const lastDay = (start: string, week: number): string => week === WEEKS ? `${start.slice(0, 4)}-12-31` : addDays(start, week * 7 - 1)
+export const firstDay = (start: string, week: number): string => week === 1 && wholeYear(start) ? `${start.slice(0, 4)}-01-01` : addDays(start, (week - 1) * 7)
+export const lastDay = (start: string, week: number): string => week === WEEKS && wholeYear(start) ? `${start.slice(0, 4)}-12-31` : addDays(start, week * 7 - 1)
 export const linkOf = (g: Goal): string => g.link ?? g.id
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 const round1 = (n: number) => Number(n.toFixed(1))
 
-// ── 달 ── 1월이 1
+// ── 달 ── 시작하는 달이 1
 
 const monthIndex = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1
 export const plusMonths = (ym: string, n: number): string => {
@@ -124,7 +127,7 @@ function buildStair(goal: Planned, start: string): Stair {
     const total = upTo(end)
     for (let w = first; w <= last; w++) weeks[w] = { value: upTo(w), height: 0.22 + 0.78 * upTo(Math.min(end, lastWeekOf(start, monthOf(start, w)))) / (total || 1) }
     if (checkWeek < end) steps.push({ week: checkWeek, value: upTo(checkWeek) })
-    for (let w = QUARTER; w < end; w += QUARTER) if (w > checkWeek) steps.push({ week: w, value: upTo(w), month: month(w / QUARTER * 3) })
+    for (let w = QUARTER; w < end; w += QUARTER) if (w > checkWeek) steps.push({ week: w, value: upTo(w), ...(wholeYear(start) ? { month: month(w / QUARTER * 3) } : {}) })
     steps.push({ week: end, value: total, month: month(to) })
     return { first, last, weeks, steps, total, ...checked(Math.round(upTo(first + QUARTER - 1) / 3)) }
   }
@@ -133,7 +136,7 @@ function buildStair(goal: Planned, start: string): Stair {
   for (let m = from; m <= to; m++) {
     const date = nthWeekday(month(m), plan.nth, plan.dow)
     const week = weekOf(start, date)
-    if (date < begin || week > WEEKS || (goal.ended && date > goal.ended)) continue
+    if (date < begin || week < 1 || week > WEEKS || (goal.ended && date > goal.ended)) continue
     weeks[week] = { value: steps.length + 1, height: 1 }
     steps.push({ week, value: steps.length + 1, date })
   }
@@ -188,7 +191,7 @@ function totals(g: Goal, start: string) {
   const within = (date: string) => { const w = weekOf(start, date); return w >= first && w <= last ? w : 0 }
   for (const { date, value } of g.log ?? []) {
     const w = within(date)
-    if (w) map.set(w, value)
+    if (w) map.set(w, (map.get(w) ?? 0) + value)  // 시작일을 바꾸면 두 주에 적은 것이 한 주에 들 수 있다
   }
   const monthly = [0]
   let month = 0, sum = 0
@@ -262,8 +265,10 @@ export function setWeekMark(g: Goal, start: string, week: number, date: string, 
   const log = (g.log ?? []).filter(m => !inWeek(start, week, m.date))
   return setMark({ ...g, log }, date, value)
 }
-export const weekMark = (g: Goal, start: string, week: number): number | undefined =>
-  g.log?.findLast(m => inWeek(start, week, m.date))?.value
+export function weekMark(g: Goal, start: string, week: number): number | undefined {
+  const own = g.log?.filter(m => inWeek(start, week, m.date)) ?? []
+  return g.plan.kind === 'sum' && own.length ? round1(own.reduce((sum, m) => sum + m.value, 0)) : own.at(-1)?.value
+}
 
 // 점검 화면이 처음 여는 주 — 점검 요일이 한 주의 첫 사흘에 있으면, 그날까지는 막 끝난 앞의 주를 돌아본다
 export function checkWeek(start: string, now: number, today: string, dow: number): number {
@@ -300,13 +305,29 @@ export const firstStart = (year: number): string => weekStartStr(`${year}-01-07`
 
 // 주간 점검과 실적의 기준은 처음 저장한 주에 고정한다. 예전 기록에 시작일이 없을 때만 보완한다.
 export const withStart = (m: Roadmap): Roadmap =>
-  typeof m.start === 'string' && m.start.startsWith(m.id + '-01-') && /^0[1-7]$/.test(m.start.slice(8))
+  typeof m.start === 'string' && m.start.startsWith(m.id + '-') && (m.picked ? /^\d{4}-\d\d-\d\d$/.test(m.start) : /-01-0[1-7]$/.test(m.start))
     ? m : { ...m, start: firstStart(Number(m.id)) }
 
-// 처음 보일 해 — 올해나 그 뒤에 목표가 있으면 그해, 없으면 올해 (12월이면 새해)
+// 화면에 보이는 시작일
+export const beginOf = (map: Roadmap): string => map.picked ? map.start : firstDay(map.start, 1)
+// 1월 1일을 고르면 처음 상태로 돌아간다
+export const startFrom = (day: string): Pick<Roadmap, 'start' | 'picked'> =>
+  day.endsWith('-01-01') ? { start: firstStart(Number(day.slice(0, 4))), picked: undefined } : { start: day, picked: true }
+
+// 고를 수 있는 시작일의 처음과 끝 — 이미 적은 숫자와 점검 글이 52주 밖으로 나가지 않게
+export function startRange(map: Roadmap): { min: string; max: string } {
+  const days = [...map.goals.flatMap(g => g.log ?? []), ...map.notes ?? []].map(m => m.date).sort()
+  const last = days.at(-1)
+  const [jan1, jan7, jan8, end] = ['01-01', '01-07', '01-08', '12-31'].map(d => `${map.id}-${d}`)
+  const min = !last || last <= end ? jan1 : [jan8, addDays(last, 1 - WEEKS * 7)].sort()[1]
+  const max = !days.length ? end : days[0] <= jan7 ? jan7 : [days[0], end].sort()[0]
+  return { min, max }
+}
+
+// 처음 보일 해 — 아직 끝나지 않은 목표가 있으면 그해, 없으면 올해 (12월이면 새해)
 export function openYear(maps: Roadmap[], today: string): number {
   const year = Number(today.slice(0, 4))
-  const own = maps.filter(m => m.goals.length && Number(m.id) >= year).map(m => Number(m.id))
+  const own = maps.filter(m => m.goals.length && lastDay(m.start, WEEKS) >= today).map(m => Number(m.id))
   return own.length ? Math.min(...own) : year + (today.slice(5, 7) === '12' ? 1 : 0)
 }
 

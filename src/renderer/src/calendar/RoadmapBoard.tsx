@@ -22,6 +22,8 @@ const tilt = () => Math.round((Math.random() * 8 - 4) * 10) / 10
 
 export interface BoardHandle {
   addPhotos: (files: Iterable<File>, at?: { clientX: number; clientY: number }) => void
+  pickPhoto: () => void
+  write: (kind: 'paper' | 'hand') => void
 }
 
 interface Props {
@@ -99,7 +101,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     const photos = read.slice(0, available)
     const made: BoardItem[] = []
     for (const { photo, ratio } of photos) {
-      const w = ratio > 1 ? 130 : 180
+      const w = ratio > 1 ? 160 : 220
       const all = [...current, ...made]
       const place = from
         ? movedTo({ x: from.x - w / 2, y: from.y - w * ratio / 2, w, turn: 0 }, made.length * 36, made.length * 28)
@@ -110,7 +112,6 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     if (images.length > Math.min(available, room)) onNotice(L.roadmap.photosFull(MAX_PHOTOS))
     else if (made.length < images.length) onNotice(L.roadmap.photoFailed)
   }
-  useImperativeHandle(handle, () => ({ addPhotos }))
 
   const openMenu = (clientX: number, clientY: number) => {
     const box = ref.current!.getBoundingClientRect()
@@ -126,19 +127,22 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
       top: Math.max(0, Math.min(at.top - box.top, box.height - SHAPE_MENU.h)),
     })
   }
-  const write = (kind: keyof typeof TEXT) => {
+  // 자리를 누르지 않고 고르면(오른쪽 위 메뉴) 빈자리에 놓는다
+  const write = (kind: keyof typeof TEXT, spot?: { clientX: number; clientY: number }) => {
     const { w, size } = TEXT[kind]
-    const at = toBoard(adding!)
+    const at = spot && toBoard(spot)
+    const place = at ? movedTo({ x: Math.min(at.x, BOARD_WIDTH - w), y: at.y - size, w, turn: 0 }, 0, 0) : freeSpot(items, w, size * 2)
     setEditing({
-      id: crypto.randomUUID(), year, ...movedTo({ x: Math.min(at.x, BOARD_WIDTH - w), y: at.y - size, w, turn: 0 }, 0, 0), w, size, turn: tilt(), z: topZ(items) + 1, text: '',
+      id: crypto.randomUUID(), year, ...place, w, size, turn: tilt(), z: topZ(items) + 1, text: '',
       ...(kind === 'paper' ? { paper: items.filter(t => t.paper !== undefined).length % PAPERS } : {}),
     })
   }
-  const pickPhoto = () => {
-    photoAt.current = adding!
+  const pickPhoto = (spot?: { clientX: number; clientY: number }) => {
+    photoAt.current = spot
     fileRef.current!.click()
   }
-  const choices = [[L.roadmap.photo, pickPhoto], [L.roadmap.sticker, () => write('paper')], [L.roadmap.hand, () => write('hand')]] as const
+  useImperativeHandle(handle, () => ({ addPhotos, pickPhoto: () => pickPhoto(), write: kind => write(kind) }))
+  const choices = [[L.roadmap.photo, () => pickPhoto(adding!)], [L.roadmap.sticker, () => write('paper', adding!)], [L.roadmap.hand, () => write('hand', adding!)]] as const
 
   const startDrag = (e: PointerEvent<HTMLElement>, t: BoardItem) => {
     if (e.button || editing?.id === t.id || (e.target as HTMLElement).closest('.rb-tools')) return

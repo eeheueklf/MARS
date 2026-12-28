@@ -3,10 +3,11 @@ import { L } from '../i18n'
 import { AREAS, type Area, type Goal, type Roadmap } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import { WEEKS, goalAt, goalsAt, isLight, lastDay, nextStart, setLight, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
+import { WEEKS, beginOf, firstDay, goalAt, goalsAt, isLight, lastDay, nextStart, setLight, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
 import { GoalNumbersPop } from './GoalNumbers'
 import type { Slot } from './goalEvents'
 import { ReviewDay } from './ReviewDay'
+import { StartDay } from './StartDay'
 import { MonthMarks, StairBars, areaVars } from './StairBars'
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
   onGoal: (area: Area, from?: string) => void     // 목표 적는 화면으로 — from 이 있으면 그날부터 할 다음 목표
   review: Slot | null                             // 달력에 넣은 점검 요일과 시각
   onReview: (slot: Slot | null) => void
+  onStart: (day: string) => void
   onCheck: () => void
 }
 
@@ -27,7 +29,7 @@ const stepLabel = (step: Stair['steps'][number]): string =>
 const unitOf = (g: Goal) => g.plan.kind === 'date' || g.plan.unit === L.roadmap.defaultUnit ? L.roadmap.times : g.plan.unit
 
 // 판 아래의 계단 — 목표마다 한 줄, 52주
-export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, review, onReview, onCheck }: Props) {
+export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, review, onReview, onStart, onCheck }: Props) {
   const { start } = map
   const over = today > lastDay(start, WEEKS)
   const goals = goalsAt(map, now)
@@ -42,13 +44,31 @@ export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, rev
   const dowOf = (day: string) => new Date(day + 'T00:00:00').getDay()
   const checkDay = review?.days[0] ?? dowOf(lastDay(start, now))
   const light = isLight(map, now)
+  const [hover, setHover] = useState<number | null>(null)
+  const week = hover ?? now
+  const tag = [week === now && today >= beginOf(map) && !over && L.roadmap.thisWeek, isLight(map, week) && L.roadmap.lightWeek].filter(Boolean)
+  const plan = goalsAt(map, week).flatMap(g => {
+    const stair = stairOf(g, start)
+    const cell = stair.weeks[week]
+    const step = stair.steps.find(s => s.date && s.week === week)
+    return cell ? `${L.roadmap.area[g.area]} ${step ? stepLabel(step) : `${cell.value}${unitOf(g)}`}` : []
+  }).join(' / ')
   const [writing, setWriting] = useState<{ id: string; opener: HTMLElement } | null>(null)  // 숫자를 적고 있는 목표
 
   return (
     <section className="rm-card" aria-label={L.roadmap.stairs}>
+      <div className="rm-card-head">
+        <p><b>{[L.roadmap.weekName(week), ...tag].join(', ')}</b><span>{plan}</span></p>
+        <StartDay map={map} onPick={onStart} />
+        <span className="rm-span">{L.roadmap.range(new Date((week === 1 ? beginOf(map) : firstDay(start, week)) + 'T00:00:00'), new Date(lastDay(start, week) + 'T00:00:00'))}</span>
+      </div>
       <div className="rm-plate">
         <div className="rm-row"><span /><MonthMarks start={start} /><span /></div>
-        <div className="rm-rows">
+        <div
+          className="rm-rows"
+          onPointerMove={e => { const at = (e.target as HTMLElement).closest<HTMLElement>('[data-week]')?.dataset.week; if (at) setHover(Number(at)) }}
+          onPointerLeave={() => setHover(null)}
+        >
           {rows.map(({ area, own, stairs, rates, next }) => {
             const goal = goalAt(map, area, now)
             const stair = goal && stairOf(goal, start)
@@ -89,7 +109,7 @@ export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, rev
               </div>
             )
           })}
-          <div className="rm-row rm-pointer" aria-hidden="true"><span /><div><i style={{ left: `${(now - 1) / WEEKS * 100}%` }} /></div><span /></div>
+          <div className="rm-row rm-pointer" aria-hidden="true"><span /><div><i style={{ left: `${(week - 1) / WEEKS * 100}%` }} /></div><span /></div>
         </div>
       </div>
 

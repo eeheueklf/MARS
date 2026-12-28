@@ -103,11 +103,11 @@ test('마지막 달의 정한 날이 그 달의 마지막 주 뒤에 와도 찾�
 })
 
 test('점검 요일 — 해마다 따로, 그해 끝까지', () => {
-  const span = ge.reviewSpan(2027, '주간 점검')
+  const span = ge.reviewSpan('2027-01-04', '주간 점검')
   const all = ge.placeEvents([], span, span, { days: [0], start: '21:00' }, '2026-12-27', ids())
   assert.deepEqual([all[0].date, all[0].until, all[0].days], ['2027-01-03', '2027-12-31', undefined])
   assert.deepEqual(ge.slotOf(all, span, '2027-05-01'), { days: [0], start: '21:00' })
-  assert.equal(ge.slotOf(all, ge.reviewSpan(2028, '주간 점검'), '2027-12-29'), null)
+  assert.equal(ge.slotOf(all, ge.reviewSpan('2028-01-03', '주간 점검'), '2027-12-29'), null)
 })
 
 test('점검 요일이 한 주의 첫머리면 그날까지는 앞의 주를 연다', () => {

@@ -13,6 +13,9 @@ export const resolveLang = (setting: LanguageSetting, systemLocale: string): Lan
 export type ReviewSpan = 'day' | 'week' | 'month' | 'year'
 
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토']
+// 1 → '첫', 20 → '스무', 21 → '스물한' (59까지)
+const koOrdinal = (n: number): string => n === 1 ? '첫' : n === 20 ? '스무'
+  : ['', '열', '스물', '서른', '마흔', '쉰'][Math.floor(n / 10)] + ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'][n % 10]
 
 const ko = {
   common: {
@@ -358,6 +361,8 @@ const ko = {
   roadmap: {
     title: '로드맵',
     board: '보드',
+    newGoal: '새 목표',
+    text: '글',
     photo: '사진',
     sticker: '스티커',
     shape: '모양',
@@ -373,6 +378,12 @@ const ko = {
     nextYear: '다음 해',
     goodThings: '좋았던 일',
     week: (n: number) => `${n}주차`,
+    weekName: (n: number) => `${koOrdinal(n)} 번째 주`,
+    thisWeek: '이번 주',
+    range: (s: Date, e: Date) => `${s.getMonth() + 1}.${s.getDate()} - ${e.getMonth() + 1}.${e.getDate()}`,
+    startDay: (d: Date) => `시작일 ${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`,
+    pickStart: '시작일 고르기',
+    startLimit: '이미 적은 기록이 들어가는 날만 고를 수 있어요.',
     weeks: (n: number) => `${n}주`,
     monthEnd: (m: number) => `${m}월 말`,
     day: (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`,
@@ -841,6 +852,8 @@ const en: Strings = {
   roadmap: {
     title: 'Roadmap',
     board: 'Board',
+    newGoal: 'New goal',
+    text: 'Text',
     photo: 'Photo',
     sticker: 'Sticker',
     shape: 'Shape',
@@ -856,6 +869,12 @@ const en: Strings = {
     nextYear: 'Next year',
     goodThings: 'Good things that happened',
     week: n => `Week ${n}`,
+    weekName: n => `Week ${n}`,
+    thisWeek: 'this week',
+    range: (s, e) => `${s.getMonth() + 1}/${s.getDate()} – ${e.getMonth() + 1}/${e.getDate()}`,
+    startDay: d => `Starts ${mon(d)} ${d.getDate()}, ${d.getFullYear()}`,
+    pickStart: 'Pick a start day',
+    startLimit: 'You can only pick days that keep what you have already written.',
     weeks: n => `${n} ${n === 1 ? 'week' : 'weeks'}`,
     monthEnd: m => `End of ${EN_MONTHS[m - 1].slice(0, 3)}`,
     day: d => `${d.getMonth() + 1}/${d.getDate()}`,

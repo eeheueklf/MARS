@@ -3,7 +3,7 @@ import { L } from '../i18n'
 import { Icon } from '../components/Icon'
 import type { Goal, Roadmap, WeekNote } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
-import { firstDay, goalsAt, isHard, lastDay, lightRoom, shareOf, stairOf } from './roadmap'
+import { beginOf, firstDay, goalsAt, isHard, lastDay, lightRoom, shareOf, stairOf, weekOf } from './roadmap'
 import { GoalNumbers } from './GoalNumbers'
 import { GoalOrb } from './GoalOrb'
 import { boardOf, shapeOf } from './board'
@@ -31,10 +31,13 @@ export function WeekCheck({ year, map, roadmap, today, week: now, first, onLight
   const goals = goalsAt(map, week).filter(g => { const s = stairOf(g, start); return week >= s.first && week <= s.last })
   const save = (g: Goal) => roadmap.saveGoal(year, g)
 
-  const note = map.notes?.find(n => n.date === from)
+  // 시작일을 바꾸면 주의 첫날이 달라진다 — 그 주에 든 글을 찾는다
+  const noteOf = (m: Roadmap) => m.notes?.find(n => weekOf(start, n.date) === week)
+  const note = noteOf(map)
   const setNote = (key: Ask, text: string) => roadmap.update(year, m => {
-    const next: WeekNote = { ...m.notes?.find(n => n.date === from), date: from, [key]: text || undefined }
-    const rest = (m.notes ?? []).filter(n => n.date !== from)
+    const old = noteOf(m)
+    const next: WeekNote = { date: from, ...old, [key]: text || undefined }
+    const rest = (m.notes ?? []).filter(n => n !== old)
     return { ...m, notes: next.helped || next.blocked || next.change ? [...rest, next] : rest }
   })
 
@@ -61,7 +64,7 @@ export function WeekCheck({ year, map, roadmap, today, week: now, first, onLight
             <h2>{L.roadmap.week(week)}</h2>
             <button className="cal-icon-btn" disabled={week >= now} onClick={() => setWeek(week + 1)} title={L.roadmap.nextWeek} aria-label={L.roadmap.nextWeek}><Icon name="right" /></button>
           </div>
-          <small>{L.date.span(new Date(from + 'T00:00:00'), new Date(to + 'T00:00:00'))}</small>
+          <small>{L.date.span(new Date((week === 1 ? beginOf(map) : from) + 'T00:00:00'), new Date(to + 'T00:00:00'))}</small>
         </header>
 
         {counted.length ? (

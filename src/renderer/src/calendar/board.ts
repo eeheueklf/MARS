@@ -8,7 +8,7 @@ export { MAX_PHOTOS } from '../../../shared/photos'
 const EDGE = 32                   // 판 밖으로 끌어도 이만큼은 남는다
 const MARGIN = 16
 const STEP = 20                   // 빈자리를 찾는 간격
-const TITLE = { x: 320, y: 20, w: 360, h: 130 }  // 해의 숫자가 놓인 곳
+const TITLE = { x: 320, y: 34, w: 360, h: 150 }  // 해의 숫자가 놓인 곳
 
 type Box = { x: number; y: number; w: number; h: number }
 type Place = Pick<BoardItem, 'x' | 'y' | 'w' | 'turn' | 'size' | 'area'>
