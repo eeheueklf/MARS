@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as board from '../src/renderer/src/calendar/board.ts'
 import * as rm from '../src/renderer/src/calendar/roadmap.ts'
+import { STRINGS } from '../src/shared/i18n.ts'
 
 const START = '2027-01-04'
 const change = (extra = {}) => ({ id: 'run', area: 'me', name: '5km', plan: { kind: 'change', from: 40, to: 30, unit: '분', until: '2027-06', hold: 1, ...extra } })
@@ -150,6 +151,10 @@ test('처음 여는 해', () => {
   assert.equal(rm.openYear([], '2027-03-02'), 2027)
   assert.equal(rm.openYear([map([sum()])], '2026-11-02'), 2027)
   assert.equal(rm.openYear([map([sum()])], '2028-01-02'), 2028)
+})
+
+test('주차 이름', () => {
+  assert.deepEqual([1, 2, 10, 11, 20, 21, 52].map(STRINGS.ko.roadmap.weekName), ['첫 번째 주', '두 번째 주', '열 번째 주', '열한 번째 주', '스무 번째 주', '스물한 번째 주', '쉰두 번째 주'])
 })
 
 test('빈 로드맵의 예시 — 갈래마다 하나, 해 중간이면 이번 주부터, 모두 갈 곳이 있다', () => {

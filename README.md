@@ -47,8 +47,8 @@ The interface is available in Korean and English.
 
 **Roadmap**
 
-- Set one goal a year for each of money, me and people. Keep something up (so many times a week or a month) or reach a number (from one value to another). A monthly goal can also have a set day, such as the third Saturday. A name is enough to start; you can change how much and until when later.
-- Each goal is split into steps over 52 weeks, showing what to do this week and how far you have come. Pick the first and last month of each goal; a goal added mid-year counts from that week.
+- Set up to three goals at a time for the year. Keep something up (so many times a week or a month) or reach a number (from one value to another). A monthly goal can also have a set day, such as the third Saturday. A name is enough to start; you can change how much and until when later.
+- Each goal is split into steps over 52 weeks, showing what to do this week and how far you have come. Pick the first and last month of each goal; a goal added mid-year counts from that week. The line above the steps shows this week's targets and dates; point at another week to see that week's.
 - "Add to calendar" on a goal's note puts the goal on the calendar as events. Weekly goals and number goals use the weekdays you pick, monthly goals with a set day use that day, and events without a time are all-day. Changing the goal updates events from today on; deleting the goal leaves the events in place.
 - Click the number to the right of a goal to write down this week's number.
 - In the weekly check-in, write down this week's numbers, what helped and what got in the way. Pick a day and time for the check-in to add it to the calendar as a weekly event. When it gets too much, you can lighten the plan for a few weeks.

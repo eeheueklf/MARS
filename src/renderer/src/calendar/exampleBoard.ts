@@ -13,20 +13,20 @@ import type { Area, BoardItem } from '../types/goal'
 type Spot = Pick<BoardItem, 'x' | 'y' | 'turn'>
 
 export const EXAMPLE_PHOTOS: (Spot & { src: string; w: number })[] = [
-  { src: note, x: 2, y: 24, w: 136, turn: -4 },
-  { src: desk, x: 122, y: 40, w: 136, turn: 3 },
-  { src: book, x: 58, y: 150, w: 136, turn: 2 },
-  { src: sea, x: 486, y: 216, w: 136, turn: -3 },
-  { src: open, x: 596, y: 308, w: 130, turn: 3 },
-  { src: tulip, x: 826, y: 34, w: 136, turn: 4 },
-  { src: salad, x: 822, y: 212, w: 136, turn: -3 },
+  { src: note, x: 0, y: 24, w: 146, turn: -5 },
+  { src: desk, x: 112, y: 14, w: 150, turn: 4 },
+  { src: book, x: 18, y: 172, w: 184, turn: -3 },
+  { src: sea, x: 478, y: 256, w: 166, turn: -3 },
+  { src: open, x: 622, y: 300, w: 144, turn: 4 },
+  { src: tulip, x: 822, y: 14, w: 160, turn: 4 },
+  { src: salad, x: 804, y: 184, w: 184, turn: -3 },
 ]
 export const EXAMPLE_STICKERS: Record<Area, Spot> = {
-  money: { x: 60, y: 268, turn: -3 },
-  me: { x: 468, y: 340, turn: 2 },
-  people: { x: 770, y: 180, turn: -3 },
+  money: { x: 84, y: 150, turn: -3 },
+  me: { x: 464, y: 376, turn: 2 },
+  people: { x: 756, y: 156, turn: -3 },
 }
 export const EXAMPLE_NOTES: Record<'hand' | 'paper', Spot & Pick<BoardItem, 'w' | 'size' | 'paper'>> = {
-  hand: { x: 30, y: 340, w: 260, size: 34, turn: -4 },
-  paper: { x: 690, y: 398, w: 170, size: 17, turn: 3, paper: 0 },
+  hand: { x: 30, y: 376, w: 260, size: 34, turn: -4 },
+  paper: { x: 700, y: 412, w: 170, size: 17, turn: 3, paper: 0 },
 }

@@ -13,6 +13,9 @@ export const resolveLang = (setting: LanguageSetting, systemLocale: string): Lan
 export type ReviewSpan = 'day' | 'week' | 'month' | 'year'
 
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토']
+// 1 → '첫', 20 → '스무', 21 → '스물한' (59까지)
+const koOrdinal = (n: number): string => n === 1 ? '첫' : n === 20 ? '스무'
+  : ['', '열', '스물', '서른', '마흔', '쉰'][Math.floor(n / 10)] + ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'][n % 10]
 
 const ko = {
   common: {
@@ -368,11 +371,13 @@ const ko = {
     photosFull: (n: number) => `사진은 한 해에 ${n}장까지 놓을 수 있어요.`,
     photoFailed: '사진을 저장하지 못했어요. 파일과 디스크 공간을 확인해 주세요.',
     photoMissing: '사진 파일을 찾을 수 없어요',
-    area: { money: '돈', me: '나', people: '사람' },
     prevYear: '지난 해',
     nextYear: '다음 해',
     goodThings: '좋았던 일',
     week: (n: number) => `${n}주차`,
+    weekName: (n: number) => `${koOrdinal(n)} 번째 주`,
+    thisWeek: '이번 주',
+    range: (s: Date, e: Date) => `${s.getMonth() + 1}.${s.getDate()} - ${e.getMonth() + 1}.${e.getDate()}`,
     weeks: (n: number) => `${n}주`,
     monthEnd: (m: number) => `${m}월 말`,
     day: (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`,
@@ -851,11 +856,13 @@ const en: Strings = {
     photosFull: n => `A year can hold up to ${n} photos.`,
     photoFailed: "Couldn't save the photo. Check the file and your disk space.",
     photoMissing: 'Photo file not found',
-    area: { money: 'Money', me: 'Me', people: 'People' },
     prevYear: 'Previous year',
     nextYear: 'Next year',
     goodThings: 'Good things that happened',
     week: n => `Week ${n}`,
+    weekName: n => `Week ${n}`,
+    thisWeek: 'this week',
+    range: (s, e) => `${s.getMonth() + 1}/${s.getDate()} – ${e.getMonth() + 1}/${e.getDate()}`,
     weeks: n => `${n} ${n === 1 ? 'week' : 'weeks'}`,
     monthEnd: m => `End of ${EN_MONTHS[m - 1].slice(0, 3)}`,
     day: d => `${d.getMonth() + 1}/${d.getDate()}`,

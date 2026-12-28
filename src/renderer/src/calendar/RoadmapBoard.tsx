@@ -99,7 +99,7 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     const photos = read.slice(0, available)
     const made: BoardItem[] = []
     for (const { photo, ratio } of photos) {
-      const w = ratio > 1 ? 130 : 180
+      const w = ratio > 1 ? 160 : 220
       const all = [...current, ...made]
       const place = from
         ? movedTo({ x: from.x - w / 2, y: from.y - w * ratio / 2, w, turn: 0 }, made.length * 36, made.length * 28)

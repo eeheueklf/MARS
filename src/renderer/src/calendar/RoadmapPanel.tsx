@@ -3,7 +3,7 @@ import { L } from '../i18n'
 import { AREAS, type Area, type Goal, type Roadmap } from '../types/goal'
 import type { RoadmapState } from '../hooks/useRoadmap'
 import { VIEW_ONLY } from '../hooks/useRecords'
-import { WEEKS, goalAt, goalsAt, isLight, lastDay, nextStart, setLight, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
+import { WEEKS, firstDay, goalAt, goalsAt, isLight, lastDay, nextStart, setLight, stairOf, valueOf, weekOf, weekRate, type Stair } from './roadmap'
 import { GoalNumbersPop } from './GoalNumbers'
 import type { Slot } from './goalEvents'
 import { ReviewDay } from './ReviewDay'
@@ -42,13 +42,30 @@ export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, rev
   const dowOf = (day: string) => new Date(day + 'T00:00:00').getDay()
   const checkDay = review?.days[0] ?? dowOf(lastDay(start, now))
   const light = isLight(map, now)
+  const [hover, setHover] = useState<number | null>(null)
+  const week = hover ?? now
+  const tag = [week === now && today >= firstDay(start, 1) && !over && L.roadmap.thisWeek, isLight(map, week) && L.roadmap.lightWeek].filter(Boolean)
+  const plan = goalsAt(map, week).flatMap(g => {
+    const stair = stairOf(g, start)
+    const cell = stair.weeks[week]
+    const step = stair.steps.find(s => s.date && s.week === week)
+    return cell ? <span key={g.id} style={areaVars(g.area)} title={g.name}><span className="rm-dot" />{step ? stepLabel(step) : `${cell.value}${unitOf(g)}`}</span> : []
+  })
   const [writing, setWriting] = useState<{ id: string; opener: HTMLElement } | null>(null)  // 숫자를 적고 있는 목표
 
   return (
     <section className="rm-card" aria-label={L.roadmap.stairs}>
+      <div className="rm-card-head">
+        <p><b>{[L.roadmap.weekName(week), ...tag].join(', ')}</b>{plan}</p>
+        <span className="rm-span">{L.roadmap.range(new Date(firstDay(start, week) + 'T00:00:00'), new Date(lastDay(start, week) + 'T00:00:00'))}</span>
+      </div>
       <div className="rm-plate">
         <div className="rm-row"><span /><MonthMarks start={start} /><span /></div>
-        <div className="rm-rows">
+        <div
+          className="rm-rows"
+          onPointerMove={e => { const at = (e.target as HTMLElement).closest<HTMLElement>('[data-week]')?.dataset.week; if (at) setHover(Number(at)) }}
+          onPointerLeave={() => setHover(null)}
+        >
           {rows.map(({ area, own, stairs, rates, next }) => {
             const goal = goalAt(map, area, now)
             const stair = goal && stairOf(goal, start)
@@ -59,8 +76,8 @@ export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, rev
                 : now >= stair.first && now <= stair.last ? now : undefined
             return (
               <div key={area} className="rm-row" style={areaVars(area)}>
-                <button className="rm-row-name" onClick={() => onGoal(area)} disabled={VIEW_ONLY} title={goal?.name}>
-                  <span className="rm-dot" /><b>{L.roadmap.area[area]}</b>{goal && <span>{goal.name}</span>}
+                <button className="rm-row-name" onClick={() => onGoal(area)} disabled={VIEW_ONLY} title={goal?.name} aria-label={goal?.name ?? L.roadmap.writeGoal}>
+                  <span className="rm-dot" />{goal && <b>{goal.name}</b>}
                 </button>
                 {own.length ? (
                   <div className="rm-lane">
@@ -89,7 +106,7 @@ export function RoadmapPanel({ year, map, roadmap, today, week: now, onGoal, rev
               </div>
             )
           })}
-          <div className="rm-row rm-pointer" aria-hidden="true"><span /><div><i style={{ left: `${(now - 1) / WEEKS * 100}%` }} /></div><span /></div>
+          <div className="rm-row rm-pointer" aria-hidden="true"><span /><div><i style={{ left: `${(week - 1) / WEEKS * 100}%` }} /></div><span /></div>
         </div>
       </div>
 

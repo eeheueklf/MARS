@@ -173,7 +173,7 @@ export function RoadmapPage({ roadmap, todos, today, onChanged, onClose }: Props
     setScreen(BOARD)
   }
 
-  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : isLight(map, week) ? `${L.roadmap.week(week)}, ${L.roadmap.lightWeek}` : L.roadmap.week(week)
+  const subtitle = past ? L.roadmap.goodThings : turning ? L.roadmap.turnPick : isLight(map, week) ? `${L.roadmap.weekName(week)}, ${L.roadmap.lightWeek}` : L.roadmap.weekName(week)
 
   const inner = screen.kind === 'check' || screen.kind === 'light'
 
@@ -211,7 +211,7 @@ export function RoadmapPage({ roadmap, todos, today, onChanged, onClose }: Props
                 year={String(year)}
                 items={shown}
                 roadmap={roadmap}
-                areaName={a => goalAt(map, a, week)?.name || L.roadmap.area[a]}
+                areaName={a => goalAt(map, a, week)?.name || L.roadmap.writeGoal}
                 orb={(a, shape) => {
                   const g = goalAt(map, a, week)
                   return <div style={areaVars(a)}><span className="rm-orb-shadow" /><GoalOrb area={a} shape={shape} share={g ? shareOf(g, map.start) : 0} hit={hits[a] ?? 0} /></div>
