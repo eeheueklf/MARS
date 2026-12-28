@@ -15,7 +15,50 @@ let mainWin: BrowserWindow | null = null
 let saveStateTimer: NodeJS.Timeout | null = null
 // 트레이 메뉴의 '종료'·업데이트 설치 등 진짜 종료일 때만 창을 닫는다 (그 외 × 는 트레이로 숨기기)
 let quitting = false
-app.on('before-quit', () => { quitting = true })
+
+// 브라우저는 사용자 조작 여부에 따라 beforeunload 취소를 무시할 수 있다.
+// 새로고침·종료를 시작하기 전에 편집기와 디스크 저장을 모두 확인한다.
+function protectEdits(win: BrowserWindow): void {
+  const wc = win.webContents
+  let ready = false
+  let pending: 'quit' | 'reload' | undefined
+  const reset = () => { ready = false; pending = undefined }
+  wc.on('did-navigate', reset)
+  wc.on('render-process-gone', reset)
+  wc.ipc.on('app:editor-ready', () => { ready = true })
+  const prepare = (action: 'quit' | 'reload') => {
+    if (pending) return
+    pending = action
+    wc.send('app:prepare-leave')
+  }
+  wc.ipc.on('app:prepared', (_, saved: boolean) => {
+    const action = pending
+    pending = undefined
+    if (!action) return
+    if (!saved) {
+      win.show()
+      win.focus()
+    } else if (action === 'reload') {
+      wc.reload()
+    } else {
+      quitting = true
+      app.quit()
+    }
+  })
+  wc.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.code !== 'F5') return
+    event.preventDefault()
+    if (ready) prepare('reload')
+    else wc.reload()
+  })
+  const beforeQuit = (event: Electron.Event) => {
+    if (!ready || quitting) { quitting = true; return }
+    event.preventDefault()
+    prepare('quit')
+  }
+  app.on('before-quit', beforeQuit)
+  win.once('closed', () => app.off('before-quit', beforeQuit))
+}
 
 export function getMainWin(): BrowserWindow | null {
   return mainWin
@@ -112,6 +155,12 @@ export function createWindow(): void {
   })
 
   mainWin = win
+  protectEdits(win)
+  win.webContents.on('will-prevent-unload', () => {
+    quitting = false
+    win.show()
+    win.focus()
+  })
   attachWindowStatePersistence(win)
 
   win.once('ready-to-show', () => win.show())

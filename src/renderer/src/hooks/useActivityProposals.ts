@@ -31,7 +31,7 @@ export function useActivityProposals(today: string) {
   const resolve = (id: string, action: 'accepted' | 'dismissed') => {
     setProposals(ps => ps.filter(p => p.id !== id))
     if (isSampleProposal(id)) markSampleHandled(id)  // 예시는 파일에 기록하지 않는다
-    else window.api.resolveActivityProposal(id, action)
+    else if (action === 'dismissed') window.api.dismissActivityProposal(id)
   }
 
   return { proposals, resolve, enabled, loading, refresh: () => setReload(n => n + 1) }

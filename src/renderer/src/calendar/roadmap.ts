@@ -271,6 +271,11 @@ export function readNumber(text: string): number | null | undefined {
 // 그해 첫 주가 시작하는 날 — 1월 1 ~ 7일 가운데 하나
 export const firstStart = (year: number): string => weekStartStr(`${year}-01-07`)
 
+// 주간 점검과 실적의 기준은 처음 저장한 주에 고정한다. 예전 기록에 시작일이 없을 때만 보완한다.
+export const withStart = (m: Roadmap): Roadmap =>
+  typeof m.start === 'string' && m.start.startsWith(m.id + '-01-') && /^0[1-7]$/.test(m.start.slice(8))
+    ? m : { ...m, start: firstStart(Number(m.id)) }
+
 // 처음 보일 해 — 올해나 그 뒤에 목표가 있으면 그해, 없으면 올해 (12월이면 새해)
 export function openYear(maps: Roadmap[], today: string): number {
   const year = Number(today.slice(0, 4))

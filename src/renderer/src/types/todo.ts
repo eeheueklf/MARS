@@ -119,7 +119,10 @@ declare global {
       loadClaudeHealth: () => Promise<ClaudeHealth>
       loadGithubStatus: () => Promise<GithubStatus>
       loadActivityProposals: () => Promise<ActivityProposal[]>
-      resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => Promise<void>
+      acceptActivityProposal: (id: string, block: Todo) => boolean
+      dismissActivityProposal: (id: string) => Promise<void>
+      flushRecords: () => boolean
+      onPrepareLeave: (flush: () => boolean) => void
       getLiveActivity: () => Promise<LiveActivity | null>
       onLiveActivity: (cb: (live: LiveActivity | null) => void) => () => void
       onOpenItem: (cb: (id: string) => void) => () => void                      // 시작 전 알림을 눌렀다

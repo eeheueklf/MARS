@@ -113,10 +113,10 @@ export function useTodos() {
     placeEvents: (before: Span | null, after: Span, slot: Slot | null) =>
       track(() => save(all => placeEvents(all, before, after, slot, today, () => crypto.randomUUID()))),
     // 이미 한 일을 시간 블록으로 (Claude Code 제안 확정) — 완료된 할 일. 만든 id 를 돌려준다
-    addDoneBlock: (fields: Required<Pick<Todo, 'text' | 'date' | 'start' | 'end' | 'work'>>): string => {
+    addDoneBlock: (proposal: string, fields: Required<Pick<Todo, 'text' | 'date' | 'start' | 'end' | 'work'>>): string | null => {
       const id = crypto.randomUUID()
-      save(all => [...all, { ...fields, id, done: true }])
-      return id
+      const block = { ...fields, id, done: true }
+      return save(all => [...all, block], () => window.api.acceptActivityProposal(proposal, block)) ? id : null
     },
     moveToDate: (id: string, date: string) => save(all => ops.moveToDate(all, id, date)),
     moveTodo: (dragId: string, targetId: string, position: 'before' | 'after') =>
