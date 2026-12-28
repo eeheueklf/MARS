@@ -38,6 +38,18 @@ test('기록이 비었으면 만들지 않고, 깨진 파일은 빼고, 못 읽�
   assert.deepEqual(listBackups(dir), ['2026-12-25'])
 })
 
+test('선택한 백업 또는 복원 직전 기록이 손상되면 일부만 복원하지 않는다', t => {
+  const { from, dir, put } = setup(t)
+  put('todos.json', [{ id: 'a' }])
+  put('notes.json', [])
+  makeBackup(FILES, from, dir, '2026-12-24')
+  put('backups/2026-12-24/notes.json', '[')
+  assert.throws(() => readBackup(FILES, dir, '2026-12-24'), /invalid notes/)
+  put('notes.json', {})
+  assert.throws(() => makeBackup(FILES, from, dir, '2026-12-25_000000'), /invalid notes/)
+  assert.deepEqual(listBackups(dir), ['2026-12-24'])
+})
+
 test('날마다 만든 것은 7개, 되돌리기 전에 만든 것은 5개만 남긴다', t => {
   const { from, dir, put } = setup(t)
   put('todos.json', [{ id: 'a' }])

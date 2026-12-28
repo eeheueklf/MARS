@@ -1,5 +1,6 @@
 import { CSSProperties, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { L } from '../i18n'
+import { flushEditors } from '../utils/editorSave'
 import { Icon } from '../components/Icon'
 import { todayStr, addDays, daysBetween, weekStartStr, formatMinutes, formatShortDate, getCurrentMinutes, parseTime } from '../utils/date'
 import { Todo, DEFAULT_EVENT_COLOR, markColor, offFocus } from '../types/todo'
@@ -259,7 +260,7 @@ export function CalendarApp() {
     if (VIEW_ONLY && d !== null) return
     setDraftState(d && { ...d, color: newColor })
   }
-  const { journals, saveJournal } = useJournal()
+  const { journals, journalsReady, saveJournal } = useJournal()
   const usage = useClaudeUsage()
   const activity = useActivityProposals(today)
   const proposals = useMemo(
@@ -402,6 +403,12 @@ export function CalendarApp() {
   }
 
   // Windows 알림에서 온 것 — 듣는 것은 한 번만 달고, 하는 일은 지금 화면의 것으로
+  const saveProposal = (p: ActivityProposal, name: string) => {
+    const id = todoState.addDoneBlock(p.id, { text: name, date: p.date, start: p.start, end: p.end, work: p.parts })
+    if (id) activity.resolve(p.id, 'accepted')
+    else window.alert(L.main.acceptFailed)
+    return id
+  }
   const fromNotice = useRef({ item: (_: string) => {}, proposal: (_: ActivityProposal) => {}, accept: (_: ActivityProposal) => {} })
   fromNotice.current = {
     item: id => {
@@ -414,8 +421,8 @@ export function CalendarApp() {
     // 앱에서 이미 확정·무시했으면 그날만 보인다
     proposal: p => { setSearchOpen(false); openProposal(p) },
     accept: p => {
-      const id = todoState.addDoneBlock({ text: p.name, date: p.date, start: p.start, end: p.end, work: p.parts })
-      activity.resolve(p.id, 'accepted')
+      const id = saveProposal(p, p.name)
+      if (!id) return
       if (selectedId === PROPOSAL_ID_PREFIX + p.id) setSelectedId(id)
     },
   }
@@ -438,10 +445,11 @@ export function CalendarApp() {
   // 제안 확정 — 완료한 시간 블록으로 남긴다 (색은 고르지 않은 시간 블록의 색 — 팔레트의 첫 색). 마지막 제안이었으면 그 블록을 선택해 둔다 (시간을 고치려면 바로 고칠 수 있게)
   const acceptProposal = (p: ActivityProposal, name: string) => {
     // 개발 모드의 예시는 기록에 남기지 않는다
-    const id = isSampleProposal(p.id) ? null
-      : todoState.addDoneBlock({ text: name, date: p.date, start: p.start, end: p.end, work: p.parts })
-    activity.resolve(p.id, 'accepted')
-    if (id) land(id)
+    const sample = isSampleProposal(p.id)
+    const id = sample ? null : saveProposal(p, name)
+    if (sample) activity.resolve(p.id, 'accepted')
+    else if (id) land(id)
+    else return
     if (!advance([p.id])) setSelectedId(id)
   }
   // 키보드(Delete)로 무시할 때는 다음 제안으로 가지 않는다 — 길게 누르면 줄줄이 무시되므로 (무시는 되돌릴 수 없다)
@@ -639,7 +647,7 @@ export function CalendarApp() {
             {updateState === 'downloaded' && (
               <>
                 <span>{L.cal.updateReady}</span>
-                <button onClick={() => window.api.installUpdate()}>{L.cal.installNow}</button>
+                <button onClick={() => { if (flushEditors()) window.api.installUpdate() }}>{L.cal.installNow}</button>
               </>
             )}
           </div>
@@ -802,7 +810,8 @@ ${L.cal.liveTitle(live!.start)}`}>
               ? <MonthView {...viewProps} month={anchor.slice(0, 7)} />
               : isTwoDay
                 ? <TwoDayView
-                    {...gridProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay} journals={journals} onSaveJournal={saveJournal}
+                    {...gridProps} proposals={proposals} nowMin={nowMin} pickedDay={anchor} onOpenDay={pickDay}
+                    journals={journalsReady ? journals : null} onSaveJournal={saveJournal}
                     focus={gridFocus}
                     aside={selectedProposal ? (
                       <ProposalPanel

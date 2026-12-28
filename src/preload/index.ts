@@ -48,7 +48,16 @@ contextBridge.exposeInMainWorld('api', {
   loadClaudeHealth: () => ipcRenderer.invoke('claudeUsage:health'),
   loadGithubStatus: (): Promise<GithubStatus> => ipcRenderer.invoke('github:status'),
   loadActivityProposals: () => ipcRenderer.invoke('activity:load'),
-  resolveActivityProposal: (id: string, action: 'accepted' | 'dismissed') => ipcRenderer.invoke('activity:resolve', id, action),
+  acceptActivityProposal: (id: string, block: unknown) => ipcRenderer.sendSync('activity:accept', id, block),
+  dismissActivityProposal: (id: string) => ipcRenderer.invoke('activity:dismiss', id),
+  flushRecords: () => ipcRenderer.sendSync('data:flush'),
+  onPrepareLeave: (flush: () => boolean) => {
+    ipcRenderer.on('app:prepare-leave', () => {
+      let saved = false
+      try { saved = flush() } finally { ipcRenderer.send('app:prepared', saved) }
+    })
+    ipcRenderer.send('app:editor-ready')
+  },
   getLiveActivity: () => ipcRenderer.invoke('activity:live'),
   onLiveActivity: (cb: (live: LiveActivity | null) => void) => {
     const handler = (_: unknown, live: LiveActivity | null) => cb(live)

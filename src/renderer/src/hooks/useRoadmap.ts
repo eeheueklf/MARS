@@ -3,7 +3,8 @@ import { L } from '../i18n'
 import { trackChange, useRecords } from './useRecords'
 import type { Deleted } from './useUndo'
 import type { BoardItem, Goal, Roadmap } from '../types/goal'
-import { firstStart } from '../calendar/roadmap'
+import { firstStart, withStart } from '../calendar/roadmap'
+import { revert } from '../utils/restore'
 import { isNote, patchItem } from '../calendar/board'
 
 // 로드맵 — 해마다 하나인 목표들과, 판에 놓은 것. 규칙은 calendar/roadmap.ts 와 board.ts 에 있다.
@@ -14,7 +15,6 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
   const track = trackChange(save)
   const trackItems = trackChange(saveItems)
 
-  const withStart = (m: Roadmap): Roadmap => ({ ...m, start: firstStart(Number(m.id)) })
   const maps = useMemo(() => saved.map(withStart), [saved])
   const empty = (year: number): Roadmap => ({ id: String(year), start: firstStart(year), goals: [] })
   // 그해 로드맵이 아직 없으면 이때 만든다
@@ -29,6 +29,23 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
     ...m, goals: m.goals.some(g => g.id === goal.id) ? m.goals.map(g => g.id === goal.id ? goal : g) : [...m.goals, goal],
   }))
 
+  // 같은 해의 다른 목표·주간 점검은 건드리지 않는다.
+  const editGoal = (year: number, goal: Goal, remove: boolean, restoreEvents?: (() => void) | null) => {
+    let undo: ReturnType<typeof revert<Goal>> = null
+    update(year, m => {
+      const goals = remove ? m.goals.filter(g => g.id !== goal.id) : m.goals.map(g => g.id === goal.id ? goal : g)
+      undo = revert(m.goals, goals)
+      return { ...m, goals }
+    })
+    if (undo || restoreEvents) onChanged({
+      name: goal.name, what: remove ? undefined : 'changed',
+      restore: () => {
+        if (undo) update(year, m => ({ ...m, goals: undo!(m.goals) }))
+        restoreEvents?.()
+      },
+    })
+  }
+
   return {
     maps,
     items,
@@ -39,14 +56,8 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
     saveGoal,
     // 쪽지에서 고친 목표 — 바깥을 누르기만 해도 저장되니 되돌릴 수 있게 한다
     // restoreEvents 는 함께 바꾼 달력의 일정을 되돌린다
-    changeGoal: (year: number, goal: Goal, restoreEvents: (() => void) | null) => {
-      const restore = track(() => saveGoal(year, goal))
-      if (restore || restoreEvents) onChanged({ name: goal.name, what: 'changed', restore: () => { restore?.(); restoreEvents?.() } })
-    },
-    removeGoal: (year: number, goal: Goal) => {
-      const restore = track(() => update(year, m => ({ ...m, goals: m.goals.filter(g => g.id !== goal.id) })))
-      if (restore) onChanged({ name: goal.name, restore })
-    },
+    changeGoal: (year: number, goal: Goal, restoreEvents: (() => void) | null) => editGoal(year, goal, false, restoreEvents),
+    removeGoal: (year: number, goal: Goal) => editGoal(year, goal, true),
     // 한 해를 처음 상태로 — 목표와 판을 한 번에 되돌린다
     clearYear: (year: number) => {
       const restoreMap = track(() => save(all => all.filter(m => m.id !== String(year))))

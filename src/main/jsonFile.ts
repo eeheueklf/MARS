@@ -38,16 +38,11 @@ export function setAsideCorrupt(path: string, now = new Date()): string {
 // 임시 파일에 다 쓰고(fsync) 이름을 바꿔 끼운다 — 쓰다가 꺼져도 원래 파일이나 새 파일 중 하나가 온전히 남는다.
 
 // 바로 쓴다. 잘 써졌으면 true
-export function writeJsonSync(path: string, data: unknown): boolean {
+export function writeJsonSync(path: string, data: unknown, prepare?: () => void): boolean {
   const tmp = path + '.sync.tmp'  // 비동기 쓰기(.tmp)가 쓰는 중이어도 겹치지 않게 다른 이름
   try {
-    const fd = fs.openSync(tmp, 'w')
-    try {
-      fs.writeSync(fd, JSON.stringify(data), null, 'utf-8')
-      fs.fsyncSync(fd)
-    } finally {
-      fs.closeSync(fd)
-    }
+    prepare?.()
+    fs.writeFileSync(tmp, JSON.stringify(data), { flush: true })
     fs.renameSync(tmp, path)
     return true
   } catch (err) {
@@ -61,6 +56,7 @@ export function writeJsonSync(path: string, data: unknown): boolean {
 // 값은 쓰기가 끝날 때까지 여기 남는다 — 쓰는 중에 읽어도 최신 값이 나오고, 쓰는 중에 종료해도 flush 가 챙긴다.
 type Slot = {
   data: unknown
+  prepare?: () => void
   rev: number           // 값이 바뀔 때마다 오른다
   savedRev: number      // 디스크에 반영된 rev
   timer: NodeJS.Timeout | null
@@ -85,10 +81,11 @@ function setStuck(path: string, on: boolean): void {
   stuckListener(stuckWrites())
 }
 
-export function scheduleWrite(path: string, data: unknown): void {
+export function scheduleWrite(path: string, data: unknown, prepare?: () => void): void {
   const slot = slots.get(path) ?? { data, rev: 0, savedRev: 0, timer: null, writing: false, fails: 0 }
   slots.set(path, slot)
   slot.data = data
+  slot.prepare = prepare
   slot.rev++
   arm(path, slot, DEBOUNCE_MS)
 }
@@ -118,6 +115,7 @@ async function drain(path: string, slot: Slot): Promise<void> {
     // 쓰는 사이 새 값이 왔거나 flush 가 이미 썼으면 이 임시 파일은 낡았다 — 끼우지 않는다.
     // 확인과 이름 바꾸기를 한 번에(동기로) 해서, 그 사이에 flush 가 끼어들어 낡은 값이 새 값을 덮는 일이 없게 한다.
     if (rev === slot.rev && slot.savedRev !== rev) {
+      slot.prepare?.()
       fs.renameSync(tmp, path)
       slot.savedRev = rev
     } else {
@@ -129,12 +127,13 @@ async function drain(path: string, slot: Slot): Promise<void> {
     await fs.promises.unlink(tmp).catch(() => {})
   }
   slot.writing = false
-  if (!failed) {
+  if (!failed && slot.savedRev === slot.rev) {
     slot.fails = 0
     setStuck(path, false)
   }
 
   if (slot.savedRev === slot.rev) {
+    if (slot.timer) clearTimeout(slot.timer)
     if (slots.get(path) === slot) slots.delete(path)
   } else if (failed) {
     // 동기화 도구·백신이 파일을 잡고 있으면 잠깐 실패한다 — 값은 메모리에 두고 다시 쓴다
@@ -148,14 +147,25 @@ async function drain(path: string, slot: Slot): Promise<void> {
 // 아직 디스크에 반영되지 않은 값이 있으면 그 값 (디스크보다 최신)
 export function pendingData(path: string): { data: unknown } | undefined {
   const slot = slots.get(path)
-  return slot && { data: slot.data }
+  return slot && slot.savedRev !== slot.rev ? { data: slot.data } : undefined
 }
 
 // 앱 종료 전 — 디스크에 반영되지 않은 값을 모두 동기로 쓴다 (대기 중인 것, 쓰는 중인 것 모두)
-export function flushPendingWritesSync(): void {
+export function flushPendingWritesSync(only?: readonly string[]): string[] {
+  const failed: string[] = []
   for (const [path, slot] of slots) {
+    if (only && !only.includes(path)) continue
     if (slot.timer) { clearTimeout(slot.timer); slot.timer = null }
-    if (slot.savedRev !== slot.rev && writeJsonSync(path, slot.data)) slot.savedRev = slot.rev
-    if (!slot.writing && slot.savedRev === slot.rev) slots.delete(path)
+    if (slot.savedRev !== slot.rev && !writeJsonSync(path, slot.data, slot.prepare)) {
+      failed.push(path)
+      setStuck(path, true)
+      arm(path, slot, RETRY_MS)
+      continue
+    }
+    slot.savedRev = slot.rev
+    slot.fails = 0
+    setStuck(path, false)
+    if (!slot.writing) slots.delete(path)
   }
+  return failed
 }

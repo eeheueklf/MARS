@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { basename } from 'path'
-import { backups, storage, dataDir, getSettings, onCorruptRecord, onSaveFailing, saveFailing, setViewFolder, viewFolder, watchViewFolder } from './storage'
+import { backups, storage, dataDir, flushRecords, getSettings, onCorruptRecord, onSaveFailing, saveFailing, setViewFolder, viewFolder, watchViewFolder } from './storage'
 import { onSettingsChange, strings } from './settings'
 import { MAX_ACTIVITY_DAYS } from '../shared/settings'
 import { mergeUsage, scanClaudeUsage, ScanResult } from './claudeUsage'
@@ -40,6 +40,9 @@ export function registerStorageIpc(): void {
   }
   ipcMain.handle('photo:save', (_, name: string, bytes: Uint8Array) => storage.savePhoto(name, bytes))
   ipcMain.handle('data:save-failing', () => saveFailing())
+  ipcMain.on('data:flush', event => {
+    event.returnValue = flushRecords()
+  })
   onSaveFailing(failing => broadcast('data:save-failing', failing))
   // 깨진 기록 파일은 옆으로 치워 두고 새로 시작한다 — 어디에 남겼는지 알린다
   onCorruptRecord((path, backup) => {
@@ -65,10 +68,15 @@ export function registerDataIpc(): void {
   ipcMain.handle('backup:restore', async (event, name: string) => {
     const win = BrowserWindow.fromWebContents(event.sender)!
     const L = strings().main
-    const records = backups.read(name)
+    let records: ReturnType<typeof backups.read>
+    try { records = backups.read(name) } catch (err) {
+      console.error('[backup] read failed', err)
+      await dialog.showMessageBox(win, { type: 'warning', title: L.restoreTitle, message: L.restoreFailed })
+      return false
+    }
     if (!records) return false
     const count = (file: string) => records[file]?.length ?? 0
-    const goals = (records['roadmap.json'] ?? []).reduce<number>((n, r) => n + ((r as { goals?: unknown[] }).goals?.length ?? 0), 0)
+    const goals = (records['roadmap.json'] ?? []).reduce<number>((n, r) => n + ((r as { goals?: unknown[] })?.goals?.length ?? 0), 0)
     const { response } = await dialog.showMessageBox(win, {
       type: 'question',
       buttons: [L.clearCancel, L.restoreConfirm],
@@ -102,15 +110,31 @@ export function registerDataIpc(): void {
       detail: L.clearDetail,
     })
     if (response !== 1) return false
-    usageCleared++
-    storage.clearAllRecords()
+    let cleaned
+    try {
+      cleaned = storage.clearAllRecords()
+      usageCleared++
+    } catch (err) {
+      console.error('[storage] clear failed', err)
+      await dialog.showMessageBox(win!, { type: 'warning', title: L.clearTitle, message: L.clearFailed })
+      return false
+    }
+    if (!cleaned) await dialog.showMessageBox(win!, { type: 'warning', title: L.clearTitle, message: L.cleanupPending })
     return true
   })
 }
 
 // 보기 전용 — 다른 PC 의 기록 폴더를 골라 읽기만 한다. 켜고 끌 때는 앱을 다시 켠다.
 export function registerViewIpc(): void {
-  const restart = () => { app.relaunch(); app.quit() }
+  const switchFolder = (folder: string | null) => {
+    try { setViewFolder(folder) } catch (err) {
+      console.error('[storage] folder switch failed', err)
+      dialog.showErrorBox('MARS', strings().main.switchFailed)
+      return
+    }
+    app.relaunch()
+    app.quit()
+  }
   ipcMain.handle('view:choose', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)!
     const { filePaths } = await dialog.showOpenDialog(win, {
@@ -118,12 +142,10 @@ export function registerViewIpc(): void {
       properties: ['openDirectory'],
     })
     if (!filePaths[0]) return
-    setViewFolder(filePaths[0])
-    restart()
+    switchFolder(filePaths[0])
   })
   ipcMain.handle('view:clear', () => {
-    setViewFolder(null)
-    restart()
+    switchFolder(null)
   })
   watchViewFolder(() => broadcast('data:changed', 'records'))
 }
@@ -406,14 +428,29 @@ export function registerClaudeUsageIpc(showWindow: () => void): void {
     broadcast('data:changed', 'activity')
     if (toggled) refreshLive()
   })
-  // 확정(할 일로 추가한 뒤)·무시 — 다시 띄우지 않는다
-  ipcMain.handle('activity:resolve', (_, id: string, action: 'accepted' | 'dismissed') => {
-    if (typeof id !== 'string' || (action !== 'accepted' && action !== 'dismissed')) return
+  // 알림과 패널에서 같은 제안을 잇달아 확정해도 한 번만 쓴다.
+  ipcMain.on('activity:accept', (event, id: string, block: unknown) => {
+    let saved = false
+    try {
+      if (!viewFolder && activityOn() && typeof id === 'string' && id) {
+        const ids = memberIds(id)
+        const { handled } = storage.loadClaudeActivity()
+        if (!ids.some(m => handled[m])) {
+          storage.acceptProposal(block, pruneActivity({ ...handled, ...Object.fromEntries(ids.map(m => [m, 'accepted'])) }))
+          ids.forEach(m => proposed?.delete(m))
+          saved = true
+        }
+      }
+    } catch (err) { console.error('[activity] accept failed', err) }
+    event.returnValue = saved
+  })
+  ipcMain.handle('activity:dismiss', (_, id: string) => {
+    if (viewFolder || typeof id !== 'string') return
     const ids = memberIds(id)
     ids.forEach(m => proposed?.delete(m))
     const st = storage.loadClaudeActivity()
     storage.saveClaudeActivity({
-      handled: pruneActivity({ ...st.handled, ...Object.fromEntries(ids.map(m => [m, action])) }),
+      handled: pruneActivity({ ...st.handled, ...Object.fromEntries(ids.map(m => [m, 'dismissed'])) }),
     })
   })
 }

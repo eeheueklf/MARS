@@ -33,12 +33,12 @@ export function useSaveFailing(): boolean {
 
 // 저장 — 값을 그대로 주거나, 지금 값에서 다음 값을 만드는 함수를 준다.
 // 지금 값에서 만드는 변경(추가·고치기·지우기)은 함수로 줄 것: 다시 그려지기 전에 잇달아 저장해도 앞의 것이 사라지지 않는다.
-export type Save<D> = (next: D | ((current: D) => D)) => void
+export type Save<D> = (next: D | ((current: D) => D), commit?: () => boolean) => boolean
 
 // 기록 파일 하나를 불러오고 저장한다. empty 는 불러오기 전의 값.
 // 불러오기 전에는 저장하지 않는다 (빈 값에 얹어 저장하면 기록 전체를 덮어쓴다). 못 불러오면 잠시 뒤 다시 읽는다.
 // 보기 전용이면 저장하지 않고, 폴더의 파일이 바뀔 때마다 다시 읽는다.
-function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown, empty: D): [D, Save<D>] {
+function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown, empty: D): [D, Save<D>, boolean] {
   const [data, setData] = useState<D>(empty)
   const latest = useRef<D>(empty)  // 가장 최근 값 — 다시 그려지기 전에도 최신
   const loaded = useRef(false)
@@ -74,20 +74,23 @@ function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown, empty
     return () => { alive = false; clearTimeout(retry); setFailed(false); off?.() }
   }, [])
 
-  const save: Save<D> = next => {
-    if (VIEW_ONLY || !loaded.current) return
+  const save: Save<D> = (next, commit) => {
+    if (VIEW_ONLY || !loaded.current) return false
     const value = typeof next === 'function' ? (next as (current: D) => D)(latest.current) : next
-    if (Object.is(value, latest.current)) return  // 바뀐 게 없다
+    if (Object.is(value, latest.current)) return true
+    // 작업 확정은 메인이 할 일과 처리 기록을 함께 쓴 뒤에만 화면에 반영한다.
+    if (commit && !commit()) return false
     latest.current = value
     setData(value)
-    write(value)
+    if (!commit) write(value)
+    return true
   }
 
-  return [data, save]
+  return [data, save, loaded.current]
 }
 
 // 목록으로 된 기록 (할 일·메모·일기·노트)
-export function useRecords<T>(load: () => Promise<T[]>, write: (data: T[]) => unknown): [T[], Save<T[]>] {
+export function useRecords<T>(load: () => Promise<T[]>, write: (data: T[]) => unknown): [T[], Save<T[]>, boolean] {
   return useStored<T[]>(load, write, [])
 }
 

@@ -5,41 +5,18 @@ import { flushPendingWritesSync, onWriteStuck, pendingData, stuckWrites, readJso
 import { listBackups, makeBackup, readBackup, type Records } from './backup'
 import { prunePhotos, readPhoto, savePhoto } from './photos'
 import type { UsageByDay } from '../shared/claude'
-import { Settings, sanitizeSettings, settingsFromLegacy } from '../shared/settings'
+import type { Settings } from '../shared/settings'
+import { loadSettings } from './settingsFile'
+import { recoverBatch, RECORD_FILES, replaceRecords, retryRollback } from './recordBatch'
 
 // 앱 이름이 바뀌어도 데이터 경로는 고정
 // 이 기기의 기록 폴더 — 설정의 '기록 폴더 열기'가 연다
 export const dataDir = join(app.getPath('appData'), 'mars-widget', 'data')
 
-// 설정·예전 파일 읽기 — 없거나 못 읽으면 undefined (기본값으로 시작한다)
-function readFile(path: string): unknown {
-  try {
-    const r = readJsonFile(path)
-    return r.state === 'ok' ? r.value : undefined
-  } catch {
-    return undefined
-  }
-}
-
-// 설정 — 켤 때 한 번 읽어 메모리에 두고, 바꿀 때만 쓴다 (이 앱만 쓰는 파일이라 다시 읽을 일이 없다)
+recoverBatch(dataDir)
+const ensureRecovered = () => retryRollback(dataDir)
 const settingsPath = join(dataDir, 'settings.json')
-function readSettings(): Settings {
-  const raw = readFile(settingsPath)
-  if ((raw as { version?: unknown } | undefined)?.version === 1) return sanitizeSettings(raw)
-  // 처음 — 항목마다 따로 두던 예전 파일에서 옮기고, 잘 써졌으면 예전 파일을 지운다
-  const legacy = { theme: join(dataDir, 'theme.json'), colors: join(dataDir, 'colors.json'), view: join(dataDir, 'view.json') }
-  const next = settingsFromLegacy({
-    theme: readFile(legacy.theme),
-    colors: readFile(legacy.colors),
-    view: readFile(legacy.view),
-    activity: readFile(join(dataDir, 'claude-activity.json')),
-  })
-  fs.mkdirSync(dataDir, { recursive: true })
-  writeJsonSync(settingsPath, next)
-  if (fs.existsSync(settingsPath)) for (const p of Object.values(legacy)) fs.rmSync(p, { force: true })
-  return next
-}
-let settings = readSettings()
+let settings = loadSettings(dataDir)
 export const getSettings = (): Settings => settings
 export function saveSettings(next: Settings): void {
   settings = next
@@ -76,7 +53,8 @@ export type WindowState = {
 }
 
 // 기록이 디스크에 써지지 않고 있나 — 바뀔 때마다 알린다 (화면이 경고를 띄운다)
-const recordPaths = [paths.todos, paths.notes, paths.journals, paths.wiki, paths.roadmap, paths.board]
+const recordPaths = [...RECORD_FILES.map(name => join(recordDir, name)), paths.claudeActivity, settingsPath]
+export const flushRecords = (): boolean => flushPendingWritesSync(recordPaths).length === 0
 export const saveFailing = (): boolean => stuckWrites().some(p => recordPaths.includes(p))
 export const onSaveFailing = (fn: (failing: boolean) => void): void => onWriteStuck(() => fn(saveFailing()))
 
@@ -121,11 +99,11 @@ export function initStorage(): void {
 
 function defineJsonStore<T>(path: string, fallback: T, valid: (v: unknown) => boolean, opts: StoreOptions = {}) {
   return {
-    load: (): T => { initStorage(); return readJson<T>(path, fallback, valid, opts) },
+    load: (): T => { initStorage(); ensureRecovered(); return readJson<T>(path, fallback, valid, opts) },
     save: (data: T): void => {
       if (!valid(data)) throw new TypeError(`[storage] refusing to save malformed data to ${path}`)
       initStorage()
-      scheduleWrite(path, data)
+      scheduleWrite(path, data, ensureRecovered)
     },
   }
 }
@@ -149,8 +127,9 @@ const claudeActivityStore = defineJsonStore<Partial<ClaudeActivityState>>(paths.
 
 // 보기 전용 폴더를 정한다 (null 이면 끈다). 바로 써 두고, 부른 쪽이 앱을 다시 켠다.
 export function setViewFolder(folder: string | null): void {
-  saveSettings({ ...settings, viewFolder: folder })
-  flushPendingWritesSync()
+  const next = { ...settings, viewFolder: folder }
+  if (!flushRecords() || !writeJsonSync(settingsPath, next)) throw new Error('[storage] restart blocked')
+  settings = next
 }
 
 // 보기 전용일 때 폴더의 기록 파일이 바뀌면 알린다 (동기화 도구가 임시 파일을 거쳐 바꾸므로 잠깐 모았다가 한 번)
@@ -169,7 +148,6 @@ export function watchViewFolder(onChange: () => void): void {
 
 // ── 백업 ── 이 기기의 기록만 (보기 전용이면 하지 않는다)
 const backupDir = join(dataDir, 'backups')
-const RECORD_FILES = ['todos.json', 'notes.json', 'journals.json', 'wiki.json', 'roadmap.json', 'board.json']
 const BACKUP_CHECK_MS = 60 * 60_000
 const photoDir = join(recordDir, 'photos')
 
@@ -180,6 +158,7 @@ const dayName = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
 export function startBackups(): void {
   if (viewFolder) return
   const run = () => {
+    try { ensureRecovered() } catch (err) { console.error('[backup] rollback pending', err); return }
     try { makeBackup(RECORD_FILES, dataDir, backupDir, dayName(new Date())) } catch (err) { console.error('[backup] failed', err) }
     try { dropUnusedPhotos() } catch (err) { console.error('[photos] prune failed', err) }
   }
@@ -190,27 +169,33 @@ export function startBackups(): void {
 // 지금 판과 남아 있는 백업 어디에도 없는 사진을 지운다 — 백업으로 되돌리면 그날의 사진도 돌아오게.
 // 판의 기록이 없거나 저장되지 않고 있으면 무엇을 쓰는지 알 수 없으니 그대로 둔다
 function dropUnusedPhotos(): void {
-  if (!fs.existsSync(paths.board) || saveFailing()) return
+  if (!fs.existsSync(paths.board) || pendingData(paths.board) || saveFailing()) return
   const aside = fs.readdirSync(dataDir).filter(n => n.startsWith('board.corrupt-')).map(n => join(dataDir, n))
-  const backedUp = listBackups(backupDir).map(n => join(backupDir, n, 'board.json')).filter(p => fs.existsSync(p))
+  const backedUp = listBackups(backupDir).map(n => join(backupDir, n, 'board.json')).filter(p => fs.statSync(p, { throwIfNoEntry: false }))
   prunePhotos(photoDir, [paths.board, ...aside, ...backedUp])
 }
 
 export const backups = {
-  list: (): string[] => (viewFolder ? [] : listBackups(backupDir)),
-  read: (name: string): Records | null => (viewFolder ? null : readBackup(RECORD_FILES, backupDir, name)),
+  list: (): string[] => { ensureRecovered(); return viewFolder ? [] : listBackups(backupDir) },
+  read: (name: string): Records | null => { ensureRecovered(); return viewFolder ? null : readBackup(RECORD_FILES, backupDir, name) },
   // 고른 백업으로 되돌린다. 지금 기록을 먼저 백업해 두고, 그게 안 되면 던진다 (되돌린 것을 다시 무를 수 있게)
   restore: (records: Records): void => {
     if (viewFolder) return
-    flushPendingWritesSync()
-    if (saveFailing()) throw new Error('[backup] current records are not saved')
+    ensureRecovered()
+    if (!flushRecords()) throw new Error('[backup] unsaved records')
     const now = new Date()
-    makeBackup(RECORD_FILES, dataDir, backupDir, `${dayName(now)}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`)
-    for (const file of RECORD_FILES) if (records[file]) scheduleWrite(join(dataDir, file), records[file])
+    const name = `${dayName(now)}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+    if (!makeBackup(RECORD_FILES, dataDir, backupDir, name)) throw new Error('[backup] duplicate snapshot')
+    replaceRecords(dataDir, records)
   },
 }
 
 export const storage = {
+  acceptProposal: (block: unknown, handled: ClaudeActivityState['handled']): void => {
+    if (viewFolder || !isRecord(block)) throw new Error('[storage] invalid proposal')
+    const todos = todosStore.load()
+    replaceRecords(dataDir, { 'todos.json': [...todos, block], 'claude-activity.json': { handled } })
+  },
   loadTodos:    () => todosStore.load(),
   saveTodos:    (data: unknown[]) => todosStore.save(data),
   loadNotes:    () => notesStore.load(),
@@ -223,8 +208,8 @@ export const storage = {
   saveRoadmap:  (data: unknown[]) => roadmapStore.save(data),
   loadBoard:    () => boardStore.load(),
   saveBoard:    (data: unknown[]) => boardStore.save(data),
-  loadPhoto:    (name: string) => readPhoto(photoDir, name),
-  savePhoto:    (name: string, bytes: Uint8Array) => { if (!viewFolder) savePhoto(photoDir, name, bytes) },
+  loadPhoto:    (name: string) => { ensureRecovered(); return readPhoto(photoDir, name) },
+  savePhoto:    (name: string, bytes: Uint8Array) => { ensureRecovered(); if (!viewFolder) savePhoto(photoDir, name, bytes) },
   // 창 위치는 못 읽어도 켜져야 한다 — 기본 위치로
   loadWindowState: (): WindowState | null => { try { return windowStore.load() } catch { return null } },
   saveWindowState: (data: WindowState) => windowStore.save(data),
@@ -240,18 +225,9 @@ export const storage = {
   },
   saveClaudeActivity: (data: ClaudeActivityState) => claudeActivityStore.save(data),
   // 창 위치·설정을 제외한 모든 로컬 기록 삭제
-  clearAllRecords: () => {
-    if (viewFolder) return
-    initStorage()
-    for (const p of recordPaths) scheduleWrite(p, [])
-    for (const dir of [backupDir, photoDir]) fs.rmSync(dir, { recursive: true, force: true })
-    // 없앤 기능들의 예전 기록은 파일째 지운다
-    for (const name of ['next-todos.json', 'inbox.json', 'period-notes.json']) {
-      fs.rmSync(join(dataDir, name), { force: true })
-    }
-    fs.rmSync(join(recordDir, 'planner.json'), { force: true })
-    // 코딩 작업 제안의 확정/무시 기록, 쌓아 둔 날짜별 토큰 사용량도 지운다
-    scheduleWrite(paths.claudeActivity, { handled: {} })
-    scheduleWrite(paths.claudeUsage, {})
+  clearAllRecords: (): boolean => {
+    if (viewFolder) throw new Error('[storage] read only')
+    if (!flushRecords()) throw new Error('[storage] unsaved records')
+    return replaceRecords(dataDir, null)
   },
 }

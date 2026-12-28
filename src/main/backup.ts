@@ -15,7 +15,10 @@ export type Records = Record<string, unknown[]>  // 파일 이름 → 목록
 // 백업 이름들 — 새것부터
 export function listBackups(dir: string): string[] {
   let names: string[]
-  try { names = fs.readdirSync(dir) } catch { return [] }
+  try { names = fs.readdirSync(dir) } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw err
+  }
   return names.filter(n => DAILY.test(n) || BEFORE.test(n)).sort().reverse()
 }
 
@@ -24,16 +27,21 @@ export function listBackups(dir: string): string[] {
 export function makeBackup(files: string[], from: string, dir: string, name: string): boolean {
   const target = join(dir, name)
   if (fs.existsSync(target)) return false
+  const before = BEFORE.test(name)
   const found = files.flatMap(file => {
     const r = readJsonFile(join(from, file))
-    return r.state === 'ok' && Array.isArray(r.value) ? [{ file, list: r.value }] : []
+    if (r.state === 'ok' && Array.isArray(r.value)) return [{ file, list: r.value }]
+    if (!before) return []
+    if (r.state !== 'missing') throw new Error(`[backup] invalid ${file}`)
+    // 되돌리기 직전에는 비어 있던 목록도 되살릴 수 있어야 한다.
+    return [{ file, list: [] }]
   })
-  if (!found.some(f => f.list.length)) return false
+  if (!before && !found.some(f => f.list.length)) return false
   // 다른 이름으로 다 만든 뒤 바꾼다 — 만들다 꺼져도 반쪽짜리 백업이 남지 않는다
   const tmp = join(dir, `${name}.tmp`)
   fs.rmSync(tmp, { recursive: true, force: true })
   fs.mkdirSync(tmp, { recursive: true })
-  for (const { file, list } of found) fs.writeFileSync(join(tmp, file), JSON.stringify(list), 'utf-8')
+  for (const { file, list } of found) fs.writeFileSync(join(tmp, file), JSON.stringify(list), { flush: true })
   fs.renameSync(tmp, target)
   prune(dir)
   return true
@@ -48,8 +56,11 @@ function prune(dir: string): void {
 // 백업에 든 기록 — 없는 백업이면 null. 백업에 없던 파일은 빠진다 (되돌릴 때 지금 것을 그대로 둔다)
 export function readBackup(files: string[], dir: string, name: string): Records | null {
   if (!listBackups(dir).includes(name)) return null
-  return Object.fromEntries(files.flatMap(file => {
+  const records = Object.fromEntries(files.flatMap(file => {
     const r = readJsonFile(join(dir, name, file))
-    return r.state === 'ok' && Array.isArray(r.value) ? [[file, r.value]] : []
+    if (r.state === 'missing') return []
+    if (r.state !== 'ok' || !Array.isArray(r.value)) throw new Error(`[backup] invalid ${file}`)
+    return [[file, r.value]]
   }))
+  return Object.keys(records).length ? records : null
 }

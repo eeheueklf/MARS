@@ -5,8 +5,8 @@ import { Journal } from '../types/journal'
 
 type Props = ComponentProps<typeof TimeGrid> & {
   pickedDay: string
-  journals: Journal[]
-  onSaveJournal: (journal: Journal) => void
+  journals: Journal[] | null
+  onSaveJournal: (journal: Journal) => boolean
   aside?: ReactNode  // 일기 위에 얹는 것 — 선택한 코딩 작업 제안의 상세, 확정한 블록의 '작업'
 }
 
@@ -20,7 +20,7 @@ export function TwoDayView({ journals, onSaveJournal, aside, ...grid }: Props) {
       </div>
       <div className="cal-twoday-journal">
         {aside}
-        <JournalView date={grid.pickedDay} journals={journals} onSave={onSaveJournal} />
+        {journals && <JournalView date={grid.pickedDay} journals={journals} onSave={onSaveJournal} />}
       </div>
     </div>
   )
