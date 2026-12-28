@@ -26,9 +26,7 @@
     ],
     "win": {
       "icon": "resources/icon.ico",
-      "target": "nsis",
-      "signingHashAlgorithms": null,
-      "sign": null
+      "target": "nsis"
     },
     "publish": {
       "provider": "github",
@@ -48,7 +46,7 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.6.2",
-    "electron-builder": "^24.13.3",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "js-yaml": "^4.3.1",
     "react": "^18.3.1",
