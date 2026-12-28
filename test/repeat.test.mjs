@@ -172,3 +172,21 @@ test('끝나는 날 — 일정 전체에 걸고, 주기를 바꿔도 남는다',
   assert.equal('until' in setUntil(ended, 'w@2026-12-10', undefined)[0], false)
   assert.equal('until' in setRepeat(ended, 'w@2026-12-03', undefined, 'new').all[0], false)
 })
+
+test('월말 회차에서 제목만 고치면 원래 기준일과 건너뛴 회차를 보존한다', () => {
+  const source = weekly({ every: 'month', date: '2026-01-31', skip: ['2026-05-31'] })
+  const { all } = editOccurrence([source], 'w@2026-02-28', { text: '새 제목' }, 'after', 's')
+  assert.deepEqual(dates(all, '2026-01-01', '2026-06-30'), ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-06-30'])
+  assert.equal(nearestOccurrence(all[1], '2026-03-30').date, '2026-03-31')
+  assert.equal(findItem(all, 's@2026-03-31').text, '새 제목')
+  const moved = editOccurrence(all, 's@2026-03-31', { date: '2026-03-24' }, 'after', 'x')
+  assert.equal(findItem(moved.all, 'x@2026-04-24').date, '2026-04-24')
+})
+
+test('윤년 회차 분리 후에도 다음 윤년은 2월 29일', () => {
+  const source = weekly({ every: 'year', date: '2024-02-29' })
+  const { all } = editOccurrence([source], 'w@2025-02-28', { text: '수정' }, 'after', 's')
+  assert.equal(nearestOccurrence(all[1], '2028-02-28').date, '2028-02-29')
+  assert.equal(findItem(all, 's@2028-02-28'), undefined)
+  assert.equal(findItem(all, 's@2028-02-29').text, '수정')
+})

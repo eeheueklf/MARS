@@ -134,7 +134,7 @@ export function toggleTodo(all: Todo[], id: string, day: string): Todo[] {
 // 복제 — 반복은 떼고 그 하나만. 할 일은 안 끝낸 것으로, 하위 할 일도 함께 만든다. 확정한 코딩 작업의 기록(work)은 두 번 세지 않게 뺀다
 export function copyTodo(all: Todo[], item: Todo | undefined, patch: Partial<Todo>, newId: () => string): Todo[] {
   if (!item) return []
-  const { every: _, days: _d, until: _u, skip: _s, work: _w, ...plain } = item
+  const { every: _, days: _d, until: _u, skip: _s, anchorDay: _a, work: _w, ...plain } = item
   const made = patchTodo({ ...plain, id: newId(), done: false }, patch)
   return [made, ...all.filter(t => t.parentId === item.id).map(c => ({ ...c, id: newId(), parentId: made.id, date: made.date, done: false }))]
 }

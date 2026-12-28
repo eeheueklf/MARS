@@ -7,7 +7,8 @@ import { useDismiss } from '../hooks/useDismiss'
 import { VIEW_ONLY } from '../hooks/useRecords'
 import { BOARD_HEIGHT, BOARD_WIDTH, MAX_PHOTOS, freeSpot, movedTo, shapeOf, topZ, turned } from './board'
 import { shapePictures } from './GoalOrb'
-import { BoardPhoto, storePhoto } from './BoardPhoto'
+import { BoardPhoto } from './BoardPhoto'
+import { encodePhoto, preparePhotos } from './photoWork'
 
 const MAX_SCALE = 1.4
 const DEG = 180 / Math.PI
@@ -82,25 +83,31 @@ export const RoadmapBoard = forwardRef<BoardHandle, Props>(function RoadmapBoard
     return { x: (p.clientX - box.left) / scale, y: (p.clientY - box.top) / scale }
   }
 
+  const latest = useRef({ items, year })
+  latest.current = { items, year }
   const addPhotos: BoardHandle['addPhotos'] = async (files, at) => {
+    if (VIEW_ONLY || !ref.current) return
     const images = [...files].filter(f => f.type.startsWith('image/'))
     if (!images.length) return onNotice(L.roadmap.onlyPhotos)
     const room = Math.max(0, MAX_PHOTOS - items.filter(t => t.photo).length)
-    const read = await Promise.allSettled(images.slice(0, room).map(storePhoto))
     const from = at && toBoard(at)
+    const active = () => !!ref.current && latest.current.year === year
+    const read = await preparePhotos(images.slice(0, room), encodePhoto, active)
+    if (!read || !active()) return
+    const current = latest.current.items
+    const available = Math.max(0, MAX_PHOTOS - current.filter(t => t.photo).length)
+    const photos = read.slice(0, available)
     const made: BoardItem[] = []
-    for (const r of read) {
-      if (r.status === 'rejected') { console.error('[board] photo failed', r.reason); continue }
-      const { photo, ratio } = r.value
+    for (const { photo, ratio } of photos) {
       const w = ratio > 1 ? 130 : 180
-      const all = [...items, ...made]
+      const all = [...current, ...made]
       const place = from
         ? movedTo({ x: from.x - w / 2, y: from.y - w * ratio / 2, w, turn: 0 }, made.length * 36, made.length * 28)
         : freeSpot(all, w, w * ratio)
       made.push({ id: crypto.randomUUID(), year, ...place, w, turn: tilt(), z: topZ(all) + 1, photo, ratio })
     }
-    if (made.length) roadmap.addItems(L.roadmap.photo, made)
-    if (images.length > room) onNotice(L.roadmap.photosFull(MAX_PHOTOS))
+    if (made.length && !roadmap.addPhotos(L.roadmap.photo, made, photos)) return onNotice(L.roadmap.photoFailed)
+    if (images.length > Math.min(available, room)) onNotice(L.roadmap.photosFull(MAX_PHOTOS))
     else if (made.length < images.length) onNotice(L.roadmap.photoFailed)
   }
   useImperativeHandle(handle, () => ({ addPhotos }))

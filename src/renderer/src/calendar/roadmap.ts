@@ -33,11 +33,14 @@ export const monthsOf = (start: string): string[] => Array.from({ length: 12 }, 
 // 주가 드는 달 — 한 주의 가운데 날로 정한다
 const monthOf = (start: string, week: number) =>
   clamp(monthIndex(addDays(start, week * 7 - 4)) - monthIndex(start) + 1, 1, 12)
+let calendarStart = ''
+const lastWeeks: number[] = []
 function lastWeekOf(start: string, month: number): number {
-  if (month === 12) return WEEKS
-  let last = 1
-  for (let w = 1; w <= WEEKS; w++) if (monthOf(start, w) === month) last = w
-  return last
+  if (calendarStart !== start) {
+    for (let w = 1; w <= WEEKS; w++) lastWeeks[monthOf(start, w)] = w
+    calendarStart = start
+  }
+  return lastWeeks[month] ?? 1
 }
 // 그날이 든 주의 달 'YYYY-MM'
 export const weekMonth = (start: string, day: string): string => plusMonths(start, monthOf(start, clamp(weekOf(start, day), 1, WEEKS)) - 1)
@@ -63,7 +66,18 @@ export type Stair = {
   total: number
 }
 
-export function stairOf(goal: Pick<Goal, 'plan' | 'from' | 'ended'>, start: string): Stair {
+type Planned = Pick<Goal, 'plan' | 'from' | 'ended'>
+// 목표는 편집할 때 새 객체로 교체된다. 이전 목표는 화면에서 사라지면 수거할 수 있다.
+const stairs = new WeakMap<Planned, { start: string; stair: Stair }>()
+export function stairOf(goal: Planned, start: string): Stair {
+  const saved = stairs.get(goal)
+  if (saved?.start === start) return saved.stair
+  const stair = buildStair(goal, start)
+  stairs.set(goal, { start, stair })
+  return stair
+}
+
+function buildStair(goal: Planned, start: string): Stair {
   const { plan } = goal
   const first = goal.from ? clamp(weekOf(start, goal.from), 1, WEEKS) : 1
   const from = monthOf(start, first)
@@ -165,7 +179,10 @@ export function nextStart(goals: Goal[], start: string): string | undefined {
 const inWeek = (start: string, week: number, date: string) => weekOf(start, date) === week
 
 // 쌓기 목표의 주마다 한 수
-function sumByWeek(g: Goal, start: string): Map<number, number> {
+const sums = new WeakMap<Goal, { start: string; weekly: Map<number, number>; monthly: number[] }>()
+function totals(g: Goal, start: string) {
+  const saved = sums.get(g)
+  if (saved?.start === start) return saved
   const { first, last } = stairOf(g, start)
   const map = new Map<number, number>()
   const within = (date: string) => { const w = weekOf(start, date); return w >= first && w <= last ? w : 0 }
@@ -173,17 +190,27 @@ function sumByWeek(g: Goal, start: string): Map<number, number> {
     const w = within(date)
     if (w) map.set(w, value)
   }
-  return map
+  const monthly = [0]
+  let month = 0, sum = 0
+  for (let w = 1; w <= WEEKS; w++) {
+    const m = monthOf(start, w)
+    if (month !== m) { month = m; sum = 0 }
+    sum += map.get(w) ?? 0
+    monthly.push(round1(sum))
+  }
+  const result = { start, weekly: map, monthly }
+  sums.set(g, result)
+  return result
 }
 
 // 달마다 하는 목표가 그 주까지 그 달에 한 수
 export const sumInMonth = (g: Goal, start: string, week: number): number =>
-  round1([...sumByWeek(g, start)].reduce((n, [w, value]) => w <= week && monthOf(start, w) === monthOf(start, week) ? n + value : n, 0))
+  totals(g, start).monthly[week] ?? 0
 
 // 지금 숫자
 export function valueOf(g: Goal, start: string): number {
   if (g.plan.kind === 'change') return g.log?.at(-1)?.value ?? g.plan.from
-  if (g.plan.kind === 'sum') return round1([...sumByWeek(g, start).values()].reduce((a, b) => a + b, 0))
+  if (g.plan.kind === 'sum') return round1([...totals(g, start).weekly.values()].reduce((a, b) => a + b, 0))
   return doneDates(g, start).length
 }
 
@@ -205,9 +232,9 @@ export function weekRate(g: Goal, start: string, week: number): number | null {
   const stair = stairOf(g, start)
   if (g.plan.kind === 'change' || week < stair.first || week > stair.last) return null
   if (g.plan.kind === 'sum' && g.plan.monthly) return isRest(week) ? null : clamp(sumInMonth(g, start, week) / (g.plan.per || 1), 0, 1)
-  if (g.plan.kind === 'sum') return isRest(week) ? null : clamp((sumByWeek(g, start).get(week) ?? 0) / (g.plan.per || 1), 0, 1)
+  if (g.plan.kind === 'sum') return isRest(week) ? null : clamp((totals(g, start).weekly.get(week) ?? 0) / (g.plan.per || 1), 0, 1)
   const step = stair.steps.find(s => s.week === week)
-  return step ? Number(doneDates(g, start).includes(step.date!)) : null
+  return step ? Number(!!g.log?.some(m => m.date === step.date && m.value)) : null
 }
 
 // 두 주 잇달아 절반을 못 채웠나 — week 까지에서 셀 수 있는 마지막 두 주로 본다. 따라잡는 주와 가볍게 한 주는 건너뛴다

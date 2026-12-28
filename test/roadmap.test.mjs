@@ -203,3 +203,22 @@ test('전에 적은 이유와 막힐 때의 글 — 손글씨로 보이고, 적�
   assert.deepEqual(note(board.patchItem([], why, { text: '내 이유' })), ['내 이유'])
   assert.deepEqual(note(board.patchItem([], why, { text: '' }), [old]), [])
 })
+
+test('연말 52주 계산은 계단과 실적 집계를 공유하고 편집 후 갱신한다', () => {
+  const marks = Array.from({ length: 52 }, (_, i) => ({ date: rm.firstDay(START, i + 1), value: 1 }))
+  for (const monthly of [false, true]) {
+    let reads = 0
+    const g = sum({ plan: { kind: 'sum', per: 10, monthly, until: '2027-12' } })
+    Object.defineProperty(g, 'log', { get() { reads++; return marks } })
+    const stair = rm.stairOf(g, START)
+    for (let w = 1; w <= 52; w++) {
+      assert.equal(rm.stairOf(g, START), stair)
+      const own = marks.slice(0, w).filter(m => rm.weekMonth(START, m.date) === rm.weekMonth(START, marks[w - 1].date))
+      assert.equal(rm.weekRate(g, START, w), rm.isRest(w) ? null : monthly ? own.length / 10 : 0.1)
+    }
+    assert.equal(reads, 1)
+    const updated = rm.setWeekMark(g, START, 1, marks[0].date, 5)
+    assert.equal(rm.weekRate(updated, START, 1), 0.5)
+    assert.notEqual(rm.stairOf(g, '2027-01-03'), stair)
+  }
+})

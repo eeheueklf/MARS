@@ -46,6 +46,7 @@ function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown, empty
   useEffect(() => {
     let alive = true
     let retry: ReturnType<typeof setTimeout> | undefined
+    let request = 0
     let failed = false  // 이 기록을 못 불러오는 중 (알림에 세어 둔 상태)
     const setFailed = (v: boolean) => {
       if (failed === v) return
@@ -53,16 +54,18 @@ function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown, empty
       addFailing(v ? 1 : -1)
     }
     const read = () => {
+      clearTimeout(retry)
+      const mine = ++request
       load().then(d => {
-        if (!alive) return
+        if (!alive || mine !== request) return
         setFailed(false)
         loaded.current = true
         latest.current = d
         setData(d)
       }).catch(err => {
         console.error('[records] load failed', err)
-        // 읽은 적이 있으면 그대로 둔다 (보기 전용 — 다음 변경 알림 때 다시 읽는다)
-        if (!alive || loaded.current) return
+        if (!alive || mine !== request) return
+        // 이전에 불러온 값은 유지하고 감시 알림이 오지 않아도 다시 시도한다.
         setFailed(true)
         retry = setTimeout(read, RETRY_MS)
       })
@@ -78,7 +81,7 @@ function useStored<D>(load: () => Promise<D>, write: (data: D) => unknown, empty
     if (VIEW_ONLY || !loaded.current) return false
     const value = typeof next === 'function' ? (next as (current: D) => D)(latest.current) : next
     if (Object.is(value, latest.current)) return true
-    // 작업 확정은 메인이 할 일과 처리 기록을 함께 쓴 뒤에만 화면에 반영한다.
+    // 여러 파일을 바꾸는 작업은 메인이 모두 저장한 뒤에만 화면에 반영한다.
     if (commit && !commit()) return false
     latest.current = value
     setData(value)

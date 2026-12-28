@@ -47,6 +47,7 @@ export function useDayDrag(
     if (!drag) return
     setDrag(null)
     setOverDay(null)
+    if (e.type !== 'pointerup') return
     if (!drag.moved) { onTap(drag.todo); return }
     if (!overDay) return
     if (drag.stretch) { onStretch(drag.todo, overDay); return }

@@ -38,7 +38,15 @@ export function registerStorageIpc(): void {
   for (const [channel, fn] of handlers) {
     ipcMain.handle(channel, (_, data) => fn(data))
   }
-  ipcMain.handle('photo:save', (_, name: string, bytes: Uint8Array) => storage.savePhoto(name, bytes))
+  ipcMain.on('photo:add', (event, items, photos) => {
+    try {
+      storage.addPhotos(items, photos)
+      event.returnValue = true
+    } catch (err) {
+      console.error('[board] photo registration failed', err)
+      event.returnValue = false
+    }
+  })
   ipcMain.handle('data:save-failing', () => saveFailing())
   ipcMain.on('data:flush', event => {
     event.returnValue = flushRecords()
@@ -225,7 +233,13 @@ function pendingSegments(activity: ProjectActivity[]): Segment[] {
 // GitHub 은 이보다 자주 다시 읽지 않는다 — 저절로 볼 때는 띄엄띄엄, 켜거나 새로 받기를 눌렀을 때는 바로
 const GITHUB_POLL_MS = 15 * 60_000
 const GITHUB_LOAD_MS = 60_000
-const github = createGithub(githubOn)
+const github = createGithub(githubOn, undefined, status => {
+  if (status.status !== 'ok') {
+    repoCache.clear()
+    proposed?.clear()
+  }
+  broadcast('github:status', status)
+})
 const refreshGithub = (maxAge: number): Promise<void> => github.refresh(daysAgoStart(activityDays()), maxAge)
 
 // 작업 폴더가 어느 GitHub 저장소의 것인가 — 같은 일을 두 번 제안하지 않으려고 본다. 앱이 켜져 있는 동안 기억한다
@@ -234,7 +248,7 @@ async function reposAt(cwd: string): Promise<string[]> {
   let repos = repoCache.get(cwd)
   if (!repos) {
     repos = (await remoteUrls(cwd)).flatMap(url => githubRepo(url) ?? [])
-    repoCache.set(cwd, repos)
+    if (githubOn() && github.status().status === 'ok') repoCache.set(cwd, repos)
   }
   return repos
 }
@@ -243,7 +257,7 @@ async function reposAt(cwd: string): Promise<string[]> {
 async function pendingGithub(activity: ProjectActivity[]): Promise<GithubSegment[]> {
   const pulls = github.pulls()
   const login = github.status().login
-  if (!githubOn() || !pulls.length || !login) return []
+  if (!githubOn() || github.status().status !== 'ok' || !pulls.length || !login) return []
   const repos = new Map<ProjectActivity, string[]>()
   for (const p of activity) {
     const cwds = new Set(Object.values(p.sessions ?? {}).flatMap(s => s.cwd ?? []))
@@ -251,7 +265,7 @@ async function pendingGithub(activity: ProjectActivity[]): Promise<GithubSegment
     for (const cwd of cwds) found.push(...await reposAt(cwd))
     repos.set(p, found)
   }
-  if (!githubOn()) return []  // 저장소를 찾는 사이 껐다
+  if (!githubOn() || github.pulls() !== pulls) return []  // 조회 중 계정 또는 인증 상태가 바뀌었다
   const fromDay = localDay(daysAgoStart(activityDays()))
   return githubSegments(pulls, login, Date.now(), storage.loadClaudeActivity().handled, activity, p => repos.get(p) ?? [])
     .filter(s => s.date >= fromDay)
@@ -276,6 +290,7 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   const segments = pendingSegments(activity)
   const names = new Map<string, NamedPart[]>()
   for (const s of segments) names.set(s.id, await proposalNames(s))
+  const account = github.status()
   const estimated = await pendingGithub(activity)
   const latest = storage.loadClaudeActivity()  // 이름을 찾는 사이 설정을 끄거나 확정했을 수 있다
   if (!activityOn()) return []
@@ -283,7 +298,7 @@ async function loadProposals(): Promise<ActivityProposal[]> {
   // 거른 제안에 남은 구간은 proposed 에 없으므로 다음에 저절로 다시 볼 때 새로 제안된다
   const isOpen = (s: { id: string }) => !memberIds(s.id).some(m => latest.handled[m])
   const open = segments.filter(isOpen)
-  const openGithub = githubOn() ? estimated.filter(isOpen) : []
+  const openGithub = githubOn() && github.status() === account && account.status === 'ok' ? estimated.filter(isOpen) : []
   proposed = memberSet([...open, ...openGithub])
   return [
     ...open.map(s => toProposal(s, names.get(s.id)!)),
@@ -351,7 +366,8 @@ export function registerReminders(showWindow: () => void): void {
 }
 
 export function registerClaudeUsageIpc(showWindow: () => void): void {
-  storage.loadClaudeActivity()  // 예전 버전이 남긴 요약 이름을 지운다
+  // 이전 요약 삭제는 보조 작업이다. 잠겨 있으면 다음 활동 조회에서 재시도한다.
+  try { storage.loadClaudeActivity() } catch (err) { console.warn('[activity] cleanup deferred', err) }
   ipcMain.handle('claudeUsage:load', async () => (usageOn() ? (await scanTranscripts()).usage : {}))
   // 대화 기록을 제대로 읽고 있나 — 설정 화면이 열릴 때 묻는다
   ipcMain.handle('claudeUsage:health', async () => (await scanTranscripts()).health)
@@ -361,7 +377,7 @@ export function registerClaudeUsageIpc(showWindow: () => void): void {
     if (!proposing) {
       proposing = loadProposals().finally(() => { proposing = null })
       refreshLive()  // 같은 대화 기록 읽기를 같이 쓴다
-      syncGithub(GITHUB_LOAD_MS)
+      void syncGithub(GITHUB_LOAD_MS).catch(err => console.warn('[activity] sync failed', err))
     }
     return proposing
   })
@@ -407,13 +423,14 @@ export function registerClaudeUsageIpc(showWindow: () => void): void {
     setLive(liveActivity(activity, Date.now()))
     await checkPending(activity)
     // GitHub 에서 어림한 구간은 알리지 않는다 — 끝난 지 한참 뒤에야 안다. 창을 숨긴 동안에는 접속하지도 않는다
-    if (shown()) syncGithub(GITHUB_POLL_MS)
+    if (shown()) await syncGithub(GITHUB_POLL_MS)
     if (notifyOn() && !viewFolder) await announceEnded(pendingSegments(activity), opener(showWindow))
   }
   refreshLive()
-  setInterval(poll, POLL_MS)
+  const check = () => { void poll().catch(err => console.warn('[activity] poll failed', err)) }
+  setInterval(check, POLL_MS)
   app.on('browser-window-created', (_, win) => {
-    win.on('show', poll)
+    win.on('show', check)
     win.on('hide', () => { if (!notifyOn()) setLive(null) })  // 보지 않는 동안은 알 수 없다 — 트레이에 지난 '작업 중'을 남기지 않는다
   })
 
@@ -421,7 +438,7 @@ export function registerClaudeUsageIpc(showWindow: () => void): void {
   onSettingsChange((next, prev) => {
     const toggled = next.activityEnabled !== prev.activityEnabled
     // 껐으면 GitHub 에서 읽어 둔 것을 버리고, 더 접속하지 않는다
-    if (!githubOn()) { github.clear(); repoCache.clear() }
+    if (!githubOn() && (prev.githubEnabled || toggled)) github.clear()
     if (!toggled && next.activityDays === prev.activityDays && next.githubEnabled === prev.githubEnabled) return
     // 끄면 찾아 둔 커밋 제목도 버린다. 확정·무시한 기록은 남긴다 (다시 켰을 때 같은 제안이 또 뜨지 않게)
     if (toggled && !next.activityEnabled) commitCache.clear()

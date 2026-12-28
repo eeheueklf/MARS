@@ -152,3 +152,17 @@ test('설정 이동 실패 시 이전 파일을 유지하고 성공한 뒤에만
   assert.equal(loadSettings(dir).viewFolder, 'shared')
   assert.equal(fs.existsSync(file('view.json')), false)
 })
+
+test('선택 기능만 잠긴 경우 이전 보기 설정을 적용하고 잠금 해제 뒤 설정 이전을 마친다', t => {
+  const { dir, file, put } = setup(t)
+  put('view.json', { folder: 'shared' })
+  put('claude-activity.json', { enabled: true, days: 14 })
+  failOnce(t, 'readFileSync', path => path === file('claude-activity.json'))
+  assert.equal(loadSettings(dir).viewFolder, 'shared')
+  assert.ok(fs.existsSync(file('view.json')))
+  assert.ok(!fs.existsSync(file('settings.json')))
+  const next = loadSettings(dir)
+  assert.equal(next.viewFolder, 'shared')
+  assert.equal(next.activityEnabled, true)
+  assert.equal(next.activityDays, 14)
+})

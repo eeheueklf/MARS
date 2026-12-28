@@ -5,6 +5,7 @@ import type { Deleted } from './useUndo'
 import type { BoardItem, Goal, Roadmap } from '../types/goal'
 import { firstStart, withStart } from '../calendar/roadmap'
 import { revert } from '../utils/restore'
+import type { PhotoData } from '../calendar/photoWork'
 import { isNote, patchItem } from '../calendar/board'
 
 // 로드맵 — 해마다 하나인 목표들과, 판에 놓은 것. 규칙은 calendar/roadmap.ts 와 board.ts 에 있다.
@@ -65,6 +66,11 @@ export function useRoadmap(onChanged: (change: Deleted) => void) {
       if (restoreMap || restoreItems) onChanged({ name: `${year} ${L.roadmap.title}`, restore: () => { restoreMap?.(); restoreItems?.() } })
     },
     addItems: (name: string, made: BoardItem[], restoreEvents?: (() => void) | null) => updateItems(name, all => [...all, ...made], 'added', restoreEvents),
+    addPhotos: (name: string, made: BoardItem[], photos: PhotoData[]) => {
+      const restore = trackItems(() => saveItems(all => [...all, ...made], () => window.api.addPhotos(made, photos)))
+      if (restore) onChanged({ name, what: 'added', restore })
+      return !!restore
+    },
     patchItem: (name: string, item: BoardItem, patch: Partial<BoardItem>) => updateItems(name, all => patchItem(all, item, patch), 'changed'),
     removeItem: (name: string, item: BoardItem) => updateItems(name, all => isNote(item) ? patchItem(all, item, { text: '' }) : all.filter(t => t.id !== item.id)),
   }

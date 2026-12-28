@@ -2,9 +2,9 @@ import fs from 'fs'
 import { homedir } from 'os'
 import { join, relative, sep } from 'path'
 import readline from 'readline'
-import { collectActivity, FileActivity, localDay, orcaBotFile, orcaBotName, projectLabel, ProjectActivity, sessionInfo, sharedTitles } from './claudeActivity'
+import { collectActivity, type FileActivity, localDay, orcaBotFile, orcaBotName, projectLabel, type ProjectActivity, sessionInfo, sharedTitles } from './claudeActivity'
 import type { ClaudeHealth, DayUsage, UsageByDay } from '../shared/claude'
-import { HealthCounts, judgeHealth } from './claudeHealth'
+import { type HealthCounts, judgeHealth } from './claudeHealth'
 
 // Claude Code 가 남기는 대화 기록(~/.claude/projects/**/*.jsonl)에서 날짜별 토큰 사용량을 모은다.
 // 대화 기록은 Claude Code 가 오래된 것부터 지우므로, 모은 결과는 MARS 쪽에 따로 쌓아 둔다 (mergeUsage).
@@ -95,17 +95,6 @@ async function parseTranscript(path: string, activitySince?: number): Promise<Pi
   return { entries, noId, activity }
 }
 
-// 쌓아 둔 기록이 있으면 그 마지막 날의 전날 0시부터 수정된 파일만 읽는다. 지난 날짜의 사용량은 바뀌지 않고,
-// 그 뒤에 쓴 응답이 든 파일은 반드시 그 뒤에 수정됐으므로 마지막 날부터는 빠짐없이 다시 세어진다.
-// (하루 앞당긴 건 시간대가 바뀌었을 때를 위한 여유.) 그보다 앞선 날은 일부만 세어지지만 mergeUsage 가 쌓아 둔 값을 지킨다.
-function scanSince(stored: UsageByDay): number {
-  const lastDay = Object.keys(stored).sort().pop()
-  if (!lastDay) return 0  // 처음엔 전부
-  const d = new Date(lastDay + 'T00:00:00')
-  d.setDate(d.getDate() - 1)
-  return d.getTime()
-}
-
 export type ScanResult = {
   usage: UsageByDay
   activity: ProjectActivity[] | null  // activitySince 를 줬을 때만 — 프로젝트(기록 폴더)별 사람이 보낸 글과 응답 시각
@@ -117,7 +106,8 @@ export type ScanResult = {
 // 안 주면 사용자가 보낸 글은 읽지 않고, 전에 모아 둔 것도 버린다. 둘 다 없으면 아무 파일도 읽지 않는다.
 export async function scanClaudeUsage(stored: UsageByDay | null, activitySince?: number): Promise<ScanResult> {
   const root = projectsDir()
-  const since = Math.min(stored ? scanSince(stored) : Infinity, activitySince ?? Infinity)
+  // 예전 시각 그대로 복원된 파일도 전체 합계에 포함한다. 변경되지 않은 파일은 캐시에서 읽는다.
+  const since = stored ? 0 : activitySince ?? Infinity
   if (since === Infinity) {
     fileCache.clear()
     return { usage: {}, activity: null, health: { status: 'ok', dir: root } }  // 읽지 않았으니 판정하지 않는다
@@ -130,14 +120,15 @@ export async function scanClaudeUsage(stored: UsageByDay | null, activitySince?:
   for (const f of files) {
     const cached = fileCache.get(f.path)
     const unchanged = cached && cached.size === f.size && cached.mtimeMs === f.mtimeMs
-    if (unchanged && activitySince == null) {
+    const collectSince = activitySince != null && f.mtimeMs >= activitySince ? activitySince : undefined
+    if (unchanged && collectSince == null) {
       delete cached.activity
       continue
     }
     // 같은 파일이라도 활동을 안 모았거나 더 앞에서부터 필요하면 다시 읽는다
-    if (unchanged && cached.activity && cached.activity.since <= activitySince!) continue
+    if (unchanged && cached.activity && cached.activity.since <= collectSince!) continue
     try {
-      fileCache.set(f.path, { ...f, ...await parseTranscript(f.path, activitySince) })
+      fileCache.set(f.path, { ...f, ...await parseTranscript(f.path, collectSince) })
     } catch { /* 못 읽은 파일은 다음에 다시 */ }
   }
 

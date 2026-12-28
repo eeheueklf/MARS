@@ -26,7 +26,7 @@ contextBridge.exposeInMainWorld('api', {
   loadBoard:     () => ipcRenderer.invoke('board:load'),
   saveBoard:     (data: unknown[]) => ipcRenderer.invoke('board:save', data),
   loadPhoto:     (name: string): Promise<string | null> => ipcRenderer.invoke('photo:load', name),
-  savePhoto:     (name: string, bytes: Uint8Array): Promise<void> => ipcRenderer.invoke('photo:save', name, bytes),
+  addPhotos:     (items: unknown[], photos: unknown[]): boolean => ipcRenderer.sendSync('photo:add', items, photos),
   settings,
   setSettings: (patch: SettingsPatch): Promise<void> => ipcRenderer.invoke('settings:set', patch),
   onUpdateAvailable: (cb: () => void) => {
@@ -67,6 +67,7 @@ contextBridge.exposeInMainWorld('api', {
   // 기록이 디스크에 써지지 않고 있나
   isSaveFailing: (): Promise<boolean> => ipcRenderer.invoke('data:save-failing'),
   onSaveFailing: listen<boolean>('data:save-failing'),
+  onGithubStatus: listen<GithubStatus>('github:status'),
   // 알림을 눌렀을 때
   onOpenItem: listen<string>('open:item'),
   onOpenProposal: listen<ActivityProposal>('open:proposal'),

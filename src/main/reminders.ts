@@ -1,4 +1,5 @@
 import { type Repeating, expandRepeats, plusDays } from '../shared/repeat'
+import { validTodo } from './recordValidation'
 
 // 일정 시작 전 알림 — 언제 무엇을 알릴지 (Electron 없이 test/ 에서 바로 시험). 띄우는 것은 notify.ts
 
@@ -13,7 +14,7 @@ const at = (date: string, time: string) => new Date(`${date}T${time}:00`).getTim
 export function dueReminders(todos: unknown[], before: number, last: number, now: number, today: string): Reminder[] {
   if (before <= 0) return []
   const lead = before * 60_000
-  return expandRepeats(todos as Item[], today, plusDays(today, 1)).flatMap(t => {
+  return expandRepeats(todos.filter(validTodo) as Item[], today, plusDays(today, 1)).flatMap(t => {
     if (t.kind !== 'event' || !t.date || !t.start) return []
     const start = at(t.date, t.start)
     if (!(start > now && start - lead > last && start - lead <= now)) return []
