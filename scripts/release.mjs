@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   UPDATE_FEED, readPackage, report,
-  checkGit, checkVersion, checkNotes, checkConfig, checkArtifacts, checkDraft, checkPublished,
+  checkGit, checkVersion, checkNotes, checkConfig, checkArtifacts, prepareDraft, checkDraft, checkPublished,
   readChangelog, releaseNotes,
 } from './verify-release.mjs'
 
@@ -42,13 +42,15 @@ mustPass('배포 전 확인', [...checkGit(), ...(await checkVersion(pkg)), ...c
 const notes = releaseNotes(pkg.version, changelog)
 
 // 2. 빌드하고 초안 릴리스로 올린다 (releaseType: draft — 아직 설치된 앱에는 안 보인다)
-execSync('electron-vite build && electron-builder --publish always', {
+const draftHint = `초안은 공개되지 않았습니다. 지우려면: gh release delete ${tag} -R ${repo} --cleanup-tag --yes`
+execSync('electron-vite build', { stdio: 'inherit' })
+mustPass('올릴 초안', await prepareDraft(pkg), draftHint)
+execSync('electron-builder --publish always', {
   stdio: 'inherit',
   env: { ...process.env, GH_TOKEN: token },
 })
 
 // 3. 산출물과 올라간 초안이 맞는지
-const draftHint = `초안은 공개되지 않았습니다. 지우려면: gh release delete ${tag} -R ${repo} --cleanup-tag --yes`
 mustPass('빌드 산출물', await checkArtifacts(pkg, dist), draftHint)
 mustPass('올라간 초안', checkDraft(pkg, dist), draftHint)
 

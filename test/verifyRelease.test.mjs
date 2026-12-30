@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   compareVersions, installerNames, checkVersionAgainst, checkConfig,
-  checkLatestYml, checkAppUpdateYml, checkAsarEntries, releaseNotes, checkNotes,
+  checkLatestYml, checkAppUpdateYml, checkAsarEntries, releaseNotes, checkNotes, prepareDraft,
 } from '../scripts/verify-release.mjs'
 
 const pkg = (version, publish = {}) => ({
@@ -107,4 +107,39 @@ test('app.asar 에 .env·.claude 가 실리면 잡는다', () => {
   const leaked = checkAsarEntries([...ok, '\\.env', '\\.claude', '\\.claude\\prompt.md', '\\src\\main\\index.ts'])
   assert.equal(leaked[0].ok, false)
   assert.match(leaked[0].detail, /\.env, \.claude, src/)
+})
+
+// GitHub 대신 목록을 들고 있는 gh. 만든 초안은 lag 번 물은 뒤부터 목록에 보인다
+function fakeGh(releases, lag = 0) {
+  let created = 0
+  let hidden = null
+  const run = (...args) => {
+    if (args.includes('draft=true')) {
+      created++
+      hidden = { tag_name: args.find((a) => a.startsWith('tag_name=')).slice(9), draft: true }
+      return '{}'
+    }
+    if (hidden && lag-- <= 0) {
+      releases.push(hidden)
+      hidden = null
+    }
+    return JSON.stringify(releases)
+  }
+  return { run, created: () => created }
+}
+
+test('올리기 전에 초안을 하나만 만들어 둔다', async () => {
+  const published = { tag_name: 'v1.26.0', draft: false }
+  const none = fakeGh([published], 3)
+  assert.deepEqual(failed(await prepareDraft(pkg('1.27.0'), none.run, 0)), [])
+  assert.equal(none.created(), 1)
+
+  const left = fakeGh([{ tag_name: 'v1.27.0', draft: true }, published]) // 멈췄던 배포가 남긴 초안은 다시 쓴다
+  assert.deepEqual(failed(await prepareDraft(pkg('1.27.0'), left.run, 0)), [])
+  assert.equal(left.created(), 0)
+
+  const two = fakeGh([{ tag_name: 'v1.27.0', draft: true }, { tag_name: 'v1.27.0', draft: true }])
+  assert.equal(failed(await prepareDraft(pkg('1.27.0'), two.run, 0)).length, 1)
+  assert.equal(failed(await prepareDraft(pkg('1.26.0'), fakeGh([published]).run, 0)).length, 1) // 이미 공개한 버전
+  assert.equal(failed(await prepareDraft(pkg('1.27.0'), fakeGh([], 99).run, 0)).length, 1) // 끝내 안 보임
 })

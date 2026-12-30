@@ -239,6 +239,25 @@ export async function checkArtifacts(pkg, distDir) {
 
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 1 << 20 })
 
+// electron-builder 26 은 파일을 동시에 올리면서 초안을 둘 만들기도 한다 (1.27.0 이 그렇게 멈췄다).
+// 초안이 이미 있으면 거기에 올리므로 하나를 먼저 만들고, 목록에 보일 때까지 기다린다.
+export async function prepareDraft(pkg, ghFn = gh, waitMs = 2000) {
+  const tag = `v${pkg.version}`
+  const path = `repos/${UPDATE_FEED.owner}/${UPDATE_FEED.repo}/releases`
+  const find = () => JSON.parse(ghFn('api', path)).filter((r) => r.tag_name === tag)
+  let found = find()
+  if (found.length === 0) {
+    ghFn('api', path, '-f', `tag_name=${tag}`, '-f', `name=${pkg.version}`, '-F', 'draft=true')
+    for (let i = 0; i < 10 && found.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, waitMs))
+      found = find()
+    }
+  }
+  const label = '올릴 초안이 하나 있음'
+  if (found.length !== 1) return [fail(label, `${tag} 릴리스가 ${found.length}개`)]
+  return [found[0].draft ? pass(label, tag) : fail(label, `${tag} 가 이미 공개돼 있음`)]
+}
+
 // 공개하기 전 초안: 올라간 파일이 dist/ 와 같은지
 export function checkDraft(pkg, distDir) {
   const tag = `v${pkg.version}`
